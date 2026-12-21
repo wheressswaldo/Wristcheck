@@ -1,0 +1,314 @@
+import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
+
+const {sin,cos,PI:pi,pow,abs,min,hypot,atan2}=Math
+export const tau=pi*2
+export type Pair=[number,number]
+export type Point=[number,number,number]
+
+// Shared studio + panorama reflection shader for all watch families.
+// kind:
+//  0 = mirror steel (316L / Oystersteel / Zaratsu)
+//  1 = vertical brushed steel (along Y)
+//  2 = horizontal brushed steel (along X)
+//  3 = mirror titanium (warm bright grey)
+//  4 = vertical brushed titanium
+//  5 = satin/matte titanium
+//  6 = blued steel (heat-blued hands)
+//  7 = mirror yellow/rose gold (gilt accents / indices)
+//  8 = sapphire crystal (flat/domed)
+//  9 = matte black ceramic / aluminum bezel
+// 10 = dark navy/black anodized PVD
+export function metalShader(kind:number){
+ const m=new T.ShaderMaterial({
+  uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
+  defines:{MK:kind},
+  side:T.DoubleSide,
+  transparent:kind===8,
+  depthWrite:kind!==8,
+  vertexShader:`
+   varying vec3 N,P,L;
+   void main(){
+    N=normalMatrix*normal;
+    L=position;
+    P=(modelViewMatrix*vec4(position,1.)).xyz;
+    gl_Position=projectionMatrix*vec4(P,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 N,P,L;
+   uniform float angle;
+   uniform vec3 tint;
+   uniform sampler2D photo;
+   uniform float locationMix;
+   float band(float x,float center,float width,float blur){
+    return 1.-smoothstep(width-blur,width+blur,abs(x-center));
+   }
+   void main(){
+    vec3 v=normalize(-P), n=normalize(N);
+    vec3 r=reflect(-v,n);
+    r.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*r.xz;
+    float x=r.x+.18*r.y;
+    float y=r.y-.51*r.x;
+    float a=1.;
+    float l=.006+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
+      +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
+      +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
+    if(r.z<0.) l=.026+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
+    vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
+    vec3 env=textureLod(photo,uv,(MK==1||MK==2||MK==4||MK==5)?5.8:3.6).rgb;
+    env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.36);
+
+    #if MK == 1 || MK == 4
+     float g=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
+     float br=.045+.74*band(y,.34,.18,.17)+.70*band(y,-.48,.24,.21)
+       +.62*band(y,.92,.16,.14)+.10*band(x,-.35,.48,.45)+.46*band(y,-.05,.09,.085);
+     l=br*(.80+.34*g);
+     vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
+     vec3 color=vec3(.018)+base*l*(MK==4?.60:.68);
+     color=mix(color,color*.72+env*(MK==4?.28:.34),locationMix);
+    #elif MK == 2
+     float g=fract(sin(dot(floor(L.xy*vec2(1.8,140.)),vec2(51.13,.357)))*4321.);
+     float br=.045+.74*band(x,.30,.20,.18)+.70*band(x,-.45,.24,.21)
+       +.58*band(y,.42,.22,.19)+.48*band(y,-.38,.18,.16);
+     l=br*(.80+.34*g);
+     vec3 color=vec3(.018)+vec3(.96,.98,1.)*l*.68;
+     color=mix(color,color*.72+env*.34,locationMix);
+    #elif MK == 3
+     vec3 color=vec3(.018,.017,.016)+vec3(.88,.86,.83)*l*.64;
+     color=mix(color,color*.55+env*.30,locationMix);
+    #elif MK == 5
+     float br=.05+.62*band(y,.30,.26,.24)+.54*band(x,-.35,.32,.28)+.40*band(y,-.42,.24,.22);
+     vec3 color=vec3(.024,.023,.022)+vec3(.80,.78,.76)*br*.56;
+     color=mix(color,color*.74+env*.25,locationMix);
+    #elif MK == 6
+     // Heat-blued steel (Cartier Tank, Grand Seiko Snowflake seconds hand)
+     vec3 color=vec3(.015,.055,.22)+vec3(.12,.38,.92)*l*.72;
+     color=mix(color,color*.65+env*vec3(.08,.18,.35),locationMix);
+    #elif MK == 7
+     // Warm 18k gold / gilt polish
+     vec3 color=vec3(.04,.028,.008)+vec3(1.,.84,.48)*l*.74;
+     color=mix(color,color*.58+env*vec3(.42,.34,.18),locationMix);
+    #elif MK == 8
+     float glare=band(y+.30*x,.60,.22,.085)*smoothstep(-.2,.55,r.z);
+     float fres=pow(max(0.,1.-abs(dot(n,v))),3.2);
+     a=.002+.085*glare+.26*fres;
+     vec3 color=mix(vec3(.82,.87,.95),vec3(.08,.10,.13)+env*.68,locationMix);
+     a+=locationMix*.018;
+    #elif MK == 9
+     float cl=.003+.10*band(x,-.68,.22,.10)+.055*band(y,.80,.24,.12)+.008*band(y,-.3,.35,.26);
+     vec3 color=vec3(.012,.013,.016)+vec3(.92,.94,.98)*cl;
+     color=mix(color,color*.45+env*.065,locationMix);
+    #elif MK == 10
+     vec3 color=vec3(.010,.012,.016)+vec3(.18,.20,.24)*l*.55;
+     color=mix(color,color*.60+env*.10,locationMix);
+    #else
+     vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.70;
+     color=mix(color,color*.53+env*.34,locationMix);
+    #endif
+    gl_FragColor=vec4(color*tint,a);
+    #include <colorspace_fragment>
+   }`
+ })
+ m.userData.shared=true
+ return m
+}
+
+export const MAT={
+ steelMirror: metalShader(0),
+ steelBrushedV: metalShader(1),
+ steelBrushedH: metalShader(2),
+ tiMirror: metalShader(3),
+ tiBrushedV: metalShader(4),
+ tiSatin: metalShader(5),
+ bluedSteel: metalShader(6),
+ goldMirror: metalShader(7),
+ crystal: metalShader(8),
+ blackBezel: metalShader(9),
+ darkPvd: metalShader(10),
+ lume: sharedStd({color:0xeaf1ec,emissive:0x525d58,roughness:.54,envMapIntensity:.35}),
+ creamLume: sharedStd({color:0xebe3cd,emissive:0x4c4534,roughness:.58,envMapIntensity:.32}),
+ blackLeather: sharedStd({color:0x151416,roughness:.62,metalness:.06,envMapIntensity:.36}),
+ darkVoid: sharedBasic(0x07080a),
+ blueCabochon: sharedStd({color:0x102c78,roughness:.18,metalness:.15,envMapIntensity:.95})
+}
+
+export function sharedStd(opts:T.MeshStandardMaterialParameters){
+ const m=new T.MeshStandardMaterial(opts)
+ m.userData.shared=true
+ return m
+}
+export function sharedBasic(color:number){
+ const m=new T.MeshBasicMaterial({color})
+ m.userData.shared=true
+ return m
+}
+
+export function canvasTex(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
+ const el=document.createElement('canvas')
+ el.width=w; el.height=h
+ paint(el.getContext('2d')!)
+ const tex=new T.CanvasTexture(el)
+ tex.colorSpace=T.SRGBColorSpace
+ tex.anisotropy=16
+ return tex
+}
+
+export function grid(nx:number,ny:number,point:(u:number,v:number)=>Point){
+ const p:number[]=[],uv:number[]=[],idx:number[]=[]
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+  const u=i/nx,v=j/ny
+  p.push(...point(u,v)); uv.push(u,v)
+  const k=j*(nx+1)+i
+  if(i*j)idx.push(k-nx-2,k-nx-1,k,k-nx-2,k,k-1)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(idx); g.computeVertexNormals()
+ return g
+}
+
+export function polar(profile:Pair[],flutes=0,depth=0){
+ const nx=flutes?flutes*20:256, ny=profile.length-1
+ const g=grid(nx,ny,(u,v)=>{
+  const [radius,z]=profile[Math.round(v*ny)]
+  const t=u*tau
+  const cut=flutes?(1-T.MathUtils.smoothstep(Math.acos(cos(flutes*t))/pi,0,.82)):0
+  const r=radius-depth*cut
+  return [sin(t)*r,cos(t)*r,z]
+ })
+ const n=g.attributes.normal
+ for(let j=0;j<=ny;j++){
+  const a=j*(nx+1), b=a+nx
+  const x=n.getX(a)+n.getX(b), y=n.getY(a)+n.getY(b), z=n.getZ(a)+n.getZ(b)
+  const len=hypot(x,y,z)||1
+  n.setXYZ(a,x/len,y/len,z/len); n.setXYZ(b,x/len,y/len,z/len)
+ }
+ return g
+}
+
+export function put(parent:T.Object3D,g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
+ const mesh=new T.Mesh(g,m); mesh.position.set(x,y,z); parent.add(mesh)
+ mesh.castShadow=m!==MAT.crystal
+ return mesh
+}
+
+export function groupAt(parent:T.Object3D,x=0,y=0,z=0,angle=0){
+ const g=new T.Group(); g.position.set(x,y,z); g.rotation.z=angle; parent.add(g); return g
+}
+
+export function box(p:T.Object3D,m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,b=.04){
+ return put(p,new RoundedBoxGeometry(w,h,d,4,b),m,x,y,z)
+}
+
+export function coin(p:T.Object3D,m:T.Material,r:number,z:number,h:number,x=0,y=0){
+ return put(p,new T.CylinderGeometry(r,r,h,96).rotateX(pi/2),m,x,y,z+h/2)
+}
+
+export function wire(p:T.Object3D,m:T.Material,r:number,w:number,z:number,x=0,y=0){
+ return put(p,new T.TorusGeometry(r,w,16,128),m,x,y,z)
+}
+
+export function slab(parent:T.Object3D,points:Pair[],mat:T.Material,z:number,h:number,bevel=.025){
+ const path=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
+ return put(parent,new T.ExtrudeGeometry(path,{depth:h,bevelThickness:bevel,bevelSize:bevel,bevelSegments:4}),mat,0,0,z)
+}
+
+// Builds a smooth wrist-hugging curve from a lug attachment point (0, startY, startZ)
+// down around the wrist ellipse (a, b) to the underside clasp.
+export function wristCurve(a:number,b:number,startY:number,startZ:number,clearance=1.5){
+ const startPt=new T.Vector3(0,startY,startZ)
+ const ry=a+clearance, rz=b+clearance
+ const startTheta=atan2(startPt.y/ry,(startPt.z+b)/rz)
+ const join=startTheta+Math.acos(min(1,1/hypot(startPt.y/ry,(startPt.z+b)/rz)))
+ const pts=[startPt]
+ for(let j=0;j<=100;j++){
+  const t=join+(pi-join)*j/100
+  pts.push(new T.Vector3(0,ry*sin(t),rz*cos(t)-b))
+ }
+ return new T.CatmullRomCurve3(pts)
+}
+
+// Builds a realistic padded stitched leather strap wrapping around the wrist ellipse.
+const leatherGrainTex=canvasTex(512,512,c=>{
+ c.fillStyle='#18171a'; c.fillRect(0,0,512,512)
+ let seed=401
+ const rand=()=>(seed=seed*16807%2147483647)/2147483647
+ for(let i=0;i<3600;i++){
+  const x=rand()*512, y=rand()*512, r=.8+rand()*3.2
+  const v=Math.round(16+rand()*18)
+  c.fillStyle=`rgba(${v},${v},${v+2},.45)`
+  c.beginPath(); c.ellipse(x,y,r*1.4,r*.7,rand()*pi,0,tau); c.fill()
+ }
+})
+leatherGrainTex.wrapS=leatherGrainTex.wrapT=T.RepeatWrapping
+leatherGrainTex.repeat.set(1.5,6)
+const leatherMat=sharedStd({
+ color:0x171618,map:leatherGrainTex,bumpMap:leatherGrainTex,bumpScale:.25,
+ roughness:.58,metalness:.05,envMapIntensity:.38
+})
+
+export function buildLeatherStrap(root:T.Group,a:number,b:number,startY:number,startZ:number,wStart:number,wEnd:number,thick=2.6){
+ for(const sign of [-1,1]){
+  const p=groupAt(root); p.rotation.z=sign<0?pi:0
+  const curve=wristCurve(a,b,startY,startZ,1.35)
+  const len=curve.getLength()
+  const segs=90
+  const g=grid(24,segs,(u,v)=>{
+   const pt=curve.getPointAt(v)
+   const tan=curve.getTangentAt(v)
+   const norm=new T.Vector3(0,-tan.z,tan.y).normalize()
+   const taper=min(1,(v*len)/55)
+   const w=T.MathUtils.lerp(wStart,wEnd,taper)
+   const ang=u*tau
+   const cx=cos(ang), cz=sin(ang)
+   const sx=Math.sign(cx)*pow(abs(cx),.58)*(w*.5)
+   // Subtle padded bolster in center of leather strap
+   const pad=cz>0?.32*(1-cx*cx):0
+   const sz=Math.sign(cz)*pow(abs(cz),.68)*(thick*.5)+pad
+   return [sx,pt.y+norm.y*sz,pt.z+norm.z*sz]
+  })
+  put(p,g,leatherMat)
+ }
+}
+
+// Reusable 3-link Oyster-style bracelet (used by Black Bay, Speedmaster, etc. with custom finishes)
+export function buildThreeLinkBracelet(
+ root:T.Group,a:number,b:number,
+ startY:number,startZ:number,
+ wStart:number,wEnd:number,
+ outerMat:T.Material,centerMat:T.Material,sideMat:T.Material,
+ linkPitch=6.2,linkThick=3.1,riveted=false
+){
+ for(const sign of [-1,1]){
+  const p=groupAt(root); p.rotation.z=sign<0?pi:0
+  const curve=wristCurve(a,b,startY,startZ,1.75)
+  const len=curve.getLength()
+  const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
+  // Solid end link bridging case to first articulating link
+  box(p,outerMat,0,startY-1.6,startZ+.35,wStart-.15,4.2,linkThick*.96,.18)
+  const n=Math.max(5,Math.round(len/linkPitch)), pitch=len/n
+  for(const row of [-1,0,1]){
+   for(let i=0;i<n;i++){
+    const s=i*pitch+(row?0:pitch*.48)
+    if(s>=len-.1)break
+    const from=at(s), to=at(s+pitch)
+    const mid=from.clone().lerp(to,.5)
+    const h=from.distanceTo(to)
+    const taper=min(1,s/42)
+    const totalW=T.MathUtils.lerp(wStart,wEnd,taper)
+    const cw=totalW*.42, ow=totalW*.285
+    const xPos=row?(row*(cw*.5+ow*.5+.05)):0
+    const w=row?ow:cw
+    const o=groupAt(p,xPos,mid.y,mid.z+(row?0:.08))
+    o.rotation.x=atan2(to.z-from.z,to.y-from.y)
+    box(o,row?outerMat:centerMat,0,0,0,w,h-.10,linkThick,.22)
+    // Optional vintage rivet pin heads on outer link flanks (Black Bay 58)
+    if(riveted&&row!==0&&i<5){
+     coin(o,sideMat,.52,0,.35,row*(w*.5+.05),0).rotation.y=pi/2
+    }
+   }
+  }
+ }
+}

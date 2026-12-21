@@ -2,16 +2,36 @@ import * as T from 'three'
 import {radii} from './fit.ts'
 import {submariner} from './submariner.ts'
 import {prx} from './prx.ts'
+import {tank} from './tank.ts'
+import {datejust} from './datejust.ts'
+import {speedmaster} from './speedmaster.ts'
+import {blackbay} from './blackbay.ts'
+import {santos} from './santos.ts'
+import {royaloak} from './royaloak.ts'
+import {grandseiko} from './grandseiko.ts'
 import type {WatchEntry} from './catalog.ts'
 
 function buildWatch(entry:WatchEntry,a:number,b:number){
  switch(entry.id){
   case 'rolex-submariner-date': return submariner(a,b,true)
   case 'rolex-submariner': return submariner(a,b,false)
+  case 'rolex-datejust-36': return datejust(a,b,'36')
+  case 'rolex-datejust-41': return datejust(a,b,'41')
   case 'tissot-prx-35': return prx(a,b,'35')
   case 'tissot-prx-38': return prx(a,b,'38')
   case 'tissot-prx-40': return prx(a,b,'40')
   case 'tissot-prx-carbon': return prx(a,b,'carbon')
+  case 'cartier-tank-small': return tank(a,b,'small')
+  case 'cartier-tank-large': return tank(a,b,'large')
+  case 'cartier-santos-medium': return santos(a,b,'medium')
+  case 'cartier-santos-large': return santos(a,b,'large')
+  case 'omega-speedmaster': return speedmaster(a,b)
+  case 'tudor-bb58': return blackbay(a,b,'58')
+  case 'tudor-bb54': return blackbay(a,b,'54')
+  case 'ap-royaloak-37': return royaloak(a,b,'37')
+  case 'ap-royaloak-41': return royaloak(a,b,'41')
+  case 'gs-snowflake': return grandseiko(a,b,'snowflake')
+  case 'gs-shunbun': return grandseiko(a,b,'shunbun')
  }
 }
 

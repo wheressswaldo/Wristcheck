@@ -1,10 +1,23 @@
 export type WatchId =
  | 'rolex-submariner-date'
  | 'rolex-submariner'
+ | 'rolex-datejust-36'
+ | 'rolex-datejust-41'
  | 'tissot-prx-35'
  | 'tissot-prx-38'
  | 'tissot-prx-40'
  | 'tissot-prx-carbon'
+ | 'cartier-tank-small'
+ | 'cartier-tank-large'
+ | 'cartier-santos-medium'
+ | 'cartier-santos-large'
+ | 'omega-speedmaster'
+ | 'tudor-bb58'
+ | 'tudor-bb54'
+ | 'ap-royaloak-37'
+ | 'ap-royaloak-41'
+ | 'gs-snowflake'
+ | 'gs-shunbun'
 
 export interface WatchEntry {
  id: WatchId
@@ -40,6 +53,28 @@ export const WATCHES: WatchEntry[] = [
   size: '41 mm',
   material: 'Oystersteel',
   pinionHeight: 11.08
+ },
+ {
+  id: 'rolex-datejust-36',
+  brand: 'Rolex',
+  type: 'Dress',
+  name: 'Datejust 36',
+  label: 'Datejust 36 · Jubilee',
+  reference: '126234',
+  size: '36 mm',
+  material: 'Oystersteel & White Gold',
+  pinionHeight: 10.2
+ },
+ {
+  id: 'rolex-datejust-41',
+  brand: 'Rolex',
+  type: 'Dress',
+  name: 'Datejust 41',
+  label: 'Datejust 41 · Jubilee',
+  reference: '126334',
+  size: '41 mm',
+  material: 'Oystersteel & White Gold',
+  pinionHeight: 10.3
  },
  {
   id: 'tissot-prx-35',
@@ -84,6 +119,127 @@ export const WATCHES: WatchEntry[] = [
   size: '40.5 mm',
   material: 'Forged Carbon',
   pinionHeight: 10.05
+ },
+ {
+  id: 'cartier-tank-small',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Tank Must Small',
+  label: 'Tank Must Small · 22 mm',
+  reference: 'WSTA0042',
+  size: '29.5 × 22 mm',
+  material: 'Steel · Calfskin',
+  pinionHeight: 5.8
+ },
+ {
+  id: 'cartier-tank-large',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Tank Must Large',
+  label: 'Tank Must Large · 25.5 mm',
+  reference: 'WSTA0041',
+  size: '33.7 × 25.5 mm',
+  material: 'Steel · Calfskin',
+  pinionHeight: 5.8
+ },
+ {
+  id: 'cartier-santos-medium',
+  brand: 'Cartier',
+  type: 'Sport',
+  name: 'Santos de Cartier Medium',
+  label: 'Santos Medium · 35.1 mm',
+  reference: 'WSSA0029',
+  size: '35.1 mm',
+  material: 'Steel · SmartLink',
+  pinionHeight: 7.9
+ },
+ {
+  id: 'cartier-santos-large',
+  brand: 'Cartier',
+  type: 'Sport',
+  name: 'Santos de Cartier Large',
+  label: 'Santos Large · 39.8 mm',
+  reference: 'WSSA0018',
+  size: '39.8 mm',
+  material: 'Steel · SmartLink',
+  pinionHeight: 8.4
+ },
+ {
+  id: 'omega-speedmaster',
+  brand: 'Omega',
+  type: 'Chronograph',
+  name: 'Speedmaster Moonwatch',
+  label: 'Speedmaster Pro · 42 mm',
+  reference: '310.30.42.50.01.001',
+  size: '42 mm',
+  material: 'Stainless Steel',
+  pinionHeight: 10.6
+ },
+ {
+  id: 'tudor-bb58',
+  brand: 'Tudor',
+  type: 'Diver',
+  name: 'Black Bay 58',
+  label: 'Black Bay 58 · 39 mm',
+  reference: 'M79030N',
+  size: '39 mm',
+  material: 'Steel · Gilt',
+  pinionHeight: 10.1
+ },
+ {
+  id: 'tudor-bb54',
+  brand: 'Tudor',
+  type: 'Diver',
+  name: 'Black Bay 54',
+  label: 'Black Bay 54 · 37 mm',
+  reference: 'M79000N',
+  size: '37 mm',
+  material: 'Stainless Steel',
+  pinionHeight: 9.5
+ },
+ {
+  id: 'ap-royaloak-37',
+  brand: 'Audemars Piguet',
+  type: 'Sport',
+  name: 'Royal Oak 37',
+  label: 'Royal Oak · 37 mm',
+  reference: '15550ST',
+  size: '37 mm',
+  material: 'Stainless Steel',
+  pinionHeight: 8.0
+ },
+ {
+  id: 'ap-royaloak-41',
+  brand: 'Audemars Piguet',
+  type: 'Sport',
+  name: 'Royal Oak 41',
+  label: 'Royal Oak · 41 mm',
+  reference: '15510ST',
+  size: '41 mm',
+  material: 'Stainless Steel',
+  pinionHeight: 9.5
+ },
+ {
+  id: 'gs-snowflake',
+  brand: 'Grand Seiko',
+  type: 'Dress',
+  name: 'Heritage "Snowflake"',
+  label: 'Snowflake · 41 mm',
+  reference: 'SBGA211',
+  size: '41 mm',
+  material: 'High-Intensity Titanium',
+  pinionHeight: 10.6
+ },
+ {
+  id: 'gs-shunbun',
+  brand: 'Grand Seiko',
+  type: 'Sport',
+  name: 'Heritage "Shunbun"',
+  label: 'Shunbun · 40 mm',
+  reference: 'SBGA413',
+  size: '40 mm',
+  material: '62GS Titanium',
+  pinionHeight: 11.4
  }
 ]
 

@@ -5,13 +5,17 @@ import {Euler,Vector3,Group,PerspectiveCamera} from 'three'
 import {wristAngle,wristDelta,centerDial} from './rotation.ts'
 import {WATCHES,brands,typesForBrand,watchesFor} from './catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
- assert.deepEqual(brands(),['Rolex','Tissot'])
- assert.deepEqual(typesForBrand('Rolex'),['Diver'])
+ assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko'])
+ assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
- assert.equal(watchesFor('Rolex','Diver').length,2)
- assert.equal(watchesFor('Tissot','Sport').length,4)
+ assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])
+ assert.deepEqual(typesForBrand('Omega'),['Chronograph'])
+ assert.deepEqual(typesForBrand('Tudor'),['Diver'])
+ assert.deepEqual(typesForBrand('Audemars Piguet'),['Sport'])
+ assert.deepEqual(typesForBrand('Grand Seiko'),['Dress','Sport'])
+ assert.equal(WATCHES.length,19)
  for(const w of WATCHES){
-  assert.ok(w.pinionHeight>8 && w.pinionHeight<14)
+  assert.ok(w.pinionHeight>5 && w.pinionHeight<14)
  }
 })
 test('dial projects to viewport centre through rotation, aspect and zoom changes',()=>{
