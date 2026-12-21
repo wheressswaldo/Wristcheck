@@ -26,8 +26,9 @@ key.shadow.camera.updateProjectionMatrix()
 scene.add(key,new T.HemisphereLight(0xfff4ea,0x695038,.42))
 const arm=new T.Group()
 scene.add(arm)
+const DEFAULT_ZOOM=.78
 let view=presets[0]
-let current=WATCHES[0],cloth=0,tone=2,zoom=1,roll=view.roll,tilt=view.tilt,auto=false
+let current=WATCHES[0],cloth=0,tone=2,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view.tilt,auto=false
 let pickBrand=current.brand,pickType=current.type
 const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
 const size=$('#Wrist input') as HTMLInputElement
@@ -148,10 +149,10 @@ function animate(on:boolean){
  auto=on;$('#play').innerHTML=on?'<i data-lucide="pause"></i>':'<i data-lucide="play"></i>';icons();queue()
 }
 $('#play').onclick=()=>{hideHint();animate(!auto)}
-function scale(f:number){zoom=T.MathUtils.clamp(zoom*f,.72,Math.max(view.height,view.width/camera.aspect)/46);queue()}
+function scale(f:number){zoom=T.MathUtils.clamp(zoom*f,.60,Math.max(view.height,view.width/camera.aspect)/46);queue()}
 $('#plus').onclick=()=>scale(1.15)
 $('#minus').onclick=()=>scale(1/1.15)
-function reset(){zoom=1;roll=view.roll;tilt=view.tilt;animate(false)}
+function reset(){zoom=DEFAULT_ZOOM;roll=view.roll;tilt=view.tilt;animate(false)}
 $('#reset').onclick=reset
 $('#full').onclick=async()=>{
  if(document.fullscreenElement)await document.exitFullscreen()
