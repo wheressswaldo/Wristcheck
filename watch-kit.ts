@@ -103,8 +103,12 @@ export function metalShader(kind:number){
      vec3 color=vec3(.010,.012,.016)+vec3(.18,.20,.24)*l*.55;
      color=mix(color,color*.60+env*.10,locationMix);
     #else
-     vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.70;
-     color=mix(color,color*.53+env*.34,locationMix);
+     // Mirror-polished 316L steel with soft ambient room bounce so flat mirror bezels
+     // (like Cartier Santos / Tank) never drop to pitch black between studio strips.
+     float roomFill=.26+.18*smoothstep(-.4,.8,r.y)+.10*band(x,.0,.65,.45);
+     float ml=mix(roomFill,l,.74);
+     vec3 color=vec3(.024)+vec3(.96,.98,1.)*ml*.78;
+     color=mix(color,color*.58+env*.36,locationMix);
     #endif
     gl_FragColor=vec4(color*tint,a);
     #include <colorspace_fragment>
@@ -286,8 +290,14 @@ export function buildThreeLinkBracelet(
   const curve=wristCurve(a,b,startY,startZ,1.75)
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
-  // Solid end link bridging case to first articulating link
-  box(p,outerMat,0,startY-1.6,startZ+.35,wStart-.15,4.2,linkThick*.96,.18)
+  // Contoured 3-link solid end-link bridging case seamlessly into first articulating links
+  const cw0=wStart*.42, ow0=wStart*.285
+  for(const row of [-1,0,1]){
+   const xPos=row?(row*(cw0*.5+ow0*.5+.05)):0
+   const w=row?ow0:cw0
+   const zOff=row?startZ+.55:startZ+.72
+   box(p,row?outerMat:centerMat,xPos,startY-2.0,zOff,w,4.8,linkThick*.94,.26)
+  }
   const n=Math.max(5,Math.round(len/linkPitch)), pitch=len/n
   for(const row of [-1,0,1]){
    for(let i=0;i<n;i++){

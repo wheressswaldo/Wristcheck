@@ -51,12 +51,12 @@ function getBbDial(spec:BlackBaySpec){
   }
   // Tudor shield emblem at 12
   c.beginPath(); c.moveTo(-.68,-R*.58); c.lineTo(.68,-R*.58); c.lineTo(.60,-R*.50); c.lineTo(0,-R*.45); c.lineTo(-.60,-R*.50); c.closePath(); c.fill()
-  txt('TUDOR',-R*.38,R*.42,R*.092,'700 100px Arial,sans-serif')
-  txt('GENEVE',-R*.295,R*.26,R*.048,'600 100px Arial,sans-serif')
-  txt('200m : 660ft',R*.34,R*.42,R*.055,'600 100px Arial,sans-serif')
-  txt('CHRONOMETER',R*.43,R*.52,R*.044,'600 100px Arial,sans-serif')
-  txt('OFFICIALLY CERTIFIED',R*.50,R*.62,R*.042,'600 100px Arial,sans-serif')
-  txt('SWISS MADE',R*.93,R*.24,R*.036,'600 100px Arial,sans-serif')
+  txt('T U D O R',-R*.38,R*.44,R*.086,'700 100px Arial,sans-serif')
+  txt('G E N E V E',-R*.295,R*.28,R*.042,'500 100px Arial,sans-serif')
+  txt('200m : 660ft',R*.34,R*.42,R*.052,'600 100px Arial,sans-serif')
+  txt('CHRONOMETER',R*.43,R*.52,R*.040,'600 100px Arial,sans-serif')
+  txt('OFFICIALLY CERTIFIED',R*.50,R*.62,R*.038,'600 100px Arial,sans-serif')
+  txt('SWISS   MADE',R*.93,R*.24,R*.034,'600 100px Arial,sans-serif')
  })
  const m=sharedStd({map:tex,roughness:.74,metalness:.10,envMapIntensity:.28})
  bbDialCache.set(spec.variant,m)
@@ -108,25 +108,30 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
   [.01,0],[halfW*.68,0],[halfW*.84,1.2],[halfW*.96,2.4],[halfW,4.8],[halfW*.98,spec.thickness-3.3],[.01,spec.thickness-3.3]
  ]),MAT.steelMirror)
 
+ const tipOut=spec.lugW/2+2.3
  for(const sy of [-1,1])for(const sx of [-1,1]){
   const lug=groupAt(root)
   const xIn=spec.lugW/2
-  const edge=(y:number)=>halfW-.0135*y*y+.000095*y*y*y
-  const top=(y:number)=>(spec.thickness-3.4)-.0085*Math.max(0,y-4)**2
-  const bot=(y:number)=>2.6-.008*Math.max(0,y-3)**2
-  put(lug,grid(16,48,(u,v)=>{
-   const y=halfL*v, x=T.MathUtils.lerp(xIn,edge(y)-.65,u)
-   return [sx*x,sy*y,top(y)]
+  const edge=(y:number)=>T.MathUtils.lerp(halfW,tipOut,Math.pow(Math.min(1,y/halfL),1.55))
+  const top=(y:number)=>(spec.thickness-3.4)-.009*Math.max(0,y-5)**2
+  const bot=(y:number)=>2.6-.008*Math.max(0,y-4)**2
+  put(lug,grid(14,48,(u,v)=>{
+   const y=halfL*v
+   const rClip=spec.bezelOD/2-.4
+   const xMin=y<rClip?Math.max(xIn,Math.sqrt(rClip*rClip-y*y)):xIn
+   const xOut=Math.max(xMin,edge(y)-.55)
+   return [sx*T.MathUtils.lerp(xMin,xOut,u),sy*y,top(y)]
   }),MAT.steelBrushedV)
   // Polished Tudor lug bevel chamfer
   put(lug,grid(8,48,(u,v)=>{
    const y=halfL*v, out=edge(y)
-   return [sx*(out-.65*(1-u)),sy*y,top(y)-.65*u]
+   return [sx*(out-.55*(1-u)),sy*y,top(y)-.55*u]
   }),MAT.steelMirror)
   put(lug,grid(8,48,(u,v)=>{
    const y=halfL*v
-   return [sx*edge(y),sy*y,T.MathUtils.lerp(top(y)-.65,bot(y),u)]
+   return [sx*edge(y),sy*y,T.MathUtils.lerp(top(y)-.55,bot(y),u)]
   }),MAT.steelMirror)
+  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.55,bot(halfL),v)]),MAT.steelMirror)
  }
 
  // Big unprotected coin-edge crown at 3 o'clock

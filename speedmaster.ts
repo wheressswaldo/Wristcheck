@@ -85,11 +85,11 @@ const speedyDialTex=canvasTex(2048,2048,c=>{
   c.save(); c.font=font; c.translate(0,y)
   c.scale(w/c.measureText(str).width,h/72); c.fillText(str,0,0); c.restore()
  }
- txt('Ω',-7.35,1.25,1.15,'700 100px Georgia,serif')
- txt('OMEGA',-5.95,4.9,1.05,'700 100px Arial,sans-serif')
- txt('Speedmaster',-4.65,6.4,.98,'italic 600 100px Georgia,serif')
- txt('PROFESSIONAL',-3.55,5.4,.52,'600 100px Arial,sans-serif')
- txt('SWISS MADE',15.1,3.2,.44,'600 100px Arial,sans-serif')
+ txt('Ω',-7.35,1.25,1.15,'700 100px "Times New Roman",Georgia,serif')
+ txt('O M E G A',-5.95,5.1,.96,'700 100px Arial,sans-serif')
+ txt('Speedmaster',-4.65,6.4,.96,'italic 600 100px "Times New Roman",Georgia,serif')
+ txt('P R O F E S S I O N A L',-3.55,5.6,.46,'500 100px Arial,sans-serif')
+ txt('SWISS   MADE',14.55,3.2,.40,'600 100px Arial,sans-serif')
 })
 const speedyDialMat=sharedStd({map:speedyDialTex,roughness:.72,metalness:.08,envMapIntensity:.28})
 
@@ -133,7 +133,14 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
   const curve=wristCurve(a,b,22.8,2.1,1.7)
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
-  box(p,MAT.steelBrushedV,0,20.8,4.1,19.8,4.6,3.1,.25)
+  // Contoured 5-row Moonwatch solid end-link (matching the 3861 bracelet rows)
+  const ow0=20*.28, tw0=20*.07, cw0=20*.29
+  for(const row of [-2,-1,0,1,2]){
+   const isThin=abs(row)===1
+   const w=abs(row)===2?ow0:(isThin?tw0:cw0)
+   const xPos=row===0?0:(Math.sign(row)*(isThin?(cw0*.5+tw0*.5+.04):(cw0*.5+tw0+ow0*.5+.08)))
+   box(p,isThin?MAT.steelMirror:MAT.steelBrushedV,xPos,20.6,4.2+(row===0?.12:0),w,4.8,3.0,.24)
+  }
   const pitch=4.65
   const n=Math.max(8,Math.round(len/pitch)), step=len/n
   for(const row of [-2,-1,0,1,2]){
@@ -167,21 +174,26 @@ export function speedmaster(a:number,b:number){
   [.01,0],[13.5,0],[16.8,1.5],[19.5,2.8],[20.3,5.2],[20.1,9.0],[19.8,9.15],[.01,9.15]
  ]),MAT.steelBrushedV)
 
- // Twisted lyre lugs (polished top inward twist + brushed sides)
+ // Slim twisted lyre lugs (calibrated to real 42mm Moonwatch: lug tip at lugW/2 + 2.35mm)
+ const tipOut=10.0+2.35
  for(const sy of [-1,1])for(const sx of [-1,1]){
   const lug=groupAt(root)
   const xIn=10.0, halfL=23.75
-  const edge=(y:number)=>20.2-.0135*y*y+.000095*y*y*y
-  const top=(y:number)=>9.2-.0088*Math.max(0,y-4)**2
-  const bot=(y:number)=>2.9-.008*Math.max(0,y-3)**2
-  put(lug,grid(18,48,(u,v)=>{
-   const y=halfL*v, x=T.MathUtils.lerp(xIn,edge(y),u)
-   return [sx*x,sy*y,top(y)-.28*u*u]
-  }),MAT.steelMirror)
-  put(lug,grid(12,48,(u,v)=>{
+  const edge=(y:number)=>T.MathUtils.lerp(20.1,tipOut,Math.pow(min(1,y/halfL),1.5))
+  const top=(y:number)=>9.1-.009*Math.max(0,y-5)**2
+  const bot=(y:number)=>2.9-.008*Math.max(0,y-4)**2
+  put(lug,grid(14,48,(u,v)=>{
    const y=halfL*v
-   return [sx*(edge(y)+.16*sin(pi*u)),sy*y,T.MathUtils.lerp(top(y)-.28,bot(y),u)]
+   const rClip=19.6
+   const xMin=y<rClip?Math.max(xIn,Math.sqrt(rClip*rClip-y*y)):xIn
+   const xOut=Math.max(xMin,edge(y))
+   return [sx*T.MathUtils.lerp(xMin,xOut,u),sy*y,top(y)-.22*u*u]
+  }),MAT.steelMirror)
+  put(lug,grid(10,48,(u,v)=>{
+   const y=halfL*v
+   return [sx*(edge(y)+.14*sin(pi*u)),sy*y,T.MathUtils.lerp(top(y)-.22,bot(y),u)]
   }),MAT.steelBrushedV)
+  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.22,bot(halfL),v)]),MAT.steelMirror)
  }
 
  // Asymmetric right-side crown/pusher guard bulge (signature 42mm Moonwatch case)

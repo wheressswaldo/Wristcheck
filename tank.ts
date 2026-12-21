@@ -77,17 +77,18 @@ function getTankDial(spec:TankSpec){
    // Keep lower numerals upright-ish in classic Cartier radial style
    if(i>=5&&i<=7) rot+=pi
    c.rotate(rot)
-   c.font='700 132px Georgia,"Times New Roman",serif'
-   c.scale(.76,1.18)
+   c.font='700 205px "Times New Roman",Bodoni,Georgia,serif'
+   const sq=romans[i].length>=3?.68:.84
+   c.scale(sq,1.30)
    c.fillText(romans[i],0,0)
    c.restore()
   }
 
-  // CARTIER wordmark below XII and SWISS MADE below VI
-  c.font='700 68px Georgia,"Times New Roman",serif'
-  c.save(); c.translate(cx,H*.325); c.scale(1.12,.92); c.fillText('CARTIER',0,0); c.restore()
-  c.font='600 28px Arial,sans-serif'
-  c.fillText('SWISS MADE',cx,H*.962)
+  // Wide-tracked CARTIER wordmark below XII and SWISS MADE below VI
+  c.font='700 60px "Times New Roman",Georgia,serif'
+  c.save(); c.translate(cx,H*.325); c.scale(1.14,.86); c.fillText('C A R T I E R',0,0); c.restore()
+  c.font='600 26px Arial,sans-serif'
+  c.fillText('SWISS   MADE',cx,H*.965)
  })
  const m=new T.MeshStandardMaterial({map:tex,roughness:.58,metalness:.06,envMapIntensity:.38})
  m.userData.shared=true

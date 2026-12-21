@@ -125,11 +125,11 @@ function getGsDial(spec:GrandSeikoSpec){
   cc.save(); cc.fillStyle=color; cc.font=font; cc.translate(0,y)
   cc.scale(w/cc.measureText(str).width,h/72); cc.fillText(str,0,0); cc.restore()
  }
- // Gold GS monogram on Shunbun, dark metallic silver/charcoal on Snowflake
- txt('GS',-R*.50,R*.26,R*.115,'700 100px Georgia,serif',isShunbun?'#b39042':'#23262d')
- txt('Grand Seiko',-R*.38,R*.56,R*.082,'italic 700 100px Georgia,serif','#191b20')
- txt('SPRING DRIVE',R*.44,R*.44,R*.044,'600 100px Arial,sans-serif','#23262d')
- txt('JAPAN',R*.935,R*.14,R*.030,'600 100px Arial,sans-serif','#2a2d34')
+ // Authentic Grand Seiko typography: sharp serif GS monogram, UPRIGHT classic serif Grand Seiko, wide-tracked SPRING DRIVE
+ txt('GS',-R*.505,R*.24,R*.115,'700 100px "Times New Roman",Georgia,serif',isShunbun?'#b39042':'#20232a')
+ txt('Grand Seiko',-R*.38,R*.54,R*.076,'700 100px "Times New Roman",Georgia,serif','#181a1f')
+ txt('S P R I N G   D R I V E',R*.44,R*.46,R*.036,'500 100px Arial,sans-serif','#23262d')
+ txt('JAPAN',R*.935,R*.13,R*.028,'600 100px Arial,sans-serif','#2a2d34')
  cc.restore()
 
  const colorTex=new T.CanvasTexture(colorCanvas)
@@ -154,8 +154,9 @@ const gsDateMat=new T.MeshBasicMaterial({map:canvasTex(256,256,c=>{
  const g=c.createLinearGradient(0,0,0,65)
  g.addColorStop(0,'rgba(0,0,0,.32)'); g.addColorStop(1,'rgba(0,0,0,0)')
  c.fillStyle=g; c.fillRect(0,0,256,65)
- c.fillStyle='#15171b'; c.font='600 164px Arial,sans-serif'
- c.textAlign='center'; c.textBaseline='middle'; c.fillText('18',128,136)
+ c.fillStyle='#14161a'; c.font='500 154px "Trebuchet MS",Arial,sans-serif'
+ c.textAlign='center'; c.textBaseline='middle'
+ c.save(); c.translate(128,136); c.scale(1.12,1); c.fillText('18',0,0); c.restore()
 })})
 gsDateMat.userData.shared=true
 
@@ -188,14 +189,15 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
   [.01,0],[halfW*.68,0],[halfW*.84,1.3],[halfW*.96,2.6],[halfW,5.2],[halfW*.98,capZ],[.01,capZ]
  ]),MAT.tiMirror)
 
- // Sculpted Grand Seiko Zaratsu lugs (sharper 62GS angular facets on Shunbun)
+ // Slim sculpted Grand Seiko Zaratsu lugs (calibrated tip width lugW/2 + 2.35mm)
+ const tipOut=spec.lugW/2+2.35
  for(const sy of [-1,1])for(const sx of [-1,1]){
   const lug=groupAt(root)
   const xIn=spec.lugW/2
-  const edge=(y:number)=>halfW-.0138*y*y+.000092*y*y*y
-  const top=(y:number)=>deckZ-.009*Math.max(0,y-4)**2
-  const bot=(y:number)=>2.6-.008*Math.max(0,y-3)**2
-  const cham=spec.bezelLess?1.15:.85
+  const edge=(y:number)=>T.MathUtils.lerp(halfW,tipOut,pow(min(1,y/halfL),1.5))
+  const top=(y:number)=>deckZ-.0095*Math.max(0,y-5)**2
+  const bot=(y:number)=>2.6-.008*Math.max(0,y-4)**2
+  const cham=spec.bezelLess?.95:.75
   put(lug,grid(14,48,(u,v)=>{
    const y=halfL*v
    const rClip=R*1.03
@@ -213,6 +215,7 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
    const y=halfL*v
    return [sx*edge(y),sy*y,T.MathUtils.lerp(top(y)-cham*.9,bot(y),u)]
   }),MAT.tiMirror)
+  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-cham*.9,bot(halfL),v)]),MAT.tiMirror)
  }
 
  // Signed titanium crown at 3 o'clock

@@ -104,7 +104,7 @@ function coronet(c:CanvasRenderingContext2D,x:number,y:number,s:number){
  c.fillStyle='#060609';c.beginPath();c.ellipse(0,.77,.30,.092,0,0,tau);c.fill()
  c.restore()
 }
-function wordmark(c:CanvasRenderingContext2D){
+export function wordmark(c:CanvasRenderingContext2D){
  c.save()
  c.translate(-3.48,-4.99);c.scale(.0109,.01065)
  const letters=[
@@ -118,7 +118,7 @@ function wordmark(c:CanvasRenderingContext2D){
  c.restore()
 }
 // Lettering traced by proportions from the 12–14 second macro sequence.
-function inscription(c:CanvasRenderingContext2D,text:string,y:number,w:number,h:number,weight:number){
+export function inscription(c:CanvasRenderingContext2D,text:string,y:number,w:number,h:number,weight:number){
  const glyph:Record<string,string>={
  A:'M0 100L40 0H44L84 100M14 71H70',B:'M6 100V0H50C90 0 90 47 50 47H6M50 47C94 47 94 100 50 100H6',
  C:'M79 18C58 -12 3 -9 3 50S58 112 79 82',D:'M6 100V0H38C95 0 95 100 38 100Z',

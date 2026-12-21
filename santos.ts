@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {MAT,canvasTex,put,groupAt,box,coin,polar,slab,wristCurve,sharedStd} from './watch-kit.ts'
+import {MAT,tau,canvasTex,put,groupAt,box,coin,polar,slab,wristCurve,sharedStd} from './watch-kit.ts'
 
-const {PI:pi,min,atan2}=Math
+const {sin,cos,PI:pi,min,atan2}=Math
 
 export interface SantosSpec {
  variant: 'medium'|'large'
@@ -14,10 +14,85 @@ export interface SantosSpec {
  hasDate: boolean
 }
 
-// Official Cartier Santos de Cartier Medium (WSSA0029, no date) & Large (WSSA0018, 6h date)
+// Official Cartier Santos de Cartier Medium (WSSA0029, 35.1x41.9x8.83mm, no date)
+// & Large (WSSA0018, 39.8x47.5x9.38mm, 6h date)
 export const SANTOS_SPECS:Record<'medium'|'large',SantosSpec>={
- medium:{variant:'medium',width:35.1,lugToLug:41.9,thickness:8.83,dialSize:23.8,lugW:19.0,claspW:16.0,hasDate:false},
- large:{variant:'large',width:39.8,lugToLug:47.5,thickness:9.38,dialSize:27.4,lugW:21.0,claspW:18.0,hasDate:true}
+ medium:{variant:'medium',width:35.1,lugToLug:41.9,thickness:8.83,dialSize:22.4,lugW:19.0,claspW:16.0,hasDate:false},
+ large:{variant:'large',width:39.8,lugToLug:47.5,thickness:9.38,dialSize:25.6,lugW:21.0,claspW:18.0,hasDate:true}
+}
+
+// Build a smooth rounded-rectangle (squircle) 2D shape centered at (0,0)
+function roundedRectShape(w:number,h:number,r:number){
+ const hw=w/2, hh=h/2, cr=min(r,hw,hh)
+ const s=new T.Shape()
+ s.moveTo(-hw+cr,-hh)
+ s.lineTo(hw-cr,-hh); s.quadraticCurveTo(hw,-hh,hw,-hh+cr)
+ s.lineTo(hw,hh-cr);  s.quadraticCurveTo(hw,hh,hw-cr,hh)
+ s.lineTo(-hw+cr,hh); s.quadraticCurveTo(-hw,hh,-hw,hh-cr)
+ s.lineTo(-hw,-hh+cr);s.quadraticCurveTo(-hw,-hh,-hw+cr,-hh)
+ return s
+}
+
+// Authentic Cartier Santos sculpted S-curved case outline (measured directly from official WSSA0029 photo):
+// Rounded-square flanks sweeping smoothly via an S-curve into graceful rounded lugs flanking the bracelet.
+function santosCaseShape(spec:SantosSpec){
+ const hw=spec.width/2
+ const hl=spec.lugToLug/2
+ const lugOut=spec.lugW/2+2.35 // slim sculpted lug ear outside the bracelet
+ const s=new T.Shape()
+ // Trace clockwise starting at top-left lug inner corner
+ s.moveTo(-spec.lugW/2,hl)
+ s.lineTo(spec.lugW/2,hl)
+ // Top-right rounded lug tip -> S-curve out to right flank
+ s.lineTo(lugOut-1.1,hl)
+ s.quadraticCurveTo(lugOut+.2,hl,lugOut+.6,hl-1.8)
+ s.bezierCurveTo(lugOut+1.1,hl-4.8,hw,hl-5.8,hw,hl-10.2)
+ // Straight-ish right flank down to bottom S-curve
+ s.lineTo(hw,-(hl-10.2))
+ s.bezierCurveTo(hw,-(hl-5.8),lugOut+1.1,-(hl-4.8),lugOut+.6,-(hl-1.8))
+ s.quadraticCurveTo(lugOut+.2,-hl,lugOut-1.1,-hl)
+ // Bottom flat bracelet edge
+ s.lineTo(-lugOut+1.1,-hl)
+ s.quadraticCurveTo(-lugOut-.2,-hl,-lugOut-.6,-(hl-1.8))
+ s.bezierCurveTo(-lugOut-1.1,-(hl-4.8),-hw,-(hl-5.8),-hw,-(hl-10.2))
+ // Left flank back up to top-left lug
+ s.lineTo(-hw,hl-10.2)
+ s.bezierCurveTo(-hw,hl-5.8,-lugOut-1.1,hl-4.8,-lugOut-.6,hl-1.8)
+ s.quadraticCurveTo(-lugOut-.2,hl,-lugOut+1.1,hl)
+ s.closePath()
+ return s
+}
+
+// Iconic modern Santos bezel: smooth rounded square whose top & bottom flare seamlessly into the bracelet gap
+function santosBezelShape(spec:SantosSpec){
+ const bw=spec.dialSize+6.4
+ const hw=bw/2, hh=bw/2
+ const lugH=spec.lugToLug/2-3.0
+ const lugX=spec.lugW/2+.15
+ const cr=5.2
+ const s=new T.Shape()
+ s.moveTo(-lugX,lugH)
+ s.lineTo(lugX,lugH)
+ // Smooth sweeping Bezier from bracelet seam into the rounded bezel corner (no inward kink)
+ s.bezierCurveTo(lugX+.4,hh+.6,hw-cr*.5,hh,hw,hh-cr)
+ s.lineTo(hw,-(hh-cr))
+ s.bezierCurveTo(hw,-hh,lugX+.4,-(hh+.6),lugX,-lugH)
+ s.lineTo(-lugX,-lugH)
+ s.bezierCurveTo(-lugX-.4,-(hh+.6),-hw,-hh,-hw,-(hh-cr))
+ s.lineTo(-hw,hh-cr)
+ s.bezierCurveTo(-hw,hh,-lugX-.4,hh+.6,-lugX,lugH)
+ s.closePath()
+
+ // Rounded-square ("squircle") dial cutout
+ const d=spec.dialSize/2, dr=3.4
+ const hole=new T.Path()
+ hole.moveTo(-d+dr,-d)
+ hole.lineTo(d-dr,-d); hole.quadraticCurveTo(d,-d,d,-d+dr)
+ hole.lineTo(d,d-dr);  hole.quadraticCurveTo(d,d,d-dr,d)
+ hole.lineTo(-d+dr,d); hole.quadraticCurveTo(-d,d,-d,d-dr)
+ hole.lineTo(-d,-d+dr);hole.quadraticCurveTo(-d,-d,-d+dr,-d)
+ s.holes.push(hole)
+ return s
 }
 
 const santosDialCache=new Map<string,T.Material>()
@@ -25,87 +100,99 @@ function getSantosDial(spec:SantosSpec){
  if(santosDialCache.has(spec.variant))return santosDialCache.get(spec.variant)!
  const S=2048, half=S/2
  const tex=canvasTex(S,S,c=>{
-  const bg=c.createRadialGradient(S*.45,S*.4,20,half,half,S*.68)
-  bg.addColorStop(0,'#f8f7f3'); bg.addColorStop(.65,'#eceae2'); bg.addColorStop(1,'#dcd8ce')
+  // Crisp bright silvered-white opaline Cartier dial
+  const bg=c.createRadialGradient(S*.46,S*.42,20,half,half,S*.68)
+  bg.addColorStop(0,'#fbfbf9'); bg.addColorStop(.7,'#f2f1ed'); bg.addColorStop(1,'#e4e2dc')
   c.fillStyle=bg; c.fillRect(0,0,S,S)
 
-  // Square chemin-de-fer (railroad minute track)
-  const pad=S*.24, rw=S-pad*2
-  c.strokeStyle='#141517'; c.lineWidth=6
+  // Inner square chemin-de-fer (railroad minute track) — tighter & bolder like real Santos!
+  const pad=S*.265, rw=S-pad*2, railW=30
+  c.strokeStyle='#111214'; c.lineWidth=7
   c.strokeRect(pad,pad,rw,rw)
-  c.strokeRect(pad+26,pad+26,rw-52,rw-52)
+  c.strokeRect(pad+railW,pad+railW,rw-railW*2,rw-railW*2)
   for(let i=0;i<60;i++){
-   const ang=(i/60)*pi*2-pi/2
-   const dx=Math.cos(ang), dy=Math.sin(ang)
+   const ang=(i/60)*tau-pi/2
+   const dx=cos(ang), dy=sin(ang)
    const t1=min(dx?Math.abs((rw/2)/dx):1e9,dy?Math.abs((rw/2)/dy):1e9)
-   const t2=min(dx?Math.abs((rw/2-26)/dx):1e9,dy?Math.abs((rw/2-26)/dy):1e9)
+   const t2=min(dx?Math.abs((rw/2-railW)/dx):1e9,dy?Math.abs((rw/2-railW)/dy):1e9)
    c.beginPath(); c.moveTo(half+dx*t2,half+dy*t2); c.lineTo(half+dx*t1,half+dy*t1)
-   c.lineWidth=i%5===0?10:5; c.stroke()
+   c.lineWidth=i%5===0?14:6; c.stroke()
   }
 
-  // Bold tilted Cartier Roman numerals around the square perimeter
+  // High-contrast elongated Cartier Roman numerals filling the full outer border (Didone/Bodoni proportions)
   const romans=['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']
-  c.fillStyle='#131416'; c.textAlign='center'; c.textBaseline='middle'
-  const numR=S*.395
+  c.fillStyle='#0a0b0d'; c.textAlign='center'; c.textBaseline='middle'
+  const numR=S*.392
   for(let i=0;i<12;i++){
    if(i===6&&spec.hasDate)continue
-   const ang=(i/12)*pi*2-pi/2
-   const dx=Math.cos(ang), dy=Math.sin(ang)
+   const ang=(i/12)*tau-pi/2
+   const dx=cos(ang), dy=sin(ang)
    const dist=min(dx?numR/Math.abs(dx):1e9,dy?numR/Math.abs(dy):1e9)
    c.save(); c.translate(half+dx*dist,half+dy*dist)
    let rot=ang+pi/2
    if(i>=5&&i<=7) rot+=pi
    c.rotate(rot)
-   c.font='700 150px Georgia,"Times New Roman",serif'
-   c.scale(.78,1.12)
+   // Bold high-contrast Times/Didone elongated strokes matching official Cartier Santos numerals
+   c.font='700 250px "Times New Roman",Bodoni,Didot,Georgia,serif'
+   const squeeze=romans[i].length>=3?.68:.84
+   c.scale(squeeze,1.28)
    c.fillText(romans[i],0,0)
    c.restore()
   }
 
-  // 6 o'clock date aperture on Large Santos
+  // 6 o'clock date aperture on Large Santos with crisp fine-stroke Cartier date font
   if(spec.hasDate){
-   c.fillStyle='#f6f7f9'; c.fillRect(half-78,S*.795,156,172)
-   c.strokeStyle='#222328'; c.lineWidth=8; c.strokeRect(half-78,S*.795,156,172)
-   c.fillStyle='#141517'; c.font='600 128px Arial,sans-serif'; c.fillText('18',half,S*.842)
+   c.fillStyle='#f7f8fa'; c.fillRect(half-82,S*.765,164,178)
+   const dg=c.createLinearGradient(0,S*.765,0,S*.765+42)
+   dg.addColorStop(0,'rgba(0,0,0,.32)'); dg.addColorStop(1,'rgba(0,0,0,0)')
+   c.fillStyle=dg; c.fillRect(half-82,S*.765,164,42)
+   c.strokeStyle='#18191d'; c.lineWidth=7; c.strokeRect(half-82,S*.765,164,178)
+   c.fillStyle='#101114'; c.font='500 132px "Times New Roman",Georgia,serif'
+   c.save(); c.translate(half,S*.812); c.scale(1.06,1); c.fillText('18',0,0); c.restore()
   }
 
-  c.fillStyle='#141517'
-  c.font='700 78px Georgia,"Times New Roman",serif'
-  c.save(); c.translate(half,S*.355); c.scale(1.12,.92); c.fillText('CARTIER',0,0); c.restore()
-  c.font='600 42px Arial,sans-serif'
-  c.fillText('AUTOMATIC',half,S*.645)
-  c.font='600 30px Arial,sans-serif'
-  c.fillText('SWISS MADE',half,S*.965)
+  // Authentic wide-tracked Cartier wordmark & fine AUTOMATIC inside the railroad track
+  c.fillStyle='#0e0f12'
+  c.font='700 72px "Times New Roman",Georgia,serif'
+  c.save(); c.translate(half,S*.382); c.scale(1.16,.84); c.fillText('C A R T I E R',0,0); c.restore()
+  c.font='500 38px Arial,Helvetica,sans-serif'
+  c.save(); c.translate(half,S*.618); c.scale(1.05,1); c.fillText('A U T O M A T I C',0,0); c.restore()
+  c.font='600 24px Arial,sans-serif'
+  c.fillText('SWISS   MADE',half,S*.972)
  })
- const m=sharedStd({map:tex,roughness:.55,metalness:.06,envMapIntensity:.40})
+ const m=sharedStd({map:tex,roughness:.52,metalness:.05,envMapIntensity:.38})
  santosDialCache.set(spec.variant,m)
  return m
 }
 
-// Iconic Santos SmartLink bracelet: flat brushed single links with 2 exposed screws per link
+// Rounded barrel-profile Santos SmartLink bracelet with prominent domed slotted screws!
 function buildSantosBracelet(root:T.Group,spec:SantosSpec,a:number,b:number){
  const halfL=spec.lugToLug/2
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const curve=wristCurve(a,b,halfL-1.4,spec.thickness*.42,1.55)
+  const curve=wristCurve(a,b,halfL-2.8,spec.thickness*.46,1.45)
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
-  const pitch=4.9
-  const n=Math.max(7,Math.round(len/pitch)), step=len/n
+  const pitch=4.65
+  const n=Math.max(8,Math.round(len/pitch)), step=len/n
   for(let i=0;i<n;i++){
    const from=at(i*step), to=at((i+1)*step)
    const mid=from.clone().lerp(to,.5)
    const h=from.distanceTo(to)
-   const taper=min(1,(i*step)/45)
+   const taper=min(1,(i*step)/46)
    const w=T.MathUtils.lerp(spec.lugW,spec.claspW,taper)
    const o=groupAt(p,0,mid.y,mid.z)
    o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-   box(o,MAT.steelBrushedH,0,0,0,w,h-.16,2.45,.26)
-   // Signature pair of exposed polished screws on every Santos bracelet link
-   if(i<8){
+   // Smoothly rounded cylindrical-top brushed Santos link (catches horizontal highlight!)
+   box(o,MAT.steelBrushedH,0,0,0,w,h-.14,2.45,.88)
+   // Prominent domed silver screws with crisp angled slots (2 per link)
+   if(i<9){
     for(const sx of [-1,1]){
-     coin(o,MAT.steelMirror,.58,1.22,.10,sx*(w*.34),0)
-     box(o,MAT.darkVoid,sx*(w*.34),0,1.33,.78,.11,.03,.01)
+     const scX=sx*(w*.33)
+     const screw=put(o,new T.SphereGeometry(.82,20,12),MAT.steelMirror,scX,0,1.02)
+     screw.scale.set(1.15,.95,.42)
+     const slot=box(o,MAT.darkVoid,scX,0,1.34,1.15,.15,.05,.01)
+     slot.rotation.z=(i%3-.8)*.45
     }
    }
   }
@@ -115,61 +202,91 @@ function buildSantosBracelet(root:T.Group,spec:SantosSpec,a:number,b:number){
 export function santos(a:number,b:number,variant:'medium'|'large'){
  const spec=SANTOS_SPECS[variant]
  const root=new T.Group()
- const halfW=spec.width/2, halfL=spec.lugToLug/2
+ const halfW=spec.width/2
  const zTop=spec.thickness
-
- // 1. Curved rounded-square satin case body + sculpted integrated lugs (kept cleanly below dialZ)
  const dialZ=zTop-1.65
- box(root,MAT.steelBrushedV,0,0,dialZ*.46,spec.width,spec.width*.96,dialZ*.86,3.4)
- // Sculpted tapered lugs extending to ±halfL
- box(root,MAT.steelBrushedV,0,0,dialZ*.42,spec.lugW+5.8,spec.lugToLug,dialZ*.76,2.2)
- // Polished outer case bevels sitting just under the dial plane
- box(root,MAT.steelMirror,0,0,dialZ-.38,spec.width-.6,spec.width*.94,.52,3.1)
 
- // Sleek curved crown guards + 7-sided crown with blue cabochon
- box(root,MAT.steelMirror,halfW-.2,0,zTop*.46,2.6,10.5,zTop*.54,.75)
- const crown=groupAt(root,halfW+.3,0,zTop*.46); crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[2.1,0],[2.3,.4],[2.3,1.8],[1.9,2.2],[.01,2.3]],7,.22),MAT.steelMirror)
- const cab=put(crown,new T.SphereGeometry(1.15,24,16),MAT.blueCabochon,0,0,2.15)
+ // 1. Continuous sculpted S-curved brushed Santos case body (top bevel stays cleanly below dialZ)
+ const caseShape=santosCaseShape(spec)
+ const caseGeo=new T.ExtrudeGeometry(caseShape,{
+  depth:dialZ-1.45,
+  bevelEnabled:true,
+  bevelThickness:.45,
+  bevelSize:.50,
+  bevelSegments:4,
+  curveSegments:32
+ })
+ put(root,caseGeo,MAT.steelBrushedV,0,0,.35)
+ // Mirror-polished outer chamfer rim around the S-curved case perimeter
+ const caseRimGeo=new T.ExtrudeGeometry(caseShape,{
+  depth:.28,
+  bevelEnabled:true,
+  bevelThickness:.24,
+  bevelSize:.28,
+  bevelSegments:3,
+  curveSegments:32
+ })
+ put(root,caseRimGeo,MAT.steelMirror,0,0,dialZ-.85)
+
+ // Sculpted tapered crown guards + 7-sided crown with faceted blue spinel
+ const guardShape=new T.Shape()
+ guardShape.moveTo(halfW-1.2,-6.8); guardShape.quadraticCurveTo(halfW+1.8,-5.2,halfW+1.8,-2.8)
+ guardShape.lineTo(halfW+1.8,2.8); guardShape.quadraticCurveTo(halfW+1.8,5.2,halfW-1.2,6.8)
+ guardShape.lineTo(halfW-1.2,-6.8)
+ put(root,new T.ExtrudeGeometry(guardShape,{depth:dialZ*.65,bevelEnabled:true,bevelThickness:.35,bevelSize:.35,bevelSegments:3}),MAT.steelMirror,0,0,dialZ*.18)
+
+ const crown=groupAt(root,halfW+.7,0,dialZ*.55); crown.rotation.y=pi/2
+ put(crown,polar([[.01,0],[2.1,0],[2.45,.45],[2.45,1.85],[2.0,2.25],[.01,2.35]],7,.22),MAT.steelMirror)
+ const cab=put(crown,new T.SphereGeometry(1.25,24,16),MAT.blueCabochon,0,0,2.20)
  cab.scale.set(1,1,.75)
 
- // 2. Signature mirror-polished square Santos bezel (with swooping top/bottom lips) + 8 screws!
- const bezW=spec.dialSize+5.8
- const barT=(bezW-spec.dialSize)/2
- // 4 bezel frame sides forming a crisp hollow square around the dial
- for(const sy of [-1,1]) box(root,MAT.steelMirror,0,sy*(spec.dialSize/2+barT/2+.2),zTop-.72,bezW,barT+.7,1.45,.45)
- for(const sx of [-1,1]) box(root,MAT.steelMirror,sx*(spec.dialSize/2+barT/2),0,zTop-.72,barT,bezW,1.45,.45)
- // 8 exposed bezel screws (2 per side!)
- const screwOff=spec.dialSize/2+barT*.52
- const screwSpan=spec.dialSize*.26
+ // 2. Iconic rounded-corner swooping mirror-polished Santos bezel + 8 prominent domed screws
+ const bezShape=santosBezelShape(spec)
+ const bezGeo=new T.ExtrudeGeometry(bezShape,{
+  depth:1.15,
+  bevelEnabled:true,
+  bevelThickness:.32,
+  bevelSize:.32,
+  bevelSegments:4,
+  curveSegments:32
+ })
+ put(root,bezGeo,MAT.steelMirror,0,0,dialZ+.12)
+
+ // 8 prominent circular domed screws on the bezel (2 per side, matching official photo!)
+ const screwOff=spec.dialSize/2+1.82
+ const screwSpan=spec.dialSize*.27
  const screwCoords:[number,number][]=[
   [-screwSpan,screwOff],[screwSpan,screwOff],[-screwSpan,-screwOff],[screwSpan,-screwOff],
   [screwOff,screwSpan],[screwOff,-screwSpan],[-screwOff,screwSpan],[-screwOff,-screwSpan]
  ]
- for(const [sx,sy] of screwCoords){
-  coin(root,MAT.steelMirror,.62,zTop-.02,.10,sx,sy)
-  box(root,MAT.darkVoid,sx,sy,zTop+.09,.82,.12,.03,.01)
+ for(let i=0;i<screwCoords.length;i++){
+  const [sx,sy]=screwCoords[i]
+  const sc=put(root,new T.SphereGeometry(.86,20,12),MAT.steelMirror,sx,sy,zTop-.26)
+  sc.scale.set(1,1,.42)
+  const slot=box(root,MAT.darkVoid,sx,sy,zTop+.08,1.12,.14,.05,.01)
+  slot.rotation.z=(i%4-1.5)*.55
  }
 
- // 3. Square opaline dial + blued steel sword hands + slim blued seconds + sapphire
+ // 3. Squircle opaline dial + heat-blued sword hands + slim blued seconds + curved sapphire
  const dGroup=groupAt(root,0,0,dialZ)
- put(dGroup,new T.PlaneGeometry(spec.dialSize+.4,spec.dialSize+.4),getSantosDial(spec)).receiveShadow=true
+ put(dGroup,new T.PlaneGeometry(spec.dialSize+1.2,spec.dialSize+1.2),getSantosDial(spec)).receiveShadow=true
 
- const hLen=spec.dialSize*.30
+ const hLen=spec.dialSize*.28
  const hour=groupAt(dGroup,0,0,.48,58*pi/180)
- slab(hour,[[-.26,-.5],[-.52,hLen*.42],[0,hLen],[.52,hLen*.42],[.26,-.5]],MAT.bluedSteel,0,.11,.025)
+ slab(hour,[[-.26,-.5],[-.58,hLen*.42],[0,hLen],[.58,hLen*.42],[.26,-.5]],MAT.bluedSteel,0,.11,.025)
 
- const mLen=spec.dialSize*.44
+ const mLen=spec.dialSize*.43
  const minute=groupAt(dGroup,0,0,.78,-56*pi/180)
- slab(minute,[[-.22,-.6],[-.42,mLen*.45],[0,mLen],[.42,mLen*.45],[.22,-.6]],MAT.bluedSteel,0,.11,.025)
+ slab(minute,[[-.22,-.6],[-.46,mLen*.45],[0,mLen],[.46,mLen*.45],[.22,-.6]],MAT.bluedSteel,0,.11,.025)
 
- const seconds=groupAt(dGroup,0,0,1.08,2.45)
- box(seconds,MAT.bluedSteel,0,spec.dialSize*.14,.04,.16,spec.dialSize*.56,.07,.015)
- coin(dGroup,MAT.bluedSteel,.58,.44,.76)
+ const seconds=groupAt(dGroup,0,0,1.08,2.85)
+ box(seconds,MAT.bluedSteel,0,spec.dialSize*.14,.04,.16,spec.dialSize*.58,.07,.015)
+ coin(dGroup,MAT.bluedSteel,.68,.44,.78)
 
- put(dGroup,new T.PlaneGeometry(spec.dialSize+.2,spec.dialSize+.2),MAT.crystal,0,0,1.62).renderOrder=1
+ const crysShape=roundedRectShape(spec.dialSize+.2,spec.dialSize+.2,3.4)
+ put(dGroup,new T.ShapeGeometry(crysShape,24),MAT.crystal,0,0,1.58).renderOrder=1
 
- // 4. SmartLink exposed-screw bracelet
+ // 4. Rounded barrel-link SmartLink bracelet with prominent screws
  buildSantosBracelet(root,spec,a,b)
 
  return root
