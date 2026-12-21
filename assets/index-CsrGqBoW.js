@@ -4460,19 +4460,21 @@ lucide.createIcons({icons});\``);if(r===void 0)throw Error("`createIcons()` only
     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.36);
 
     #if MK == 1 || MK == 4
-     float g=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
-     float br=.24+.64*band(y,.34,.22,.20)+.60*band(y,-.48,.26,.23)
-       +.54*band(y,.92,.18,.16)+.16*band(x,-.35,.48,.45)+.42*band(y,-.05,.12,.10);
-     l=br*(.84+.28*g);
+     float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
+     float br=.026+.76*band(y,.37,.16,.158)+.74*band(y,-.51,.22,.19)
+       +.69*band(y,.96,.15,.13)+.069*band(x,-.38,.48,.45)
+       +.50*band(y,-.06,.08,.078)+.34*band(y,-.92,.055,.05);
+     // Keep top faces richly satin-brushed while bevels/edges catch crisp metallic specular contrast (like Submariner!)
+     l=mix(l,br*(.78+.39*g),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
      vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
-     vec3 color=vec3(.032)+base*l*(MK==4?.64:.72);
-     color=mix(color,color*.74+env*(MK==4?.28:.34),locationMix);
+     vec3 color=vec3(.014)+base*l*(MK==4?.62:.68);
+     color=mix(color,color*(MK==4?.70:.72)+env*(MK==4?.28:.34),locationMix);
     #elif MK == 2
-     float g=fract(sin(dot(floor(L.xy*vec2(1.8,140.)),vec2(51.13,.357)))*4321.);
-     float br=.045+.74*band(x,.30,.20,.18)+.70*band(x,-.45,.24,.21)
-       +.58*band(y,.42,.22,.19)+.48*band(y,-.38,.18,.16);
-     l=br*(.80+.34*g);
-     vec3 color=vec3(.018)+vec3(.96,.98,1.)*l*.68;
+     float g=fract(sin(dot(floor(L.xy*vec2(2.,120.)),vec2(51.13,.357)))*4321.);
+     float br=.026+.74*band(x,.34,.17,.16)+.70*band(x,-.48,.22,.19)
+       +.58*band(y,.42,.18,.16)+.44*band(y,-.38,.14,.12);
+     l=mix(l,br*(.78+.39*g),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
+     vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.68;
      color=mix(color,color*.72+env*.34,locationMix);
     #elif MK == 3
      vec3 color=vec3(.018,.017,.016)+vec3(.88,.86,.83)*l*.64;
@@ -4503,11 +4505,11 @@ lucide.createIcons({icons});\``);if(r===void 0)throw Error("`createIcons()` only
      vec3 color=vec3(.010,.012,.016)+vec3(.18,.20,.24)*l*.55;
      color=mix(color,color*.60+env*.10,locationMix);
     #elif MK == 11
-     // Flat mirror-polished steel with soft room bounce so flat bezels (Santos) never turn black.
-     float roomFill=.28+.18*smoothstep(-.4,.8,r.y)+.10*band(x,.0,.65,.45);
-     float ml=mix(roomFill,l,.70);
-     vec3 color=vec3(.024)+vec3(.96,.98,1.)*ml*.78;
-     color=mix(color,color*.58+env*.36,locationMix);
+     // Flat mirror-polished steel with subtle room bounce so flat bezels (Santos, Tank) stay metallic silver without turning black or chalky.
+     float roomFill=.16+.16*smoothstep(-.4,.8,r.y)+.08*band(x,.0,.65,.45);
+     float ml=mix(roomFill,l,.76);
+     vec3 color=vec3(.016)+vec3(.96,.98,1.)*ml*.72;
+     color=mix(color,color*.56+env*.34,locationMix);
     #else
      // High-contrast liquid mirror steel (for curved lugs, 72-facet fluted bezels, Jubilee links).
      vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.72;
