@@ -2,6 +2,7 @@ import './style.css'
 import * as T from 'three'
 import {createIcons,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,X} from 'lucide'
 import {build,studio} from './model'
+import {WATCHES,brands,typesForBrand,watchesFor} from './catalog'
 import {studioAngle,lightColor} from './submariner'
 import {wristDelta,centerDial} from './rotation'
 import {poses,presets,surroundings} from './environments'
@@ -26,7 +27,8 @@ scene.add(key,new T.HemisphereLight(0xfff4ea,0x695038,.42))
 const arm=new T.Group()
 scene.add(arm)
 let view=presets[0]
-let model=0,cloth=0,tone=2,zoom=1,roll=view.roll,tilt=view.tilt,auto=false
+let current=WATCHES[0],cloth=0,tone=2,zoom=1,roll=view.roll,tilt=view.tilt,auto=false
+let pickBrand=current.brand,pickType=current.type
 const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
 const size=$('#Wrist input') as HTMLInputElement
 let frame=0
@@ -41,7 +43,7 @@ function draw(){
  camera.updateProjectionMatrix()
  arm.rotation.set(roll+(auto?.49*Math.sin(performance.now()/1050):0),tilt,angle,'ZXY')
  // The pinion sits above the wrist surface. Compensate for its full rotated offset.
- centerDial(arm,11.08)
+ centerDial(arm,current.pinionHeight)
  renderer.render(scene,camera)
  if(auto)queue()
 }
@@ -53,17 +55,17 @@ function resize(){
 window.onresize=resize;resize()
 let lastWatch=''
 function update(){
- const signature=model+'-'+size.value
+ const signature=current.id+'-'+size.value
  const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
  reused?.removeFromParent()
  lastWatch=signature
- arm.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.LineSegments){o.geometry.dispose();o.material.dispose()}})
+ arm.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.LineSegments){o.geometry.dispose();if(!(o.material as T.Material).userData?.shared)(o.material as T.Material).dispose()}})
  arm.clear()
- arm.add(build(+size.value,tones[tone],['#242426','#243752','#eee3ca',''][cloth],model===0,poses[view.pose],reused))
+ arm.add(build(+size.value,tones[tone],['#242426','#243752','#eee3ca',''][cloth],current,poses[view.pose],reused))
  $('output').textContent=Number(size.value).toFixed(1)+' cm · '+(+size.value/2.54).toFixed(2)+' in'
- $('#make').textContent='ROLEX'
- $('#name').textContent=['Submariner Date','Submariner'][model]
- $('#details').textContent=(model?'124060':'126610LN')+'   ·   41 mm   ·   Oystersteel'
+ $('#make').textContent=current.brand.toUpperCase()
+ $('#name').textContent=current.name
+ $('#details').textContent=current.reference+'   ·   '+current.size+'   ·   '+current.material
  queue()
 }
 size.oninput=()=>update()
@@ -77,8 +79,37 @@ function options(q:string,initial:number,fn:(i:number)=>void){
  btn.onclick=()=>{buttons.forEach(b=>b.classList.toggle('active',b===btn));fn(i)}
  })
 }
+function renderWatchPicker(){
+ const brandList=$('#brands'), typeList=$('#types'), modelList=$('#models')
+ brandList.innerHTML=''; typeList.innerHTML=''; modelList.innerHTML=''
+ const allBrands=brands()
+ if(!allBrands.includes(pickBrand))pickBrand=allBrands[0]
+ const availTypes=typesForBrand(pickBrand)
+ if(!availTypes.includes(pickType))pickType=availTypes[0]
+ for(const b of allBrands){
+  const btn=document.createElement('button')
+  btn.textContent=b; btn.dataset.brand=b
+  btn.classList.toggle('active',b===pickBrand)
+  btn.onclick=()=>{pickBrand=b;pickType=typesForBrand(b)[0];renderWatchPicker()}
+  brandList.append(btn)
+ }
+ for(const t of availTypes){
+  const btn=document.createElement('button')
+  btn.textContent=t; btn.dataset.type=t
+  btn.classList.toggle('active',t===pickType)
+  btn.onclick=()=>{pickType=t;renderWatchPicker()}
+  typeList.append(btn)
+ }
+ for(const w of watchesFor(pickBrand,pickType)){
+  const btn=document.createElement('button')
+  btn.textContent=w.label; btn.dataset.model=w.id
+  btn.classList.toggle('active',w.id===current.id)
+  btn.onclick=()=>{current=w;update();closePanel()}
+  modelList.append(btn)
+ }
+}
 options('#tones',tone,i=>{tone=i;update()})
-options('#Watch',0,i=>{model=i;update();closePanel()})
+renderWatchPicker()
 options('#Outfit',0,i=>{cloth=i;update()})
 options('#Scene',0,i=>{
  view=presets[i]
@@ -109,6 +140,7 @@ tabs.forEach(b=>b.onclick=()=>{
  if(active)return
  panel.hidden=false;b.classList.add('active')
  $('h2').textContent=b.textContent
+ if(b.textContent==='Watch'){pickBrand=current.brand;pickType=current.type;renderWatchPicker()}
  panel.querySelectorAll<HTMLElement>(':scope > div').forEach(d=>d.hidden=d.id!==b.textContent)
 })
 $('#close').onclick=closePanel

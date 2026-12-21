@@ -1,6 +1,19 @@
 import * as T from 'three'
 import {radii} from './fit.ts'
 import {submariner} from './submariner.ts'
+import {prx} from './prx.ts'
+import type {WatchEntry} from './catalog.ts'
+
+function buildWatch(entry:WatchEntry,a:number,b:number){
+ switch(entry.id){
+  case 'rolex-submariner-date': return submariner(a,b,true)
+  case 'rolex-submariner': return submariner(a,b,false)
+  case 'tissot-prx-35': return prx(a,b,'35')
+  case 'tissot-prx-38': return prx(a,b,'38')
+  case 'tissot-prx-40': return prx(a,b,'40')
+  case 'tissot-prx-carbon': return prx(a,b,'carbon')
+ }
+}
 
 const pi=Math.PI
 function texture(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
@@ -44,7 +57,7 @@ function surface(knit:boolean){
  return map
 }
 const skin=surface(false),knit=surface(true)
-export function build(cm:number,tone:string,sleeve:string,hasDate:boolean,pose:T.BufferGeometry,reused?:T.Group){
+export function build(cm:number,tone:string,sleeve:string,entry:WatchEntry,pose:T.BufferGeometry,reused?:T.Group){
  const root=new T.Group(),{a,b}=radii(cm)
  function mesh(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
  const o=new T.Mesh(g,m);o.position.set(x,y,z);root.add(o);o.castShadow=true;return o
@@ -124,7 +137,7 @@ export function build(cm:number,tone:string,sleeve:string,hasDate:boolean,pose:T
  mesh(g,new T.MeshStandardMaterial({color:sleeve,map:knit,bumpMap:knit,bumpScale:.7,roughness:.88,envMapIntensity:.35,side:T.DoubleSide})).receiveShadow=true
  }
  root.position.z=-b
- const watch=reused??submariner(a,b,hasDate)
+ const watch=reused??buildWatch(entry,a,b)
  watch.name='watch'
  root.add(watch)
  watch.position.z=b

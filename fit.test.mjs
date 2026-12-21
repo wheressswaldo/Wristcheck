@@ -3,9 +3,20 @@ import assert from 'node:assert/strict'
 import {radii} from './fit.ts'
 import {Euler,Vector3,Group,PerspectiveCamera} from 'three'
 import {wristAngle,wristDelta,centerDial} from './rotation.ts'
+import {WATCHES,brands,typesForBrand,watchesFor} from './catalog.ts'
+test('catalog organizes watches by brand -> type -> watch',()=>{
+ assert.deepEqual(brands(),['Rolex','Tissot'])
+ assert.deepEqual(typesForBrand('Rolex'),['Diver'])
+ assert.deepEqual(typesForBrand('Tissot'),['Sport'])
+ assert.equal(watchesFor('Rolex','Diver').length,2)
+ assert.equal(watchesFor('Tissot','Sport').length,4)
+ for(const w of WATCHES){
+  assert.ok(w.pinionHeight>8 && w.pinionHeight<14)
+ }
+})
 test('dial projects to viewport centre through rotation, aspect and zoom changes',()=>{
  const arm=new Group()
- for(const height of [11.08,9.25])for(const aspect of [.46,1.6,2.3])for(const z of [100,600,1400]){
+ for(const height of [11.08,9.8,10.05])for(const aspect of [.46,1.6,2.3])for(const z of [100,600,1400]){
   const camera=new PerspectiveCamera(27,aspect,1,4000)
   camera.position.z=z
   camera.updateMatrixWorld()

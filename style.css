@@ -21,7 +21,14 @@ nav button svg{width:22px;height:22px}
 #hint{bottom:calc(4% + 100px);text-shadow:0 1px 5px #000;pointer-events:none}
 section{bottom:calc(4% + 90px);width:min(340px,95vw);border-radius:22px;padding:20px;z-index:3}
 h2{font:25px Georgia;margin:0 0 18px}#close{float:right;height:32px;min-width:32px}
-section div>button{width:100%;margin:6px 0;border-radius:12px}input{width:100%;accent-color:#ecc893;margin:15px 0 0}output{float:right}label{display:block;margin-top:18px}#tones button{width:36px;min-width:30px;height:36px;border-radius:50%}#tones button.active{outline:2px solid ivory;outline-offset:2px}
+section div>button,#models button{width:100%;margin:6px 0;border-radius:12px}
+.picker-label{font:bold 10px Arial;letter-spacing:2px;text-transform:uppercase;color:#edcd9e;margin:10px 0 6px}
+.picker-label:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.chips button{width:auto;height:34px;min-width:0;padding:0 14px;margin:0;border-radius:18px;font-size:13px}
+#models{max-height:220px;overflow:auto;padding-right:2px}
+#models button{height:40px;font-size:13px}
+input{width:100%;accent-color:#ecc893;margin:15px 0 0}output{float:right}label{display:block;margin-top:18px}#tones button{width:36px;min-width:30px;height:36px;border-radius:50%}#tones button.active{outline:2px solid ivory;outline-offset:2px}
 @media(max-width:1100px){article{bottom:145px;left:5%}footer{bottom:116px;right:5%}#hint{display:none}nav{bottom:22px}}
 @media(max-width:650px){header{top:18px;left:5%;right:5%}.brand{font-size:24px}.brand svg{width:27px}#save span{display:none}#save{padding:0}nav button{width:21vw}aside{top:56%}aside button{min-width:38px;height:38px}article{bottom:136px}footer{left:5%;bottom:110px;font-size:11px}section{bottom:106px}}
 @media(max-height:550px){article{bottom:15px}footer,#hint{display:none}nav{bottom:10px;left:auto;right:2%;transform:none}nav button{width:60px;height:50px}section{bottom:82px;max-height:68vh;overflow:auto}header{top:8px}}
