@@ -1,0 +1,86 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {preview} from 'vite'
+const server=process.env.VIEW_URL?null:await preview({preview:{host:'127.0.0.1',port:4173}})
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--no-proxy-server']})
+try{
+const page=await browser.newPage({viewport:{width:1280,height:800}})
+const errors=[]
+await page.addInitScript(()=>document.addEventListener('webglcontextlost',()=>console.error('WebGL context lost'),true))
+page.on('pageerror',e=>{errors.push(e);console.log(e.message)})
+page.on('console',m=>{if(m.type()==='error'){console.log(m.location(),m.text());errors.push(m.text())}})
+await page.goto(process.env.VIEW_URL||server.resolvedUrls.local[0])
+await page.waitForSelector('h1:not(:empty)',{timeout:15000})
+await page.screenshot({path:'desktop.local.png'})
+if(process.env.SCENES){
+ for(const width of [960,390]){
+  await page.setViewportSize({width,height:width===390?844:620})
+  for(const [i,title] of ['Behind the wheel','Outdoor sun','Looking down','Studio'].entries()){
+   await page.locator('nav button').nth(3).click()
+   await page.locator('#Scene button').filter({hasText:title}).click()
+   await page.waitForTimeout(i===0?1400:350)
+   assert.match(await page.locator('footer').innerText(),new RegExp(title))
+   await page.screenshot({path:'scene'+width+i+'.local.png'})
+  }
+ }
+ await page.setViewportSize({width:1280,height:800})
+}
+if(process.env.INSPECT){
+ const hideUI='header,nav,aside,article,footer,#hint{visibility:hidden}body:after{display:none}'
+ const matched={style:hideUI,clip:{x:292,y:42,width:690,height:640}}
+ await page.mouse.move(600,400)
+ await page.mouse.wheel(0,-570)
+ await page.waitForTimeout(500)
+ await page.screenshot({path:'date.local.png',...matched})
+ await page.locator('#reset').click()
+ await page.mouse.move(620,420)
+ await page.mouse.wheel(0,-650)
+ await page.mouse.down()
+ await page.mouse.move(652,440)
+ await page.mouse.up()
+ await page.waitForTimeout(400)
+ await page.screenshot({path:'front.local.png',style:hideUI,clip:{x:260,y:0,width:760,height:750}})
+ await page.mouse.down()
+ await page.mouse.move(600,558)
+ await page.mouse.up()
+ await page.waitForTimeout(400)
+ await page.screenshot({path:'angle.local.png',style:hideUI,clip:{x:200,y:0,width:850,height:760}})
+ await page.mouse.down()
+ await page.mouse.move(721,655)
+ await page.mouse.up()
+ await page.waitForTimeout(400)
+ await page.screenshot({path:'side.local.png',style:hideUI,clip:{x:150,y:0,width:960,height:760}})
+ await page.locator('#reset').click()
+ await page.locator('nav button').first().click()
+ await page.locator('[data-model="1"]').click()
+ assert.equal(await page.locator('h1').innerText(),'Submariner')
+ await page.mouse.move(600,400)
+ await page.mouse.wheel(0,-570)
+ await page.waitForTimeout(500)
+ await page.screenshot({path:'nodate.local.png',...matched})
+ await page.locator('#reset').click()
+}
+assert.equal(await page.locator('#Watch button').count(),2)
+await page.getByRole('button',{name:'Watch',exact:true}).click()
+await page.locator('[data-model="1"]').click()
+await page.getByText('Wrist',{exact:true}).click()
+await page.locator('#Wrist input').fill('15')
+await page.keyboard.press('Escape')
+await page.setViewportSize({width:390,height:844})
+await page.waitForTimeout(500)
+await page.screenshot({path:'mobile.local.png'})
+assert.equal(await page.locator('h1').innerText(),'Submariner')
+await page.locator('nav button').last().click()
+assert.equal(await page.locator('nav button').count(),4)
+assert.equal(await page.locator('#Lighting,#angle').count(),0)
+await page.locator('#Scene button').filter({hasText:'Outdoor sun'}).click()
+await page.keyboard.press('Escape')
+await page.mouse.move(180,340)
+await page.mouse.down()
+await page.mouse.move(290,350)
+await page.mouse.up()
+const download=page.waitForEvent('download')
+await page.locator('#save').click()
+assert.equal((await download).suggestedFilename(),'Wristcheck-ROLEX.png')
+assert.equal(errors.length,0)
+}finally{await browser.close();await server?.close()}

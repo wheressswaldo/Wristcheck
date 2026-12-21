@@ -1,0 +1,132 @@
+import * as T from 'three'
+import {radii} from './fit.ts'
+import {submariner} from './submariner.ts'
+
+const pi=Math.PI
+function texture(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
+ const canvas=document.createElement('canvas')
+ canvas.width=w;canvas.height=h
+ paint(canvas.getContext('2d')!)
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ map.anisotropy=4
+ return map
+}
+export function studio(){
+ const map=texture(1024,512,c=>{
+ c.fillStyle='#181719';c.fillRect(0,0,1024,512)
+ for(const [x,y,w,h,color] of [[0,0,1024,115,'#ddd9cd'],[30,150,90,200,'#ffffff'],[180,90,140,155,'#fafafa'],[335,100,12,280,'white'],[415,180,165,230,'#9e9a96'],[600,80,40,260,'white'],[675,200,160,140,'#dedbd9'],[860,120,95,220,'white'],[0,380,1024,132,'#646265']] as const){
+ c.fillStyle=color;c.fillRect(x,y,w,h)
+ }
+ })
+ map.mapping=T.EquirectangularReflectionMapping
+ return map
+}
+function surface(knit:boolean){
+ let seed=21
+ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ const map=texture(1024,1024,c=>{
+ const data=c.createImageData(1024,1024)
+ for(let i=0;i<data.data.length;i+=4){
+ const x=i/4%1024,y=Math.floor(i/4096)
+ const v=knit?158+47*Math.sin(y*pi/4)+32*Math.sin(x*pi/2+Math.cos(y*pi/4))+rand()*58:200+rand()*49+8*Math.sin(x*.065+Math.sin(y*.08))+4*Math.sin(y*.24+Math.cos(x*.16))
+ data.data.set([v,v,v,255],i)
+ }
+ c.putImageData(data,0,0)
+ if(!knit)for(let i=0;i<9500;i++){
+ const x=rand()*1024,y=rand()*1024
+ c.strokeStyle='rgba(62,31,23,'+rand()*.25+')';c.lineWidth=rand()*.85
+ c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-6,y+rand()*5,x-rand()*18,y+rand()*14-7);c.stroke()
+ }
+ })
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ map.repeat.set(2,1)
+ return map
+}
+const skin=surface(false),knit=surface(true)
+export function build(cm:number,tone:string,sleeve:string,hasDate:boolean,pose:T.BufferGeometry,reused?:T.Group){
+ const root=new T.Group(),{a,b}=radii(cm)
+ function mesh(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
+ const o=new T.Mesh(g,m);o.position.set(x,y,z);root.add(o);o.castShadow=true;return o
+ }
+ const geometry=pose.clone()
+ const pos=geometry.attributes.position,uv=[],colors=[]
+ // MCP joints in the baked hand, pinky through index, in millimetres.
+ const joints=[[106,31,22],[117,16,13],[124,-2,-3],[124,-23,-12]]
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+  const mix=T.MathUtils.smoothstep(x,18,95)
+  const scale=T.MathUtils.lerp(a/30.76,1+(a/31-1)*.31,mix)
+  const u=Math.atan2(z,y)
+  let relief=0,flush=0
+  if(x>25 && x<149 && z>-6){
+   const back=T.MathUtils.smoothstep(z,-6,5)*T.MathUtils.smoothstep(x,25,62)
+   for(const [kx,ky,base] of joints){
+    const dx=x-kx,dy=y-ky
+    const joint=Math.exp(-dx*dx/101-dy*dy/42)*back
+    const offset=y-T.MathUtils.lerp(base,ky,T.MathUtils.smoothstep(x,35,kx))
+    relief+=joint*2.35+back*Math.exp(-offset*offset/12)*(1-T.MathUtils.smoothstep(dx,-12,3))*1.02
+    flush+=joint
+   }
+  }
+  pos.setXYZ(i,x,scale*y,scale*z+relief)
+  uv.push(x/320,T.MathUtils.lerp(u/(2*pi),.25-y/161,mix))
+  const width=10.5+8.7*(1-T.MathUtils.smoothstep(Math.abs(y),6,24))*T.MathUtils.smoothstep(z,0,12)
+  const shade=.96-.78*(1-T.MathUtils.smoothstep(Math.abs(x),width-3,width+6))-(sleeve?.42:0)*Math.exp(-(((x+23)/5)**2))
+  const blush=.86*flush+.22*mix
+  colors.push(shade+.09*blush,shade-.083*blush,shade-.062*blush)
+ }
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geometry.computeVertexNormals()
+ mesh(geometry,new T.MeshStandardMaterial({color:tone,map:skin,bumpMap:skin,bumpScale:.27,roughness:.66,vertexColors:true,envMapIntensity:.39})).receiveShadow=true
+ // Fine, tapered hairs on the back of the wrist. Keep the palm and fingers bare.
+ let seed=712
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ const hair:number[]=[]
+ const idx=geometry.index!
+ const V=(i:number)=>new T.Vector3().fromBufferAttribute(pos,idx.getX(i))
+ for(let i=0;i<idx.count;i+=3){
+  const v=V(i)
+  if(v.x< (sleeve?-29:-170)||v.x>107||v.z<-5)continue
+  const tri=new T.Triangle(v,V(i+1),V(i+2))
+  const count=tri.getArea()*(.026+.19*(1-T.MathUtils.smoothstep(v.x,24,77)))
+  const normal=tri.getNormal(new T.Vector3())
+  for(let j=rand();j<count;j++){
+   const t=Math.sqrt(rand())
+   const start=v.clone().lerp(tri.b.clone().lerp(tri.c,rand()),t)
+   const length=1+rand()*(6-3*T.MathUtils.smoothstep(v.x,32,75))
+   const tangent=new T.Vector3(-length,rand()*4-2,0).projectOnPlane(normal)
+   const mid=start.clone().addScaledVector(tangent,.54).addScaledVector(normal,.17+rand()*.58)
+   const end=start.clone().add(tangent).addScaledVector(normal,.12+rand()*.5)
+   mid.y+=rand()*.75-.38
+   hair.push(...start.toArray(),...mid.toArray(),...mid.toArray(),...end.toArray())
+  }
+ }
+ const strands=new T.BufferGeometry()
+ strands.setAttribute('position',new T.Float32BufferAttribute(hair,3))
+ root.add(new T.LineSegments(strands,new T.LineBasicMaterial({color:0x50372a,transparent:true,opacity:.28,depthWrite:false})))
+ if(sleeve){
+ const p=[],uv=[],index=[]
+ for(let i=0;i<=170;i++)for(let j=0;j<=144;j++){
+ const t=j*pi/72
+ const x=-22-(170-i)*1.62-Math.max(0,60-i)*8+1.4*Math.cos(2*t+.8)
+ const expand=1+Math.min(220,-x-10)*.003
+ const folds=T.MathUtils.smoothstep(-x,31,70)
+ const seam=1.1*Math.exp(-(((x+27)/1.95)**2))-.47*Math.exp(-(((x+31)/1.3)**2))
+ const extra=4.6+seam+Math.cos(x*.12+t)*.7+Math.cos(t*72)*.17+folds*(4+2*Math.cos(7*t+x*.058)+2.1*Math.sin(x*.27+2*Math.sin(3*t)))+Math.sin(i*.5)*.3-Math.max(0,i-167)**2*.64
+ p.push(x,(a*expand+extra)*Math.cos(t),(b*expand+extra)*Math.sin(t))
+ uv.push(x/364,j/144)
+ const k=i*145+j
+ if(i*j)index.push(k-146,k-145,k,k-146,k,k-1)
+ }
+ const g=new T.BufferGeometry();g.setIndex(index);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
+ mesh(g,new T.MeshStandardMaterial({color:sleeve,map:knit,bumpMap:knit,bumpScale:.7,roughness:.88,envMapIntensity:.35,side:T.DoubleSide})).receiveShadow=true
+ }
+ root.position.z=-b
+ const watch=reused??submariner(a,b,hasDate)
+ watch.name='watch'
+ root.add(watch)
+ watch.position.z=b
+ return root
+}

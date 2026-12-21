@@ -1,0 +1,38 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {radii} from './fit.ts'
+import {Euler,Vector3,Group,PerspectiveCamera} from 'three'
+import {wristAngle,wristDelta,centerDial} from './rotation.ts'
+test('dial projects to viewport centre through rotation, aspect and zoom changes',()=>{
+ const arm=new Group()
+ for(const height of [11.08,9.25])for(const aspect of [.46,1.6,2.3])for(const z of [100,600,1400]){
+  const camera=new PerspectiveCamera(27,aspect,1,4000)
+  camera.position.z=z
+  camera.updateMatrixWorld()
+  for(const roll of [-1.37,.12,1.37]){
+   arm.rotation.set(roll,.57,.81,'ZXY')
+   centerDial(arm,height)
+   const projected=arm.localToWorld(new Vector3(0,0,height)).project(camera)
+   assert.ok(Math.hypot(projected.x,projected.y)<1e-10)
+  }
+ }
+})
+test('dial follows all four screen directions from the initial pose',()=>{
+ const normal=({roll,tilt})=>new Vector3(0,0,1).applyEuler(new Euler(-.16+roll,-.1+tilt,wristAngle,'ZXY'))
+ for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const motion=normal(wristDelta(x*.25,y*.25)).sub(normal(wristDelta(0,0)))
+  assert.ok(motion.x*x-motion.y*y>.22)
+  assert.ok(Math.abs(motion.x*y+motion.y*x)<.02)
+ }
+})
+test('wrist cross section preserves requested circumference',()=>{
+ for(const cm of [13,17,22]){
+ const {a,b}=radii(cm)
+ let perimeter=0
+ for(let i=0;i<4096;i++){
+ const t=i*Math.PI/2048
+ perimeter+=Math.hypot(a*Math.sin(t),b*Math.cos(t))*Math.PI/2048
+ }
+ assert.ok(Math.abs(perimeter-cm*10)<.01)
+ }
+})

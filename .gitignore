@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.local
+*.local.png
+*.local.jpg
+sources/
+DESIGN.md
+REFERENCES.md
+WATCH-MODELLING.md

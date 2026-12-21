@@ -1,0 +1,161 @@
+import './style.css'
+import * as T from 'three'
+import {createIcons,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,X} from 'lucide'
+import {build,studio} from './model'
+import {studioAngle,lightColor} from './submariner'
+import {wristDelta,centerDial} from './rotation'
+import {poses,presets,surroundings} from './environments'
+import {Mountain} from 'lucide'
+const $=(q:string)=>document.querySelector<HTMLElement>(q)!
+const canvas=$('#view') as HTMLCanvasElement
+const icons=()=>createIcons({icons:{Mountain,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,X}})
+icons()
+const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(27,1,1,1200)
+const softbox=studio()
+scene.environment=softbox
+const key=new T.DirectionalLight()
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFShadowMap
+key.castShadow=true
+key.shadow.mapSize.set(2048,2048)
+Object.assign(key.shadow.camera,{left:-155,right:155,bottom:-155,top:155})
+key.shadow.normalBias=.045
+key.shadow.camera.updateProjectionMatrix()
+scene.add(key,new T.HemisphereLight(0xfff4ea,0x695038,.42))
+const arm=new T.Group()
+scene.add(arm)
+let view=presets[0]
+let model=0,cloth=0,tone=2,zoom=1,roll=view.roll,tilt=view.tilt,auto=false
+const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
+const size=$('#Wrist input') as HTMLInputElement
+let frame=0
+function draw(){
+ frame=0
+ camera.aspect=innerWidth/innerHeight
+ const portrait=camera.aspect<.9
+ const angle=view.angle+(portrait?.18:0)
+ const span=Math.max(view.height,view.width/camera.aspect)/zoom
+ camera.position.z=span/.48
+ camera.far=camera.position.z+2600
+ camera.updateProjectionMatrix()
+ arm.rotation.set(roll+(auto?.49*Math.sin(performance.now()/1050):0),tilt,angle,'ZXY')
+ // The pinion sits above the wrist surface. Compensate for its full rotated offset.
+ centerDial(arm,11.08)
+ renderer.render(scene,camera)
+ if(auto)queue()
+}
+function queue(){if(!frame)frame=requestAnimationFrame(draw)}
+function resize(){
+ renderer.setPixelRatio(Math.min(2,Math.max(devicePixelRatio,Math.sqrt(5200000/(innerWidth*innerHeight)))))
+ renderer.setSize(innerWidth,innerHeight,false);queue()
+}
+window.onresize=resize;resize()
+let lastWatch=''
+function update(){
+ const signature=model+'-'+size.value
+ const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
+ reused?.removeFromParent()
+ lastWatch=signature
+ arm.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.LineSegments){o.geometry.dispose();o.material.dispose()}})
+ arm.clear()
+ arm.add(build(+size.value,tones[tone],['#242426','#243752','#eee3ca',''][cloth],model===0,poses[view.pose],reused))
+ $('output').textContent=Number(size.value).toFixed(1)+' cm · '+(+size.value/2.54).toFixed(2)+' in'
+ $('#make').textContent='ROLEX'
+ $('#name').textContent=['Submariner Date','Submariner'][model]
+ $('#details').textContent=(model?'124060':'126610LN')+'   ·   41 mm   ·   Oystersteel'
+ queue()
+}
+size.oninput=()=>update()
+tones.forEach((color,i)=>{
+ const btn=document.createElement('button');btn.style.background=color;btn.title='Skin tone '+(i+1);$('#tones').append(btn)
+})
+function options(q:string,initial:number,fn:(i:number)=>void){
+ const buttons=document.querySelectorAll<HTMLButtonElement>(q+' button')
+ buttons.forEach((btn,i)=>{
+ btn.classList.toggle('active',i===initial)
+ btn.onclick=()=>{buttons.forEach(b=>b.classList.toggle('active',b===btn));fn(i)}
+ })
+}
+options('#tones',tone,i=>{tone=i;update()})
+options('#Watch',0,i=>{model=i;update();closePanel()})
+options('#Outfit',0,i=>{cloth=i;update()})
+options('#Scene',0,i=>{
+ view=presets[i]
+ surroundings(scene,i,softbox,queue)
+ $('footer').textContent=view.title+'   /   Estimated fit'
+ applyLighting()
+ update();closePanel();reset()
+})
+function applyLighting(){
+ const a=view.sun
+ scene.environmentRotation.y=a
+ scene.environmentIntensity=view.fill
+ studioAngle.value=a
+ key.intensity=view.power
+ key.color.set(view.color)
+ lightColor.value.copy(key.color).lerp(new T.Color(0xffffff),.68)
+ key.shadow.radius=view.softness
+ key.position.set(-1+3*Math.sin(a),3*Math.cos(a),3).multiplyScalar(60)
+}
+applyLighting()
+update()
+const panel=$('section'),tabs=document.querySelectorAll<HTMLButtonElement>('nav button')
+function closePanel(){panel.hidden=true;tabs.forEach(b=>b.classList.remove('active'))}
+function hideHint(){$('#hint').style.display='none'}
+tabs.forEach(b=>b.onclick=()=>{
+ const active=b.classList.contains('active')
+ closePanel();hideHint()
+ if(active)return
+ panel.hidden=false;b.classList.add('active')
+ $('h2').textContent=b.textContent
+ panel.querySelectorAll<HTMLElement>(':scope > div').forEach(d=>d.hidden=d.id!==b.textContent)
+})
+$('#close').onclick=closePanel
+function animate(on:boolean){
+ auto=on;$('#play').innerHTML=on?'<i data-lucide="pause"></i>':'<i data-lucide="play"></i>';icons();queue()
+}
+$('#play').onclick=()=>{hideHint();animate(!auto)}
+function scale(f:number){zoom=T.MathUtils.clamp(zoom*f,.72,Math.max(view.height,view.width/camera.aspect)/46);queue()}
+$('#plus').onclick=()=>scale(1.15)
+$('#minus').onclick=()=>scale(1/1.15)
+function reset(){zoom=1;roll=view.roll;tilt=view.tilt;animate(false)}
+$('#reset').onclick=reset
+$('#full').onclick=async()=>{
+ if(document.fullscreenElement)await document.exitFullscreen()
+ else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()
+ else document.body.classList.toggle('focus')
+}
+$('#save').onclick=()=>{
+ renderer.setClearColor(0x35302c,1)
+ renderer.render(scene,camera)
+ const a=document.createElement('a');a.download='Wristcheck-'+$('#make').textContent+'.png';a.href=canvas.toDataURL();a.click()
+ renderer.setClearColor(0,0);queue()
+}
+const points=new Map<number,PointerEvent>()
+function distance(){const [a,b]=[...points.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+function turn(x:number,y:number){
+ const delta=wristDelta(x,y,view.angle+(camera.aspect<.9?.18:0))
+ roll=T.MathUtils.clamp(roll+delta.roll,-1.37,1.37)
+ tilt=T.MathUtils.clamp(tilt+delta.tilt,-.68,.68)
+ queue()
+}
+canvas.onpointerdown=e=>{
+ hideHint();closePanel();if(auto)animate(false)
+ canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)
+}
+canvas.onlostpointercapture=e=>points.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ const prev=points.get(e.pointerId);if(!prev)return
+ const d=points.size===2?distance():0
+ points.set(e.pointerId,e)
+ if(d)scale(distance()/d)
+ else turn((e.clientX-prev.clientX)*.005,(e.clientY-prev.clientY)*.005)
+}
+canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))}
+canvas.ondblclick=()=>$('#reset').click()
+window.onkeydown=e=>{
+ if(e.key==='Escape')closePanel()
+ if(e.target instanceof HTMLInputElement)return
+ if(e.key.startsWith('Arrow'))turn(e.key==='ArrowLeft'?-.1:e.key==='ArrowRight'?.1:0,e.key==='ArrowUp'?-.1:e.key==='ArrowDown'?.1:0)
+}
