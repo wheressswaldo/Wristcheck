@@ -140,12 +140,12 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
    const w=abs(row)===2?ow0:(isThin?tw0:cw0)
    const xPos=row===0?0:(Math.sign(row)*(isThin?(cw0*.5+tw0*.5+.02):(cw0*.5+tw0+ow0*.5+.04)))
    const elG=grid(6,24,(u,v)=>{
-    const y=T.MathUtils.lerp(16.2,23.2,v)
-    const zTop=T.MathUtils.lerp(7.6,3.6,Math.pow(v,1.4))+(row===0?.15:0)
+    const y=T.MathUtils.lerp(16.2,row===0?25.2:23.4,v)
+    const zTop=T.MathUtils.lerp(7.6,3.5,Math.pow(v,1.4))+(row===0?.15:0)
     return [xPos+(u-.5)*w,y,zTop]
    })
    put(p,elG,isThin?MAT.steelMirror:MAT.steelBrushedV)
-   box(p,isThin?MAT.steelMirror:MAT.steelBrushedV,xPos,20.0,3.8,w,6.8,3.4,.22)
+   box(p,isThin?MAT.steelMirror:MAT.steelBrushedV,xPos,row===0?20.8:20.0,3.8,w,row===0?8.4:6.8,3.4,.22)
   }
   const pitch=4.65
   const n=Math.max(8,Math.round(len/pitch)), step=len/n
@@ -165,7 +165,7 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.04):(centerW*.5+thinW+outerW*.5+.08)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.08:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    box(o,isThin?MAT.steelMirror:MAT.steelBrushedV,0,0,0,w,h-.09,2.85,.24)
+    box(o,isThin?MAT.steelMirror:MAT.steelBrushedV,0,0,0,w,h-.04,2.85,.24)
    }
   }
  }
@@ -186,8 +186,15 @@ export function speedmaster(a:number,b:number){
   const lug=groupAt(root)
   const xIn=10.0, halfL=23.75
   const edge=(y:number)=>T.MathUtils.lerp(20.1,tipOut,Math.pow(min(1,y/halfL),1.5))
-  const top=(y:number)=>9.1-.009*Math.max(0,y-5)**2
-  const bot=(y:number)=>2.9-.008*Math.max(0,y-4)**2
+  // Downward-hooking twisted lyre lug profile sweeping smoothly from 9.1mm down to 4.0mm at the lug tip
+  const top=(y:number)=>{
+   const t=min(1,y/halfL)
+   return 9.1-4.5*Math.pow(t,2.05)-.55*Math.pow(t,14)
+  }
+  const bot=(y:number)=>{
+   const t=min(1,y/halfL)
+   return 2.9-1.5*Math.pow(t,2.0)
+  }
   put(lug,grid(14,48,(u,v)=>{
    const y=halfL*v
    const rClip=19.6

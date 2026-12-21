@@ -165,12 +165,26 @@ function getSantosDial(spec:SantosSpec){
  return m
 }
 
+// Bend a BufferGeometry downward along Y so the Santos case & bezel arch ergonomically around the wrist!
+function archAlongY(g:T.BufferGeometry,k:number){
+ const pos=g.attributes.position
+ for(let i=0;i<pos.count;i++){
+  const y=pos.getY(i)
+  pos.setZ(i,pos.getZ(i)-k*y*y)
+ }
+ g.computeVertexNormals()
+ return g
+}
+
 // Rounded barrel-profile Santos SmartLink bracelet with prominent domed slotted screws!
 function buildSantosBracelet(root:T.Group,spec:SantosSpec,a:number,b:number){
  const halfL=spec.lugToLug/2
+ const archK=.0032
+ const endDrop=archK*halfL*halfL
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const curve=wristCurve(a,b,halfL-2.8,spec.thickness*.46,1.45)
+  const startZ=Math.max(1.5,spec.thickness*.46-endDrop)
+  const curve=wristCurve(a,b,halfL-2.2,startZ,1.45)
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
   const pitch=4.65
@@ -206,53 +220,54 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
  const zTop=spec.thickness
  const dialZ=zTop-1.65
 
- // 1. Slim continuous sculpted S-curved brushed Santos case body (true dress-sport thinness)
+ // 1. Slim arched S-curved brushed Santos case body (gentle crease-free wrist arch)
+ const archK=.0032
  const caseShape=santosCaseShape(spec)
- const caseGeo=new T.ExtrudeGeometry(caseShape,{
+ const caseGeo=archAlongY(new T.ExtrudeGeometry(caseShape,{
   depth:dialZ-1.25,
   bevelEnabled:true,
-  bevelThickness:.35,
-  bevelSize:.42,
+  bevelThickness:.32,
+  bevelSize:.38,
   bevelSegments:4,
   curveSegments:32
- })
- put(root,caseGeo,MAT.steelBrushedV,0,0,.30)
- // Mirror-polished outer chamfer rim around the S-curved case perimeter
- const caseRimGeo=new T.ExtrudeGeometry(caseShape,{
-  depth:.22,
+ }),archK)
+ put(root,caseGeo,MAT.steelBrushedV,0,0,.35)
+ // Mirror-polished outer chamfer rim following the same wrist arch
+ const caseRimGeo=archAlongY(new T.ExtrudeGeometry(caseShape,{
+  depth:.20,
   bevelEnabled:true,
-  bevelThickness:.20,
-  bevelSize:.24,
+  bevelThickness:.18,
+  bevelSize:.22,
   bevelSegments:3,
   curveSegments:32
- })
- put(root,caseRimGeo,MAT.flatMirror,0,0,dialZ-.72)
+ }),archK)
+ put(root,caseRimGeo,MAT.flatMirror,0,0,dialZ-.70)
 
  // Sculpted tapered crown guards + 7-sided crown with faceted blue spinel
  const guardShape=new T.Shape()
  guardShape.moveTo(halfW-1.2,-6.8); guardShape.quadraticCurveTo(halfW+1.8,-5.2,halfW+1.8,-2.8)
  guardShape.lineTo(halfW+1.8,2.8); guardShape.quadraticCurveTo(halfW+1.8,5.2,halfW-1.2,6.8)
  guardShape.lineTo(halfW-1.2,-6.8)
- put(root,new T.ExtrudeGeometry(guardShape,{depth:dialZ*.65,bevelEnabled:true,bevelThickness:.35,bevelSize:.35,bevelSegments:3}),MAT.steelMirror,0,0,dialZ*.18)
+ put(root,new T.ExtrudeGeometry(guardShape,{depth:dialZ*.62,bevelEnabled:true,bevelThickness:.30,bevelSize:.30,bevelSegments:3}),MAT.steelMirror,0,0,dialZ*.18)
 
- const crown=groupAt(root,halfW+.7,0,dialZ*.55); crown.rotation.y=pi/2
+ const crown=groupAt(root,halfW+.7,0,dialZ*.52); crown.rotation.y=pi/2
  put(crown,polar([[.01,0],[2.1,0],[2.45,.45],[2.45,1.85],[2.0,2.25],[.01,2.35]],7,.22),MAT.steelMirror)
  const cab=put(crown,new T.SphereGeometry(1.25,24,16),MAT.blueCabochon,0,0,2.20)
  cab.scale.set(1,1,.75)
 
- // 2. Slim swooping mirror-polished Santos bezel (flatMirror keeps it bright silver!) + 8 prominent domed screws
+ // 2. Slim swooping mirror-polished Santos bezel (flat top avoids diagonal extrusion creases!)
  const bezShape=santosBezelShape(spec)
  const bezGeo=new T.ExtrudeGeometry(bezShape,{
-  depth:.85,
+  depth:.75,
   bevelEnabled:true,
-  bevelThickness:.25,
-  bevelSize:.28,
+  bevelThickness:.22,
+  bevelSize:.26,
   bevelSegments:4,
   curveSegments:32
  })
  put(root,bezGeo,MAT.flatMirror,0,0,dialZ+.12)
 
- // 8 prominent circular domed screws on the bezel (2 per side, matching official photo!)
+ // 8 prominent circular domed screws on the bezel
  const screwOff=spec.dialSize/2+1.82
  const screwSpan=spec.dialSize*.27
  const screwCoords:[number,number][]=[
@@ -261,9 +276,10 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
  ]
  for(let i=0;i<screwCoords.length;i++){
   const [sx,sy]=screwCoords[i]
-  const sc=put(root,new T.SphereGeometry(.86,20,12),MAT.steelMirror,sx,sy,zTop-.26)
+  const sz=zTop-.38
+  const sc=put(root,new T.SphereGeometry(.86,20,12),MAT.steelMirror,sx,sy,sz)
   sc.scale.set(1,1,.42)
-  const slot=box(root,MAT.darkVoid,sx,sy,zTop+.08,1.12,.14,.05,.01)
+  const slot=box(root,MAT.darkVoid,sx,sy,sz+.34,1.12,.14,.05,.01)
   slot.rotation.z=(i%4-1.5)*.55
  }
 

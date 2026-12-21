@@ -110,7 +110,7 @@ const djCyclopsMat=new T.ShaderMaterial({
    vec2 p=coord*(1.+.009*dot(coord,coord))-eye.xy/max(.23*length(eye),eye.z)*1.15;
    vec2 q=p/vec2(4.2,2.95)+.5;
    float edge=max(abs(q.x-.5),abs(q.y-.5));
-   vec3 col=mix(texture2D(stamp,q).rgb,vec3(.07,.17,.34),smoothstep(.455,.495,edge));
+   vec3 col=mix(texture2D(stamp,q).rgb,vec3(.08,.22,.42),smoothstep(.482,.50,edge));
    gl_FragColor=vec4(col,1.);
    #include <colorspace_fragment>
   }`
@@ -229,8 +229,14 @@ export function datejust(a:number,b:number,size:'36'|'41'){
   const lug=groupAt(root)
   const xIn=spec.lugW/2
   const edge=(y:number)=>T.MathUtils.lerp(halfW,tipOuter,pow(min(1,y/halfL),1.55))
-  const top=(y:number)=>capZ-.011*Math.max(0,y-5)**2
-  const bot=(y:number)=>2.5-.0085*Math.max(0,y-4)**2
+  const top=(y:number)=>{
+   const t=min(1,y/halfL)
+   return capZ-4.2*pow(t,2.1)-.55*pow(t,14)
+  }
+  const bot=(y:number)=>{
+   const t=min(1,y/halfL)
+   return 2.4-1.2*pow(t,2.0)
+  }
   // Top lug surface clipped cleanly outside bezel
   put(lug,grid(14,48,(u,v)=>{
    const y=halfL*v
@@ -276,13 +282,25 @@ export function datejust(a:number,b:number,size:'36'|'41'){
   if(i===3)continue
   const holder=groupAt(p,0,0,0,-i*pi/6)
   if(i===0){
-   // Bold solid applied Rolex coronet at 12 o'clock
+   // Sculpted 3D applied white-gold Rolex Coronet at 12 o'clock (solid tapered rays + pearls + oval base)
+   const cr=groupAt(holder,0,R*.765,.06)
+   const sc=R*.082
    for(let j=-2;j<=2;j++){
-    const a2=-j*.26
-    box(holder,MAT.steelMirror,j*.30,R*.77,.26,.19,1.65,.24,.04).rotation.z=a2
-    coin(holder,MAT.steelMirror,.18,.24,.24,j*.52,R*.84-abs(j)*.08)
+    const tipY=(1.02-j*j*.11)*sc
+    const tipX=(j*.40)*sc
+    const baseL=(j*.145-.082)*sc, baseR=(j*.145+.082)*sc, baseY=-.62*sc
+    const ray=new T.Shape()
+    ray.moveTo(baseL,baseY); ray.lineTo(tipX,tipY); ray.lineTo(baseR,baseY); ray.closePath()
+    put(cr,new T.ExtrudeGeometry(ray,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),MAT.steelMirror)
+    coin(cr,MAT.steelMirror,.115*sc,.02,.32,tipX,tipY)
    }
-   wire(holder,MAT.steelMirror,.56,.13,.26,0,R*.705)
+   // Solid sculpted oval crown base with dark recessed inner oval
+   const baseOval=new T.Shape()
+   baseOval.absellipse(0,-.68*sc,.44*sc,.26*sc,0,tau,false,0)
+   const innerHole=new T.Path()
+   innerHole.absellipse(0,-.72*sc,.27*sc,.10*sc,0,tau,true,0)
+   baseOval.holes.push(innerHole)
+   put(cr,new T.ExtrudeGeometry(baseOval,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),MAT.steelMirror)
    continue
   }
   const len=i===6?R*.185:R*.235

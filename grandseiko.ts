@@ -195,8 +195,8 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
   const lug=groupAt(root)
   const xIn=spec.lugW/2
   const edge=(y:number)=>T.MathUtils.lerp(halfW,tipOut,pow(min(1,y/halfL),1.5))
-  const top=(y:number)=>deckZ-.0095*Math.max(0,y-5)**2
-  const bot=(y:number)=>2.6-.008*Math.max(0,y-4)**2
+  const top=(y:number)=>{const t=min(1,y/halfL); return deckZ-4.2*pow(t,2.1)-.5*pow(t,14)}
+  const bot=(y:number)=>{const t=min(1,y/halfL); return 2.5-1.2*pow(t,2.0)}
   const cham=spec.bezelLess?.95:.75
   put(lug,grid(14,48,(u,v)=>{
    const y=halfL*v

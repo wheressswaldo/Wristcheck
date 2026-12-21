@@ -62,12 +62,12 @@ export function metalShader(kind:number){
 
     #if MK == 1 || MK == 4
      float g=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
-     float br=.045+.74*band(y,.34,.18,.17)+.70*band(y,-.48,.24,.21)
-       +.62*band(y,.92,.16,.14)+.10*band(x,-.35,.48,.45)+.46*band(y,-.05,.09,.085);
-     l=br*(.80+.34*g);
+     float br=.24+.64*band(y,.34,.22,.20)+.60*band(y,-.48,.26,.23)
+       +.54*band(y,.92,.18,.16)+.16*band(x,-.35,.48,.45)+.42*band(y,-.05,.12,.10);
+     l=br*(.84+.28*g);
      vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
-     vec3 color=vec3(.018)+base*l*(MK==4?.60:.68);
-     color=mix(color,color*.72+env*(MK==4?.28:.34),locationMix);
+     vec3 color=vec3(.032)+base*l*(MK==4?.64:.72);
+     color=mix(color,color*.74+env*(MK==4?.28:.34),locationMix);
     #elif MK == 2
      float g=fract(sin(dot(floor(L.xy*vec2(1.8,140.)),vec2(51.13,.357)))*4321.);
      float br=.045+.74*band(x,.30,.20,.18)+.70*band(x,-.45,.24,.21)

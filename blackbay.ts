@@ -113,8 +113,8 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
   const lug=groupAt(root)
   const xIn=spec.lugW/2
   const edge=(y:number)=>T.MathUtils.lerp(halfW,tipOut,Math.pow(Math.min(1,y/halfL),1.55))
-  const top=(y:number)=>(spec.thickness-3.4)-.009*Math.max(0,y-5)**2
-  const bot=(y:number)=>2.6-.008*Math.max(0,y-4)**2
+  const top=(y:number)=>{const t=Math.min(1,y/halfL); return (spec.thickness-3.4)-3.8*Math.pow(t,2.1)-.45*Math.pow(t,14)}
+  const bot=(y:number)=>{const t=Math.min(1,y/halfL); return 2.5-1.2*Math.pow(t,2.0)}
   put(lug,grid(14,48,(u,v)=>{
    const y=halfL*v
    const rClip=spec.bezelOD/2-.4

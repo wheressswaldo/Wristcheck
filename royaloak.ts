@@ -163,14 +163,14 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
    const w=T.MathUtils.lerp(spec.strapStartW,spec.strapEndW,taper)
    const o=groupAt(p,0,mid.y,mid.z)
    o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-   // Wide brushed main link with mirror-polished beveled edges
-   box(o,MAT.steelMirror,0,0,-.04,w,h*.74,linkThick,.22)
-   box(o,MAT.steelBrushedV,0,0,linkThick*.44,w-.55,h*.64,.22,.04)
+   // Tightly fitted wide brushed main link with mirror-polished beveled edges
+   box(o,MAT.steelMirror,0,0,-.04,w,h*.84,linkThick,.22)
+   box(o,MAT.steelBrushedV,0,0,linkThick*.44,w-.50,h*.76,.22,.04)
    // Twin iconic Royal Oak intermediate polished connector plots between links!
-   const plotW=T.MathUtils.lerp(3.1,2.2,taper)
+   const plotW=T.MathUtils.lerp(3.2,2.3,taper)
    const plotOff=w*.22
    for(const sx of [-1,1]){
-    box(o,MAT.steelMirror,sx*plotOff,h*.48,.04,plotW,h*.36,linkThick*.88,.14)
+    box(o,MAT.steelMirror,sx*plotOff,h*.48,.04,plotW,h*.34,linkThick*.90,.12)
    }
   }
  }
@@ -189,20 +189,21 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
  }
  const deckZ=spec.thickness-2.25
  for(const sy of [-1,1])for(const sx of [-1,1]){
-  // Top brushed deck
+  const topZ=(v:number)=>deckZ-1.55*pow(v,2.35)
+  // Top brushed deck sloping smoothly down into the integrated first link
   put(root,grid(12,48,(u,v)=>{
    const y=halfL*v, out=roHalfW(y)-.95
-   return [sx*out*u,sy*y,deckZ-.45*pow(v,3)]
+   return [sx*out*u,sy*y,topZ(v)]
   }),MAT.steelBrushedV)
   // Signature wide 45-degree mirror-polished AP case bevel
   put(root,grid(8,48,(u,v)=>{
-   const y=halfL*v, out=roHalfW(y), zT=deckZ-.45*pow(v,3)
+   const y=halfL*v, out=roHalfW(y), zT=topZ(v)
    return [sx*(out-.95*(1-u)),sy*y,zT-.95*u]
   }),MAT.steelMirror)
   // Vertical brushed mid-case flank
   put(root,grid(6,48,(u,v)=>{
-   const y=halfL*v, out=roHalfW(y), zT=deckZ-.45*pow(v,3)-.95
-   return [sx*out,sy*y,T.MathUtils.lerp(zT,1.9-.6*pow(v,2),u)]
+   const y=halfL*v, out=roHalfW(y), zT=topZ(v)-.95
+   return [sx*out,sy*y,T.MathUtils.lerp(zT,1.9-.9*pow(v,2),u)]
   }),MAT.steelBrushedV)
  }
  // Exhibition caseback base
