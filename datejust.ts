@@ -188,26 +188,26 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
    box(p,isOuter?MAT.steelBrushedV:MAT.steelMirror,xPos,(elStartY+elEndY)*.5,3.5,w,elEndY-elStartY,3.4,isOuter?.35:.65)
   }
 
-  // Articulating semi-circular 5-link Jubilee rows around the wrist
+  // Articulating semi-circular 5-link Jubilee rows around the wrist (gap-free staggered half-links)
   const pitch=3.35
   const n=Math.max(10,Math.round(len/pitch)), step=len/n
   for(const row of [-2,-1,0,1,2]){
    const isOuter=abs(row)===2
    const stagger=isOuter?0:(row===0?.50:.25)
-   for(let i=0;i<n;i++){
-    const s=i*step+stagger*step
-    if(s>=len-.1)break
-    const from=at(s), to=at(s+step)
+   for(let i=-1;i<n;i++){
+    const s0=Math.max(0,(i+stagger)*step), s1=min(len,(i+1+stagger)*step)
+    if(s1-s0<.25)continue
+    const from=at(s0), to=at(s1)
     const mid=from.clone().lerp(to,.5)
     const h=from.distanceTo(to)
-    const taper=min(1,s/42)
+    const taper=min(1,s0/42)
     const totalW=T.MathUtils.lerp(spec.lugW,spec.claspW,taper)
     const outerW=totalW*.26, centerW=totalW*.156
     const xPos=isOuter?(Math.sign(row)*(centerW*1.5+outerW*.5+.04)):(row*(centerW+.03))
     const w=isOuter?outerW:centerW
     const o=groupAt(p,xPos,mid.y,mid.z+(isOuter?0:.14))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    box(o,isOuter?MAT.steelBrushedV:MAT.steelMirror,0,0,0,w,h-.07,isOuter?2.6:2.85,isOuter?.55:1.05)
+    box(o,isOuter?MAT.steelBrushedV:MAT.steelMirror,0,0,0,w,Math.max(.35,h-.06),isOuter?2.6:2.85,isOuter?.50:Math.min(1.0,h*.35))
    }
   }
  }

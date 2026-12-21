@@ -211,20 +211,20 @@ function buildGsFivePieceBracelet(root:T.Group,spec:GrandSeikoSpec,a:number,b:nu
   for(const row of [-2,-1,0,1,2]){
    const isThin=abs(row)===1
    const stagger=row===0?.45:0
-   for(let i=0;i<n;i++){
-    const s=i*step+(i===0?0:stagger*step)
-    if(s>=len-.1)break
-    const from=at(s), to=at(min(len,s+step))
+   for(let i=-1;i<n;i++){
+    const s0=Math.max(0,(i+stagger)*step), s1=min(len,(i+1+stagger)*step)
+    if(s1-s0<.25)continue
+    const from=at(s0), to=at(s1)
     const mid=from.clone().lerp(to,.5)
     const h=from.distanceTo(to)
-    const taper=min(1,s/45)
+    const taper=min(1,s0/45)
     const totalW=T.MathUtils.lerp(spec.lugW,spec.claspW,taper)
     const outerW=totalW*.29, thinW=totalW*.065, centerW=totalW*.29
     const w=abs(row)===2?outerW:(isThin?thinW:centerW)
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.03):(centerW*.5+thinW+outerW*.5+.06)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.08:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    box(o,isThin?MAT.tiMirror:MAT.tiBrushedV,0,0,0,w,h-.06,3.05,.24)
+    box(o,isThin?MAT.tiMirror:MAT.tiBrushedV,0,0,0,w,Math.max(.4,h-.06),3.05,.22)
    }
   }
  }

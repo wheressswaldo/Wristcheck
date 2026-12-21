@@ -20,8 +20,8 @@ export interface RoyalOakSpec {
 // - Wide dial opening (~80.5% of case width), slim ~2.8-3.0 mm brushed octagonal bezel
 // - Compact tonneau shoulders (~2.8-3.1 mm from bezel flat edge to first twin polished plots)
 export const ROYALOAK_SPECS:Record<'37'|'41',RoyalOakSpec>={
- '37':{size:37,width:37.2,caseLength:40.2,thickness:9.0,bezelR:18.65,dialRadius:14.95,strapStartW:24.8,strapEndW:16.0,waffleCols:14},
- '41':{size:41,width:41.2,caseLength:44.6,thickness:10.5,bezelR:20.65,dialRadius:16.55,strapStartW:27.4,strapEndW:17.4,waffleCols:15}
+ '37':{size:37,width:37.2,caseLength:40.2,thickness:9.0,bezelR:18.85,dialRadius:14.05,strapStartW:24.8,strapEndW:16.0,waffleCols:14},
+ '41':{size:41,width:41.2,caseLength:44.6,thickness:10.5,bezelR:20.90,dialRadius:15.55,strapStartW:27.4,strapEndW:17.4,waffleCols:15}
 }
 
 const roDialCache=new Map<number,T.Material>()
@@ -116,8 +116,8 @@ roDateMat.userData.shared=true
 // Built WITHOUT ExtrudeGeometry inward bevel shrinkage so the dial opening stays full-width!
 function buildOctagonalBezel(parent:T.Object3D,spec:RoyalOakSpec){
  const R=spec.bezelR // outer circumradius at base of bezel
- const Rtop=R-.85    // circumradius of flat brushed octagonal top face (creates 0.85mm wide mirror chamfer!)
- const rIn=spec.dialRadius*1.01
+ const Rtop=R-.75    // circumradius of flat brushed octagonal top face (0.75mm mirror chamfer + bold 3.0mm brushed band!)
+ const rIn=spec.dialRadius*1.008
  const zDeck=spec.thickness-2.30, zTop=spec.thickness-.12
 
  const octVerts=(rad:number)=>{

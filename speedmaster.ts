@@ -184,19 +184,19 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
 
-  // Female 5-row solid end-link curving smoothly from under the bezel (y=16.8 -> 23.2/25.2) with zero skin gaps
+  // Female 5-row solid end-link curving smoothly from under the bezel (y=16.8 -> 23.2) with zero skin gaps
   const ow0=20.0*.29, tw0=20.0*.065, cw0=20.0*.29
   for(const row of [-2,-1,0,1,2]){
    const isThin=abs(row)===1
    const w=abs(row)===2?ow0:(isThin?tw0:cw0)
    const xPos=row===0?0:(Math.sign(row)*(isThin?(cw0*.5+tw0*.5+.02):(cw0*.5+tw0+ow0*.5+.04)))
    const elG=grid(6,22,(u,v)=>{
-    const y=T.MathUtils.lerp(16.8,row===0?25.2:23.3,v)
+    const y=T.MathUtils.lerp(16.8,23.2,v)
     const zTop=T.MathUtils.lerp(7.6,3.55,pow(v,1.45))+(row===0?.18:0)+.18*sin(v*pi)
     return [xPos+(u-.5)*w,y,zTop]
    })
    put(p,elG,isThin?MAT.steelMirror:MAT.steelBrushedV)
-   box(p,isThin?MAT.steelMirror:MAT.steelBrushedV,xPos,row===0?21.0:20.1,3.6,w,row===0?8.2:6.4,3.2,.18)
+   box(p,isThin?MAT.steelMirror:MAT.steelBrushedV,xPos,20.0,3.6,w,6.4,3.2,.18)
   }
 
   const pitch=4.35
@@ -204,20 +204,20 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
   for(const row of [-2,-1,0,1,2]){
    const isThin=abs(row)===1
    const stagger=row===0?.48:0
-   for(let i=0;i<n;i++){
-    const s=i*step+stagger*step
-    if(s>=len-.1)break
-    const from=at(s), to=at(s+step)
+   for(let i=-1;i<n;i++){
+    const s0=max(0,(i+stagger)*step), s1=min(len,(i+1+stagger)*step)
+    if(s1-s0<.25)continue
+    const from=at(s0), to=at(s1)
     const mid=from.clone().lerp(to,.5)
     const h=from.distanceTo(to)
-    const taper=min(1,s/42)
+    const taper=min(1,s0/42)
     const totalW=T.MathUtils.lerp(19.9,15.0,taper)
     const outerW=totalW*.29, thinW=totalW*.065, centerW=totalW*.29
     const w=abs(row)===2?outerW:(isThin?thinW:centerW)
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.04):(centerW*.5+thinW+outerW*.5+.08)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.10:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    archedLink(o,isThin?MAT.steelMirror:MAT.steelBrushedV,0,0,0,w,h-.05,2.85)
+    archedLink(o,isThin?MAT.steelMirror:MAT.steelBrushedV,0,0,0,w,max(.4,h-.05),2.85)
    }
   }
  }
@@ -325,14 +325,16 @@ export function speedmaster(a:number,b:number){
  const crown=groupAt(root,20.45,0,5.75); crown.rotation.y=pi/2
  put(crown,polar([[.01,0],[2.85,0],[3.10,.45],[3.10,2.35],[2.65,2.75],[.01,2.85]],24,.22),MAT.steelMirror)
 
- // Two cylindrical pump pushers at ±27° with distinct narrow stem + polished mushroom cap (matches speedy-4.jpg)
+ // Two cylindrical pump pushers angled radially outward at ±27° (2h start/stop & 4h reset)
+ // NOTE: rotation.order='ZYX' ensures Ry(pi/2) aligns +Z->+X FIRST, then Rz(ang) angles them radially at ±27°!
  for(const ang of [27*pi/180,-27*pi/180]){
-  const pusher=groupAt(root,19.45*cos(ang),19.45*sin(ang),5.85)
+  const pusher=groupAt(root,19.35*cos(ang),19.35*sin(ang),5.85)
+  pusher.rotation.order='ZYX'
   pusher.rotation.z=ang; pusher.rotation.y=pi/2
-  // Narrow cylindrical collar/stem (r=1.35, len=2.30mm) + wide mushroom cap (r=2.28, len=1.65mm)
+  // Narrow cylindrical collar/stem (r=1.35, len=2.35mm) + wide mushroom cap (r=2.32, len=1.65mm)
   put(pusher,polar([
-   [.01,0],[1.55,0],[1.55,.90],[1.32,.95],[1.32,2.30],
-   [2.26,2.35],[2.30,3.78],[2.05,4.02],[.01,4.06]
+   [.01,0],[1.55,0],[1.55,.90],[1.32,.95],[1.32,2.35],
+   [2.30,2.40],[2.34,3.85],[2.08,4.10],[.01,4.14]
   ]),MAT.flatMirror)
  }
 

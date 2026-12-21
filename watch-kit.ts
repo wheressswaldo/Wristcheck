@@ -312,22 +312,23 @@ export function buildThreeLinkBracelet(
   }
   const n=Math.max(5,Math.round(len/linkPitch)), pitch=len/n
   for(const row of [-1,0,1]){
-   for(let i=0;i<n;i++){
-    const s=i*pitch+(row?0:pitch*.48)
-    if(s>=len-.1)break
-    const from=at(s), to=at(s+pitch)
+   const stagger=row?0:.48
+   for(let i=-1;i<n;i++){
+    const s0=Math.max(0,(i+stagger)*pitch), s1=Math.min(len,(i+1+stagger)*pitch)
+    if(s1-s0<.25)continue
+    const from=at(s0), to=at(s1)
     const mid=from.clone().lerp(to,.5)
     const h=from.distanceTo(to)
-    const taper=min(1,s/42)
+    const taper=min(1,s0/42)
     const totalW=T.MathUtils.lerp(wStart,wEnd,taper)
     const cw=totalW*.42, ow=totalW*.285
     const xPos=row?(row*(cw*.5+ow*.5+.05)):0
     const w=row?ow:cw
     const o=groupAt(p,xPos,mid.y,mid.z+(row?0:.08))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    box(o,row?outerMat:centerMat,0,0,0,w,h-.10,linkThick,.22)
+    box(o,row?outerMat:centerMat,0,0,0,w,Math.max(.4,h-.08),linkThick,.20)
     // Optional vintage rivet pin heads on outer link flanks (Black Bay 58)
-    if(riveted&&row!==0&&i<5){
+    if(riveted&&row!==0&&i>=0&&i<5){
      coin(o,sideMat,.52,0,.35,row*(w*.5+.05),0).rotation.y=pi/2
     }
    }
