@@ -133,13 +133,19 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
   const curve=wristCurve(a,b,22.8,2.1,1.7)
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
-  // Contoured 5-row Moonwatch solid end-link (matching the 3861 bracelet rows)
-  const ow0=20*.28, tw0=20*.07, cw0=20*.29
+  // Full-depth 5-row Moonwatch solid end-link starting deep under the bezel (zero skin gaps!)
+  const ow0=20.4*.28, tw0=20.4*.07, cw0=20.4*.29
   for(const row of [-2,-1,0,1,2]){
    const isThin=abs(row)===1
    const w=abs(row)===2?ow0:(isThin?tw0:cw0)
-   const xPos=row===0?0:(Math.sign(row)*(isThin?(cw0*.5+tw0*.5+.04):(cw0*.5+tw0+ow0*.5+.08)))
-   box(p,isThin?MAT.steelMirror:MAT.steelBrushedV,xPos,20.6,4.2+(row===0?.12:0),w,4.8,3.0,.24)
+   const xPos=row===0?0:(Math.sign(row)*(isThin?(cw0*.5+tw0*.5+.02):(cw0*.5+tw0+ow0*.5+.04)))
+   const elG=grid(6,24,(u,v)=>{
+    const y=T.MathUtils.lerp(16.2,23.2,v)
+    const zTop=T.MathUtils.lerp(7.6,3.6,Math.pow(v,1.4))+(row===0?.15:0)
+    return [xPos+(u-.5)*w,y,zTop]
+   })
+   put(p,elG,isThin?MAT.steelMirror:MAT.steelBrushedV)
+   box(p,isThin?MAT.steelMirror:MAT.steelBrushedV,xPos,20.0,3.8,w,6.8,3.4,.22)
   }
   const pitch=4.65
   const n=Math.max(8,Math.round(len/pitch)), step=len/n
@@ -193,6 +199,8 @@ export function speedmaster(a:number,b:number){
    const y=halfL*v
    return [sx*(edge(y)+.14*sin(pi*u)),sy*y,T.MathUtils.lerp(top(y)-.22,bot(y),u)]
   }),MAT.steelBrushedV)
+  // Solid inner lug wall at x = ±10.0mm (zero see-through gaps!)
+  put(lug,grid(4,48,(u,v)=>{const y=halfL*v; return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y),u)]}),MAT.steelMirror)
   put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.22,bot(halfL),v)]),MAT.steelMirror)
  }
 

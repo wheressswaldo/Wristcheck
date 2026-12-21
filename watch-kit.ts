@@ -9,7 +9,7 @@ export type Point=[number,number,number]
 
 // Shared studio + panorama reflection shader for all watch families.
 // kind:
-//  0 = mirror steel (316L / Oystersteel / Zaratsu)
+//  0 = high-contrast mirror steel (fluted bezels, curved lugs, Jubilee, Zaratsu)
 //  1 = vertical brushed steel (along Y)
 //  2 = horizontal brushed steel (along X)
 //  3 = mirror titanium (warm bright grey)
@@ -20,6 +20,7 @@ export type Point=[number,number,number]
 //  8 = sapphire crystal (flat/domed)
 //  9 = matte black ceramic / aluminum bezel
 // 10 = dark navy/black anodized PVD
+// 11 = soft-fill flat mirror steel (large flat bezels like Cartier Santos so they stay silver)
 export function metalShader(kind:number){
  const m=new T.ShaderMaterial({
   uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
@@ -102,13 +103,16 @@ export function metalShader(kind:number){
     #elif MK == 10
      vec3 color=vec3(.010,.012,.016)+vec3(.18,.20,.24)*l*.55;
      color=mix(color,color*.60+env*.10,locationMix);
-    #else
-     // Mirror-polished 316L steel with soft ambient room bounce so flat mirror bezels
-     // (like Cartier Santos / Tank) never drop to pitch black between studio strips.
-     float roomFill=.26+.18*smoothstep(-.4,.8,r.y)+.10*band(x,.0,.65,.45);
-     float ml=mix(roomFill,l,.74);
+    #elif MK == 11
+     // Flat mirror-polished steel with soft room bounce so flat bezels (Santos) never turn black.
+     float roomFill=.28+.18*smoothstep(-.4,.8,r.y)+.10*band(x,.0,.65,.45);
+     float ml=mix(roomFill,l,.70);
      vec3 color=vec3(.024)+vec3(.96,.98,1.)*ml*.78;
      color=mix(color,color*.58+env*.36,locationMix);
+    #else
+     // High-contrast liquid mirror steel (for curved lugs, 72-facet fluted bezels, Jubilee links).
+     vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.72;
+     color=mix(color,color*.53+env*.34,locationMix);
     #endif
     gl_FragColor=vec4(color*tint,a);
     #include <colorspace_fragment>
@@ -120,6 +124,7 @@ export function metalShader(kind:number){
 
 export const MAT={
  steelMirror: metalShader(0),
+ flatMirror: metalShader(11),
  steelBrushedV: metalShader(1),
  steelBrushedH: metalShader(2),
  tiMirror: metalShader(3),
@@ -290,13 +295,20 @@ export function buildThreeLinkBracelet(
   const curve=wristCurve(a,b,startY,startZ,1.75)
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
-  // Contoured 3-link solid end-link bridging case seamlessly into first articulating links
-  const cw0=wStart*.42, ow0=wStart*.285
+  // Full-depth curved 3-link solid end-link starting deep under the bezel (y = startY - 6.5)
+  // and spanning lugW + 0.35mm so ZERO wrist skin gap is ever visible between lugs and bracelet.
+  const cw0=(wStart+.35)*.42, ow0=(wStart+.35)*.29
   for(const row of [-1,0,1]){
-   const xPos=row?(row*(cw0*.5+ow0*.5+.05)):0
+   const xPos=row?(row*(cw0*.5+ow0*.5)):0
    const w=row?ow0:cw0
-   const zOff=row?startZ+.55:startZ+.72
-   box(p,row?outerMat:centerMat,xPos,startY-2.0,zOff,w,4.8,linkThick*.94,.26)
+   const elG=grid(8,24,(u,v)=>{
+    const y=T.MathUtils.lerp(startY-6.5,startY+.35,v)
+    const zTop=T.MathUtils.lerp(startZ+3.8,startZ+linkThick*.48,Math.pow(v,1.35))+(row?0:.18)
+    return [xPos+(u-.5)*w,y,zTop]
+   })
+   put(p,elG,row?outerMat:centerMat)
+   // Solid backing block filling the underside of the end link
+   box(p,row?outerMat:centerMat,xPos,startY-2.6,startZ+1.1,w,6.2,linkThick*1.08,.22)
   }
   const n=Math.max(5,Math.round(len/linkPitch)), pitch=len/n
   for(const row of [-1,0,1]){

@@ -18,8 +18,8 @@ export interface TankSpec {
 // Small WSTA0042: 29.5 x 22.0 x 6.6 mm, 16 mm strap
 // Large WSTA0041: 33.7 x 25.5 x 6.6 mm, 19 mm strap
 export const TANK_SPECS:Record<'small'|'large',TankSpec>={
- small:{variant:'small',length:29.5,width:22.0,thickness:6.6,lugW:16.0,strapEndW:14.0,dialW:15.2,dialH:20.4},
- large:{variant:'large',length:33.7,width:25.5,thickness:6.6,lugW:19.0,strapEndW:16.0,dialW:18.2,dialH:23.8}
+ small:{variant:'small',length:29.5,width:22.0,thickness:5.6,lugW:16.0,strapEndW:14.0,dialW:15.2,dialH:20.4},
+ large:{variant:'large',length:33.7,width:25.5,thickness:5.8,lugW:19.0,strapEndW:16.0,dialW:18.2,dialH:23.8}
 }
 
 const tankDialCache=new Map<string,T.Material>()
@@ -103,20 +103,18 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  const halfW=spec.width/2, halfL=spec.length/2
  const zTop=spec.thickness
 
- // 1. Iconic vertical parallel brancards (left & right polished bars extending full lug-to-lug)
+ // 1. Ultra-slim iconic vertical parallel brancards (using flatMirror so top faces stay bright silver)
  for(const sx of [-1,1]){
   const x=sx*(halfW-brancardW/2)
-  // Main rounded-top vertical brancard bar
-  box(root,MAT.steelMirror,x,0,zTop*.54,brancardW,spec.length,zTop*.86,.55)
-  // Subtle rounded top highlight ridge along each brancard
-  box(root,MAT.steelMirror,x,0,zTop*.92,brancardW*.78,spec.length-.7,zTop*.18,.32)
+  box(root,MAT.flatMirror,x,0,zTop*.50,brancardW,spec.length,zTop*.86,.52)
+  box(root,MAT.flatMirror,x,0,zTop*.88,brancardW*.76,spec.length-.7,zTop*.18,.28)
  }
 
  // 2. Slim horizontal top & bottom frame bars between the brancards
  const barH=(spec.length-spec.dialH)/2-2.4
  const barY=spec.dialH/2+barH/2
  for(const sy of [-1,1]){
-  box(root,MAT.steelMirror,0,sy*barY,zTop*.54,spec.lugW+.5,barH,zTop*.78,.28)
+  box(root,MAT.flatMirror,0,sy*barY,zTop*.50,spec.lugW+.5,barH,zTop*.78,.24)
  }
 
  // 3. Slim flat caseback resting on the wrist at z = 0

@@ -215,6 +215,8 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
    const y=halfL*v
    return [sx*edge(y),sy*y,T.MathUtils.lerp(top(y)-cham*.9,bot(y),u)]
   }),MAT.tiMirror)
+  // Solid inner lug wall at x = ±lugW/2 (zero skin gaps!)
+  put(lug,grid(4,48,(u,v)=>{const y=halfL*v; return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y),u)]}),MAT.tiMirror)
   put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-cham*.9,bot(halfL),v)]),MAT.tiMirror)
  }
 

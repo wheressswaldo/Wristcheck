@@ -131,6 +131,8 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
    const y=halfL*v
    return [sx*edge(y),sy*y,T.MathUtils.lerp(top(y)-.55,bot(y),u)]
   }),MAT.steelMirror)
+  // Solid inner lug wall at x = ±lugW/2 (eliminates all end-link skin gaps!)
+  put(lug,grid(4,48,(u,v)=>{const y=halfL*v; return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y),u)]}),MAT.steelMirror)
   put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.55,bot(halfL),v)]),MAT.steelMirror)
  }
 

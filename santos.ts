@@ -17,8 +17,8 @@ export interface SantosSpec {
 // Official Cartier Santos de Cartier Medium (WSSA0029, 35.1x41.9x8.83mm, no date)
 // & Large (WSSA0018, 39.8x47.5x9.38mm, 6h date)
 export const SANTOS_SPECS:Record<'medium'|'large',SantosSpec>={
- medium:{variant:'medium',width:35.1,lugToLug:41.9,thickness:8.83,dialSize:22.4,lugW:19.0,claspW:16.0,hasDate:false},
- large:{variant:'large',width:39.8,lugToLug:47.5,thickness:9.38,dialSize:25.6,lugW:21.0,claspW:18.0,hasDate:true}
+ medium:{variant:'medium',width:35.1,lugToLug:41.9,thickness:7.6,dialSize:22.4,lugW:19.0,claspW:16.0,hasDate:false},
+ large:{variant:'large',width:39.8,lugToLug:47.5,thickness:8.1,dialSize:25.6,lugW:21.0,claspW:18.0,hasDate:true}
 }
 
 // Build a smooth rounded-rectangle (squircle) 2D shape centered at (0,0)
@@ -206,27 +206,27 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
  const zTop=spec.thickness
  const dialZ=zTop-1.65
 
- // 1. Continuous sculpted S-curved brushed Santos case body (top bevel stays cleanly below dialZ)
+ // 1. Slim continuous sculpted S-curved brushed Santos case body (true dress-sport thinness)
  const caseShape=santosCaseShape(spec)
  const caseGeo=new T.ExtrudeGeometry(caseShape,{
-  depth:dialZ-1.45,
+  depth:dialZ-1.25,
   bevelEnabled:true,
-  bevelThickness:.45,
-  bevelSize:.50,
+  bevelThickness:.35,
+  bevelSize:.42,
   bevelSegments:4,
   curveSegments:32
  })
- put(root,caseGeo,MAT.steelBrushedV,0,0,.35)
+ put(root,caseGeo,MAT.steelBrushedV,0,0,.30)
  // Mirror-polished outer chamfer rim around the S-curved case perimeter
  const caseRimGeo=new T.ExtrudeGeometry(caseShape,{
-  depth:.28,
+  depth:.22,
   bevelEnabled:true,
-  bevelThickness:.24,
-  bevelSize:.28,
+  bevelThickness:.20,
+  bevelSize:.24,
   bevelSegments:3,
   curveSegments:32
  })
- put(root,caseRimGeo,MAT.steelMirror,0,0,dialZ-.85)
+ put(root,caseRimGeo,MAT.flatMirror,0,0,dialZ-.72)
 
  // Sculpted tapered crown guards + 7-sided crown with faceted blue spinel
  const guardShape=new T.Shape()
@@ -240,17 +240,17 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
  const cab=put(crown,new T.SphereGeometry(1.25,24,16),MAT.blueCabochon,0,0,2.20)
  cab.scale.set(1,1,.75)
 
- // 2. Iconic rounded-corner swooping mirror-polished Santos bezel + 8 prominent domed screws
+ // 2. Slim swooping mirror-polished Santos bezel (flatMirror keeps it bright silver!) + 8 prominent domed screws
  const bezShape=santosBezelShape(spec)
  const bezGeo=new T.ExtrudeGeometry(bezShape,{
-  depth:1.15,
+  depth:.85,
   bevelEnabled:true,
-  bevelThickness:.32,
-  bevelSize:.32,
+  bevelThickness:.25,
+  bevelSize:.28,
   bevelSegments:4,
   curveSegments:32
  })
- put(root,bezGeo,MAT.steelMirror,0,0,dialZ+.12)
+ put(root,bezGeo,MAT.flatMirror,0,0,dialZ+.12)
 
  // 8 prominent circular domed screws on the bezel (2 per side, matching official photo!)
  const screwOff=spec.dialSize/2+1.82
