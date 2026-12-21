@@ -18,8 +18,8 @@ export interface TankSpec {
 // Small WSTA0042: 29.5 x 22.0 x 6.6 mm, 16 mm strap
 // Large WSTA0041: 33.7 x 25.5 x 6.6 mm, 19 mm strap
 export const TANK_SPECS:Record<'small'|'large',TankSpec>={
- small:{variant:'small',length:29.5,width:22.0,thickness:5.6,lugW:16.0,strapEndW:14.0,dialW:15.2,dialH:20.4},
- large:{variant:'large',length:33.7,width:25.5,thickness:5.8,lugW:19.0,strapEndW:16.0,dialW:18.2,dialH:23.8}
+ small:{variant:'small',length:29.5,width:22.0,thickness:5.4,lugW:16.4,strapEndW:14.0,dialW:16.2,dialH:21.2},
+ large:{variant:'large',length:33.7,width:25.5,thickness:5.6,lugW:19.4,strapEndW:16.0,dialW:19.2,dialH:24.8}
 }
 
 const tankDialCache=new Map<string,T.Material>()
@@ -77,9 +77,9 @@ function getTankDial(spec:TankSpec){
    // Keep lower numerals upright-ish in classic Cartier radial style
    if(i>=5&&i<=7) rot+=pi
    c.rotate(rot)
-   c.font='700 205px "Times New Roman",Bodoni,Georgia,serif'
-   const sq=romans[i].length>=3?.68:.84
-   c.scale(sq,1.30)
+   c.font='700 228px "Times New Roman",Bodoni,Georgia,serif'
+   const sq=romans[i].length>=3?.70:.88
+   c.scale(sq,1.38)
    c.fillText(romans[i],0,0)
    c.restore()
   }
@@ -103,18 +103,17 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  const halfW=spec.width/2, halfL=spec.length/2
  const zTop=spec.thickness
 
- // 1. Ultra-slim iconic vertical parallel brancards (using flatMirror so top faces stay bright silver)
+ // 1. Ultra-slim iconic rounded vertical parallel brancards (single smooth dome-topped rail, matches tank-1.jpg!)
  for(const sx of [-1,1]){
   const x=sx*(halfW-brancardW/2)
-  box(root,MAT.flatMirror,x,0,zTop*.50,brancardW,spec.length,zTop*.86,.52)
-  box(root,MAT.flatMirror,x,0,zTop*.88,brancardW*.76,spec.length-.7,zTop*.18,.28)
+  box(root,MAT.flatMirror,x,0,zTop*.50,brancardW,spec.length,zTop*.92,.95)
  }
 
  // 2. Slim horizontal top & bottom frame bars between the brancards
- const barH=(spec.length-spec.dialH)/2-2.4
+ const barH=(spec.length-spec.dialH)/2-2.2
  const barY=spec.dialH/2+barH/2
  for(const sy of [-1,1]){
-  box(root,MAT.flatMirror,0,sy*barY,zTop*.50,spec.lugW+.5,barH,zTop*.78,.24)
+  box(root,MAT.flatMirror,0,sy*barY,zTop*.48,spec.lugW+.5,barH,zTop*.74,.32)
  }
 
  // 3. Slim flat caseback resting on the wrist at z = 0
@@ -140,13 +139,12 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  // Flat rectangular sapphire crystal sitting flush inside brancards
  put(dGroup,new T.PlaneGeometry(spec.dialW+.2,spec.dialH+.2),MAT.crystal,0,0,1.38).renderOrder=1
 
- // 5. Beaded steel crown at 3 o'clock with blue synthetic spinel cabochon
- const crown=groupAt(root,halfW-.1,0,zTop*.52)
+ // 5. Delicate beaded steel crown at 3 o'clock with pointed conical blue synthetic spinel cabochon (matches tank-1.jpg)
+ const crown=groupAt(root,halfW-.1,0,zTop*.50)
  crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[1.55,0],[1.85,.45],[1.85,1.45],[1.55,1.85],[.01,1.9]],16,.14),MAT.steelMirror)
- // Blue cabochon gem dome on tip of crown
- const cab=put(crown,new T.SphereGeometry(1.18,32,20),MAT.blueCabochon,0,0,1.72)
- cab.scale.set(1,1,.78)
+ put(crown,polar([[.01,0],[1.45,0],[1.75,.40],[1.75,1.25],[1.45,1.55],[.01,1.60]],16,.14),MAT.steelMirror)
+ // Pointed conical blue spinel cabochon
+ put(crown,polar([[1.22,1.45],[1.15,1.72],[.85,2.22],[.40,2.55],[.01,2.68]]),MAT.blueCabochon)
 
  // 6. Black grained calfskin leather strap fitting cleanly between the brancards
  buildLeatherStrap(root,a,b,halfL-2.6,zTop*.46,spec.lugW-.2,spec.strapEndW,2.35)

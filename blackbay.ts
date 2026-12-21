@@ -33,30 +33,31 @@ function getBbDial(spec:BlackBaySpec){
   bg.addColorStop(0,'#17171a'); bg.addColorStop(1,'#09090c')
   c.fillStyle=bg; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
 
-  // Warm gilt outer minute track (signature BB58 & BB54 detail)
-  c.fillStyle='#d8b878'
+  // Signature Tudor closed gilt railroad minute track (outer continuous gilt ring + 60 crisp inward ticks, matches bb58-1.jpg & bb54-1.jpg!)
+  c.strokeStyle='#dfc080'; c.lineWidth=.14
+  c.beginPath(); c.arc(0,0,R*.955,0,tau); c.stroke()
+  c.fillStyle='#dfc080'
   for(let i=0;i<60;i++){
-   if(i>=28&&i<=32)continue
    c.save(); c.rotate(i*pi/30)
    const major=i%5===0
-   c.fillRect(major?-.075:-.042,-R*.965,major?.15:.084,major?.72:.52)
+   c.fillRect(major?-.085:-.048,-R*.955,major?.17:.096,major?.86:.58)
    c.restore()
   }
 
-  // Gilt dial typography
-  c.fillStyle='#dfc080'; c.textAlign='center'; c.textBaseline='middle'
+  // Crisp gilt dial typography (calibrated to bb58-1.jpg & bb54-1.jpg)
+  c.fillStyle='#e2c384'; c.textAlign='center'; c.textBaseline='middle'
   function txt(str:string,y:number,w:number,h:number,font:string){
    c.save(); c.font=font; c.translate(0,y)
    c.scale(w/c.measureText(str).width,h/72); c.fillText(str,0,0); c.restore()
   }
   // Tudor shield emblem at 12
-  c.beginPath(); c.moveTo(-.68,-R*.58); c.lineTo(.68,-R*.58); c.lineTo(.60,-R*.50); c.lineTo(0,-R*.45); c.lineTo(-.60,-R*.50); c.closePath(); c.fill()
-  txt('T U D O R',-R*.38,R*.44,R*.086,'700 100px Arial,sans-serif')
-  txt('G E N E V E',-R*.295,R*.28,R*.042,'500 100px Arial,sans-serif')
-  txt('200m : 660ft',R*.34,R*.42,R*.052,'600 100px Arial,sans-serif')
-  txt('CHRONOMETER',R*.43,R*.52,R*.040,'600 100px Arial,sans-serif')
-  txt('OFFICIALLY CERTIFIED',R*.50,R*.62,R*.038,'600 100px Arial,sans-serif')
-  txt('SWISS   MADE',R*.93,R*.24,R*.034,'600 100px Arial,sans-serif')
+  c.beginPath(); c.moveTo(-.64,-R*.555); c.lineTo(.64,-R*.555); c.lineTo(.58,-R*.485); c.lineTo(0,-R*.44); c.lineTo(-.58,-R*.485); c.closePath(); c.fill()
+  txt('TUDOR',-R*.37,R*.34,R*.082,'700 100px Arial,Helvetica,sans-serif')
+  txt('GENEVE',-R*.29,R*.23,R*.042,'600 100px Arial,Helvetica,sans-serif')
+  txt('200m : 660ft',R*.34,R*.38,R*.052,'600 100px Arial,Helvetica,sans-serif')
+  txt('CHRONOMETER',R*.425,R*.47,R*.040,'600 100px Arial,Helvetica,sans-serif')
+  txt('OFFICIALLY CERTIFIED',R*.495,R*.56,R*.038,'600 100px Arial,Helvetica,sans-serif')
+  txt('SWISS  MADE',R*.90,R*.22,R*.032,'600 100px Arial,Helvetica,sans-serif')
  })
  const m=sharedStd({map:tex,roughness:.74,metalness:.10,envMapIntensity:.28})
  bbDialCache.set(spec.variant,m)
@@ -73,9 +74,9 @@ function getBbBezel(spec:BlackBaySpec){
   c.fillStyle='#101114'; c.fillRect(-20,-20,40,40)
   const ink=spec.hasRedTriangle?'#dfc07e':'#e6eaef'
   const rMid=(bOut+spec.dialRadius*1.02)*.5
-  // 12 o'clock inverted triangle (crimson red on BB58, silver on BB54)
-  c.fillStyle=spec.hasRedTriangle?'#9c1b22':'#e4e8ee'
-  c.beginPath(); c.moveTo(-1.8,-bOut+.3); c.lineTo(1.8,-bOut+.3); c.lineTo(0,-spec.dialRadius*1.04); c.closePath(); c.fill()
+  // Compact sharp 12 o'clock inverted triangle (crimson red on BB58, silver on BB54 — calibrated to bb58-1.jpg)
+  c.fillStyle=spec.hasRedTriangle?'#a31c24':'#e6eaef'
+  c.beginPath(); c.moveTo(-1.32,-bOut+.25); c.lineTo(1.32,-bOut+.25); c.lineTo(0,-spec.dialRadius*1.04); c.closePath(); c.fill()
 
   c.fillStyle=ink; c.textAlign='center'; c.textBaseline='middle'
   for(let i=1;i<60;i++){
@@ -84,11 +85,11 @@ function getBbBezel(spec:BlackBaySpec){
    const ang=(i/60)*tau-pi/2
    c.save(); c.translate(cos(ang)*rMid,sin(ang)*rMid); c.rotate(ang+pi/2)
    if(i%10===0){
-    c.font='700 100px Arial,sans-serif'; c.scale(.0165,.0165); c.fillText(String(i),0,0)
+    c.font='700 100px Arial,Helvetica,sans-serif'; c.scale(.0185,.0185); c.fillText(String(i),0,0)
    }else if(i%5===0){
-    c.fillRect(-.22,-1.1,.44,2.2)
+    c.fillRect(-.26,-1.18,.52,2.36)
    }else{
-    c.fillRect(-.14,-.65,.28,1.3)
+    c.fillRect(-.14,-.70,.28,1.40)
    }
    c.restore()
   }
