@@ -128,26 +128,30 @@ function prxFinish(kind:number){
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    float l=.05+.72*band(x,-.54,.23,.065)+.78*band(y,.66,.16,.055)
-      +.58*band(y,-.55,.085,.050)+.82*band(x,.27,.046,.038)
-      +.32*band(x,.62,.19,.10)+.76*band(y,.38,.065,.048);
-    float back=.055+.52*band(y,.1,.25,.14)+.58*band(x,.73,.12,.065)+.28*band(x,-.32,.2,.18);
-    l=mix(back,l+.05+.09*r.y+.05*r.x,smoothstep(-.18,.18,r.z));
-    l=l/(1.+.52*l)*1.12;
+    float dome=.20+.16*smoothstep(-.9,.9,r.y)+.10*smoothstep(-.9,.9,-r.x);
+    float keyBox=.48*exp(-3.2*(x+.34)*(x+.34)-1.6*(y-.46)*(y-.46));
+    float fillBox=.26*exp(-2.2*(x-.52)*(x-.52)-1.4*(y+.24)*(y+.24));
+    float rimStrip=.22*band(y-.25*x,.58,.14,.18);
+    float darkFlag=1.-.52*exp(-4.5*(x-.12)*(x-.12)-2.4*(y+.42)*(y+.42));
+    float l=(dome+keyBox+fillBox+rimStrip)*darkFlag;
+    float back=.14+.18*smoothstep(-.8,.8,r.y)+.22*exp(-2.8*(x-.45)*(x-.45)-2.0*y*y);
+    l=mix(back,l,smoothstep(-.22,.22,r.z));
+    l=l/(1.+.45*l)*1.08;
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
 
     #if KIND == 1 || KIND == 3 || KIND == 7 || KIND == 8
      #if KIND == 7 || KIND == 8
       // Horizontal satin brushing along X (bracelet links)
       float grain=fract(sin(dot(floor(L.xy*vec2(1.8,140.)),vec2(51.13,.357)))*4321.);
-      float br=.045+.74*band(x,.30,.20,.18)+.70*band(x,-.45,.24,.21)
-        +.58*band(y,.42,.22,.19)+.48*band(y,-.38,.18,.16)+.28*band(x,.85,.15,.13);
+      float br=.22+.36*exp(-2.4*(x-.30)*(x-.30))+.22*exp(-2.2*(x+.45)*(x+.45))
+        +.14*exp(-2.0*(y-.38)*(y-.38))+.08*smoothstep(-.9,.5,r.z);
+      br=br/(1.+.35*br)*1.06;
      #else
       // Vertical satin brushing along Y (tonneau case top & flanks)
       float grain=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
-      float br=.045+.74*band(y,.34,.18,.17)+.70*band(y,-.48,.24,.21)
-        +.62*band(y,.92,.16,.14)+.10*band(x,-.35,.48,.45)
-        +.46*band(y,-.05,.09,.085)+.30*band(y,-.88,.06,.055);
+      float br=.22+.36*exp(-2.4*(y-.34)*(y-.34))+.22*exp(-2.2*(y+.48)*(y+.48))
+        +.14*exp(-2.0*(x+.35)*(x+.35))+.08*smoothstep(-.9,.5,r.z);
+      br=br/(1.+.35*br)*1.06;
      #endif
      l=br*(.80+.34*grain);
      vec3 env=textureLod(photo,uv,5.8).rgb;

@@ -55,19 +55,25 @@ function finish(kind:number){
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    float l=.04+.72*band(x,-.54,.23,.065)+.78*band(y,.66,.16,.055)
-      +.58*band(y,-.55,.085,.050)+.82*band(x,.27,.046,.038)
-      +.32*band(x,.62,.19,.10)+.76*band(y,.38,.065,.048);
-    float back=.055+.52*band(y,.1,.25,.14)+.58*band(x,.73,.12,.065)+.28*band(x,-.32,.2,.18);
-    l=mix(back,l+.05+.09*r.y+.05*r.x,smoothstep(-.18,.18,r.z));
-    l=l/(1.+.52*l)*1.12;
+    // Smooth studio dome: continuous metallic gradient with broad softboxes and a
+    // subtle dark flag so flat hands and lugs glide smoothly instead of flashing white.
+    float dome=.20+.16*smoothstep(-.9,.9,r.y)+.10*smoothstep(-.9,.9,-r.x);
+    float keyBox=.48*exp(-3.2*(x+.34)*(x+.34)-1.6*(y-.46)*(y-.46));
+    float fillBox=.26*exp(-2.2*(x-.52)*(x-.52)-1.4*(y+.24)*(y+.24));
+    float rimStrip=.22*band(y-.25*x,.58,.14,.18);
+    float darkFlag=1.-.52*exp(-4.5*(x-.12)*(x-.12)-2.4*(y+.42)*(y+.42));
+    float l=(dome+keyBox+fillBox+rimStrip)*darkFlag;
+    float back=.14+.18*smoothstep(-.8,.8,r.y)+.22*exp(-2.8*(x-.45)*(x-.45)-2.0*y*y);
+    l=mix(back,l,smoothstep(-.22,.22,r.z));
+    l=l/(1.+.45*l)*1.08;
     #if FINISH == 1
       float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
       // Broad satin reflections on the link faces, sharper at the shoulders.
-      float b=.058+.62*band(y,.42,.33,.32)+.34*band(y,-.56,.27,.26)
-        +.16*band(x,-.38,.48,.45)+.085*smoothstep(-.9,.4,r.z);
+      float b=.22+.36*exp(-2.4*(y-.36)*(y-.36))+.22*exp(-2.2*(y+.48)*(y+.48))
+        +.12*exp(-1.8*(x+.32)*(x+.32))+.08*smoothstep(-.9,.5,r.z);
+      b=b/(1.+.35*b)*1.06;
       float face=abs(normalize(cross(dFdx(L),dFdy(L))).z);
-      l=mix(l,b*(1.+.34*(g-.5)/(1.+18.*fwidth(L.x))),.94*smoothstep(.05,.64,face));
+      l=mix(l,b*(1.+.28*(g-.5)/(1.+18.*fwidth(L.x))),.92*smoothstep(.05,.64,face));
     #elif FINISH == 2 || FINISH == 5
       l=.004+.15*band(x,-.71,.21,.088)+.045*band(y,.84,.22,.11)+.004*band(y,-.3,.35,.26);
     #elif FINISH == 3
