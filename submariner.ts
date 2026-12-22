@@ -220,7 +220,7 @@ function polar(profile:Pair[],flutes=0,depth=0){
   const [radius,z]=profile[Math.round(v*(profile.length-1))]
   const t=u*tau
   const scallop=1-T.MathUtils.smoothstep(Math.acos(cos(flutes*t))/pi,0,.86)
-  const r=radius-depth*scallop
+  const r=radius-Math.min(depth,radius)*scallop
   return [sin(t)*r,cos(t)*r,z]
  })
  const n=g.attributes.normal
@@ -386,7 +386,7 @@ function housing(p:T.Group){
   const lug=groupAt(p)
   lug.scale.set(sx,sy,1)
   const edge=(y:number)=>19.82-.0141*y*y+.000115*y*y*y-.18*Math.max(0,y-23.55)
-  const top=(y:number)=>8.02-.0083*Math.max(0,y-4)**2-.66*pow(y/24,30)+.19*sin((y-14)*.63)
+  const top=(y:number)=>8.02-.0083*Math.max(0,y-4)**2-.66*pow(y/24,30)+.085*sin((y-14)*.63)
   const bottom=(y:number)=>2.92-.009*Math.max(0,y-3)**2
   put(lug,grid(40,96,(u,v)=>{
    const y=24*v,x=10.55+(edge(y)-10.55)*u
@@ -405,8 +405,11 @@ function housing(p:T.Group){
  for(const sign of [-1,1]){
   const guard=groupAt(p);guard.scale.y=sign
   const shape=new T.Shape()
-  shape.moveTo(17.6,3.7);shape.lineTo(21.9,3.7);shape.lineTo(21.9,6.1)
-  shape.bezierCurveTo(19.5,7.5,18.8,9.3,17.1,13.1)
+  shape.moveTo(17.6,3.7);shape.lineTo(21.56,3.7)
+  shape.quadraticCurveTo(21.9,3.7,21.9,4.05)
+  shape.lineTo(21.9,5.55)
+  shape.quadraticCurveTo(21.9,6.1,21.45,6.37)
+  shape.bezierCurveTo(19.72,7.42,18.8,9.3,17.1,13.1)
   shape.lineTo(16,11);shape.closePath()
   const g=new T.ExtrudeGeometry(shape,{depth:4.7,bevelSegments:9,bevelSize:.26,bevelThickness:.28,curveSegments:60})
   const pos=g.attributes.position
@@ -454,7 +457,7 @@ function oyster(root:T.Group,a:number,b:number){
    function endLink(u:number,v:number):Point{
     const y=14+(endY-14)*v
     const d=Math.max(0,y-18)
-    const z=6.92-.17*d-.049*d*d-.86*pow(v,20)-.08*pow(2*u-1,14)
+    const z=6.92-.12*d-.054*d*d-.68*pow(v,14)-.11*pow(2*u-1,8)
     return [x+width*(u-.5),y,z]
    }
    put(p,grid(24,84,endLink),satin)

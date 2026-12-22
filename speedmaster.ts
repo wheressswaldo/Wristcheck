@@ -135,14 +135,7 @@ const tachyTex=canvasTex(2048,2048,c=>{
  c.beginPath(); c.arc(0,0,19.45,0,tau); c.stroke()
 
  // Exact 3861 tachymeter scale: 60 at 12h, TACHYMÈTRE from 12:10 to 1:10, 500 at 7.2s (43.2 deg)
- const marks:[number,string,boolean][]=[
-  [7.2,'500',false],[9.0,'400',false],[10.3,'350',false],[12.0,'300',false],
-  [13.1,'275',false],[14.4,'250',false],[16.0,'225',false],[18.0,'200',false],
-  [19.0,'190',false],[20.0,'180',false],[21.2,'170',false],[22.5,'160',false],
-  [24.0,'150',false],[25.7,'140',false],[27.7,'130',false],[30.0,'120',false],
-  [32.7,'110',false],[36.0,'100',false],[40.0,'90',true],[42.4,'85',true],
-  [45.0,'80',true],[48.0,'75',true],[51.4,'70',true],[55.4,'65',true],[60.0,'60',false]
- ]
+ const rates=[500,400,350,300,275,250,225,200,190,180,170,160,150,140,130,120,110,100,90,85,80,75,70,65,60]
  // Intermediate tachymeter marks follow reciprocal elapsed time.
  for(let rate=61;rate<200;rate++){
   if(rate%5===0&&rate<=100 || rate>100&&rate%10===0)continue
@@ -151,7 +144,8 @@ const tachyTex=canvasTex(2048,2048,c=>{
   c.fillRect(-.038,-19.22,.076,rate%5===0?.50:.29)
   c.restore()
  }
- for(const [sec,lbl,isDot] of marks){
+ for(const rate of rates){
+  const sec=3600/rate, lbl=String(rate), isDot=rate>=65&&rate<=90
   const ang=(sec/60)*tau-pi/2
   const rTxt=18.03
   if(isDot){
@@ -169,7 +163,7 @@ const tachyTex=canvasTex(2048,2048,c=>{
   // Keep the base of every number facing the dial center
   const rot=ang+pi/2
   c.rotate(rot)
-  const advance=sec>=18&&sec<=22.5?.49:.58
+  const advance=rate>=160&&rate<=200?.46:.56
   inscription(c,lbl,0,advance*lbl.length,.99,13)
   c.restore()
  }
@@ -217,11 +211,11 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
    const xPos=row===0?0:(Math.sign(row)*(isThin?(cw0*.5+tw0*.5+.02):(cw0*.5+tw0+ow0*.5+.04)))
    const elG=grid(6,22,(u,v)=>{
     const y=T.MathUtils.lerp(16.8,23.2,v)
-    const zTop=T.MathUtils.lerp(7.6,3.55,pow(v,1.45))+(row===0?.18:0)+.18*sin(v*pi)
+    const zTop=T.MathUtils.lerp(7.6,3.55,pow(v,1.45))+(row===0?.18:0)+.18*sin(v*pi)-.12*pow(2*u-1,6)
     return [xPos+(u-.5)*w,y,zTop]
    })
-   put(p,elG,isThin?MAT.steelMirror:MAT.steelBrushedV)
-   box(p,isThin?MAT.steelMirror:MAT.steelBrushedV,xPos,19.85,2.12,w,6.1,2.8,.18)
+   put(p,elG,MAT.steelBrushedV)
+   box(p,MAT.steelBrushedV,xPos,19.85,2.12,w,6.1,2.8,.18)
   }
 
   const pitch=4.35
@@ -242,7 +236,7 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.04):(centerW*.5+thinW+outerW*.5+.08)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.10:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    archedLink(o,isThin?MAT.steelMirror:MAT.steelBrushedV,0,0,0,w,max(.4,h-.05),2.85)
+    archedLink(o,MAT.steelBrushedV,0,0,0,w,max(.4,h-.05),2.85)
    }
   }
  }
@@ -342,13 +336,14 @@ export function speedmaster(a:number,b:number){
   // Solid inner lug wall at x = ±10.0 mm (zero see-through gaps)
   put(lug,grid(4,44,(u,v)=>{const y=halfL*v; return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y)-.35,u)]}),MAT.steelMirror)
   // Lug tip cap
-  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.22,bot(halfL),v)]),MAT.steelMirror)
+  put(lug,grid(25,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-(u<.36?.35*(1-u/.36):.20*pow((u-.36)/.64,2)),bot(halfL),v)]),MAT.steelMirror)
  }
 
  // 3. Fluted crown at 3 o'clock + iconic mushroom-capped pump chronograph pushers at ±27°
  // Crown recessed neatly into the right-side crescent guard (protruding ~2.2 mm past guard)
  const crown=groupAt(root,20.45,0,5.75); crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[2.85,0],[3.10,.45],[3.10,2.35],[2.65,2.75],[.01,2.85]],24,.22),MAT.steelMirror)
+ put(crown,polar([[.01,0],[2.85,0],[3.10,.45],[3.10,2.35],[2.65,2.75]],24,.17),MAT.steelMirror)
+ put(crown,polar([[2.65,2.71],[2.52,2.80],[2.36,2.84],[0,2.84]]),MAT.flatMirror)
 
  put(crown,new T.PlaneGeometry(3.9,3.9),crownMark,0,0,2.87).castShadow=false
 

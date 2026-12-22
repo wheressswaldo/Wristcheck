@@ -19,8 +19,8 @@ export interface TankSpec {
 // Small WSTA0042: 29.5 x 22.0 x 6.6 mm, 16 mm strap
 // Large WSTA0041: 33.7 x 25.5 x 6.6 mm, 19 mm strap
 export const TANK_SPECS:Record<'small'|'large',TankSpec>={
- small:{variant:'small',length:29.5,width:22.0,thickness:6.6,lugW:16.0,strapEndW:14.0,dialW:15.8,dialH:21.2},
- large:{variant:'large',length:33.7,width:25.5,thickness:6.6,lugW:19.0,strapEndW:16.0,dialW:18.8,dialH:24.8}
+ small:{variant:'small',length:29.5,width:22.0,thickness:6.6,lugW:16.0,strapEndW:14.0,dialW:15.3,dialH:18.9},
+ large:{variant:'large',length:33.7,width:25.5,thickness:6.6,lugW:19.0,strapEndW:16.0,dialW:18.1,dialH:21.9}
 }
 
 const tankDialCache=new Map<string,T.Material>()
@@ -77,29 +77,38 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  const halfW=spec.width/2, halfL=spec.length/2
  const zTop=spec.thickness
 
- // Elliptical shoulders roll continuously into the end caps.
+ // The strap wall stays straight. Only the outside rolls around the lug tip.
+ const inner=spec.lugW/2
+ const strapY=spec.dialH/2+brancardW*.56
  for(const sx of [-1,1]){
-  const x=sx*(halfW-brancardW/2)
-  const rail=grid(80,80,(u,v)=>{
-   const theta=u*2*pi, t=v*2-1
-   const end=Math.max(0,(Math.abs(t)-.75)*4)*pi/2
-   const y=Math.sign(t)*((halfL-2.1)*Math.min(1,Math.abs(t)/.75)+2.1*Math.sin(end))
-   const radius=Math.cos(end)
-   const z=3.15-.85*t*t+radius*(Math.sin(theta)>0?3.45:2.65)*Math.sin(theta)
-   return [x+brancardW*.5*Math.cos(theta)*radius,y,z]
+  const rail=grid(96,96,(u,v)=>{
+   const t=2*v-1
+   const end=Math.max(0,(Math.abs(t)-.68)/.32)*pi/2
+   const y=Math.sign(t)*((halfL-brancardW)*Math.min(1,Math.abs(t)/.68)+brancardW*Math.sin(end))
+   // A broad polished shoulder meets a nearly vertical inner face.
+   const angle=u*2*pi
+   const x=.5+.5*Math.sign(Math.cos(angle))*Math.pow(Math.abs(Math.cos(angle)),.53)
+   const top=Math.sin(angle)>0
+   const lift=top?3.13-.49*x*x:2.96
+   const z=3.53-.39*t*t+lift*Math.sign(Math.sin(angle))*Math.pow(Math.abs(Math.sin(angle)),.40)*Math.pow(Math.cos(end),.38)
+   return [sx*(inner+x*brancardW*Math.cos(end)),y,z]
   })
   put(root,rail,MAT.flatMirror)
  }
 
- // 2. Slim horizontal top & bottom frame bars between the brancards
- const barH=(spec.length-spec.dialH)/2-2.2
- const barY=spec.dialH/2+barH/2
- for(const sy of [-1,1]){
-  box(root,MAT.flatMirror,0,sy*barY,3.45,spec.lugW+.5,barH,4.95,.68)
- }
-
- // 3. Slim flat caseback resting on the wrist at z = 0
- box(root,MAT.steelBrushedV,0,0,1.1,spec.lugW+1.3,spec.dialH+barH*2,2.2,.35)
+ // One recessed frame with a continuous opening and narrow end bridges.
+ const frame=new T.Shape()
+ frame.moveTo(-inner-.48,-strapY+.25)
+ frame.lineTo(inner+.48,-strapY+.25)
+ frame.lineTo(inner+.48,strapY-.25)
+ frame.lineTo(-inner-.48,strapY-.25)
+ frame.closePath()
+ const hole=new T.Path()
+ const dx=spec.dialW/2+.23,dy=spec.dialH/2+.23
+ hole.moveTo(-dx,-dy);hole.lineTo(-dx,dy);hole.lineTo(dx,dy);hole.lineTo(dx,-dy);hole.closePath()
+ frame.holes.push(hole)
+ put(root,new T.ExtrudeGeometry(frame,{depth:4.75,bevelSize:.25,bevelThickness:.32,bevelSegments:8}),MAT.cartierPolish,0,0,1.06)
+ box(root,MAT.steelBrushedV,0,0,1.1,spec.lugW+1.3,strapY*2-.25,2.2,.35)
 
  // 4. Silvered opaline rectangular dial + heat-blued sword hands
  const dialZ=zTop-1.73
@@ -118,10 +127,6 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  // Central blued pinion cap
  coin(dGroup,MAT.bluedSteel,.48,.42,.46)
 
- for(const side of [-1,1]){
-  box(dGroup,MAT.flatMirror,side*spec.dialW/2,0,.48,.44,spec.dialH+.4,1.16,.16)
-  box(dGroup,MAT.flatMirror,0,side*spec.dialH/2,.48,spec.dialW,.34,1.16,.14)
- }
  // Flat rectangular sapphire crystal sitting flush inside brancards
  put(dGroup,new T.PlaneGeometry(spec.dialW+.2,spec.dialH+.2),MAT.crystal,0,0,1.18).renderOrder=1
 
@@ -132,8 +137,12 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  // Pointed conical blue spinel cabochon
  put(crown,polar([[0,2.68],[.40,2.55],[.85,2.22],[1.15,1.72],[1.22,1.45]]),MAT.blueCabochon)
 
+ // The folded leather wraps around a straight bar before following the wrist.
+ for(const sign of [-1,1]){
+  box(root,MAT.blackLeather,0,sign*(strapY+.36),4.09,spec.lugW,1.82,3.1,.68)
+ }
  // 6. Black grained calfskin leather strap fitting cleanly between the brancards
- buildLeatherStrap(root,a,b,halfL-2.65,zTop*.55,spec.lugW,spec.strapEndW,2.35)
+ buildLeatherStrap(root,a,b,strapY-.86,4.38,spec.lugW,spec.strapEndW,2.75)
 
  return root
 }

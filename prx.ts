@@ -39,19 +39,19 @@ export const PRX_SPECS:Record<'35'|'38'|'40'|'carbon',PrxSpec>={
   size:35, width:35.0, caseLength:35.0, thickness:10.93,
   bezelOD:32.3, dialRadius:14.77, strapStartW:24.1, strapEndW:16.0,
   notchW:11.0, linkPitch:3.15, firstLinkLen:3.1, crownR:2.4, crownH:2.55,
-  material:'steel', waffleCols:17, dateXRatio:.715, stubLenRatio:.055
+  material:'steel', waffleCols:24, dateXRatio:.715, stubLenRatio:.055
  },
  '38':{
   size:38, width:38.0, caseLength:37.5, thickness:10.98,
   bezelOD:34.6, dialRadius:15.60, strapStartW:26.2, strapEndW:17.0,
   notchW:11.0, linkPitch:3.40, firstLinkLen:3.4, crownR:2.55, crownH:2.65,
-  material:'titanium', waffleCols:19, dateXRatio:.675, stubLenRatio:.078
+  material:'titanium', waffleCols:26, dateXRatio:.675, stubLenRatio:.078
  },
  '40':{
   size:40, width:40.0, caseLength:39.5, thickness:10.93,
   bezelOD:36.4, dialRadius:16.56, strapStartW:27.6, strapEndW:18.0,
   notchW:12.0, linkPitch:3.55, firstLinkLen:3.6, crownR:2.7, crownH:2.75,
-  material:'steel', waffleCols:21, dateXRatio:.645, stubLenRatio:.098
+  material:'steel', waffleCols:28, dateXRatio:.645, stubLenRatio:.098
  },
  'carbon':{
   size:40.5, width:40.5, caseLength:40.0, thickness:11.23,
@@ -257,7 +257,7 @@ function polar(profile:Pair[],flutes=0,depth=0){
   const [radius,z]=profile[Math.round(v*ny)]
   const t=u*tau
   const cut=flutes?(1-T.MathUtils.smoothstep(Math.acos(cos(flutes*t))/pi,0,.82)):0
-  const r=radius-depth*cut
+  const r=radius-min(radius,depth)*cut
   return [sin(t)*r,cos(t)*r,z]
  })
  const n=g.attributes.normal
@@ -307,7 +307,7 @@ function tonneauTopZ(spec:PrxSpec,y:number){
 
 function tonneauBottomZ(spec:PrxSpec,y:number){
  const t=min(1,abs(y)/(spec.caseLength/2))
- return 2.55-.95*pow(t,2.4)
+ return 2.55-.65*pow(t,2.4)
 }
 
 // Procedural dial texture + bump map cache per PRX spec.
@@ -354,7 +354,7 @@ function getDialMaterial(spec:PrxSpec){
    c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
 
    const step=(R*1.96)/spec.waffleCols
-   const pad=step*.087
+   const pad=step*.063
    const inner=step-pad*2
    const halfCount=Math.ceil(R*1.06/step)+1
    for(let gx=-halfCount;gx<=halfCount;gx++){
@@ -365,11 +365,11 @@ function getDialMaterial(spec:PrxSpec){
      c.fillRect(cx-step/2,cy-step/2,step,step)
      const x0=cx-inner/2, y0=cy-inner/2
      const distFade=1-.28*min(1,hypot(cx+R*.18,cy+R*.22)/(R*1.2))
-     const rCol=Math.round(24*distFade+7), gCol=Math.round(58*distFade+14), bCol=Math.round(112*distFade+24)
+     const rCol=Math.round(13*distFade+6), gCol=Math.round(52*distFade+12), bCol=Math.round(75*distFade+16)
      c.fillStyle=`rgb(${rCol},${gCol},${bCol})`
      c.fillRect(x0,y0,inner,inner)
      // Crisp bevel highlights on each small waffle pyramid
-     c.fillStyle='rgba(175,212,255,.19)'
+     c.fillStyle='rgba(175,212,255,.135)'
      c.fillRect(x0,y0,inner,inner*.16)
      c.fillRect(x0,y0,inner*.16,inner)
      c.fillStyle='rgba(2,7,18,.38)'
@@ -411,7 +411,7 @@ function getDialMaterial(spec:PrxSpec){
    c.translate(bHalf,bHalf); c.scale(bScale,bScale)
    c.fillStyle='#808080'; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
    const step=(R*1.96)/spec.waffleCols
-   const pad=step*.087, inner=step-pad*2
+   const pad=step*.063, inner=step-pad*2
    const halfCount=Math.ceil(R*1.05/step)+1
    for(let gx=-halfCount;gx<=halfCount;gx++){
     for(let gy=-halfCount;gy<=halfCount;gy++){
@@ -427,7 +427,7 @@ function getDialMaterial(spec:PrxSpec){
  const mat=new T.MeshStandardMaterial({
   map:colorTex,
   bumpMap:bumpTex??null,
-  bumpScale:isCarbon?0:.26,
+  bumpScale:isCarbon?0:.105,
   roughness:isCarbon?.80:.50,
   metalness:isCarbon?.06:.24,
   envMapIntensity:isCarbon?.24:.58
@@ -581,7 +581,7 @@ function buildCase(parent:T.Object3D,spec:PrxSpec){
    const outer=tonneauHalfW(spec,y)
    const zTop=tonneauTopZ(spec,y)-chamferH
    const zBot=tonneauBottomZ(spec,y)
-   return [sx*(outer-.05*pow(u,3)),sy*y,T.MathUtils.lerp(zTop,zBot,u)]
+   return [sx*(outer-.58*pow(u,7)),sy*y,T.MathUtils.lerp(zTop,zBot,u)]
   }),brushed)
 
   // 4. Underside bevel
@@ -589,13 +589,13 @@ function buildCase(parent:T.Object3D,spec:PrxSpec){
    const y=halfL*v
    const outer=tonneauHalfW(spec,y)
    const zBot=tonneauBottomZ(spec,y)
-   return [sx*T.MathUtils.lerp(outer,0,u),sy*y,zBot-.35*u]
+   return [sx*T.MathUtils.lerp(outer-.58,0,u),sy*y,zBot-.35*u]
   }),isCarbon?blackPvd:mirror)
 
   // 5. Crisp flat lug end cap at y = ±halfL
   put(parent,grid(12,6,(u,v)=>{
    const endW=spec.strapStartW/2
-   const x=endW*u
+   const x=(endW-.58*pow(v,7))*u
    const zTop=tonneauTopZ(spec,halfL)
    const zBot=tonneauBottomZ(spec,halfL)
    return [sx*x,sy*halfL,T.MathUtils.lerp(zTop,zBot,v)]
@@ -630,8 +630,9 @@ function buildCase(parent:T.Object3D,spec:PrxSpec){
  put(crown,polar([
   [.01,0],[spec.crownR*.88,0],[spec.crownR*.88,.48],
   [spec.crownR,.72],[spec.crownR,spec.crownH-.35],
-  [spec.crownR*.88,spec.crownH],[.01,spec.crownH+.05]
- ],20,.18),crownMat)
+  [spec.crownR*.88,spec.crownH-.08]
+ ],24,.145),crownMat)
+ put(crown,polar([[spec.crownR*.88,spec.crownH-.13],[spec.crownR*.81,spec.crownH],[0,spec.crownH]]),isCarbon?blackPvd:brushed)
  box(crown,crownMat,0,spec.crownR*.26,spec.crownH+.08,spec.crownR*.92,spec.crownR*.20,.14,.03)
  box(crown,crownMat,0,-spec.crownR*.06,spec.crownH+.08,spec.crownR*.22,spec.crownR*.76,.14,.03)
 }
@@ -694,9 +695,9 @@ function buildIntegratedBracelet(root:T.Group,spec:PrxSpec,a:number,b:number){
 
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const startY=halfL+.08
+  const dropAngle=.40
+  const startY=halfL+.08-linkThick*.5*sin(dropAngle)
   const topZ=tonneauTopZ(spec,halfL)-.18
-  const dropAngle=.20 // subtle downward cant on the rigid integrated first link
   const firstLen=spec.firstLinkLen
   const w0=spec.strapStartW, w1=spec.strapStartW-1.3
   const firstEnd=new T.Vector3(0,startY+firstLen*cos(dropAngle),topZ-linkThick*.5-firstLen*sin(dropAngle))
@@ -736,8 +737,10 @@ function buildIntegratedBracelet(root:T.Group,spec:PrxSpec,a:number,b:number){
    const tongueW=T.MathUtils.lerp(spec.notchW,spec.strapEndW*.46,t0)
    const linkGroup=groupAt(p,0,mid.y,mid.z)
    linkGroup.rotation.x=atan2(to.z-from.z,to.y-from.y)
+   // Align the visible lip to the notch as the bracelet turns around the wrist.
+   linkGroup.position.y-=linkThick*.5*(sin(-linkGroup.rotation.x)-sin(dropAngle))*(1-t0)
 
-   makeLinkMesh(linkGroup,wt,wb,h-.14,tongueW,h*.34,true)
+   makeLinkMesh(linkGroup,wt,wb,h-.24,tongueW,h*.34,true)
   }
  }
 }
@@ -755,7 +758,7 @@ const carbonStrapTex=canvasTex(512,1024,c=>{
   const x=xStart+col*cw+2, y=r*ch+2, w=cw-4, h=ch-4
   c.fillStyle='#24262c'
   c.fillRect(x,y,w,h)
-  c.fillStyle='#31343c'
+  c.fillStyle='#41454d'
   c.fillRect(x,y,w,h*.22)
   c.fillRect(x,y,w*.22,h)
   c.fillStyle='#0d0e11'
@@ -791,7 +794,7 @@ function buildCarbonRubberStrap(root:T.Group,spec:PrxSpec,a:number,b:number){
 
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const startPt=new T.Vector3(0,halfL+.05,topZ-strapThick*.5)
+  const startPt=new T.Vector3(0,halfL-.84,topZ-strapThick*.5)
   const ry=a+1.5, rz=b+1.5
   const startTheta=atan2(startPt.y/ry,(startPt.z+b)/rz)
   const join=startTheta+Math.acos(min(1,1/hypot(startPt.y/ry,(startPt.z+b)/rz)))
@@ -826,8 +829,8 @@ function buildCarbonRubberStrap(root:T.Group,spec:PrxSpec,a:number,b:number){
    const norm=new T.Vector3(0,-tan.z,tan.y).normalize()
    const taper=min(1,(v*totalLen)/42)
    const w=T.MathUtils.lerp(spec.strapStartW,spec.strapEndW,taper)
-   const sx=(u-.5)*(w-.5)
-   const sz=strapThick*.505
+   const sx=(u-.5)*(w-1.8)
+   const sz=strapThick*.505-.22*pow(2*u-1,8)
    return [sx,pt.y+norm.y*sz,pt.z+norm.z*sz]
   })
   // Scale V UVs proportionally to strap arc length for crisp square waffle pyramids

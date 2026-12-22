@@ -155,7 +155,7 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
 
   // Solid 5-link curved Jubilee end-link starting deep under the bezel and hugging flush between lugs!
   const elStartY=bOut-3.5
-  const elEndY=halfL-1.5
+  const elEndY=halfL-1.92
   const totalW0=spec.lugW
   const cw0=totalW0*.158, ow0=(totalW0-3*cw0-.04)/2
   for(const row of [-2,-1,0,1,2]){
@@ -165,7 +165,7 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
    // Smoothly curved top surface from lug deck height down to first articulating link
    const topSurf=grid(8,24,(u,v)=>{
     const y=T.MathUtils.lerp(elStartY,elEndY,v)
-    const z=T.MathUtils.lerp(capZ-.30,4.60,pow(v,1.45))+(isOuter?0:.14+.18*sin(v*pi*3)-.08*pow(abs(u*2-1),6))
+    const z=T.MathUtils.lerp(capZ-.36,4.85,pow(v,1.65))+(isOuter?0:.16)-.13*pow(abs(u*2-1),5)
     return [xPos+(u-.5)*w,y,z]
    })
    put(p,topSurf,isOuter?MAT.steelBrushedV:MAT.flatMirror)
@@ -201,6 +201,25 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
    }
   }
  }
+}
+
+function appliedCoronet(cr:T.Group,sc:number){
+ for(let j=-2;j<=2;j++){
+  const tipY=(1.02-j*j*.11)*sc
+  const tipX=(j*.40)*sc
+  const baseL=(j*.145-.082)*sc, baseR=(j*.145+.082)*sc, baseY=-.62*sc
+  const ray=new T.Shape()
+  ray.moveTo(baseL,baseY); ray.lineTo(tipX,tipY); ray.lineTo(baseR,baseY); ray.closePath()
+  put(cr,new T.ExtrudeGeometry(ray,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),MAT.flatMirror)
+  coin(cr,MAT.flatMirror,.115*sc,.02,.32,tipX,tipY)
+ }
+ // Solid sculpted oval crown base with dark recessed inner oval
+ const baseOval=new T.Shape()
+ baseOval.absellipse(0,-.68*sc,.44*sc,.26*sc,0,tau,false,0)
+ const innerHole=new T.Path()
+ innerHole.absellipse(0,-.72*sc,.27*sc,.10*sc,0,tau,true,0)
+ baseOval.holes.push(innerHole)
+ put(cr,new T.ExtrudeGeometry(baseOval,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),MAT.flatMirror)
 }
 
 export function datejust(a:number,b:number,size:'36'|'41'){
@@ -256,7 +275,12 @@ export function datejust(a:number,b:number,size:'36'|'41'){
 
  // Twinlock fluted crown at 3 o'clock
  const crown=groupAt(root,halfW-.25,0,spec.thickness*.48); crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[2.15,0],[2.45,.45],[2.45,2.2],[2.1,2.6],[.01,2.7]],24,.20),MAT.steelMirror)
+ put(crown,polar([[.01,0],[2.15,0],[2.45,.45],[2.45,2.2],[2.18,2.49]],28,.15),MAT.steelMirror)
+ put(crown,polar([[2.18,2.45],[2.09,2.54],[1.94,2.59],[0,2.59]]),MAT.flatMirror)
+ const stamp=groupAt(crown,0,.28,2.6)
+ stamp.scale.z=.44
+ appliedCoronet(stamp,1.19)
+ box(crown,MAT.steelMirror,0,-1.34,2.66,1.32,.18,.13,.055)
 
  // White-gold fluted bezel
  buildFlutedBezel(root,spec)
@@ -275,26 +299,11 @@ export function datejust(a:number,b:number,size:'36'|'41'){
    // Sculpted 3D applied white-gold Rolex Coronet at 12 o'clock (solid tapered rays + pearls + oval base)
    const cr=groupAt(holder,0,R*.751,.06)
    const sc=R*.109
-   for(let j=-2;j<=2;j++){
-    const tipY=(1.02-j*j*.11)*sc
-    const tipX=(j*.40)*sc
-    const baseL=(j*.145-.082)*sc, baseR=(j*.145+.082)*sc, baseY=-.62*sc
-    const ray=new T.Shape()
-    ray.moveTo(baseL,baseY); ray.lineTo(tipX,tipY); ray.lineTo(baseR,baseY); ray.closePath()
-    put(cr,new T.ExtrudeGeometry(ray,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),MAT.flatMirror)
-    coin(cr,MAT.flatMirror,.115*sc,.02,.32,tipX,tipY)
-   }
-   // Solid sculpted oval crown base with dark recessed inner oval
-   const baseOval=new T.Shape()
-   baseOval.absellipse(0,-.68*sc,.44*sc,.26*sc,0,tau,false,0)
-   const innerHole=new T.Path()
-   innerHole.absellipse(0,-.72*sc,.27*sc,.10*sc,0,tau,true,0)
-   baseOval.holes.push(innerHole)
-   put(cr,new T.ExtrudeGeometry(baseOval,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),MAT.flatMirror)
+   appliedCoronet(cr,sc)
    continue
   }
-  const len=i===6?R*.218:R*.269
-  const w=R*.091
+  const len=i===6?R*.218:R*.251
+  const w=R*.080
   box(holder,MAT.flatMirror,0,R*.743,.22,w,len,.42,.06)
   box(holder,MAT.lume,0,R*.743,.43,w*.60,len*.86,.06,.02)
  }

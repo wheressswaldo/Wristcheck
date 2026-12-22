@@ -21,7 +21,8 @@ export type Point=[number,number,number]
 //  8 = sapphire crystal (flat/domed)
 //  9 = matte black ceramic / aluminum bezel
 // 10 = dark navy/black anodized PVD
-// 11 = soft-fill flat mirror steel (large flat bezels like Cartier Santos so they stay silver)
+// 11 = soft-fill flat mirror steel
+// 12 = polished Cartier frames with broad reflected softboxes
 export function metalShader(kind:number){
  const m=new T.ShaderMaterial({
   uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
@@ -62,9 +63,9 @@ export function metalShader(kind:number){
 
     #if MK == 1 || MK == 4
      float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
-     float br=.026+.76*band(y,.37,.16,.158)+.74*band(y,-.51,.22,.19)
+     float br=.107+.62*band(y,.37,.19,.19)+.63*band(y,-.51,.25,.22)
        +.69*band(y,.96,.15,.13)+.069*band(x,-.38,.48,.45)
-       +.50*band(y,-.06,.08,.078)+.34*band(y,-.92,.055,.05);
+       +.32*band(y,-.06,.14,.13)+.29*band(y,-.92,.095,.09);
      // Keep top faces richly satin-brushed while bevels/edges catch crisp metallic specular contrast (like Submariner!)
      l=mix(l,br*(1.+.23*(g-.5)/(1.+35.*fwidth(L.x))),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
      vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
@@ -105,6 +106,11 @@ export function metalShader(kind:number){
     #elif MK == 10
      vec3 color=vec3(.010,.012,.016)+vec3(.18,.20,.24)*l*.55;
      color=mix(color,color*.60+env*.10,locationMix);
+    #elif MK == 12
+     float strip=.22+.49*band(y+.42*x,.24,.17,.22)+.34*band(x,-.31,.21,.28);
+     float ml=mix(l,strip,.69);
+     vec3 color=vec3(.014)+vec3(.97,.98,1.)*ml*.78;
+     color=mix(color,color*.53+env*.38,locationMix);
     #elif MK == 11
      // Flat mirror-polished steel with subtle room bounce so flat bezels (Santos, Tank) stay metallic silver without turning black or chalky.
      float roomFill=.13+.16*smoothstep(-.4,.8,r.y)+.08*band(x,.0,.65,.45);
@@ -127,6 +133,7 @@ export function metalShader(kind:number){
 export const MAT={
  steelMirror: metalShader(0),
  flatMirror: metalShader(11),
+ cartierPolish: metalShader(12),
  steelBrushedV: metalShader(1),
  steelBrushedH: metalShader(2),
  tiMirror: metalShader(3),
@@ -186,7 +193,7 @@ export function polar(profile:Pair[],flutes=0,depth=0){
   const [radius,z]=profile[Math.round(v*ny)]
   const t=u*tau
   const cut=flutes?(1-T.MathUtils.smoothstep(Math.acos(cos(flutes*t))/pi,0,.82)):0
-  const r=radius-depth*cut
+  const r=radius-min(radius,depth)*cut
   return [sin(t)*r,cos(t)*r,z]
  })
  const n=g.attributes.normal
@@ -243,43 +250,50 @@ export function wristCurve(a:number,b:number,startY:number,startZ:number,clearan
 
 // Builds a realistic padded stitched leather strap wrapping around the wrist ellipse.
 const leatherGrainTex=canvasTex(512,512,c=>{
- c.fillStyle='#18171a'; c.fillRect(0,0,512,512)
+ c.fillStyle='#1b1a1a'; c.fillRect(0,0,512,512)
  let seed=401
  const rand=()=>(seed=seed*16807%2147483647)/2147483647
- for(let i=0;i<3600;i++){
-  const x=rand()*512, y=rand()*512, r=.8+rand()*3.2
-  const v=Math.round(16+rand()*18)
-  c.fillStyle=`rgba(${v},${v},${v+2},.45)`
-  c.beginPath(); c.ellipse(x,y,r*1.4,r*.7,rand()*pi,0,tau); c.fill()
+ for(let i=0;i<7800;i++){
+  const x=rand()*512, y=rand()*512, r=1+rand()*4
+  const v=Math.round(10+rand()*35)
+  c.fillStyle=`rgb(${v},${v},${v+1})`
+  c.beginPath(); c.ellipse(x,y,r*1.6,r,rand()*pi,0,tau); c.fill()
+ }
+ for(const x of [29,483]){
+  c.fillStyle='#0e0c0d'; c.fillRect(x-6,0,12,512)
+  for(let y=0;y<512;y+=32){
+   c.fillStyle='#494646'; c.fillRect(x-2,y+3,4,24)
+  }
  }
 })
-leatherGrainTex.wrapS=leatherGrainTex.wrapT=T.RepeatWrapping
-leatherGrainTex.repeat.set(1.5,6)
+leatherGrainTex.wrapT=T.RepeatWrapping
+leatherGrainTex.repeat.set(1,6)
 const leatherMat=sharedStd({
- color:0x171618,map:leatherGrainTex,bumpMap:leatherGrainTex,bumpScale:.25,
- roughness:.58,metalness:.05,envMapIntensity:.38
+ map:leatherGrainTex,bumpMap:leatherGrainTex,bumpScale:.48,
+ roughness:.49,metalness:0,envMapIntensity:.58
 })
 
 export function buildLeatherStrap(root:T.Group,a:number,b:number,startY:number,startZ:number,wStart:number,wEnd:number,thick=2.6){
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const curve=wristCurve(a,b,startY,startZ,1.35)
+  const curve=wristCurve(a,b,startY,startZ,thick*.5+.12)
   const len=curve.getLength()
-  const segs=90
-  const g=grid(24,segs,(u,v)=>{
+  const g=grid(96,100,(u,v)=>{
    const pt=curve.getPointAt(v)
    const tan=curve.getTangentAt(v)
-   const norm=new T.Vector3(0,-tan.z,tan.y).normalize()
-   const taper=min(1,(v*len)/55)
+   const taper=T.MathUtils.smoothstep(v*len,5,55)
    const w=T.MathUtils.lerp(wStart,wEnd,taper)
-   const ang=u*tau
-   const cx=cos(ang), cz=sin(ang)
-   const sx=Math.sign(cx)*pow(abs(cx),.58)*(w*.5)
-   // Subtle padded bolster in center of leather strap
-   const pad=cz>0?.32*(1-cx*cx):0
-   const sz=Math.sign(cz)*pow(abs(cz),.68)*(thick*.5)+pad
-   return [sx,pt.y+norm.y*sz,pt.z+norm.z*sz]
+   const ang=-u*tau
+   const x=Math.sign(cos(ang))*pow(abs(cos(ang)),.36)
+   const pad=sin(ang)>0?.52*(1-x*x)*T.MathUtils.smoothstep(v*len,1,5):0
+   const z=Math.sign(sin(ang))*pow(abs(sin(ang)),.48)*thick*.5+pad
+   return [x*w*.5,pt.y-tan.z*z,pt.z+tan.y*z]
   })
+  const {position,uv}=g.attributes
+  for(let i=0;i<uv.count;i++){
+   const w=T.MathUtils.lerp(wStart,wEnd,T.MathUtils.smoothstep(uv.getY(i)*len,5,55))
+   uv.setX(i,.5+position.getX(i)/w)
+  }
   put(p,g,leatherMat)
  }
 }
@@ -305,7 +319,7 @@ export function buildThreeLinkBracelet(
    const w=row?ow0:cw0
    const elG=grid(8,24,(u,v)=>{
     const y=T.MathUtils.lerp(startY-6.5,startY+.35,v)
-    const zTop=T.MathUtils.lerp(startZ+3.8,startZ+linkThick*.48,Math.pow(v,1.35))+(row?0:.18)
+    const zTop=T.MathUtils.lerp(startZ+3.8,startZ+linkThick*.48,Math.pow(v,1.35))+(row?0:.18)-.13*pow(2*u-1,6)-.12*pow(v,12)
     return [xPos+(u-.5)*w,y,zTop]
    })
    put(p,elG,row?outerMat:centerMat)

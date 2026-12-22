@@ -133,7 +133,7 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
   // Polished Tudor lug bevel chamfer
   put(lug,grid(8,48,(u,v)=>{
    const y=halfL*v, out=edge(y)
-   return [sx*(out-.55*(1-u)),sy*y,top(y)-.55*u]
+   return [sx*(out-.55*(1-u)),sy*y,top(y)-.55*u+.055*sin(pi*u)]
   }),MAT.steelMirror)
   put(lug,grid(8,48,(u,v)=>{
    const y=halfL*v
@@ -141,15 +141,15 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
   }),MAT.steelMirror)
   // Solid inner lug wall at x = ±lugW/2 (eliminates all end-link skin gaps!)
   put(lug,grid(4,48,(u,v)=>{const y=halfL*v; return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y),u)]}),MAT.steelMirror)
-  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.55,bot(halfL),v)]),MAT.steelMirror)
+  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-Math.max(0,.55-(tipOut-xIn)*(1-u)),bot(halfL),v)]),MAT.steelMirror)
  }
 
  // Big unprotected coin-edge crown at 3 o'clock
  const crown=groupAt(root,halfW-.2,0,spec.thickness*.48); crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[2.6,0],[2.6,.9],[3.15,1.1],[3.15,3.4],[2.7,3.8],[.01,3.9]],30,.18),MAT.steelMirror)
+ put(crown,polar([[.01,0],[2.6,0],[2.6,.9],[3.15,1.1],[3.15,3.4],[2.7,3.8]],30,.15),MAT.steelMirror)
 
  if(variant==='54')crown.scale.set(.85,.85,.83)
- put(crown,polar([[2.65,3.78],[2.55,3.87],[2.43,3.9],[2.36,3.85]]),MAT.flatMirror)
+ put(crown,polar([[2.7,3.75],[2.55,3.87],[2.43,3.9],[2.36,3.85],[0,3.85]]),MAT.flatMirror)
  // Embossed Tudor rose on the crown end.
  for(let i=0;i<5;i++){
   const petal=groupAt(crown,0,0,3.92,i*tau/5)
@@ -161,7 +161,7 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
  // 2. Coin-edge dive bezel with matte aluminum insert & luminous pip at 12
  const bOut=spec.bezelOD/2
  const zBez=spec.thickness-3.3
- put(root,polar([[bOut-.42,zBez],[bOut,zBez+.28],[bOut,zBez+1.86],[bOut-.32,zBez+2.16]],120,.16),MAT.steelMirror)
+ put(root,polar([[bOut-.42,zBez],[bOut-.08,zBez+.20],[bOut,zBez+.36],[bOut,zBez+1.78],[bOut-.08,zBez+1.96],[bOut-.32,zBez+2.16]],120,.105),MAT.steelMirror)
  const seat=R*1.02
  put(root,polar([[bOut-.38,zBez+2.04],[bOut-.32,zBez+2.21],[bOut-.5,zBez+2.32],
   [bOut-.55,zBez+2.32],[bOut-.55,zBez+2.26],[seat,zBez+2.58],
@@ -208,7 +208,7 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
 
  // Seconds hand: Snowflake diamond on BB58, vintage lollipop circle on BB54
  const seconds=groupAt(p,0,0,1.60,2.42)
- box(seconds,MAT.goldMirror,0,R*.28,.05,.19,R*1.31,.08,.015)
+ box(seconds,MAT.goldMirror,0,R*.28,.05,.235,R*1.31,.08,.015)
  if(spec.hasSnowflakeSec){
   const sq=box(seconds,MAT.goldMirror,0,R*.52,.07,1.45,1.45,.12,.03); sq.rotation.z=pi/4
   const sqL=box(seconds,MAT.creamLume,0,R*.52,.13,1.0,1.0,.05,.01); sqL.rotation.z=pi/4

@@ -1,0 +1,151 @@
+# Watch Modelling & Review Guide
+
+Compare the front, three-quarter and profile renders of every size with product and hands-on photos of the exact reference. Use the public links below. Keep private reference sheets and working photos local.
+
+---
+
+## 1. Reference & Measurement Workflow
+
+Start each size variant with its own measurements.
+
+1. **Collect real photos for the exact SKU.** Gather straight-on official product shots, side profiles, three-quarter angles, wrist rolls, and dial/bracelet macros. Never guess proportions from memory.
+2. **Measure every case size independently.** Never assume smaller or larger sizes scale linearly. Compare the PRX 35, 38 and 40 for date placement and waffle pitch. Measure the bezel and dial separately on the Royal Oak 37 and 41.
+3. **Measure in mm from straight-on photos.** Divide known case width (mm) by pixel width to measure `bezelOD`, `dialDiameter`, `caseLength`, `lugW`, `strapStartW`, `subdialRadius`, and `dateCenterX` directly in the dial plane. Check case thickness, lug droop, and crystal height in side profiles.
+4. **Test recognisability first.** Hide the brand name and compare the silhouette (case shape, bezel width, lug sweep, crown/pusher profile) before polishing micro-details.
+
+---
+
+## 2. Geometry & Construction Lessons
+
+### Cases, Lugs & Bezels
+- **Cut dial openings out of top decks and case caps.** Parameterize flat case top decks radially from `rClip` outward, and cap lathe/polar case cylinders strictly below `dialZ` so no solid cap ever occludes the dial.
+- **Avoid inward bevel shrinkage on `ExtrudeGeometry` bezels.** `ExtrudeGeometry` with `bevelSize > 0` expands *both* outer edges outward *and* inner holes inward, shrinking the dial opening (this made the Royal Oak dial look too small). Build outer chamfers and inner crystal seats explicitly with `grid()` / `polar()` at exact radii.
+- **Trace the case silhouette.**
+  - Tonneau cases (PRX, Royal Oak) need measured straight-tapered flanks and crisp lug corners.
+  - Asymmetric crown guards (Speedmaster Moonwatch) are smooth integrated crescent swells with concave scallops around the crown and pushers — never rectangular blocks attached to the flank.
+  - Measure the full height from caseback to crystal. The two quartz Tank Must references here are 6.6 mm thick. Santos Medium and Large measure 8.83 and 9.38 mm respectively. A thin-looking case often owes more to its underside and lugs than to its total height.
+- **Watch Euler rotation order for radial pushers.** Three.js defaults to `'XYZ'`, where `rotation.z` runs *before* `rotation.y`. Rotating a `+Z` cylinder by `ry = pi/2` then `rz = ang` requires `rotation.order = 'ZYX'` so chronograph pushers point radially outward at `±27°` instead of parallel to the 3 o'clock crown.
+- **Weld `polar()` seam normals.** Average `u = 0` and `u = 1` vertex normals along lathe seams to eliminate vertical reflection pinches at 12 o'clock.
+- **Never mirror organic/procedural geometry with negative scale.** `scale.set(-1, 1, 1)` produces Rorschach symmetry on forged carbon or hammered textures. Emit signed vertex coordinates directly.
+
+### Bracelets & Solid End-Links
+- **Zero-gap solid end-links.** Start curved solid end-links deep under the bezel (`y < bezelR`) with solid backing blocks extending down to wrist clearance, and build solid inner lug walls at `x = ±lugW/2` so no wrist skin ever shows between lugs and end-links from any angle.
+- **Zero-gap staggered link loops.** Never start a staggered center row at `i = 0` with `s = (i + stagger) * step` (leaves a hole at the end-link) or special-case `i === 0` to `s = 0` (leaves a hole between link 0 and link 1). Always iterate `for (let i = -1; i < n; i++)` with clamped spans `s0 = max(0, (i + stagger) * step)` and `s1 = min(len, (i + 1 + stagger) * step)` so a half-link fills the start seamlessly.
+- **Match link architecture to the reference.** Use arched pill-shaped 5-row links for the 3861 Speedmaster, tightly interlocked links with flush twin intermediate plots for the Royal Oak, 5-piece links (brushed outer/center + thin mirror inner accents) for Grand Seiko, semi-circular 5-link Jubilee for Datejust, and rounded barrel-screw links for Santos.
+
+### Dials, Typography & Hands
+- Use [dial-print.ts](dial-print.ts) for measured letterforms. Check every character before sharing a glyph set. Earlier versions lost J and H. Give each family its own proportions, tracking and placements. Reserve a dedicated outline for a distinctive wordmark.
+- **Verify dial features and orientation.**
+  - Grand Seiko Snowflake has a single wide tapered diamond-cut trapezoid at 12, cobalt-blue `SPRING DRIVE`, and an upward-left recessed power-reserve fan at 7:30–8:00.
+  - Tudor Black Bay 58/54 has a closed gilt railroad minute track ring and compact 12 o'clock bezel triangle (red on BB58, silver on BB54).
+  - Speedmaster has large recessed snailed subdials (`r ≈ 4.2 mm`), long 1/3-second ticks, twin 12 o'clock dots, and tapered pointed baton hands.
+  - Royal Oak has a thin outer chapter ring, bold rounded-tip batons, and a short 3 o'clock baton stub beside the color-matched date window.
+
+---
+
+## 3. Materials, Lighting & Framing
+
+- **Check brushing across a full bracelet**. A bank of narrow strips repeats on every curved link. Use broad lights on satin faces and keep sharper highlights on the shoulders. Compare adjacent links at a shallow angle and check that the grain fades with distance.
+- **Check large polished faces at grazing angles.** The Santos uses `MAT.cartierPolish` for a broad reflection across the curved bezel. Use `MAT.flatMirror` for small flat seats. Reserve the narrower strips of `MAT.steelMirror` for polished flanks and chamfers.
+- **Keep the watch centered and responsive.** Every watch defines `pinionHeight` in [catalog.ts](catalog.ts) so the dial stays centered through rotation, zoom, and viewport changes. Keep `catalog.ts` pure metadata (zero DOM/Three.js imports) so `node --test` validates it headlessly.
+
+---
+
+## 4. Browser Review Checklist
+
+Run the checks from the project root with Chrome installed. Use a Node version that can import TypeScript directly, as for the catalogue tests.
+
+```sh
+npm test
+npm run build
+node preview.mjs
+node review-watches.mjs
+node review-watches.mjs 13
+node review-watches.mjs 22
+```
+
+[review-watches.mjs](review-watches.mjs) reads all entries in [catalog.ts](catalog.ts). Each run writes three labelled sheets named `review-<cm>-<view>.local.png`. The default wrist is 17 cm. Every tile uses the same 64 mm camera span at the pinion. Perspective changes the apparent width of parts above and below it. Measure the mesh for dimensions.
+
+Save a baseline before editing. The next run replaces sheets for the same wrist size. Compare every tile against its reference and the baseline, including other models that use the same material or bracelet code. Recheck the smallest and largest wrists after changing a join. A clean browser run checks for runtime errors. It cannot judge the match to a photograph.
+
+Inspect each view before committing.
+
+| View | What to verify |
+| --- | --- |
+| **Front** | Silhouette, bezel-to-dial ratio, lug shape, crown/pusher angles, dial layout, typography, subdial/date placement, hand proportions. |
+| **Three-quarter** | End-link fit against case and inner lug walls, bracelet link seams (zero stagger gaps), brushed vs. polished contrast, crystal glare. |
+| **Side profile** | Total thickness, caseback contact on wrist, downward lug droop, crown/pusher clearance, crystal dome/box height. |
+| **Multi-size & scenes** | Compare sizes with the same camera and light. Look for skin through hinges, links inside the wrist, detached straps and rigid overhang. Preserve the measured case size even when the lugs reach beyond a small wrist. Try another lighting preset before changing a finish. |
+
+
+## 5. Lessons from the multi-angle review
+
+### What to measure and what to estimate
+
+Record the reference number before taking ratios. Exclude the crown and pushers from case width. Check the date position, seconds hand and bezel markings before using an image. A search for the Black Bay 54 returned a chronograph and an unrelated red-triangle diver. Reject photos that fail those checks.
+
+The case dimensions below come from published specifications. Corner radii, local slopes, texture scale and reflection strengths are visual estimates. Keep those separate when transferring a design to a new size.
+
+| Watch and photo sources | What to check in the render |
+| --- | --- |
+| Tank Must [WSTA0042](https://www.cortinawatch.com/th/en/cartier/tank/wsta0042/) and [WSTA0041](https://www.carollinum.cz/en/watches/cartier-tank-must-wsta0041) | Small measures 29.5 by 22 mm and Large measures 33.7 by 25.5 mm. Keep the inner rail straight against the leather. Round the outer ends inward and let the crossbars meet the inside of each rail below its crest. The dial opening is about 64% of total length. Check for a narrow leather roll and visible stitching between the tips. Check that the blue cabochon remains visible from the crown side. |
+| Santos [WSSA0029](https://www.cortinawatch.com/tw/en/cartier/santos-de-cartier/wssa0029/) and [WSSA0018](https://www.bachmann-scher.de/fileadmin/watches/023357/CARTIER_SANTOS_Large_Ref_WSSA0018_Stainless_Steel_Box_Papers_Bj-20203.jpg) | Medium measures 41.9 by 35.1 mm and Large measures 47.5 by 39.8 mm. Only Large has the date at six. From the supplied front views, the distance between bracelet seams is about 97% of case width. The first screwed link sits between the lug tips. Count that link as bracelet when tracing the bezel. At a tilt check for a polished rim, brushed shoulder, narrow reveal, raised bezel and recessed glass. Subtract the extrusion bevel on each side when setting the outline. Bend the bezel, shoulder and screw seats together. Give the crystal a shallower curve so it clears the hands. |
+| [Moonwatch 310.30.42.50.01.001](https://www.cortinawatch.com/tw/en/omega/speedmaster/310-30-42-50-01-001/) and [dial close-up](https://gpwatches.com.au/cdn/shop/files/6E758844-2D31-4BA8-AA31-5DE31F500258.jpg?v=1710837422) | Cut three holes in the main dial. Seat each register below the dial and drop the outer track at the step. Project the print using dial coordinates including the register offset. Keep the 60-second, 30-minute and 12-hour scales distinct. Tachymeter angle in turns equals 60 divided by the indicated rate. Check the dot over 90 and the space between 200 and 190. Keep all five rows brushed on the Hesalite bracelet. |
+| [Black Bay 58 and 54 comparison](https://teddybaldassarre.com/blogs/watches/tudor-black-bay-54-vs-58) and [M79000N](https://www.tudorwatch.com/en/watches/black-bay-54/m79000n-0001) | The 58 has a red triangle, gilt scale, first-quarter hashes and diamond seconds. The 54 has a silver scale, no intermediate hashes and lollipop seconds. Restrict fluting to the skirt. Turn the insert and inner seat separately so the sapphire has a continuous circular edge. |
+| Royal Oak [15550ST](https://monochrome-watches.com/audemars-piguet-royal-oak-selfwinding-37mm-in-steel-blue-dials-15550st-hands-on-review-price/) and [15510ST](https://res.cloudinary.com/wc-photo/image/upload/c_fill%2Cw_3000%2Ch_2000%2Cg_center/f_auto/q_auto/v1713339321/cms/15510STdial-_f057b73307?_a=BAVAfVDW0) | Bow the eight sides slightly. Follow the same curve on the gasket, skirt and top. Roll both edges of the polished bevel, about 7% of bezel radius here. The highlight should spread across the bevel as the watch turns. Both sizes use the requested charcoal dial with an applied AP above the name. This is a custom dial on the listed case sizes. Sample the circular aperture independently of the eight screw positions. Look along the bracelet for a thick black wedge under the bezel. |
+| Grand Seiko [SBGA211](https://www.grand-seiko.com/sg-en/collections/sbga211g) and [SBGA413](https://www.grand-seiko.com/us-en/collections/sbga413g) | Snowflake measures 41 by 49 by 12.5 mm and Shunbun measures 40 by 47 by 12.8 mm in width, length and thickness. Preserve the envelope. Tuck the lower flank inward and sweep the lugs down. Snowflake has a distinct polished bezel. Shunbun carries more of its height in exposed box sapphire. Inspect the thin seat at six and twelve for a wavy line from the dial edge. Check the two facets of each baton against the pink dial. |
+| [Submariner Date 126610LN](https://www.rolex.com/watches/submariner/m126610ln-0001) and [crystal close-up](https://ginzo.jp/cdn/shop/products/810000115179000-11_1000x.jpg?v=1674821863) | Trace the cross-section from the engraved rehaut through the seat, glass wall and top bevel. Use a single glass surface. A second mirror ring across the glass produces competing highlights at normal wrist size. Look for a continuous radius where the guards meet the crown. Check both date variants. |
+
+### Diagnosing moving highlights
+
+1. Freeze the camera and compare a close-up with a wrist-size view. Rotate a few degrees each way. A persistent polygon points to the outline. A single vertical pinch points to the seam normals. Sparkle that changes with zoom can come from subpixel highlights, grain or overlapping surfaces.
+2. In a turned surface, share the first and last normal at each profile height. Match adjacent segment counts on thin concentric parts. Check face winding with a one-sided material. A two-sided mirror can hide reversed faces.
+3. Filter each reflected light strip using the screen-space derivative of its coordinate. Subtract two softened steps so a narrow strip loses intensity as it shrinks below one pixel. Blend the front and back of the studio across the horizon. Attenuate grain across the brushing direction as it becomes too fine to resolve.
+4. Subdivide long triangles before bending a polished deck. For a drop of k times y squared, add 2ky times the original normal's z component to its y component and normalize. Tilt each screw by the local slope. A diagonal stripe that stays on a triangle boundary indicates a shading error.
+5. Inspect the case from both the crown and strap ends. Keep support blocks below the lowest visible part of each end-link. Check the caseback, dial, hand tips, screw heads and crystal against one common height datum. Update pinionHeight when the hand stack moves.
+6. On rectangular Cartier dials, align the serifs along each side and shear off-center numerals toward the hands. Check IIII, the inverted VI or date, and the space around SWISS MADE at the smallest size.
+7. Stop crown flutes at the grip. Give the face a separate smooth cap for its signature. A cut deeper than the local radius folds the mesh through its axis. A six-sided crown needs six planes.
+8. Trace the visible surface of an integrated bracelet around the wrist. The top of a tilted link shifts horizontally by half its thickness times the sine of the tilt. Align the PRX tongue and notch at that surface. Check the next two seams as well as the one at the case. Follow the same curve with the Carbon strap texture.
+9. Compare the five Jubilee rows to the end link on each Datejust. A repeated wave in the surface makes a row of false highlights. Give the link a single smooth slope and roll its edges. On both Tudors, check that the coin edge ends below the smooth insert and that the gilt seconds hand stays legible.
+
+## 6. Dial and dimension audit
+
+Match the model ID on each sheet to its reference below. Keep the common scale for size comparisons and inspect a separate close-up for print.
+
+### Measuring the model
+
+All figures are in mm. The first three numbers are the model's case width, length and height. Exclude crowns, pushers, projecting guards and the magnifier. Measure height from the caseback to the top of the crystal. On the Submariner the tips drop below the caseback. Use their full span for length and the bezel for width. The fourth column distinguishes a published or reported fit from a modelling estimate.
+
+Band widths run from the case toward the clasp. The second value is the target width of the last links or strap, excluding clasp hardware. A tilde marks an estimate. Integrated bracelets have a narrow attachment and a much wider visible first link. The PRX connector belongs in the notch width field. Keep the full link width when fitting the bracelet around the wrist.
+
+| Reference | Case W x L x H | Band start to end | Evidence and limits |
+| --- | --- | --- | --- |
+| [Datejust 36](https://www.rolex.com/watches/datejust/m126234-0017) | 36 x 43.3 x 11.7 | 20 to ~15.5 | [Measured examples](https://watch.the1916company.com/videos/rolex-datejust-126234-1) vary slightly in thickness. |
+| [Datejust 41](https://www.rolex.com/watches/datejust/m126334-0002) | ~39.6 x 47.5 x ~11.7 | 21 to ~16 | 41 is the catalog diameter. The model uses a 39.5 bezel. [Fit data](https://tempuseuropa.com/en/reference/rolex-datejust-41-126334) and [strap sizing](https://delugs.com/pages/rolex-datejust-41-126334-0006) are secondary sources. |
+| [Submariner Date](https://www.rolex.com/watches/submariner/m126610ln-0001) | 40.47 x 48.13 x 12.33 | 21 to ~17 | Nominal 41. See the [caliper discussion](https://rolexforums.com/archive/index.php/t-813791.html). |
+| [Submariner](https://www.rolex.com/watches/submariner/m124060-0001) | 40.47 x 48.13 x 12.33 | 21 to ~17 | Shared case approximation for the two [41 mm references](https://timelessticks.com/models/rolex-submariner/). |
+| [PRX 35](https://www.tissotwatches.com/en-in/T1372071104100.html) | 35 x 35 x 10.93 | ~24.1 to ~16 | Published connector 11. |
+| [PRX Titanium](https://www.tissotwatches.com/en-gb/T1378074404100.html) | 38 x 37.5 x 10.98 | ~26.2 to ~17 | Published connector 11. |
+| [PRX 40](https://www.tissotwatches.com/en-gb/T1374071104100.html) | 40 x 39.5 x 10.93 | ~27.6 to ~18 | Published connector 12. |
+| [PRX Carbon](https://www.tissotwatches.com/en-gb/T1379079720100.html) | 40.5 x 40 x 11.23 | ~28 to ~20 | Published connector 12. |
+| Tank Small | 22 x 29.5 x 6.6 | 16 to 14 | [Compatible strap dimensions](https://bulangandsons.eu/products/strap-for-cartier-tank-must-the-orange-alligator). |
+| Tank Large | 25.5 x 33.7 x 6.6 | 19 to 16 | [Compatible strap dimensions](https://bulangandsons.com/products/strap-for-cartier-tank-must-the-pebbled-bright-grey). |
+| [Santos Medium](https://www.cortinawatch.com/tw/en/cartier/santos-de-cartier/wssa0029/) | 35.1 x 41.9 x 8.83 | 18.5 to ~16 | Retailer lists 18.5 between lugs. |
+| [Santos Large](https://www.cortinawatch.com/en/cartier/santos-de-cartier/wssa0018/) | 39.8 x 47.5 x 9.38 | 21 to ~18 | Retailer lists 21 between lugs. |
+| [Speedmaster Hesalite](https://djp-jewelers.com/products/omega-stainless-steel-wrist-watch-462750) | 42 x 47.5 x 13.58 | 20 to 15 | [Bracelet review](https://www.youtube.com/watch?v=8b4w6RMQ4lw). Secondary sources vary by a few tenths on height. |
+| [Black Bay 58](https://wornandwound.com/review/review-tudor-black-bay-fifty-eight/) | 39 x 47.75 x 11.9 | 20 to 16 | Measured length and taper. Rivet heads span 20.33. |
+| [Black Bay 54](https://www.tudorwatch.com/en/watches/black-bay-54/m79000n-0001) | 37 x 45.8 x 11.2 | 20 to ~16 | [Measured length](https://www.youtube.com/watch?v=EgNpVn2_dUM). Same rivet allowance. |
+| [Royal Oak 37](https://monochrome-watches.com/audemars-piguet-royal-oak-selfwinding-37mm-in-steel-blue-dials-15550st-hands-on-review-price/) | 37 x ~40.2 x 9 | ~24.8 to ~16 | Body length excludes the integrated first links. |
+| [Royal Oak 41](https://www.watchguys.com/pages/audemars-piguet-royal-oak-15510st-review) | 41 x ~44.6 x 10.5 | ~27.4 to ~17.4 | Measure rigid overhang separately before comparing to reported on-wrist span. |
+| [Snowflake](https://www.grand-seiko.com/us-en/collections/SBGA211G) | 41 x 49 x 12.5 | 20 to ~18 | Grand Seiko publishes the case and attachment. |
+| [Shunbun](https://www.grand-seiko.com/us-en/collections/sbga413g) | 40 x 47 x 12.8 | 21 to 18 | [Reported taper](https://www.exquisitetimepieces.com/blog/grand-seiko-sbga413-review/). |
+
+### Lettering and finish
+
+Use face-on photos for text placement. Normalize cap height, line width and vertical position to the dial radius. Keep the plate, print and reflective applied furniture separate. The vector shapes are visual approximations. The manufacturers' original fonts and manufacturing drawings were unavailable.
+
+- The Datejust needs the Rolex wordmark, a separate DATEJUST line, an applied coronet, and the correct minute scale for each size. The 41 has five-minute numbers. Rotate the light and check that the sunburst moves while the print stays legible. Check the date against the edge of the magnifier at an angle.
+- Compare the Datejust and PRX photos linked above with the rendered sheet. Check the width of TISSOT, the small 1853 line and the slanted PRX. A heavy waffle pattern can swallow thin strokes.
+- AP and Cartier need sharp thick-to-thin transitions. Grand Seiko needs pointed joins. Omega needs a connected script and a separate symbol. Compare these shapes at close range, then check legibility at wrist size.
+- Skip omitted minute marks before saving or rotating the drawing context. An early loop exit after rotation moved the entire Tudor signature during review. Check the top and bottom text against the applied markers.
+- Check the finished mesh after every width change. Extrusion bevels grow the outer contour. On multi-row bracelets subtract the cumulative gaps from the outer rows. Measure protruding rivets separately. The rounded case heights in the table allow for hundredth-millimetre differences in the final surfaces.
