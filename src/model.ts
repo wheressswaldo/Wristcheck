@@ -9,6 +9,7 @@ import {speedmaster} from './watches/speedmaster.ts'
 import {blackbay} from './watches/blackbay.ts'
 import {santos} from './watches/santos.ts'
 import {royaloak} from './watches/royaloak.ts'
+import {calatrava} from './watches/calatrava.ts'
 import {grandseiko} from './watches/grandseiko.ts'
 import type {WatchEntry} from './catalog.ts'
 
@@ -39,6 +40,7 @@ function buildWatch(entry:WatchEntry,a:number,b:number){
   case 'ap-royaloak-37': return royaloak(a,b,'37')
   case 'ap-royaloak-41': return royaloak(a,b,'41')
   case 'gs-snowflake': return grandseiko(a,b,'snowflake')
+  case 'patek-calatrava-6119r': return calatrava(a,b)
   case 'gs-shunbun': return grandseiko(a,b,'shunbun')
  }
 }

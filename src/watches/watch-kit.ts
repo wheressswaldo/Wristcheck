@@ -108,6 +108,11 @@ export function metalShader(kind:number){
      float gl=MK==14?min(l,1.25):l;
      vec3 color=vec3(.04,.028,.008)+vec3(1.,.84,.48)*gl*.74;
      color=mix(color,color*.58+env*vec3(.42,.34,.18),locationMix);
+    #elif MK == 17
+     // Rose gold with a broad warm bounce between the sharp strip reflections.
+     vec3 gold=vec3(1.,.565,.31);
+     vec3 color=gold*(.065+.76*l+.22*smoothstep(-.6,.8,r.y));
+     color=mix(color,color*.55+env*gold*.62,locationMix);
     #elif MK == 8
      float glare=band(y+.30*x,.60,.22,.085)*smoothstep(-.2,.55,r.z);
      float fres=pow(max(0.,1.-abs(dot(n,v))),3.2);
@@ -360,12 +365,17 @@ const leatherMat=sharedStd({
  roughness:.49,metalness:0,envMapIntensity:.58
 })
 
-export function buildLeatherStrap(root:T.Group,a:number,b:number,startY:number,startZ:number,wStart:number,wEnd:number,thick=2.6){
+export function buildLeatherStrap(root:T.Group,a:number,b:number,startY:number,startZ:number,wStart:number,wEnd:number,thick=2.6,material:T.Material=leatherMat,rolled=false){
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
   const curve=wristCurve(a,b,startY,startZ,thick*.5+.12)
   const len=curve.getLength()
-  const g=grid(96,100,(u,v)=>{
+  // Sweep the same leather around the spring bar, preserving grain and tangency.
+  const extra=rolled?18:0
+  const g=grid(96,100+extra,(u,row)=>{
+   const step=Math.round(row*(100+extra))-extra
+   const v=Math.max(0,step)/100
+   const turn=step<0?-step*pi/(2*extra):0
    const pt=curve.getPointAt(v)
    const tan=curve.getTangentAt(v)
    const taper=T.MathUtils.smoothstep(v*len,5,55)
@@ -373,15 +383,18 @@ export function buildLeatherStrap(root:T.Group,a:number,b:number,startY:number,s
    const ang=-u*tau
    const x=Math.sign(cos(ang))*pow(abs(cos(ang)),.36)
    const pad=sin(ang)>0?.52*(1-x*x)*T.MathUtils.smoothstep(v*len,1,5):0
-   const z=Math.sign(sin(ang))*pow(abs(sin(ang)),.48)*thick*.5+pad
-   return [x*w*.5,pt.y-tan.z*z,pt.z+tan.y*z]
+   const z=Math.sign(sin(ang))*pow(abs(sin(ang)),.48)*thick*.5*cos(turn)+pad
+   const along=-thick*.5*sin(turn)
+   return [x*w*.5,pt.y-tan.z*z+tan.y*along,pt.z+tan.y*z+tan.z*along]
   })
   const {position,uv}=g.attributes
   for(let i=0;i<uv.count;i++){
-   const w=T.MathUtils.lerp(wStart,wEnd,T.MathUtils.smoothstep(uv.getY(i)*len,5,55))
-   uv.setX(i,.5+position.getX(i)/w)
+   const step=Math.round(uv.getY(i)*(100+extra))-extra
+   const v=Math.max(0,step)/100
+   const w=T.MathUtils.lerp(wStart,wEnd,T.MathUtils.smoothstep(v*len,5,55))
+   uv.setXY(i,.5+position.getX(i)/w,step<0?step*pi*thick/(4*extra*len):v)
   }
-  put(p,g,leatherMat)
+  put(p,g,material)
  }
 }
 

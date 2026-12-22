@@ -179,6 +179,13 @@ Band widths run from the case toward the clasp. The second value is the target w
 | [Royal Oak 41](https://www.watchguys.com/pages/audemars-piguet-royal-oak-15510st-review) | 41 x ~44.6 x 10.5 | ~27.4 to ~17.4 | Measure rigid overhang separately before comparing to reported on-wrist span. |
 | [Snowflake](https://www.grand-seiko.com/us-en/collections/SBGA211G) | 41 x 49 x 12.5 | 20 to ~18 | Grand Seiko publishes the case and attachment. |
 | [Shunbun](https://www.grand-seiko.com/us-en/collections/sbga413g) | 40 x 47 x 12.8 | 21 to 18 | [Reported taper](https://www.exquisitetimepieces.com/blog/grand-seiko-sbga413-review/). |
+| [Patek Philippe Calatrava 6119R-001](https://www.patek.com/en/collection/calatrava/6119r-001) | 39 x 46.9 x 8.08 | 21 to ~16 | [Factory measurements](https://static.patek.com/pdf/pressreleases/ru/2021_PatekPhilippe_Calatrava_Ref_6119.pdf#page=4) include 8.43 mm to the lug tips and 41.35 mm across the crown. Buckle width is estimated. |
+
+### Calatrava 6119R-001
+
+Compare the [front](https://patek-res.cloudinary.com/media/202096/51887) and [bezel detail](https://patek-res.cloudinary.com/media/206431/51882) at 10×. The two rows of hobnails need separate reflective faces. The model uses an estimated 144 pyramids per row. Keep the polished inner lip visible. Check the strap roll and the curved lug tips in profile.
+
+Use the visible dial diameter as the denominator. The reference and render put the width of PATEK PHILIPPE near 29%, the small seconds diameter near 30% and its centre about 23% below the pinion. Check the space between the register and the five and seven markers. Keep the double marker at twelve, the short baton at six and SWISS below the gold dot. Animate only the subsidiary hand at eight steps per second.
 
 ### Lettering and finish
 

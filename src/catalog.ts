@@ -25,6 +25,7 @@ export type WatchId =
  | 'ap-royaloak-41'
  | 'gs-snowflake'
  | 'gs-shunbun'
+ | 'patek-calatrava-6119r'
 
 export interface WatchEntry {
  id: WatchId
@@ -351,6 +352,18 @@ export const WATCHES: WatchEntry[] = [
   material: '62GS Titanium',
   pinionHeight: 11.4,
   beatRate: 'continuous'
+ },
+ {
+  id: 'patek-calatrava-6119r',
+  brand: 'Patek Philippe',
+  type: 'Dress',
+  name: 'Calatrava',
+  label: 'Calatrava 6119R · 39 mm',
+  reference: '6119R-001',
+  size: '39 mm',
+  material: 'Rose gold · Alligator',
+  pinionHeight: 7.17,
+  beatRate: 28800
  }
 ]
 

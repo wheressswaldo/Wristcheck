@@ -5,7 +5,7 @@ import {Euler,Vector3,Group,PerspectiveCamera} from 'three'
 import {wristAngle,wristDelta,centerDial} from '../src/rotation.ts'
 import {WATCHES,brands,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
- assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko'])
+ assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe'])
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])
@@ -13,7 +13,9 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(typesForBrand('Tudor'),['Diver'])
  assert.deepEqual(typesForBrand('Audemars Piguet'),['Sport'])
  assert.deepEqual(typesForBrand('Grand Seiko'),['Dress','Sport'])
- assert.equal(WATCHES.length,26)
+ assert.deepEqual(typesForBrand('Patek Philippe'),['Dress'])
+ assert.equal(watchesFor('Patek Philippe','Dress')[0].reference,'6119R-001')
+ assert.equal(WATCHES.length,27)
  assert.deepEqual(watchesFor('Rolex','GMT').map(w=>[w.reference,w.label.split(' ').at(-1)]),[
   ['126710BLNR','Oyster'],['126710BLRO','Jubilee'],
   ['126711CHNR','Oyster'],['126710GRNR','Jubilee']
