@@ -1,5 +1,6 @@
+import {signature,inscription} from './dial-print.ts'
 import * as T from 'three'
-import {MAT,canvasTex,put,groupAt,box,coin,polar,slab,buildLeatherStrap} from './watch-kit.ts'
+import {MAT,grid,cartierRomans,canvasTex,put,groupAt,box,coin,polar,slab,buildLeatherStrap} from './watch-kit.ts'
 
 const {PI:pi}=Math
 
@@ -18,8 +19,8 @@ export interface TankSpec {
 // Small WSTA0042: 29.5 x 22.0 x 6.6 mm, 16 mm strap
 // Large WSTA0041: 33.7 x 25.5 x 6.6 mm, 19 mm strap
 export const TANK_SPECS:Record<'small'|'large',TankSpec>={
- small:{variant:'small',length:29.5,width:22.0,thickness:5.4,lugW:16.4,strapEndW:14.0,dialW:16.2,dialH:21.2},
- large:{variant:'large',length:33.7,width:25.5,thickness:5.6,lugW:19.4,strapEndW:16.0,dialW:19.2,dialH:24.8}
+ small:{variant:'small',length:29.5,width:22.0,thickness:6.6,lugW:16.0,strapEndW:14.0,dialW:15.8,dialH:21.2},
+ large:{variant:'large',length:33.7,width:25.5,thickness:6.6,lugW:19.0,strapEndW:16.0,dialW:18.8,dialH:24.8}
 }
 
 const tankDialCache=new Map<string,T.Material>()
@@ -59,36 +60,9 @@ function getTankDial(spec:TankSpec){
    c.stroke()
   }
 
-  // Radially oriented classic Cartier Roman numerals (with watchmaker's IIII)
-  const romans=['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']
-  c.fillStyle='#141517'
-  c.textAlign='center'; c.textBaseline='middle'
-  const numRx=W*.39, numRy=H*.40
-  for(let i=0;i<12;i++){
-   const ang=(i/12)*pi*2-pi/2
-   const dx=Math.cos(ang), dy=Math.sin(ang)
-   const tx=dx?(numRx/Math.abs(dx)):1e9
-   const ty=dy?(numRy/Math.abs(dy)):1e9
-   const dist=Math.min(tx,ty)
-   const x=cx+dx*dist, y=cy+dy*dist
-   c.save()
-   c.translate(x,y)
-   let rot=ang+pi/2
-   // Keep lower numerals upright-ish in classic Cartier radial style
-   if(i>=5&&i<=7) rot+=pi
-   c.rotate(rot)
-   c.font='700 228px "Times New Roman",Bodoni,Georgia,serif'
-   const sq=romans[i].length>=3?.70:.88
-   c.scale(sq,1.38)
-   c.fillText(romans[i],0,0)
-   c.restore()
-  }
-
-  // Wide-tracked CARTIER wordmark below XII and SWISS MADE below VI
-  c.font='700 60px "Times New Roman",Georgia,serif'
-  c.save(); c.translate(cx,H*.325); c.scale(1.14,.86); c.fillText('C A R T I E R',0,0); c.restore()
-  c.font='600 26px Arial,sans-serif'
-  c.fillText('SWISS   MADE',cx,H*.965)
+  cartierRomans(c,W,H,false)
+  signature(c,'CARTIER',cx,H*.281,W*.335,H*.038,3)
+  inscription(c,'SWISS MADE',H*.965,W*.196,H*.012,15,cx)
  })
  const m=new T.MeshStandardMaterial({map:tex,roughness:.58,metalness:.06,envMapIntensity:.38})
  m.userData.shared=true
@@ -103,26 +77,34 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  const halfW=spec.width/2, halfL=spec.length/2
  const zTop=spec.thickness
 
- // 1. Ultra-slim iconic rounded vertical parallel brancards (single smooth dome-topped rail, matches tank-1.jpg!)
+ // Elliptical shoulders roll continuously into the end caps.
  for(const sx of [-1,1]){
   const x=sx*(halfW-brancardW/2)
-  box(root,MAT.flatMirror,x,0,zTop*.50,brancardW,spec.length,zTop*.92,.95)
+  const rail=grid(80,80,(u,v)=>{
+   const theta=u*2*pi, t=v*2-1
+   const end=Math.max(0,(Math.abs(t)-.75)*4)*pi/2
+   const y=Math.sign(t)*((halfL-2.1)*Math.min(1,Math.abs(t)/.75)+2.1*Math.sin(end))
+   const radius=Math.cos(end)
+   const z=3.15-.85*t*t+radius*(Math.sin(theta)>0?3.45:2.65)*Math.sin(theta)
+   return [x+brancardW*.5*Math.cos(theta)*radius,y,z]
+  })
+  put(root,rail,MAT.flatMirror)
  }
 
  // 2. Slim horizontal top & bottom frame bars between the brancards
  const barH=(spec.length-spec.dialH)/2-2.2
  const barY=spec.dialH/2+barH/2
  for(const sy of [-1,1]){
-  box(root,MAT.flatMirror,0,sy*barY,zTop*.48,spec.lugW+.5,barH,zTop*.74,.32)
+  box(root,MAT.flatMirror,0,sy*barY,3.45,spec.lugW+.5,barH,4.95,.68)
  }
 
  // 3. Slim flat caseback resting on the wrist at z = 0
- box(root,MAT.steelBrushedV,0,0,1.1,spec.width-.8,spec.dialH+barH*2,2.2,.35)
+ box(root,MAT.steelBrushedV,0,0,1.1,spec.lugW+1.3,spec.dialH+barH*2,2.2,.35)
 
  // 4. Silvered opaline rectangular dial + heat-blued sword hands
- const dialZ=zTop-1.45
+ const dialZ=zTop-1.73
  const dGroup=groupAt(root,0,0,dialZ)
- put(dGroup,new T.PlaneGeometry(spec.dialW,spec.dialH),getTankDial(spec)).receiveShadow=true
+ put(dGroup,new T.PlaneGeometry(spec.dialW+.55,spec.dialH+.25),getTankDial(spec)).receiveShadow=true
 
  // Heat-blued steel sword hands (~10:10)
  const hLen=spec.dialW*.36
@@ -136,18 +118,22 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  // Central blued pinion cap
  coin(dGroup,MAT.bluedSteel,.48,.42,.46)
 
+ for(const side of [-1,1]){
+  box(dGroup,MAT.flatMirror,side*spec.dialW/2,0,.48,.44,spec.dialH+.4,1.16,.16)
+  box(dGroup,MAT.flatMirror,0,side*spec.dialH/2,.48,spec.dialW,.34,1.16,.14)
+ }
  // Flat rectangular sapphire crystal sitting flush inside brancards
- put(dGroup,new T.PlaneGeometry(spec.dialW+.2,spec.dialH+.2),MAT.crystal,0,0,1.38).renderOrder=1
+ put(dGroup,new T.PlaneGeometry(spec.dialW+.2,spec.dialH+.2),MAT.crystal,0,0,1.18).renderOrder=1
 
  // 5. Delicate beaded steel crown at 3 o'clock with pointed conical blue synthetic spinel cabochon (matches tank-1.jpg)
  const crown=groupAt(root,halfW-.1,0,zTop*.50)
  crown.rotation.y=pi/2
  put(crown,polar([[.01,0],[1.45,0],[1.75,.40],[1.75,1.25],[1.45,1.55],[.01,1.60]],16,.14),MAT.steelMirror)
  // Pointed conical blue spinel cabochon
- put(crown,polar([[1.22,1.45],[1.15,1.72],[.85,2.22],[.40,2.55],[.01,2.68]]),MAT.blueCabochon)
+ put(crown,polar([[0,2.68],[.40,2.55],[.85,2.22],[1.15,1.72],[1.22,1.45]]),MAT.blueCabochon)
 
  // 6. Black grained calfskin leather strap fitting cleanly between the brancards
- buildLeatherStrap(root,a,b,halfL-2.6,zTop*.46,spec.lugW-.2,spec.strapEndW,2.35)
+ buildLeatherStrap(root,a,b,halfL-2.65,zTop*.55,spec.lugW,spec.strapEndW,2.35)
 
  return root
 }

@@ -63,7 +63,7 @@ export const WATCHES: WatchEntry[] = [
   reference: '126234',
   size: '36 mm',
   material: 'Oystersteel & White Gold',
-  pinionHeight: 10.2
+  pinionHeight: 10.88
  },
  {
   id: 'rolex-datejust-41',
@@ -74,7 +74,7 @@ export const WATCHES: WatchEntry[] = [
   reference: '126334',
   size: '41 mm',
   material: 'Oystersteel & White Gold',
-  pinionHeight: 10.3
+  pinionHeight: 10.88
  },
  {
   id: 'tissot-prx-35',
@@ -151,7 +151,7 @@ export const WATCHES: WatchEntry[] = [
   reference: 'WSSA0029',
   size: '35.1 mm',
   material: 'Steel · SmartLink',
-  pinionHeight: 7.9
+  pinionHeight: 8.4
  },
  {
   id: 'cartier-santos-large',
@@ -162,7 +162,7 @@ export const WATCHES: WatchEntry[] = [
   reference: 'WSSA0018',
   size: '39.8 mm',
   material: 'Steel · SmartLink',
-  pinionHeight: 8.4
+  pinionHeight: 8.95
  },
  {
   id: 'omega-speedmaster',

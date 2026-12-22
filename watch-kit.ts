@@ -1,6 +1,7 @@
+import {signature} from './dial-print.ts'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
+import {studioBands,studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
 
 const {sin,cos,PI:pi,pow,abs,min,hypot,atan2}=Math
 export const tau=pi*2
@@ -42,10 +43,8 @@ export function metalShader(kind:number){
    uniform vec3 tint;
    uniform sampler2D photo;
    uniform float locationMix;
-   float band(float x,float center,float width,float blur){
-    return 1.-smoothstep(width-blur,width+blur,abs(x-center));
-   }
-   void main(){
+   ${studioBands}
+  void main(){
     vec3 v=normalize(-P), n=normalize(N);
     vec3 r=reflect(-v,n);
     r.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*r.xz;
@@ -55,7 +54,8 @@ export function metalShader(kind:number){
     float l=.006+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
       +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
       +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
-    if(r.z<0.) l=.026+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
+    float back=.045+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
+    l=mix(back,l+.045+.07*r.y,smoothstep(-.16,.16,r.z));
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
     vec3 env=textureLod(photo,uv,(MK==1||MK==2||MK==4||MK==5)?5.8:3.6).rgb;
     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.36);
@@ -66,7 +66,7 @@ export function metalShader(kind:number){
        +.69*band(y,.96,.15,.13)+.069*band(x,-.38,.48,.45)
        +.50*band(y,-.06,.08,.078)+.34*band(y,-.92,.055,.05);
      // Keep top faces richly satin-brushed while bevels/edges catch crisp metallic specular contrast (like Submariner!)
-     l=mix(l,br*(.78+.39*g),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
+     l=mix(l,br*(1.+.23*(g-.5)/(1.+35.*fwidth(L.x))),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
      vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
      vec3 color=vec3(.014)+base*l*(MK==4?.62:.68);
      color=mix(color,color*(MK==4?.70:.72)+env*(MK==4?.28:.34),locationMix);
@@ -74,7 +74,7 @@ export function metalShader(kind:number){
      float g=fract(sin(dot(floor(L.xy*vec2(2.,120.)),vec2(51.13,.357)))*4321.);
      float br=.026+.74*band(x,.34,.17,.16)+.70*band(x,-.48,.22,.19)
        +.58*band(y,.42,.18,.16)+.44*band(y,-.38,.14,.12);
-     l=mix(l,br*(.78+.39*g),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
+     l=mix(l,br*(1.+.23*(g-.5)/(1.+35.*fwidth(L.y))),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
      vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.68;
      color=mix(color,color*.72+env*.34,locationMix);
     #elif MK == 3
@@ -86,7 +86,7 @@ export function metalShader(kind:number){
      color=mix(color,color*.74+env*.25,locationMix);
     #elif MK == 6
      // Heat-blued steel (Cartier Tank, Grand Seiko Snowflake seconds hand)
-     vec3 color=vec3(.015,.055,.22)+vec3(.12,.38,.92)*l*.72;
+     vec3 color=vec3(.004,.016,.065)+vec3(.04,.15,.54)*l*.65;
      color=mix(color,color*.65+env*vec3(.08,.18,.35),locationMix);
     #elif MK == 7
      // Warm 18k gold / gilt polish
@@ -107,8 +107,8 @@ export function metalShader(kind:number){
      color=mix(color,color*.60+env*.10,locationMix);
     #elif MK == 11
      // Flat mirror-polished steel with subtle room bounce so flat bezels (Santos, Tank) stay metallic silver without turning black or chalky.
-     float roomFill=.16+.16*smoothstep(-.4,.8,r.y)+.08*band(x,.0,.65,.45);
-     float ml=mix(roomFill,l,.76);
+     float roomFill=.13+.16*smoothstep(-.4,.8,r.y)+.08*band(x,.0,.65,.45);
+     float ml=mix(roomFill,l,.56)+.25*band(x-.48*y,-.12,.28,.36);
      vec3 color=vec3(.016)+vec3(.96,.98,1.)*ml*.72;
      color=mix(color,color*.56+env*.34,locationMix);
     #else
@@ -298,8 +298,8 @@ export function buildThreeLinkBracelet(
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
   // Full-depth curved 3-link solid end-link starting deep under the bezel (y = startY - 6.5)
-  // and spanning lugW + 0.35mm so ZERO wrist skin gap is ever visible between lugs and bracelet.
-  const cw0=(wStart+.35)*.42, ow0=(wStart+.35)*.29
+  // Keep its outside edges flush with the lug walls.
+  const cw0=wStart*.42, ow0=wStart*.29
   for(const row of [-1,0,1]){
    const xPos=row?(row*(cw0*.5+ow0*.5)):0
    const w=row?ow0:cw0
@@ -310,7 +310,7 @@ export function buildThreeLinkBracelet(
    })
    put(p,elG,row?outerMat:centerMat)
    // Solid backing block filling the underside of the end link
-   box(p,row?outerMat:centerMat,xPos,startY-2.6,startZ+1.1,w,6.2,linkThick*1.08,.22)
+   box(p,row?outerMat:centerMat,xPos,startY-3.05,startZ-.04,w,6.2,linkThick*.92,.22)
   }
   const n=Math.max(5,Math.round(len/linkPitch)), pitch=len/n
   for(const row of [-1,0,1]){
@@ -328,12 +328,34 @@ export function buildThreeLinkBracelet(
     const w=row?ow:cw
     const o=groupAt(p,xPos,mid.y,mid.z+(row?0:.08))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    box(o,row?outerMat:centerMat,0,0,0,w,Math.max(.4,h-.08),linkThick,.20)
+    box(o,row?outerMat:centerMat,0,0,0,w,Math.max(.4,h-.08),linkThick,.42)
     // Optional vintage rivet pin heads on outer link flanks (Black Bay 58)
     if(riveted&&row!==0&&i>=0&&i<5){
-     coin(o,sideMat,.52,0,.35,row*(w*.5+.05),0).rotation.y=pi/2
+     coin(o,sideMat,.52,-.175,.35,row*(w*.5+.04),0).rotation.y=pi/2
     }
    }
   }
+ }
+}
+
+// Each side of the Cartier dial has a shared baseline. Shear the corner
+// numerals toward the pinion while keeping their serifs on that baseline.
+export function cartierRomans(c:CanvasRenderingContext2D,w:number,h:number,santos:boolean,date=false){
+ const labels=['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']
+ c.fillStyle='#121317'
+
+ for(let i=0;i<12;i++){
+  if(date&&i===6)continue
+  const side=Math.round(i/3)%4, offset=(i+1)%3-1
+  const span=side%2?h:w, depth=side%2?w:h
+  const inner=santos?.258:side%2?.306:.335
+  const outer=side===2?.445:.464
+  const glyph=labels[i]
+  const height=depth*(outer-inner)
+  const width=span*(glyph.length===1?.075:glyph.length===2?.145:.182)
+  c.save()
+  c.translate(w/2,h/2); c.rotate(side*pi/2)
+  signature(c,glyph,offset*span*(santos?.231:.239),-depth*inner-height/2,width,height,1,-offset*span*.081)
+  c.restore()
  }
 }

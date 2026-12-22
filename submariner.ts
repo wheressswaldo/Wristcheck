@@ -1,3 +1,4 @@
+import {inscription,signature} from './dial-print.ts'
 import * as T from 'three'
 import {SVGLoader} from 'three/addons/loaders/SVGLoader.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -10,6 +11,16 @@ export const studioAngle={value:0}
 export const reflection={value:null as T.Texture|null}
 export const locationMix={value:0}
 export const lightColor={value:new T.Color()}
+
+// Integrate narrow highlights across the pixel footprint on curved metal.
+export const studioBands=`
+ float band(float x,float center,float width,float blur){
+   float footprint=min(fwidth(x),2.);
+   float soft=sqrt(blur*blur+.36*footprint*footprint);
+   float d=x-center;
+   return smoothstep(-width-soft,-width+soft,d)-smoothstep(width-soft,width+soft,d);
+ }
+`
 
 // Rectangular strip lights and dark flags reflected in camera space.
 // The camera is fixed. Rotating the forearm changes the reflected direction.
@@ -32,9 +43,7 @@ function finish(kind:number){
   uniform vec3 tint;
   uniform sampler2D photo;
   uniform float locationMix;
-  float band(float x,float center,float width,float blur){
-    return 1.-smoothstep(width-blur,width+blur,abs(x-center));
-  }
+  ${studioBands}
   void main(){
     vec3 v=normalize(-P), n=normalize(N);
     vec3 r=reflect(-v,n);
@@ -45,18 +54,20 @@ function finish(kind:number){
     float l=.006+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
       +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
       +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
-    if(r.z<0.) l=.026+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
+    float back=.045+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
+    l=mix(back,l+.045+.07*r.y,smoothstep(-.16,.16,r.z));
     #if FINISH == 1
       float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
-      float b=.024+.76*band(y,.37,.16,.158)+.74*band(y,-.51,.22,.19)
-        +.69*band(y,.96,.15,.13)+.069*band(x,-.38,.48,.45)
-        +.5*band(y,-.06,.08,.078)+.34*band(y,-.92,.055,.05);
-      l=mix(l,b*(.78+.39*g),.82*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
+      // Broad satin reflections on the link faces, sharper at the shoulders.
+      float b=.058+.62*band(y,.42,.33,.32)+.34*band(y,-.56,.27,.26)
+        +.16*band(x,-.38,.48,.45)+.085*smoothstep(-.9,.4,r.z);
+      float face=abs(normalize(cross(dFdx(L),dFdy(L))).z);
+      l=mix(l,b*(1.+.34*(g-.5)/(1.+18.*fwidth(L.x))),.94*smoothstep(.05,.64,face));
     #elif FINISH == 2
-      l=.002+.087*band(x,-.71,.21,.088)+.045*band(y,.84,.22,.11)+.004*band(y,-.3,.35,.26);
+      l=.004+.15*band(x,-.71,.21,.088)+.045*band(y,.84,.22,.11)+.004*band(y,-.3,.35,.26);
     #elif FINISH == 3
       float glare=band(y+.32*x,.625,.235,.082)*smoothstep(-.2,.55,r.z);
-      a=.002+.095*glare+.31*pow(max(0.,1.-abs(dot(n,v))),3.);
+      a=.009+.088*glare+.24*pow(max(0.,1.-abs(dot(n,v))),3.);
       l=.83;
     #elif FINISH == 4
       l=.06+.69*band(y,.34,.30,.24)+.31*band(x,-.62,.22,.18)+.47*band(y,-.59,.23,.19)+.16*l;
@@ -93,7 +104,7 @@ function map(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=16
  return tex
 }
-function coronet(c:CanvasRenderingContext2D,x:number,y:number,s:number){
+export function coronet(c:CanvasRenderingContext2D,x:number,y:number,s:number){
  c.save();c.translate(x,y);c.scale(s,s)
  for(let j=-2;j<=2;j++){
   const h=-.96+j*j*.11
@@ -117,31 +128,6 @@ export function wordmark(c:CanvasRenderingContext2D){
  for(const letter of letters)c.fill(new Path2D(letter),'evenodd')
  c.restore()
 }
-// Lettering traced by proportions from the 12–14 second macro sequence.
-export function inscription(c:CanvasRenderingContext2D,text:string,y:number,w:number,h:number,weight:number){
- const glyph:Record<string,string>={
- A:'M0 100L40 0H44L84 100M14 71H70',B:'M6 100V0H50C90 0 90 47 50 47H6M50 47C94 47 94 100 50 100H6',
- C:'M79 18C58 -12 3 -9 3 50S58 112 79 82',D:'M6 100V0H38C95 0 95 100 38 100Z',
- E:'M78 0H5V100H78M6 49H68',F:'M78 0H5V100M6 49H68',
- I:'M42 0V100',L:'M6 0V100H78',M:'M1 100V0L42 81L83 0V100',N:'M5 100V0L79 100V0',
- O:'M42 0C-12 0 -12 100 42 100C96 100 96 0 42 0Z',
- P:'M6 100V0H49C91 0 91 55 49 55H6',R:'M6 100V0H49C91 0 91 55 49 55H6M46 55L81 100',
- S:'M76 15C61 -7 4 -6 4 22C4 58 80 38 80 74C80 106 20 108 2 83',
- T:'M1 0H83M42 0V100',U:'M4 0V63C4 114 80 114 80 63V0',V:'M0 0L42 100L84 0',Y:'M0 0L42 53L84 0M42 53V100'
- }
- const advance=(letter:string)=>letter==='I'?42:letter===' '?59:letter==='M'?128:114
- const total=[...text].reduce((n,l)=>n+advance(l),0)-30
- c.save();c.translate(-w/2,y-h/2)
- c.scale(w/total,h/100);c.strokeStyle=c.fillStyle;c.lineWidth=weight
- c.lineJoin='round';c.lineCap='square'
- for(const letter of text){
-  const step=advance(letter)
-  c.translate((step-114)/2,0)
-  if(glyph[letter])c.stroke(new Path2D(glyph[letter]))
-  c.translate((step+114)/2,0)
- }
- c.restore()
-}
 // Keep specular reflections on the sapphire. The print only receives diffuse light.
 function makeDial(hasDate:boolean){return new T.MeshLambertMaterial({color:0xf2fbff,map:map(3072,3072,c=>{
  c.translate(1536,1536);c.scale(100,100)
@@ -153,24 +139,19 @@ function makeDial(hasDate:boolean){return new T.MeshLambertMaterial({color:0xf2f
   if(i<28||i>32)c.fillRect(i%5?-.044:-.085,-13.64,i%5?.088:.17,.7)
   c.rotate(pi/30)
  }
- c.textAlign='center';c.textBaseline='middle'
- function line(str:string,y:number,width:number,height:number,font='500 100px Arial',x=0){
-  c.save();c.font=font
-  c.translate(x,y);c.scale(width/c.measureText(str).width,height/72);c.fillText(str,0,0);c.restore()
- }
  coronet(c,0,-6.25,1.055)
  wordmark(c)
  inscription(c,hasDate?'OYSTER PERPETUAL DATE':'OYSTER PERPETUAL',-3.28,hasDate?9.49:8.62,hasDate?.47:.52,16)
  inscription(c,'SUBMARINER',3.87,7.46,.61,21)
- line('1000',4.98,2.38,.59,undefined,-2.23)
- line('ft',4.98,.7,.59,'italic 100px Georgia',-.54)
- line('= 300',4.98,2.32,.59,undefined,1.23)
- line('m',4.98,.91,.59,'italic 100px Arial',3.01)
+ inscription(c,'1000',4.98,2.38,.59,16,-2.23)
+ inscription(c,'ft',4.98,.72,.59,15,-.54,.22)
+ inscription(c,'= 300',4.98,2.32,.59,15,1.23)
+ inscription(c,'m',4.89,.85,.72,13,3.01,.20)
  inscription(c,'SUPERLATIVE CHRONOMETER',5.94,9.44,.50,19)
  inscription(c,'OFFICIALLY CERTIFIED',6.85,7.37,.50,19)
  coronet(c,0,13.21,.32)
  for(const sign of [-1,1]){
-  c.save();c.rotate(-sign*.112);line(sign<0?'SWISS':'MADE',13.2,1.95,.38,'bold 100px Arial');c.restore()
+  c.save();c.rotate(-sign*.112);inscription(c,sign<0?'SWISS':'MADE',13.2,1.95,.38,19);c.restore()
  }
 })})}
 const dials=new Map<boolean,T.MeshLambertMaterial>()
@@ -178,7 +159,7 @@ const dateMap=map(512,384,c=>{
  const grad=c.createLinearGradient(0,0,0,384)
  grad.addColorStop(0,'#767783');grad.addColorStop(.22,'#dddfe2');grad.addColorStop(1,'white')
  c.fillStyle=grad;c.fillRect(0,0,512,384);c.fillStyle='black'
- c.font='330px Arial';c.translate(255,300);c.scale(1.38,1);c.textAlign='center';c.fillText('6',0,0)
+ inscription(c,'6',194,245,221,11,256)
 })
 // Project the window up to the lens. As the viewer moves the date
 // slides behind the aperture and disappears at grazing angles.
@@ -205,16 +186,18 @@ const lensMaterial=new T.ShaderMaterial({
   #include <colorspace_fragment>
  }`
 })
-const inner=new T.MeshBasicMaterial({side:T.DoubleSide,map:map(8192,192,c=>{
+export const inner=new T.MeshBasicMaterial({side:T.DoubleSide,map:map(8192,192,c=>{
  const g=c.createLinearGradient(0,0,0,192)
  g.addColorStop(0,'#aaa');g.addColorStop(.25,'#747578');g.addColorStop(.9,'#28292d');g.addColorStop(1,'#101012')
  c.fillStyle=g;c.fillRect(0,0,8192,192)
- c.fillStyle='#828386';c.font='85px Georgia';c.textAlign='center'
+ c.fillStyle='#828386'
  for(let i=0;i<60;i++){
   if(!i){coronet(c,0,92,48);coronet(c,8192,92,48)}
-  else c.fillText('ROLEX'[(i+4)%5],8192*i/60,124)
+  else signature(c,'ROLEX'[(i+4)%5],8192*i/60,94,53,62)
  }
 })})
+
+inner.userData.shared=true
 
 // Parametric surfaces. Dimensions in millimetres, dial normal along +Z.
 function grid(nx:number,ny:number,point:(u:number,v:number)=>Point){
@@ -232,13 +215,21 @@ function grid(nx:number,ny:number,point:(u:number,v:number)=>Point){
  return g
 }
 function polar(profile:Pair[],flutes=0,depth=0){
- return grid(flutes?flutes*24:320,profile.length-1,(u,v)=>{
+ const segments=flutes?flutes*24:512
+ const g=grid(segments,profile.length-1,(u,v)=>{
   const [radius,z]=profile[Math.round(v*(profile.length-1))]
   const t=u*tau
   const scallop=1-T.MathUtils.smoothstep(Math.acos(cos(flutes*t))/pi,0,.86)
   const r=radius-depth*scallop
   return [sin(t)*r,cos(t)*r,z]
  })
+ const n=g.attributes.normal
+ for(let j=0;j<profile.length;j++){
+  const a=j*(segments+1), b=a+segments
+  const avg=new T.Vector3().fromBufferAttribute(n,a).add(new T.Vector3().fromBufferAttribute(n,b)).normalize()
+  n.setXYZ(a,avg.x,avg.y,avg.z); n.setXYZ(b,avg.x,avg.y,avg.z)
+ }
+ return g
 }
 function put(group:T.Object3D,g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
  const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);group.add(mesh)
@@ -260,7 +251,7 @@ function coin(p:T.Object3D,mat:T.Material,r:number,z:number,h:number,x=0,y=0){
  return put(p,g,mat,x,y,z+h/2)
 }
 function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0){
- return put(p,new T.TorusGeometry(r,w,16,128),mirror,x,y,z)
+ return put(p,new T.TorusGeometry(r,w,16,r>10?512:96),mirror,x,y,z)
 }
 
 function dialAssembly(parent:T.Object3D,hasDate:boolean){
@@ -270,7 +261,7 @@ function dialAssembly(parent:T.Object3D,hasDate:boolean){
  put(p,new T.CircleGeometry(15.36,384),dial).receiveShadow=true
  put(p,polar([[13.82,.01],[14.44,2.34]]),inner)
  wire(p,13.8,.07,.06)
- wire(p,14.54,.105,2.4)
+ put(p,polar([[14.44,2.34],[14.54,2.42],[14.94,2.44],[14.94,2.73]]),machined)
  for(let i=0;i<12;i++){
   if(i===3&&hasDate)continue
   const marker=groupAt(p,0,0,0,-i*pi/6)
@@ -309,8 +300,8 @@ function dialAssembly(parent:T.Object3D,hasDate:boolean){
  coin(p,mirror,1.02,.61,1.01)
  coin(p,mirror,.83,1.65,.48);wire(p,.76,.073,2.14)
  coin(p,dark,.24,2.15,.08);wire(p,.22,.05,2.24)
- put(p,new T.CircleGeometry(14.92,384),crystal,0,0,3.39).renderOrder=1
- put(p,polar([[14.95,2.65],[14.95,3.24],[14.81,3.4],[14.71,3.4]]),mirror)
+ // One continuous sapphire edge, with a narrow dark seat below the bevel.
+ put(p,polar([[14.91,2.56],[14.91,3.19],[14.90,3.24],[14.78,3.37],[14.73,3.39],[14.65,3.39],[0,3.39]]),crystal).renderOrder=1
  if(!hasDate)return
  // Enlarged date under a domed sapphire surface. Optical distortion is approximate.
  const lens=groupAt(p,10.23,0,3.41)
@@ -351,7 +342,7 @@ function bezel(p:T.Object3D){
  scallopedRim(p)
  put(p,polar([[19.37,10.04],[19.45,10.71],[19.34,10.84],[19.21,10.86]]),mirror)
  put(p,polar([[19.29,10.8],[19.28,10.87],[15.47,11.66],[15.39,11.56]]),ceramic)
- put(p,polar([[15.46,11.62],[15.36,11.72],[15.13,11.72],[14.97,11.59],[14.91,11.19],[14.47,11.14]]),mirror)
+ put(p,polar([[15.44,11.62],[15.36,11.70],[15.31,11.71],[15.14,11.71],[15.09,11.70],[14.96,11.57],[14.96,11.32],[14.89,11.30]]),machined)
  // Stamped numerals with radiused outer corners and smaller counters.
  const glyphs:Record<string,string>={
   '0':'M-18 -50 H18 Q30 -50 30 -38 V38 Q30 50 18 50 H-18 Q-30 50 -30 38 V-38 Q-30 -50 -18 -50 Z M-12 -35 Q-15 -35 -15 -32 V32 Q-15 35 -12 35 H12 Q15 35 15 32 V-32 Q15 -35 12 -35 Z',
@@ -363,7 +354,7 @@ function bezel(p:T.Object3D){
  }
  function digit(obj:T.Group,id:string,x:number){
   const paths=new SVGLoader().parse('<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="'+glyphs[id]+'"/></svg>').paths
-  const shapes=SVGLoader.createShapes(paths[0])
+  const shapes=paths[0].toShapes()
   const g=new T.ExtrudeGeometry(shapes,{depth:1.1,bevelSize:.65,bevelThickness:.52,bevelSegments:4,curveSegments:16})
   g.scale(.0268,-.0268,-.0268)
   g.translate(0,0,.043)
@@ -485,10 +476,10 @@ function oyster(root:T.Group,a:number,b:number){
     const w=row?width-1.18*taper:width-1.64*taper
     const h=from.distanceTo(to)
     const g=grid(28,88,(u,v)=>{
-     const t=v*tau, y=Math.sign(sin(t))*pow(abs(sin(t)),.68)
-     const z=Math.sign(cos(t))*pow(abs(cos(t)),.68)
+     const t=v*tau, y=Math.sign(sin(t))*pow(abs(sin(t)),.54)
+     const z=Math.sign(cos(t))*pow(abs(cos(t)),.54)
      const d=1-.04*pow(abs(2*u-1),36)
-     return [(u-.5)*(w-.32*y*(1-taper)),y*(h-.05)*.5*d,1.72*z*d]
+     return [(u-.5)*(w-.18*y*(1-taper)),y*(h-.05)*.5*d,1.66*z*d]
     })
     const o=put(p,g,satin,row*(7.45-1.41*taper),mid.y,mid.z+(row?0:.09))
     o.rotation.x=Math.atan2(to.z-from.z,to.y-from.y)

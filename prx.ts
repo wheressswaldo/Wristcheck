@@ -1,6 +1,7 @@
+import {inscription} from './dial-print.ts'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
+import {studioBands,studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
 
 const {sin,cos,PI:pi,pow,abs,max,min,atan2,hypot}=Math
 const tau=pi*2
@@ -35,27 +36,27 @@ export interface PrxSpec {
 // - 40.5mm Carbon: ~33.1mm dial (81.7% of case), forged carbon bezel/dial, silver hands/indices/frame, waffle rubber strap
 export const PRX_SPECS:Record<'35'|'38'|'40'|'carbon',PrxSpec>={
  '35':{
-  size:35, width:35.0, caseLength:35.6, thickness:10.93,
+  size:35, width:35.0, caseLength:35.0, thickness:10.93,
   bezelOD:32.3, dialRadius:14.77, strapStartW:24.1, strapEndW:16.0,
   notchW:11.0, linkPitch:3.15, firstLinkLen:3.1, crownR:2.4, crownH:2.55,
   material:'steel', waffleCols:17, dateXRatio:.715, stubLenRatio:.055
  },
  '38':{
-  size:38, width:38.0, caseLength:38.6, thickness:10.98,
+  size:38, width:38.0, caseLength:37.5, thickness:10.98,
   bezelOD:34.6, dialRadius:15.60, strapStartW:26.2, strapEndW:17.0,
-  notchW:11.6, linkPitch:3.40, firstLinkLen:3.4, crownR:2.55, crownH:2.65,
+  notchW:11.0, linkPitch:3.40, firstLinkLen:3.4, crownR:2.55, crownH:2.65,
   material:'titanium', waffleCols:19, dateXRatio:.675, stubLenRatio:.078
  },
  '40':{
-  size:40, width:40.0, caseLength:40.6, thickness:10.93,
+  size:40, width:40.0, caseLength:39.5, thickness:10.93,
   bezelOD:36.4, dialRadius:16.56, strapStartW:27.6, strapEndW:18.0,
-  notchW:12.4, linkPitch:3.55, firstLinkLen:3.6, crownR:2.7, crownH:2.75,
+  notchW:12.0, linkPitch:3.55, firstLinkLen:3.6, crownR:2.7, crownH:2.75,
   material:'steel', waffleCols:21, dateXRatio:.645, stubLenRatio:.098
  },
  'carbon':{
-  size:40.5, width:40.5, caseLength:41.2, thickness:11.23,
+  size:40.5, width:40.5, caseLength:40.0, thickness:11.23,
   bezelOD:37.3, dialRadius:16.55, strapStartW:28.0, strapEndW:20.0,
-  notchW:12.6, linkPitch:3.6, firstLinkLen:2.2, crownR:2.7, crownH:2.75,
+  notchW:12.0, linkPitch:3.6, firstLinkLen:2.2, crownR:2.7, crownH:2.75,
   material:'carbon', waffleCols:0, dateXRatio:.645, stubLenRatio:.098
  }
 }
@@ -86,9 +87,7 @@ function prxFinish(kind:number){
    uniform vec3 tint;
    uniform sampler2D photo;
    uniform float locationMix;
-   float band(float x,float center,float width,float blur){
-    return 1.-smoothstep(width-blur,width+blur,abs(x-center));
-   }
+   ${studioBands}
    vec3 hash33(vec3 p){
     p=fract(p*vec3(.1031,.1030,.0973));
     p+=dot(p,p.yxz+33.33);
@@ -126,7 +125,7 @@ function prxFinish(kind:number){
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    float l=.006+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
+    float l=.116+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
       +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
       +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
     if(r.z<0.) l=.026+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
@@ -355,7 +354,7 @@ function getDialMaterial(spec:PrxSpec){
    c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
 
    const step=(R*1.96)/spec.waffleCols
-   const pad=step*.12
+   const pad=step*.087
    const inner=step-pad*2
    const halfCount=Math.ceil(R*1.06/step)+1
    for(let gx=-halfCount;gx<=halfCount;gx++){
@@ -370,10 +369,10 @@ function getDialMaterial(spec:PrxSpec){
      c.fillStyle=`rgb(${rCol},${gCol},${bCol})`
      c.fillRect(x0,y0,inner,inner)
      // Crisp bevel highlights on each small waffle pyramid
-     c.fillStyle='rgba(175,212,255,.32)'
+     c.fillStyle='rgba(175,212,255,.19)'
      c.fillRect(x0,y0,inner,inner*.16)
      c.fillRect(x0,y0,inner*.16,inner)
-     c.fillStyle='rgba(2,7,18,.58)'
+     c.fillStyle='rgba(2,7,18,.38)'
      c.fillRect(x0,y0+inner*.83,inner,inner*.17)
      c.fillRect(x0+inner*.83,y0,inner*.17,inner)
     }
@@ -394,20 +393,13 @@ function getDialMaterial(spec:PrxSpec){
 
   // Crisp PRX dial typography printed directly over the waffle (no solid rectangular plaques)
   c.fillStyle=isCarbon?'#eff1f5':'#f6f8fc'
-  c.textAlign='center'; c.textBaseline='middle'
-  function txt(str:string,y:number,w:number,h:number,font:string,x=0){
-   c.save(); c.font=font; c.translate(x,y)
-   c.scale(w/c.measureText(str).width,h/72)
-   c.shadowColor='rgba(2,8,20,.65)'; c.shadowBlur=4
-   c.fillText(str,0,0); c.restore()
-  }
-  txt('TISSOT',-R*.40,R*.47,R*.086,'700 100px Arial,Helvetica,sans-serif')
-  txt('1853',-R*.31,R*.16,R*.050,'600 100px Arial,Helvetica,sans-serif')
-  txt('PRX',R*.375,R*.24,R*.068,'italic 700 100px Arial,Helvetica,sans-serif')
-  txt('POWERMATIC 80',R*.455,R*.53,R*.042,'600 100px Arial,Helvetica,sans-serif')
+  inscription(c,'TISSOT',-R*.465,R*.455,R*.067,16)
+  inscription(c,'1853',-R*.377,R*.195,R*.043,14)
+  inscription(c,'PRX',R*.385,R*.236,R*.055,19,0,.21)
+  inscription(c,'POWERMATIC 80',R*.475,R*.54,R*.034,16)
   for(const sign of [-1,1]){
-   c.save(); c.rotate(-sign*.11)
-   txt(sign<0?'SWISS':'MADE',R*.935,R*.13,R*.034,'700 100px Arial,Helvetica,sans-serif')
+   c.save(); c.rotate(-sign*.145)
+   inscription(c,sign<0?'SWISS':'MADE',R*.935,R*.14,R*.029,15)
    c.restore()
   }
  })
@@ -419,7 +411,7 @@ function getDialMaterial(spec:PrxSpec){
    c.translate(bHalf,bHalf); c.scale(bScale,bScale)
    c.fillStyle='#808080'; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
    const step=(R*1.96)/spec.waffleCols
-   const pad=step*.13, inner=step-pad*2
+   const pad=step*.087, inner=step-pad*2
    const halfCount=Math.ceil(R*1.05/step)+1
    for(let gx=-halfCount;gx<=halfCount;gx++){
     for(let gy=-halfCount;gy<=halfCount;gy++){
@@ -434,7 +426,7 @@ function getDialMaterial(spec:PrxSpec){
 
  const mat=new T.MeshStandardMaterial({
   map:colorTex,
-  bumpMap:bumpTex,
+  bumpMap:bumpTex??null,
   bumpScale:isCarbon?0:.26,
   roughness:isCarbon?.80:.50,
   metalness:isCarbon?.06:.24,
@@ -455,9 +447,7 @@ function getDateMaterial(darkDisc:boolean){
   g.addColorStop(0,'rgba(0,0,0,.42)'); g.addColorStop(1,'rgba(0,0,0,0)')
   c.fillStyle=g; c.fillRect(0,0,256,70)
   c.fillStyle=darkDisc?'#f3f5f8':'#14161a'
-  c.font='600 165px Arial,Helvetica,sans-serif'
-  c.textAlign='center'; c.textBaseline='middle'
-  c.fillText('8',128,136)
+  inscription(c,'8',132,120,137,12,128)
  })
  const m=new T.MeshBasicMaterial({map:tex})
  m.userData.shared=true
@@ -481,7 +471,7 @@ function buildDial(parent:T.Object3D,spec:PrxSpec){
 
  // Narrow sloped metallic rehaut ring
  put(p,polar([[R*.985,.01],[R*1.02,2.14]]),isCarbon?blackPvd:brushed)
- put(p,new T.TorusGeometry(R*1.01,.055,12,128),isCarbon?blackPvd:mirror,0,0,2.16)
+ put(p,new T.TorusGeometry(R*1.01,.055,12,384),isCarbon?blackPvd:mirror,0,0,2.145)
 
  // Applied slender faceted baton hour indices (double baton at 12, size-accurate stub at 3 beside date)
  for(let i=0;i<12;i++){
@@ -521,13 +511,13 @@ function buildDial(parent:T.Object3D,spec:PrxSpec){
 
  // Slender faceted baton hour hand (~10:10)
  const hour=groupAt(p,0,0,.74,58*pi/180)
- const hLen=R*.56, hW=R*.060
+ const hLen=R*.56, hW=R*.073
  box(hour,handMetal,0,hLen*.42,.08,hW,hLen,.15,.03)
  box(hour,lumeMat,0,hLen*.45,.155,hW*.42,hLen*.74,.035,.01)
 
  // Slender faceted baton minute hand (~10:10)
  const minute=groupAt(p,0,0,1.14,-56*pi/180)
- const mLen=R*.86, mW=R*.048
+ const mLen=R*.86, mW=R*.059
  box(minute,handMetal,0,mLen*.45,.08,mW,mLen,.14,.028)
  box(minute,lumeMat,0,mLen*.48,.15,mW*.42,mLen*.78,.035,.01)
 
@@ -591,7 +581,7 @@ function buildCase(parent:T.Object3D,spec:PrxSpec){
    const outer=tonneauHalfW(spec,y)
    const zTop=tonneauTopZ(spec,y)-chamferH
    const zBot=tonneauBottomZ(spec,y)
-   return [sx*(outer+.05*sin(pi*u)),sy*y,T.MathUtils.lerp(zTop,zBot,u)]
+   return [sx*(outer-.05*pow(u,3)),sy*y,T.MathUtils.lerp(zTop,zBot,u)]
   }),brushed)
 
   // 4. Underside bevel
@@ -628,7 +618,7 @@ function buildCase(parent:T.Object3D,spec:PrxSpec){
   [bOut,deckZ+.25],
   [bOut-.18,deckZ+.88],
   [bIn+.32,topZ-.10],
-  [bIn+.10,topZ+.02],
+  [bIn+.10,topZ],
   [bIn,topZ-.04],
   [bIn,topZ-.38]
  ]),mirror)
@@ -659,7 +649,7 @@ function buildIntegratedBracelet(root:T.Group,spec:PrxSpec,a:number,b:number){
  // Main bar spans full width [wTop -> wBot], with a wide central tongue protruding -Y
  // and a matching wide central notch recessed on +Y.
  function makeLinkMesh(parent:T.Object3D,wTop:number,wBot:number,len:number,tongueW:number,tongueDepth:number,hasTopNotch:boolean){
-  const hwT=wTop/2, hwB=wBot/2, hTw=tongueW/2
+  const hwT=wTop/2-.13, hwB=wBot/2-.13, hTw=tongueW/2-.12
   const y0=-len/2, y1=len/2
   const shape=new T.Shape()
   if(hasTopNotch){

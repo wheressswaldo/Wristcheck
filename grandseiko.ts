@@ -1,3 +1,4 @@
+import {inscription} from './dial-print.ts'
 import * as T from 'three'
 import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,slab,wristCurve,sharedStd} from './watch-kit.ts'
 
@@ -38,6 +39,30 @@ function fbm(x:number,y:number){
 }
 
 const gsDialCache=new Map<string,T.Material>()
+// Broad-nib cuts, pointed joins and diamond terminals on the GS signatures.
+function drawSignature(c:CanvasRenderingContext2D,text:string,y:number,w:number,h:number){
+ const paths:Record<string,string>={
+  G:'M83 7L69 22L42 9L31 18V79L46 88L54 84V45L42 46L53 33H87L76 44V86L42 100L9 85V30L44 0ZM27 26L18 34V71L27 77Z',
+  S:'M78 2L62 20L37 11L25 22V33L75 54V78L43 100L8 91L0 97L14 78L48 90L57 80V68L7 47V24L37 0L67 9Z',
+  r:'M1 42L16 30L27 40L39 29L54 39L42 53L28 45V85L36 91L22 100L7 91V48Z',
+  a:'M3 49L30 29L58 40V85L65 90L52 100L40 92L25 100L3 90ZM23 43V83L37 90V49Z',
+  n:'M0 42L14 30L26 39L43 29L61 41V85L69 90L55 100L41 90V48L27 42V86L33 90L20 100L7 91V49Z',
+  d:'M12 5L28 0L63 37V85L67 89L39 100L5 89V50L34 31L45 36ZM25 41V83L43 92V50Z',
+  e:'M5 47L35 29L61 51L26 72V83L44 90L57 80L60 84L40 100L5 89ZM26 41V65L43 55Z',
+  i:'M7 12L20 1L34 12L20 24ZM0 43L17 30L29 40V83L37 89L21 100L8 91V50Z',
+  k:'M6 9L28 0V64L49 29L67 40L40 60L61 86L68 85L56 100L44 94L28 69V86L34 90L19 100L6 91Z',
+  o:'M5 46L34 29L62 40V85L34 100L5 89ZM26 40V82L42 91V49Z'
+ }
+ const advance=(ch:string)=>ch==='G'?88:ch==='S'?79:ch==='i'||ch===' '?38:ch==='r'?55:68
+ const span=[...text].reduce((sum,ch)=>sum+advance(ch),0)
+ c.save(); c.translate(-w/2,y-h/2); c.scale(w/span,h/100)
+ for(const ch of text){
+  if(ch!==' ')c.fill(new Path2D(paths[ch]),'evenodd')
+  c.translate(advance(ch),0)
+ }
+ c.restore()
+}
+
 function getGsDial(spec:GrandSeikoSpec){
  if(gsDialCache.has(spec.variant))return gsDialCache.get(spec.variant)!
  const isShunbun=spec.variant==='shunbun'
@@ -127,16 +152,14 @@ function getGsDial(spec:GrandSeikoSpec){
  cc.restore()
 
  // GS monogram, Grand Seiko gothic/serif wordmark, compact SPRING DRIVE
- cc.textAlign='center'; cc.textBaseline='middle'
- function txt(str:string,y:number,w:number,h:number,font:string,color='#1b1d22'){
-  cc.save(); cc.fillStyle=color; cc.font=font; cc.translate(0,y)
-  cc.scale(w/cc.measureText(str).width,h/72); cc.fillText(str,0,0); cc.restore()
- }
- txt('GS',-R*.49,R*.23,R*.115,'700 100px "Times New Roman",Georgia,serif',isShunbun?'#b38c3a':'#343944')
- txt('Grand Seiko',-R*.365,R*.50,R*.076,'700 100px "Times New Roman",Georgia,serif','#15171c')
- // Snowflake prints SPRING DRIVE in deep cobalt blue matching the blued seconds hand!
- txt('SPRING DRIVE',R*.44,R*.31,R*.038,'600 100px Arial,Helvetica,sans-serif',isShunbun?'#1e2128':'#1a4388')
- txt('JAPAN',R*.935,R*.13,R*.028,'600 100px Arial,Helvetica,sans-serif','#2a2d34')
+ cc.fillStyle=isShunbun?'#ad8031':'#424447'
+ drawSignature(cc,'GS',-R*.508,R*.227,R*.132)
+ cc.fillStyle='#15171c'
+ drawSignature(cc,'Grand Seiko',-R*.379,R*.52,R*.085)
+ cc.fillStyle=isShunbun?'#1e2128':'#1a4388'
+ inscription(cc,'SPRING DRIVE',R*.456,R*.354,R*.034,16)
+ cc.fillStyle='#2a2d34'
+ inscription(cc,'JAPAN',R*.935,R*.13,R*.026,13,-R*.133)
  cc.restore()
 
  const colorTex=new T.CanvasTexture(colorCanvas)
@@ -161,9 +184,8 @@ const gsDateMat=new T.MeshBasicMaterial({map:canvasTex(256,256,c=>{
  const g=c.createLinearGradient(0,0,0,65)
  g.addColorStop(0,'rgba(0,0,0,.32)'); g.addColorStop(1,'rgba(0,0,0,0)')
  c.fillStyle=g; c.fillRect(0,0,256,65)
- c.fillStyle='#14161a'; c.font='600 156px "Trebuchet MS",Arial,sans-serif'
- c.textAlign='center'; c.textBaseline='middle'
- c.save(); c.translate(128,136); c.scale(1.12,1); c.fillText('6',0,0); c.restore()
+ c.fillStyle='#14161a'
+ inscription(c,'6',134,152,138,11,128)
 })})
 gsDateMat.userData.shared=true
 
@@ -192,18 +214,18 @@ function buildGsFivePieceBracelet(root:T.Group,spec:GrandSeikoSpec,a:number,b:nu
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
 
   // 5-piece curved solid end-link starting deep under the bezel (zero skin gaps)
-  const ow0=spec.lugW*.29, tw0=spec.lugW*.065, cw0=spec.lugW*.29
+  const ow0=spec.lugW*.29-.04, tw0=spec.lugW*.065, cw0=spec.lugW*.29
   for(const row of [-2,-1,0,1,2]){
    const isThin=abs(row)===1
    const w=abs(row)===2?ow0:(isThin?tw0:cw0)
    const xPos=row===0?0:(Math.sign(row)*(isThin?(cw0*.5+tw0*.5+.02):(cw0*.5+tw0+ow0*.5+.04)))
    const elG=grid(6,22,(u,v)=>{
     const y=T.MathUtils.lerp(spec.dialRadius*.98,halfL-.6,v)
-    const zTop=T.MathUtils.lerp(7.2,3.7,pow(v,1.35))+(row===0?.12:0)
+    const zTop=T.MathUtils.lerp(7.5,3.7,pow(v,1.35))+(row===0?.12:0)
     return [xPos+(u-.5)*w,y,zTop]
    })
    put(p,elG,isThin?MAT.tiMirror:MAT.tiBrushedV)
-   box(p,isThin?MAT.tiMirror:MAT.tiBrushedV,xPos,(spec.dialRadius*.98+halfL-.6)/2,3.5,w,(halfL-.6)-spec.dialRadius*.98,3.2,.18)
+   box(p,isThin?MAT.tiMirror:MAT.tiBrushedV,xPos,(spec.dialRadius*.98+halfL-.6)/2,2.44,w,(halfL-.6)-spec.dialRadius*.98,2.45,.18)
   }
 
   const pitch=5.6
@@ -219,12 +241,12 @@ function buildGsFivePieceBracelet(root:T.Group,spec:GrandSeikoSpec,a:number,b:nu
     const h=from.distanceTo(to)
     const taper=min(1,s0/45)
     const totalW=T.MathUtils.lerp(spec.lugW,spec.claspW,taper)
-    const outerW=totalW*.29, thinW=totalW*.065, centerW=totalW*.29
+    const outerW=totalW*.29-.06, thinW=totalW*.065, centerW=totalW*.29
     const w=abs(row)===2?outerW:(isThin?thinW:centerW)
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.03):(centerW*.5+thinW+outerW*.5+.06)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.08:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    box(o,isThin?MAT.tiMirror:MAT.tiBrushedV,0,0,0,w,Math.max(.4,h-.06),3.05,.22)
+    box(o,isThin?MAT.tiMirror:MAT.tiBrushedV,0,0,0,w,Math.max(.4,h-.06),2.85,.38)
    }
   }
  }
@@ -236,21 +258,23 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
  const R=spec.dialRadius, halfW=spec.width/2, halfL=spec.lugToLug/2
 
  // 1. High-Intensity Titanium case (Zaratsu mirror flanks/chamfers + brushed tops)
- const deckZ=spec.thickness-(spec.bezelLess?2.45:3.1)
+ const deckZ=spec.thickness-(spec.bezelLess?2.65:3.1)
  const capZ=deckZ-.55
  put(root,polar([
-  [.01,0],[halfW*.68,0],[halfW*.84,1.3],[halfW*.96,2.6],[halfW,5.2],[halfW*.98,capZ],[.01,capZ]
+  [.01,0],[halfW*.68,0],[halfW*.79,1.2],[halfW*.81,2.05],
+  [halfW*.91,2.65],[halfW*.955,3.8],[halfW*.97,5.4],[halfW*.965,capZ-.45],
+  [halfW*.95,capZ],[R,capZ],[.01,capZ]
  ]),MAT.tiMirror)
 
  // Sculpted Grand Seiko Zaratsu lugs
- const tipOut=spec.lugW/2+2.35
+ const tipOut=spec.lugW/2+(spec.bezelLess?2.25:1.95)
  for(const sy of [-1,1])for(const sx of [-1,1]){
   const lug=groupAt(root)
   const xIn=spec.lugW/2
-  const edge=(y:number)=>T.MathUtils.lerp(halfW,tipOut,pow(min(1,y/halfL),1.5))
-  const top=(y:number)=>{const t=min(1,y/halfL); return deckZ-4.2*pow(t,2.1)-.5*pow(t,14)}
-  const bot=(y:number)=>{const t=min(1,y/halfL); return 2.5-1.2*pow(t,2.0)}
-  const cham=spec.bezelLess?1.05:.75
+  const edge=(y:number)=>T.MathUtils.lerp(halfW,tipOut,pow(min(1,y/halfL),spec.bezelLess?1.64:1.92))
+  const top=(y:number)=>{const t=min(1,y/halfL); return deckZ-5.05*pow(t,2.45)-.42*pow(t,16)}
+  const bot=(y:number)=>{const t=min(1,y/halfL); return 3.65-2.65*pow(t,1.85)}
+  const cham=spec.bezelLess?1.32:.68
   put(lug,grid(14,48,(u,v)=>{
    const y=halfL*v
    const rClip=R*1.03
@@ -262,14 +286,14 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
   // Razor-crisp Zaratsu mirror bevel running down every lug
   put(lug,grid(8,48,(u,v)=>{
    const y=halfL*v, out=edge(y)
-   return [sx*(out-cham*(1-u)),sy*y,top(y)-cham*.9*u]
+   return [sx*(out-cham*(1-u)+.12*sin(pi*u)),sy*y,top(y)-cham*.9*u+.09*sin(pi*u)]
   }),MAT.tiMirror)
   put(lug,grid(8,48,(u,v)=>{
    const y=halfL*v
-   return [sx*edge(y),sy*y,T.MathUtils.lerp(top(y)-cham*.9,bot(y),u)]
+   return [sx*(edge(y)-.68*u*u),sy*y,T.MathUtils.lerp(top(y)-cham*.9,bot(y),u)]
   }),MAT.tiMirror)
   put(lug,grid(4,48,(u,v)=>{const y=halfL*v; return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y),u)]}),MAT.tiMirror)
-  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut,u),sy*halfL,T.MathUtils.lerp(top(halfL)-cham*.9,bot(halfL),v)]),MAT.tiMirror)
+  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut-.68*v*v,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.9*Math.max(0,cham-(1-u)*(tipOut-xIn)),bot(halfL),v)]),MAT.tiMirror)
  }
 
  // Signed titanium crown at 3 o'clock
@@ -278,16 +302,16 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
 
  // Slim Zaratsu polished bezel (only thin outer rim on bezel-less 62GS Shunbun!)
  if(spec.bezelLess){
-  put(root,polar([[R*1.06,deckZ-.2],[R*1.05,deckZ+.55],[R*1.015,deckZ+.62],[R*1.01,deckZ-.1]]),MAT.tiMirror)
+  put(root,polar([[R*1.09,capZ-.08],[R*1.06,deckZ+.22],[R*1.035,deckZ+.45],[R*1.015,deckZ+.45],[R*1.01,deckZ-.1]]),MAT.tiMirror)
  }else{
-  put(root,polar([[halfW*.96,deckZ-.1],[halfW*.94,deckZ+.7],[R*1.04,spec.thickness-.85],[R*1.01,spec.thickness-.72],[R*1.01,deckZ]]),MAT.tiMirror)
+  put(root,polar([[halfW*.95,capZ-.1],[halfW*.95,deckZ+.18],[halfW*.94,deckZ+.4],[R*1.04,spec.thickness-.92],[R*1.03,spec.thickness-.84],[R*1.01,spec.thickness-.72],[R*1.01,deckZ]]),MAT.tiMirror)
  }
 
  // 2. Snowflake / Shunbun organic textured dial + diamond-cut Zaratsu indices + Dauphine hands
  const dialZ=deckZ-.15
  const p=groupAt(root,0,0,dialZ)
  put(p,new T.CircleGeometry(R*1.03,256),getGsDial(spec)).receiveShadow=true
- put(p,polar([[R*.985,.01],[R*1.015,2.1]]),MAT.tiMirror)
+ put(p,polar([[R*.985,.01],[R*1.015,spec.bezelLess?1.04:2.1]]),MAT.tiMirror)
 
  // Diamond-cut Zaratsu hour indices (calibrated directly to snowflake.jpg & shunbun.webp!)
  for(let i=0;i<12;i++){
@@ -304,7 +328,14 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
    const wOut=is12?R*.115:(is69?R*.088:R*.060)
    const wIn=is12?R*.068:(is69?R*.050:R*.034)
    const rOuter=R*.905, rInner=rOuter-len
-   slab(holder,[[-wOut/2,rOuter],[wOut/2,rOuter],[wIn/2,rInner],[-wIn/2,rInner]],MAT.steelMirror,.04,.44,.05)
+   // Separate planes keep the diamond-cut edges bright when the top reflects a flag.
+   for(const side of [-1,1]){
+    put(holder,grid(1,1,(u,v)=>{
+     const w=T.MathUtils.lerp(wIn,wOut,v)
+     return [side*u*w*.5,T.MathUtils.lerp(rInner,rOuter,v),.53-.17*u]
+    }),MAT.steelMirror)
+   }
+   slab(holder,[[-wOut/2,rOuter],[wOut/2,rOuter],[wIn/2,rInner],[-wIn/2,rInner]],MAT.tiMirror,.04,.30,.02)
   }else{
    // Shunbun SBGA413: double grooved baton at 12, crisp narrow faceted batons at others
    const len=i===6?R*.19:R*.22
@@ -345,12 +376,13 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
 
  // Box-shaped sapphire crystal on 62GS Shunbun, gently domed sapphire on Snowflake
  const crystalTop=spec.thickness-dialZ
- const crysGeo=grid(128,20,(u,v)=>{
+ const crysGeo=grid(320,20,(u,v)=>{
   const t=u*tau, r=R*1.015*v
-  const z=spec.bezelLess?(crystalTop-.55*pow(v,6)):(crystalTop-.85*pow(v,2.6))
+  const z=spec.bezelLess?(crystalTop-.42*pow(v,6)-.28*pow(v,32)):(crystalTop-.85*pow(v,2.6))
   return [sin(t)*r,cos(t)*r,z]
  })
  put(p,crysGeo,MAT.crystal).renderOrder=1
+ if(spec.bezelLess)put(p,polar([[R*1.015,.6],[R*1.015,crystalTop-.7]]),MAT.crystal).renderOrder=1
 
  // 3. Authentic 5-piece Grand Seiko High-Intensity Titanium bracelet
  buildGsFivePieceBracelet(root,spec,a,b)

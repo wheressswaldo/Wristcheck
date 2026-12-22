@@ -1,3 +1,4 @@
+import {signature,inscription} from './dial-print.ts'
 import * as T from 'three'
 import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,wristCurve,sharedStd} from './watch-kit.ts'
 
@@ -20,8 +21,8 @@ export interface RoyalOakSpec {
 // - Wide dial opening (~80.5% of case width), slim ~2.8-3.0 mm brushed octagonal bezel
 // - Compact tonneau shoulders (~2.8-3.1 mm from bezel flat edge to first twin polished plots)
 export const ROYALOAK_SPECS:Record<'37'|'41',RoyalOakSpec>={
- '37':{size:37,width:37.2,caseLength:40.2,thickness:9.0,bezelR:18.85,dialRadius:14.05,strapStartW:24.8,strapEndW:16.0,waffleCols:14},
- '41':{size:41,width:41.2,caseLength:44.6,thickness:10.5,bezelR:20.90,dialRadius:15.55,strapStartW:27.4,strapEndW:17.4,waffleCols:15}
+ '37':{size:37,width:37.0,caseLength:40.2,thickness:9.0,bezelR:18.85,dialRadius:14.05,strapStartW:24.8,strapEndW:16.0,waffleCols:19},
+ '41':{size:41,width:41.0,caseLength:44.6,thickness:10.5,bezelR:20.90,dialRadius:15.55,strapStartW:27.4,strapEndW:17.4,waffleCols:21}
 }
 
 const roDialCache=new Map<number,T.Material>()
@@ -37,7 +38,7 @@ function getRoDial(spec:RoyalOakSpec){
 
   // Crisp Grande Tapisserie raised truncated pyramids running all the way to the slim chapter ring
   const step=(R*1.92)/spec.waffleCols
-  const pad=step*.11, inner=step-pad*2
+  const pad=step*.085, inner=step-pad*2
   const halfC=Math.ceil(R*1.04/step)+1
   for(let gx=-halfC;gx<=halfC;gx++)for(let gy=-halfC;gy<=halfC;gy++){
    const cx=gx*step, cy=gy*step
@@ -49,7 +50,7 @@ function getRoDial(spec:RoyalOakSpec){
    c.fillStyle=`rgb(${Math.round(35*fade+12)},${Math.round(64*fade+20)},${Math.round(108*fade+30)})`
    c.fillRect(x0,y0,inner,inner)
    // Subtle machined top-left highlight & bottom-right bevel shadow
-   c.fillStyle='rgba(190,220,255,.32)'
+   c.fillStyle='rgba(190,220,255,.19)'
    c.fillRect(x0,y0,inner,inner*.15); c.fillRect(x0,y0,inner*.15,inner)
    c.fillStyle='rgba(4,9,18,.62)'
    c.fillRect(x0,y0+inner*.84,inner,inner*.16); c.fillRect(x0+inner*.84,y0,inner*.16,inner)
@@ -70,19 +71,12 @@ function getRoDial(spec:RoyalOakSpec){
   }
 
   // Applied metallic-look AUDEMARS PIGUET serif signature (15510ST / 15550ST galvanic style)
-  c.textAlign='center'; c.textBaseline='middle'
-  function txt(str:string,x:number,y:number,w:number,h:number,font:string,shadow=false){
-   if(shadow){
-    c.save(); c.fillStyle='rgba(3,8,18,.78)'; c.font=font; c.translate(x+.08,y+.10)
-    c.scale(w/c.measureText(str).width,h/72); c.fillText(str,0,0); c.restore()
-   }
-   c.save(); c.fillStyle='#f0f4fa'; c.font=font; c.translate(x,y)
-   c.scale(w/c.measureText(str).width,h/72); c.fillText(str,0,0); c.restore()
-  }
-  txt('AUDEMARS PIGUET',0,-R*.33,R*.68,R*.068,'700 100px Georgia,"Times New Roman",serif',true)
-  // Signature split SWISS / MADE flanking the 6 o'clock baton (exact detail from royaloak-1.jpg)
-  txt('SWISS',-R*.16,R*.895,R*.16,R*.034,'600 100px Arial,Helvetica,sans-serif')
-  txt('MADE',R*.16,R*.895,R*.15,R*.034,'600 100px Arial,Helvetica,sans-serif')
+  c.fillStyle='#09111c'
+  signature(c,'AUDEMARS PIGUET',.05,-R*.431+.075,R*.824,R*.094,1)
+  c.fillStyle='#f0f4fa'
+  signature(c,'AUDEMARS PIGUET',0,-R*.431,R*.824,R*.094,1)
+  inscription(c,'SWISS',R*.895,R*.16,R*.031,16,-R*.16)
+  inscription(c,'MADE',R*.895,R*.15,R*.031,16,R*.16)
  })
 
  const bump=canvasTex(1024,1024,c=>{
@@ -107,8 +101,8 @@ function getRoDial(spec:RoyalOakSpec){
 const roDateMat=new T.MeshBasicMaterial({map:canvasTex(256,256,c=>{
  // Color-matched navy date wheel with crisp white numerals
  c.fillStyle='#132544'; c.fillRect(0,0,256,256)
- c.fillStyle='#f2f5fa'; c.font='600 166px Arial,Helvetica,sans-serif'
- c.textAlign='center'; c.textBaseline='middle'; c.fillText('21',128,136)
+ c.fillStyle='#f2f5fa'
+ inscription(c,'21',132,174,130,12,128)
 })})
 roDateMat.userData.shared=true
 
@@ -120,52 +114,30 @@ function buildOctagonalBezel(parent:T.Object3D,spec:RoyalOakSpec){
  const rIn=spec.dialRadius*1.008
  const zDeck=spec.thickness-2.30, zTop=spec.thickness-.12
 
- const octVerts=(rad:number)=>{
-  const pts:[number,number][]=[]
-  for(let i=0;i<8;i++){
-   const ang=i*pi/4+pi/8 // flat faces at 12, 3, 6, 9 o'clock
-   pts.push([cos(ang)*rad,sin(ang)*rad])
-  }
-  return pts
+ // Intersect each radial ray with a flat or its tangent corner arc.
+ // Use the same contour for the gasket, skirt, chamfer and face.
+ function contour(t:number,rad:number){
+  const alpha=pi/8, corner=2.45
+  const delta=Math.abs(t%(pi/4)-alpha)
+  const center=rad-corner/cos(alpha)
+  if(delta>=Math.atan2(corner*sin(alpha),center+corner*cos(alpha)))
+   return rad*cos(alpha)/cos(alpha-delta)
+  return center*cos(delta)+Math.sqrt(corner**2-(center*sin(delta))**2)
  }
-
- const makeOctShape=(rad:number,holeR:number)=>{
-  const s=new T.Shape()
-  const pts=octVerts(rad)
-  pts.forEach(([x,y],i)=>i===0?s.moveTo(x,y):s.lineTo(x,y))
-  s.closePath()
-  const h=new T.Path(); h.absarc(0,0,holeR,0,tau,true); s.holes.push(h)
-  return s
+ function band(profile:[number,number][],mat:T.Material){
+  put(parent,grid(512,profile.length-1,(u,v)=>{
+   const [rad,z]=profile[Math.round(v*(profile.length-1))]
+   const t=u*tau, r=rad===rIn?rIn:contour(t,rad)
+   return [r*cos(t),r*sin(t),z]
+  }),mat)
  }
-
- // 1. Thin black rubber gasket peeking cleanly between tonneau case & octagonal bezel
- put(parent,new T.ExtrudeGeometry(makeOctShape(R-.12,rIn),{depth:.32,bevelEnabled:false}),MAT.darkVoid,0,0,zDeck-.12)
-
- // 2. Vertical brushed outer bezel skirt (z = zDeck+.18 .. zTop-.85)
- const basePts=octVerts(R), topPts=octVerts(Rtop)
- for(let i=0;i<8;i++){
-  const j=(i+1)%8
-  const [x0,y0]=basePts[i], [x1,y1]=basePts[j]
-  const [tx0,ty0]=topPts[i], [tx1,ty1]=topPts[j]
-  // Lower vertical brushed flank
-  put(parent,grid(2,2,(u,v)=>[
-   T.MathUtils.lerp(x0,x1,u),
-   T.MathUtils.lerp(y0,y1,u),
-   T.MathUtils.lerp(zDeck+.18,zTop-.82,v)
-  ]),MAT.steelBrushedV)
-  // Signature wide 45° mirror-polished AP bezel chamfer (flatMirror so it gleams bright silver!)
-  put(parent,grid(2,2,(u,v)=>[
-   T.MathUtils.lerp(T.MathUtils.lerp(x0,x1,u),T.MathUtils.lerp(tx0,tx1,u),v),
-   T.MathUtils.lerp(T.MathUtils.lerp(y0,y1,u),T.MathUtils.lerp(ty0,ty1,u),v),
-   T.MathUtils.lerp(zTop-.82,zTop,v)
-  ]),MAT.flatMirror)
- }
-
- // 3. Flat vertically brushed octagonal top face (exact inner hole = rIn!)
- put(parent,new T.ShapeGeometry(makeOctShape(Rtop,rIn)),MAT.steelBrushedV,0,0,zTop+.01)
+ band([[rIn,zDeck-.28],[R-.16,zDeck-.28],[R-.16,zDeck+.2],[rIn,zDeck+.2]],MAT.darkVoid)
+ band([[R-.16,zDeck+.18],[R,zDeck+.27],[R,zTop-.88]],MAT.steelBrushedV)
+ band([[R,zTop-.88],[R-.025,zTop-.78],[Rtop+.10,zTop-.06],[Rtop,zTop]],MAT.flatMirror)
+ band([[Rtop,zTop],[rIn,zTop]],MAT.steelBrushedV)
 
  // 4. Polished inner crystal bezel lip
- put(parent,polar([[rIn,zTop+.01],[rIn-.18,zTop-.35],[rIn-.20,zDeck+.20]]),MAT.flatMirror)
+ put(parent,polar([[rIn,zTop],[rIn-.18,zTop-.35],[rIn-.20,zDeck+.20]]),MAT.flatMirror)
 
  // 5. 8 LARGE recessed hexagonal white-gold bezel screws (filling ~56% of bezel radial width, matching royaloak-1.jpg)
  const screwR=(Rtop*.924+rIn)*.508
@@ -191,7 +163,7 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
  const linkThick=2.65
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const curve=wristCurve(a,b,halfL-.25,spec.thickness-3.75,1.5)
+  const curve=wristCurve(a,b,halfL-.25,spec.thickness-4.48,1.5)
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
   const pitch=4.15
@@ -200,7 +172,7 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
   // First pair of twin polished plots bridging directly out of the case shoulder (matches royaloak-1.jpg!)
   const p0W=spec.strapStartW*.145, p0Off=spec.strapStartW*.225
   for(const sx of [-1,1]){
-   box(p,MAT.flatMirror,sx*p0Off,halfL-.15,spec.thickness-3.75,p0W,2.35,linkThick*.96,.12)
+   box(p,MAT.flatMirror,sx*p0Off,halfL-.15,spec.thickness-4.48,p0W,2.35,linkThick*.96,.12)
   }
 
   for(let i=0;i<n;i++){
@@ -213,7 +185,7 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
    o.rotation.x=atan2(to.z-from.z,to.y-from.y)
 
    // Tightly interlocked wide brushed link (h*.95 leaves only a razor-thin ~0.18mm articulation seam!)
-   box(o,MAT.flatMirror,0,0,-.04,w,h*.95,linkThick,.18)
+   box(o,MAT.flatMirror,0,0,-.04,w,h*.95,linkThick,.32)
    box(o,MAT.steelBrushedV,0,0,linkThick*.44,w-.56,h*.90,.24,.04)
 
    // Twin iconic Royal Oak intermediate connector plots flush across each seam (polished bevels + bright brushed top)
@@ -241,7 +213,7 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
  }
  const deckZ=spec.thickness-2.30
  for(const sy of [-1,1])for(const sx of [-1,1]){
-  const topZ=(v:number)=>deckZ-1.45*pow(v,2.1)
+  const topZ=(v:number)=>deckZ-1.45*pow(v,11)
   // Top brushed deck sloping smoothly down into the integrated first link (cut out inside rIn so dial is clear!)
   put(root,grid(12,48,(u,v)=>{
    const y=halfL*v, out=roHalfW(y)-.95
@@ -253,7 +225,7 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
   // Signature wide 45° mirror-polished AP case bevel (flatMirror so it shines bright silver)
   put(root,grid(8,48,(u,v)=>{
    const y=halfL*v, out=roHalfW(y), zT=topZ(v)
-   return [sx*(out-.95*(1-u)),sy*y,zT-.95*u]
+   return [sx*(out-.95*(1-u)+.09*sin(pi*u)),sy*y,zT-.95*u+.09*sin(pi*u)]
   }),MAT.flatMirror)
   // Vertical brushed mid-case flank
   put(root,grid(6,48,(u,v)=>{
