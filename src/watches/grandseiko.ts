@@ -300,7 +300,8 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
    const y=halfL*v
    return [sx*(edge(y)-.68*u*u),sy*y,T.MathUtils.lerp(top(y)-cham*.9,bot(y),u)]
   }),MAT.tiMirror)
-  put(lug,grid(4,48,(u,v)=>{const y=halfL*v; return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y),u)]}),MAT.tiMirror)
+  const yWallStart=Math.sqrt(Math.max(0,(R*1.02)**2-xIn*xIn))
+  put(lug,grid(4,48,(u,v)=>{const y=T.MathUtils.lerp(yWallStart,halfL,v); return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y),u)]}),MAT.tiMirror)
   put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOut-.68*v*v,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.9*Math.max(0,cham-(1-u)*(tipOut-xIn)),bot(halfL),v)]),MAT.tiMirror)
  }
 
