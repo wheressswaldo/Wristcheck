@@ -4236,7 +4236,11 @@ lucide.createIcons({icons});\``);if(r===void 0)throw Error("`createIcons()` only
   centroid varying vec3 N;
   varying vec3 P,L;
   void main(){
-    N=normalMatrix*normal;
+    #if FINISH == 6
+      N=normalMatrix*normalize(normal+vec3(position.x*.18,position.y*.032,0.));
+    #else
+      N=normalMatrix*normal;
+    #endif
     L=position;
     P=(modelViewMatrix*vec4(position,1.)).xyz;
     gl_Position=projectionMatrix*vec4(P,1.);
@@ -4276,10 +4280,7 @@ lucide.createIcons({icons});\``);if(r===void 0)throw Error("`createIcons()` only
     #elif FINISH == 4
       l=.06+.69*band(y,.34,.30,.24)+.31*band(x,-.62,.22,.18)+.47*band(y,-.59,.23,.19)+.16*l;
     #elif FINISH == 6
-      // Smooth polished white-gold hands: continuous metallic sheen without flashing flat white.
-      float room=.24+.22*smoothstep(-.8,.8,r.y)+.14*smoothstep(-.8,.8,-r.x);
-      float sheen=.44*exp(-2.8*(x+.28)*(x+.28)-1.6*(y-.42)*(y-.42))+.22*exp(-2.2*(x-.45)*(x-.45)-1.5*(y+.2)*(y+.2));
-      l=(room+sheen)/(1.+.38*(room+sheen));
+      l=min(l,1.25);
     #endif
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
     vec3 env=textureLod(photo,uv,FINISH==1?6.:3.7).rgb;
