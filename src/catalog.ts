@@ -3,6 +3,10 @@ export type WatchId =
  | 'rolex-submariner'
  | 'rolex-datejust-36'
  | 'rolex-datejust-41'
+ | 'rolex-datejust-36-smooth'
+ | 'rolex-datejust-41-smooth'
+ | 'rolex-day-date-36'
+ | 'rolex-day-date-40'
  | 'rolex-gmt-batman'
  | 'rolex-gmt-pepsi'
  | 'rolex-gmt-root-beer'
@@ -70,8 +74,8 @@ export const WATCHES: WatchEntry[] = [
   brand: 'Rolex',
   type: 'Dress',
   name: 'Datejust 36',
-  label: 'Datejust 36 · Jubilee',
-  reference: '126234',
+  label: 'Datejust 36 · Mint green · Fluted · Jubilee',
+  reference: '126234-0051',
   size: '36 mm',
   material: 'Oystersteel & White Gold',
   pinionHeight: 10.88,
@@ -82,11 +86,59 @@ export const WATCHES: WatchEntry[] = [
   brand: 'Rolex',
   type: 'Dress',
   name: 'Datejust 41',
-  label: 'Datejust 41 · Jubilee',
-  reference: '126334',
+  label: 'Datejust 41 · Bright blue · Fluted · Jubilee',
+  reference: '126334-0002',
   size: '41 mm',
   material: 'Oystersteel & White Gold',
   pinionHeight: 10.88,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-datejust-36-smooth',
+  brand: 'Rolex',
+  type: 'Dress',
+  name: 'Datejust 36',
+  label: 'Datejust 36 · Silver · Domed · Oyster',
+  reference: '126200-0002',
+  size: '36 mm',
+  material: 'Oystersteel',
+  pinionHeight: 10.88,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-datejust-41-smooth',
+  brand: 'Rolex',
+  type: 'Dress',
+  name: 'Datejust 41',
+  label: 'Datejust 41 · Bright black · Smooth · Oyster',
+  reference: '126300-0011',
+  size: '41 mm',
+  material: 'Oystersteel',
+  pinionHeight: 10.88,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-day-date-36',
+  brand: 'Rolex',
+  type: 'Dress',
+  name: 'Day-Date 36',
+  label: 'Day-Date 36 · Champagne',
+  reference: '128238-0008',
+  size: '36 mm',
+  material: 'Yellow gold · President',
+  pinionHeight: 11.18,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-day-date-40',
+  brand: 'Rolex',
+  type: 'Dress',
+  name: 'Day-Date 40',
+  label: 'Day-Date 40 · Olive',
+  reference: '228235-0025',
+  size: '40 mm',
+  material: 'Everose gold · President',
+  pinionHeight: 11.18,
   beatRate: 28800
  },
  {

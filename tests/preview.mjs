@@ -78,6 +78,13 @@ assert.equal(await page.locator('h1').innerText(),'Calatrava')
 assert.ok((await page.locator('#details').innerText()).includes('6119R-001'))
 await page.getByRole('button',{name:'Watch',exact:true}).click()
 await page.locator('#brands button[data-brand="Rolex"]').click()
+await page.locator('#types button[data-type="Dress"]').click()
+assert.equal(await page.locator('#models button').count(),6)
+for(const [id,ref] of [['datejust-36','126234-0051'],['datejust-41','126334-0002'],['datejust-36-smooth','126200-0002'],['datejust-41-smooth','126300-0011'],['day-date-36','128238'],['day-date-40','228235']]){
+ await page.locator('[data-model="rolex-'+id+'"]').click()
+ assert.ok((await page.locator('#details').innerText()).includes(ref))
+ await page.getByRole('button',{name:'Watch',exact:true}).click()
+}
 await page.locator('#types button[data-type="Chronograph"]').click()
 await page.locator('[data-model="rolex-daytona-panda"]').click()
 assert.equal(await page.locator('h1').innerText(),'Cosmograph Daytona')

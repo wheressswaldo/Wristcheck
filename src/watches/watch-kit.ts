@@ -23,9 +23,9 @@ export type Point=[number,number,number]
 // 10 = dark navy/black anodized PVD
 // 11 = soft-fill flat mirror steel
 // 12 = polished Cartier frames with broad reflected softboxes
-export function metalShader(kind:number){
+export function metalShader(kind:number,alloy=0xffffff){
  const m=new T.ShaderMaterial({
-  uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
+  uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix,alloy:{value:new T.Color(alloy)}},
   defines:{MK:kind},
   side:T.DoubleSide,
   transparent:kind===8,
@@ -47,7 +47,7 @@ export function metalShader(kind:number){
    centroid varying vec3 N;
   varying vec3 P,L;
    uniform float angle;
-   uniform vec3 tint;
+   uniform vec3 tint,alloy;
    uniform sampler2D photo;
    uniform float locationMix;
    ${studioBands}
@@ -143,7 +143,9 @@ export function metalShader(kind:number){
      vec3 color=vec3(.014)+vec3(.96,.98,1.)*ml*.72;
      color=mix(color,color*.53+env*.34,locationMix);
     #endif
-    gl_FragColor=vec4(color*tint,a);
+    // Keep warmth in the midtones. Bright studio strips and grazing reflections lose chroma.
+    float glint=.68*smoothstep(.42,1.04,color.r)+.28*pow(1.-min(abs(dot(n,v)),1.),4.);
+    gl_FragColor=vec4(color*mix(alloy,vec3(1.),glint)*tint,a);
     #include <colorspace_fragment>
    }`
  })

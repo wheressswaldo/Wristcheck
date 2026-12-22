@@ -4,7 +4,7 @@ import {submariner,gmtMaster} from './watches/submariner.ts'
 import {daytona} from './watches/daytona.ts'
 import {prx} from './watches/prx.ts'
 import {tank} from './watches/tank.ts'
-import {datejust,gmtJubilee} from './watches/datejust.ts'
+import {datejust,dayDate,gmtJubilee} from './watches/datejust.ts'
 import {speedmaster} from './watches/speedmaster.ts'
 import {blackbay} from './watches/blackbay.ts'
 import {santos} from './watches/santos.ts'
@@ -19,6 +19,10 @@ function buildWatch(entry:WatchEntry,a:number,b:number){
   case 'rolex-submariner': return submariner(a,b,false)
   case 'rolex-datejust-36': return datejust(a,b,'36')
   case 'rolex-datejust-41': return datejust(a,b,'41')
+  case 'rolex-datejust-36-smooth': return datejust(a,b,'36',true)
+  case 'rolex-datejust-41-smooth': return datejust(a,b,'41',true)
+  case 'rolex-day-date-36': return dayDate(a,b,'36')
+  case 'rolex-day-date-40': return dayDate(a,b,'40')
   case 'rolex-gmt-batman': return gmtMaster(a,b,'blnr')
   case 'rolex-gmt-pepsi': return gmtMaster(a,b,'blro',gmtJubilee)
   case 'rolex-gmt-root-beer': return gmtMaster(a,b,'chnr')
