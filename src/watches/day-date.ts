@@ -10,8 +10,8 @@ function president(alloy:number){
  return {rehaut,polish:metalShader(0,alloy),satin:metalShader(1,alloy),rim:metalShader(11,alloy),hand:metalShader(13,alloy)}
 }
 export const dayDates={
- '36':{size:36,width:36,lugToLug:43.4,thickness:12,bezelOD:35.6,dialRadius:14.35,lugW:20,claspW:16,hasFiveMinNums:false,metal:president(0xffdfad)},
- '40':{size:40,width:40,lugToLug:47.4,thickness:12,bezelOD:39.5,dialRadius:15.75,lugW:21,claspW:16,hasFiveMinNums:false,metal:president(0xffdcc3)}
+ '36':{size:36,width:36,lugToLug:43.4,thickness:12,bezelOD:35.6,dialRadius:14.35,lugW:20,claspW:16,hasFiveMinNums:false,metal:president(0xffd58b)},
+ '40':{size:40,width:40,lugToLug:47.4,thickness:12,bezelOD:39.5,dialRadius:15.75,lugW:21,claspW:16,hasFiveMinNums:false,metal:president(0xffc6a4)}
 } as const
 
 // The static catalogue date is Monday the 28th. Follow the arc of the day wheel.

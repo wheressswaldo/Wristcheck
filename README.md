@@ -13,7 +13,7 @@ This independent visual study estimates fit. Dimensions and finishes are approxi
 - [public/](public/) holds hand meshes, textures and the hand license.
 - [tests/](tests/) contains the unit tests and browser checks.
 - [scripts/](scripts/) contains the catalogue review, Blender and publishing tools.
-- [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md) covers measurements and visual checks.
+- [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md) covers the universal watch modelling workflow, engineering rules, and automated checks; [docs/WATCH-REVIEW.md](docs/WATCH-REVIEW.md) is the per-watch review template; [docs/WATCH-CATALOGUE.md](docs/WATCH-CATALOGUE.md) holds dimensions and notes for existing watches.
 
 ## Local development
 

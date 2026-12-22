@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {readdirSync} from 'node:fs'
 import {radii} from '../src/fit.ts'
 import {Euler,Vector3,Group,PerspectiveCamera} from 'three'
 import {wristAngle,wristDelta,centerDial} from '../src/rotation.ts'
@@ -24,10 +25,18 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
   ['126711CHNR','Oyster'],['126710GRNR','Jubilee']
  ])
  assert.deepEqual(watchesFor('Rolex','Chronograph').map(w=>w.reference),['126500LN','126500LN-0002','126506-0001'])
+ const ids=new Set()
  for(const w of WATCHES){
+  assert.ok(!ids.has(w.id),'duplicate watch id: '+w.id)
+  ids.add(w.id)
+  for(const field of ['brand','type','name','label','reference','size','material']){
+   assert.ok(typeof w[field]==='string'&&w[field].trim().length>0,w.id+' missing '+field)
+  }
   assert.ok(w.pinionHeight>5 && w.pinionHeight<14)
   assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===21600 || w.beatRate===28800)
  }
+ const thumbs=readdirSync('public/watches').filter(f=>f.endsWith('.webp')).sort()
+ assert.deepEqual(thumbs,WATCHES.map(w=>w.id+'.webp').sort())
 })
 test('dial projects to viewport centre through rotation, aspect and zoom changes',()=>{
  const arm=new Group()

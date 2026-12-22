@@ -1,4 +1,4 @@
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import {WATCHES} from '../src/catalog.ts'
@@ -6,7 +6,12 @@ import {WATCHES} from '../src/catalog.ts'
 // Only this local server exposes the camera controls. Render the real application.
 const thumbnails=process.argv.includes('--thumbnails')
 const dials=process.argv.includes('--dials')
-const cm=Number(thumbnails||dials?17:process.argv[2]??17)
+const single=process.argv[2]==='--watch'
+const entry=single?WATCHES.find(w=>w.id===process.argv[3]):undefined
+if(single&&(!entry||process.argv.length!==4))throw Error('Expected --watch followed by one catalogue ID')
+const cm=Number(thumbnails||dials||single?17:process.argv[2]??17)
+if(single)mkdirSync('reviews.local',{recursive:true})
+const output=single?mkdtempSync('reviews.local/'+entry.id+'-'):''
 const server=await createServer({
  server:{host:'127.0.0.1',watch:null},
  plugins:[{name:'review-camera',transform(source,id){
@@ -15,8 +20,16 @@ const server=await createServer({
     current=WATCHES.find(w=>w.id===id)
     size.value=cm
     update()
+    const watch=arm.getObjectByName('watch')
+    if(${single}){
+     if(current.beatRate!==null&&!watch.getObjectByName('seconds-hand'))throw Error('Missing seconds-hand for '+id)
+     watch.traverse(obj=>{
+      if(obj.scale.x<0||obj.scale.y<0||obj.scale.z<0)throw Error('Negative scale in '+id+': '+(obj.name||obj.type))
+      const pos=obj.geometry?.attributes?.position
+      if(pos)for(let i=0;i<pos.array.length;i++)if(!Number.isFinite(pos.array[i]))throw Error('Non-finite vertex in '+id+': '+(obj.name||obj.type))
+     })
+    }
     if(${thumbnails}){
-     const watch=arm.getObjectByName('watch')
      for(const child of watch.parent.children)child.visible=child===watch
     }
     roll=x
@@ -33,7 +46,7 @@ let browser
 try{
  await server.listen()
  browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
- const size=dials?1080:360
+ const size=dials||single?1080:360
  const page=await browser.newPage({viewport:{width:size,height:size}})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
@@ -54,9 +67,9 @@ try{
    if(errors.length)throw Error(errors.join('\n'))
    writeFileSync('public/watches/'+id+'.webp',Buffer.from(data.split(',')[1],'base64'))
   }
- }else if(dials){
+ }else if(dials||single){
   // 2160 / 38.4 mm gives ten times the pixels/mm of the 360 / 64 mm overview.
-  for(const {id} of WATCHES){
+  for(const {id} of single?[entry]:WATCHES){
    const png=await page.evaluate(({id,cm})=>{
     const input=document.querySelector('#Wrist input')
     if(!(cm>=+input.min&&cm<=+input.max))throw Error('Invalid wrist circumference')
@@ -68,11 +81,38 @@ try{
     return image.toDataURL()
    },{id,cm})
    if(errors.length)throw Error(errors.join('\n'))
-   const file=`review-${cm}-dial-${id}.local.png`
+   const file=single?output+'/dial.png':`review-${cm}-dial-${id}.local.png`
    writeFileSync(file,Buffer.from(png.split(',')[1],'base64'))
    console.log(file)
   }
- }else for(const [name,x,y] of [['front',0,0],['angle',-.64,.42],['profile',.08,-1.28]]){
+ }
+ if(single){
+  await page.setViewportSize({width:360,height:360})
+  const sheet=await page.evaluate(id=>{
+   const input=document.querySelector('#Wrist input')
+   const sizes=[Number(input.min),17,Number(input.max)]
+   const views=[['Front',0,0],['Angle',-.64,.42],['Profile',.08,-1.28],['Strap end',1.25,.08]]
+   const canvas=document.createElement('canvas')
+   canvas.width=views.length*360
+   canvas.height=sizes.length*384
+   const ctx=canvas.getContext('2d')
+   ctx.fillStyle='#393534'
+   ctx.fillRect(0,0,canvas.width,canvas.height)
+   ctx.fillStyle='white'
+   ctx.font='14px sans-serif'
+   sizes.forEach((wrist,row)=>views.forEach(([name,x,y],col)=>{
+    ctx.drawImage(window.reviewWatch(id,x,y,wrist),col*360,row*384,360,360)
+    ctx.fillText(name+' / '+wrist+' cm',col*360+10,row*384+377)
+   }))
+   return canvas.toDataURL()
+  },entry.id)
+  if(errors.length)throw Error(errors.join('\n'))
+  writeFileSync(output+'/fit.png',Buffer.from(sheet.split(',')[1],'base64'))
+  const template=readFileSync('docs/WATCH-REVIEW.md','utf8')
+  const title=[entry.brand,entry.label,entry.reference,entry.id].join(' / ')
+  writeFileSync(output+'/review.md',template.replace('<watch>',title))
+  console.log(output+'/review.md generated. Photo comparison pending.')
+ }else if(!thumbnails&&!dials)for(const [name,x,y] of [['front',0,0],['angle',-.64,.42],['profile',.08,-1.28]]){
   const png=await page.evaluate(({ids,x,y,cm})=>{
    const input=document.querySelector('#Wrist input')
    if(!(cm>=+input.min&&cm<=+input.max))throw Error('Invalid wrist circumference')

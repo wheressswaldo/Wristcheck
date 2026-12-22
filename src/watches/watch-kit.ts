@@ -143,9 +143,11 @@ export function metalShader(kind:number,alloy=0xffffff){
      vec3 color=vec3(.014)+vec3(.96,.98,1.)*ml*.72;
      color=mix(color,color*.53+env*.34,locationMix);
     #endif
-    // Keep warmth in the midtones. Bright studio strips and grazing reflections lose chroma.
-    float glint=.68*smoothstep(.42,1.04,color.r)+.28*pow(1.-min(abs(dot(n,v)),1.),4.);
-    gl_FragColor=vec4(color*mix(alloy,vec3(1.),glint)*tint,a);
+    // Keep rich warmth in precious-metal midtones and shadows; only peak specular strips and grazing edges desaturate.
+    float chroma=clamp((alloy.r-min(alloy.g,alloy.b))*3.,0.,1.);
+    vec3 metal=color*(1.+.16*chroma)+vec3(.035+.10*smoothstep(-.5,.85,r.y))*chroma;
+    float glint=.52*smoothstep(.76,1.30,metal.r)+.24*pow(1.-min(abs(dot(n,v)),1.),5.);
+    gl_FragColor=vec4(metal*mix(alloy,vec3(1.),glint)*tint,a);
     #include <colorspace_fragment>
    }`
  })
