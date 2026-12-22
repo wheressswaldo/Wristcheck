@@ -4256,19 +4256,25 @@ lucide.createIcons({icons});\``);if(r===void 0)throw Error("`createIcons()` only
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    float l=.04+.72*band(x,-.54,.23,.065)+.78*band(y,.66,.16,.055)
-      +.58*band(y,-.55,.085,.050)+.82*band(x,.27,.046,.038)
-      +.32*band(x,.62,.19,.10)+.76*band(y,.38,.065,.048);
-    float back=.055+.52*band(y,.1,.25,.14)+.58*band(x,.73,.12,.065)+.28*band(x,-.32,.2,.18);
-    l=mix(back,l+.05+.09*r.y+.05*r.x,smoothstep(-.18,.18,r.z));
-    l=l/(1.+.52*l)*1.12;
+    // Smooth studio dome: continuous metallic gradient with broad softboxes and a
+    // subtle dark flag so flat hands and lugs glide smoothly instead of flashing white.
+    float dome=.20+.16*smoothstep(-.9,.9,r.y)+.10*smoothstep(-.9,.9,-r.x);
+    float keyBox=.48*exp(-3.2*(x+.34)*(x+.34)-1.6*(y-.46)*(y-.46));
+    float fillBox=.26*exp(-2.2*(x-.52)*(x-.52)-1.4*(y+.24)*(y+.24));
+    float rimStrip=.22*band(y-.25*x,.58,.14,.18);
+    float darkFlag=1.-.52*exp(-4.5*(x-.12)*(x-.12)-2.4*(y+.42)*(y+.42));
+    float l=(dome+keyBox+fillBox+rimStrip)*darkFlag;
+    float back=.14+.18*smoothstep(-.8,.8,r.y)+.22*exp(-2.8*(x-.45)*(x-.45)-2.0*y*y);
+    l=mix(back,l,smoothstep(-.22,.22,r.z));
+    l=l/(1.+.45*l)*1.08;
     #if FINISH == 1
       float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
       // Broad satin reflections on the link faces, sharper at the shoulders.
-      float b=.058+.62*band(y,.42,.33,.32)+.34*band(y,-.56,.27,.26)
-        +.16*band(x,-.38,.48,.45)+.085*smoothstep(-.9,.4,r.z);
+      float b=.22+.36*exp(-2.4*(y-.36)*(y-.36))+.22*exp(-2.2*(y+.48)*(y+.48))
+        +.12*exp(-1.8*(x+.32)*(x+.32))+.08*smoothstep(-.9,.5,r.z);
+      b=b/(1.+.35*b)*1.06;
       float face=abs(normalize(cross(dFdx(L),dFdy(L))).z);
-      l=mix(l,b*(1.+.34*(g-.5)/(1.+18.*fwidth(L.x))),.94*smoothstep(.05,.64,face));
+      l=mix(l,b*(1.+.28*(g-.5)/(1.+18.*fwidth(L.x))),.92*smoothstep(.05,.64,face));
     #elif FINISH == 2 || FINISH == 5
       l=.004+.15*band(x,-.71,.21,.088)+.045*band(y,.84,.22,.11)+.004*band(y,-.3,.35,.26);
     #elif FINISH == 3
@@ -4340,21 +4346,24 @@ lucide.createIcons({icons});\``);if(r===void 0)throw Error("`createIcons()` only
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    float l=.04+.72*band(x,-.54,.23,.065)+.78*band(y,.66,.16,.055)
-      +.58*band(y,-.55,.085,.050)+.82*band(x,.27,.046,.038)
-      +.32*band(x,.62,.19,.10)+.76*band(y,.38,.065,.048);
-    float back=.055+.52*band(y,.1,.25,.14)+.58*band(x,.73,.12,.065)+.28*band(x,-.32,.2,.18);
-    l=mix(back,l+.05+.09*r.y+.05*r.x,smoothstep(-.18,.18,r.z));
-    l=l/(1.+.52*l)*1.12;
+    float dome=.20+.16*smoothstep(-.9,.9,r.y)+.10*smoothstep(-.9,.9,-r.x);
+    float keyBox=.48*exp(-3.2*(x+.34)*(x+.34)-1.6*(y-.46)*(y-.46));
+    float fillBox=.26*exp(-2.2*(x-.52)*(x-.52)-1.4*(y+.24)*(y+.24));
+    float rimStrip=.22*band(y-.25*x,.58,.14,.18);
+    float darkFlag=1.-.52*exp(-4.5*(x-.12)*(x-.12)-2.4*(y+.42)*(y+.42));
+    float l=(dome+keyBox+fillBox+rimStrip)*darkFlag;
+    float back=.14+.18*smoothstep(-.8,.8,r.y)+.22*exp(-2.8*(x-.45)*(x-.45)-2.0*y*y);
+    l=mix(back,l,smoothstep(-.22,.22,r.z));
+    l=l/(1.+.45*l)*1.08;
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
     vec3 env=textureLod(photo,uv,(MK==1||MK==2||MK==4||MK==5)?5.8:3.6).rgb;
     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.36);
 
     #if MK == 1 || MK == 4
      float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
-     float br=.107+.62*band(y,.37,.19,.19)+.63*band(y,-.51,.25,.22)
-       +.69*band(y,.96,.15,.13)+.069*band(x,-.38,.48,.45)
-       +.32*band(y,-.06,.14,.13)+.29*band(y,-.92,.095,.09);
+     float br=.22+.36*exp(-2.4*(y-.36)*(y-.36))+.22*exp(-2.2*(y+.48)*(y+.48))
+       +.12*exp(-1.8*(x+.32)*(x+.32))+.08*smoothstep(-.9,.5,r.z);
+     br=br/(1.+.35*br)*1.06;
      // Keep top faces richly satin-brushed while bevels/edges catch crisp metallic specular contrast (like Submariner!)
      l=mix(l,br*(1.+.23*(g-.5)/(1.+35.*fwidth(L.x))),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
      vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
@@ -4362,8 +4371,9 @@ lucide.createIcons({icons});\``);if(r===void 0)throw Error("`createIcons()` only
      color=mix(color,color*(MK==4?.70:.72)+env*(MK==4?.28:.34),locationMix);
     #elif MK == 2
      float g=fract(sin(dot(floor(L.xy*vec2(2.,120.)),vec2(51.13,.357)))*4321.);
-     float br=.026+.74*band(x,.34,.17,.16)+.70*band(x,-.48,.22,.19)
-       +.58*band(y,.42,.18,.16)+.44*band(y,-.38,.14,.12);
+     float br=.22+.36*exp(-2.4*(x-.34)*(x-.34))+.22*exp(-2.2*(x+.48)*(x+.48))
+       +.14*exp(-2.0*(y-.38)*(y-.38))+.08*smoothstep(-.9,.5,r.z);
+     br=br/(1.+.35*br)*1.06;
      l=mix(l,br*(1.+.23*(g-.5)/(1.+35.*fwidth(L.y))),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
      vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.68;
      color=mix(color,color*.72+env*.34,locationMix);
@@ -4466,26 +4476,30 @@ lucide.createIcons({icons});\``);if(r===void 0)throw Error("`createIcons()` only
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    float l=.05+.72*band(x,-.54,.23,.065)+.78*band(y,.66,.16,.055)
-      +.58*band(y,-.55,.085,.050)+.82*band(x,.27,.046,.038)
-      +.32*band(x,.62,.19,.10)+.76*band(y,.38,.065,.048);
-    float back=.055+.52*band(y,.1,.25,.14)+.58*band(x,.73,.12,.065)+.28*band(x,-.32,.2,.18);
-    l=mix(back,l+.05+.09*r.y+.05*r.x,smoothstep(-.18,.18,r.z));
-    l=l/(1.+.52*l)*1.12;
+    float dome=.20+.16*smoothstep(-.9,.9,r.y)+.10*smoothstep(-.9,.9,-r.x);
+    float keyBox=.48*exp(-3.2*(x+.34)*(x+.34)-1.6*(y-.46)*(y-.46));
+    float fillBox=.26*exp(-2.2*(x-.52)*(x-.52)-1.4*(y+.24)*(y+.24));
+    float rimStrip=.22*band(y-.25*x,.58,.14,.18);
+    float darkFlag=1.-.52*exp(-4.5*(x-.12)*(x-.12)-2.4*(y+.42)*(y+.42));
+    float l=(dome+keyBox+fillBox+rimStrip)*darkFlag;
+    float back=.14+.18*smoothstep(-.8,.8,r.y)+.22*exp(-2.8*(x-.45)*(x-.45)-2.0*y*y);
+    l=mix(back,l,smoothstep(-.22,.22,r.z));
+    l=l/(1.+.45*l)*1.08;
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
 
     #if KIND == 1 || KIND == 3 || KIND == 7 || KIND == 8
      #if KIND == 7 || KIND == 8
       // Horizontal satin brushing along X (bracelet links)
       float grain=fract(sin(dot(floor(L.xy*vec2(1.8,140.)),vec2(51.13,.357)))*4321.);
-      float br=.045+.74*band(x,.30,.20,.18)+.70*band(x,-.45,.24,.21)
-        +.58*band(y,.42,.22,.19)+.48*band(y,-.38,.18,.16)+.28*band(x,.85,.15,.13);
+      float br=.22+.36*exp(-2.4*(x-.30)*(x-.30))+.22*exp(-2.2*(x+.45)*(x+.45))
+        +.14*exp(-2.0*(y-.38)*(y-.38))+.08*smoothstep(-.9,.5,r.z);
+      br=br/(1.+.35*br)*1.06;
      #else
       // Vertical satin brushing along Y (tonneau case top & flanks)
       float grain=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
-      float br=.045+.74*band(y,.34,.18,.17)+.70*band(y,-.48,.24,.21)
-        +.62*band(y,.92,.16,.14)+.10*band(x,-.35,.48,.45)
-        +.46*band(y,-.05,.09,.085)+.30*band(y,-.88,.06,.055);
+      float br=.22+.36*exp(-2.4*(y-.34)*(y-.34))+.22*exp(-2.2*(y+.48)*(y+.48))
+        +.14*exp(-2.0*(x+.35)*(x+.35))+.08*smoothstep(-.9,.5,r.z);
+      br=br/(1.+.35*br)*1.06;
      #endif
      l=br*(.80+.34*grain);
      vec3 env=textureLod(photo,uv,5.8).rgb;
