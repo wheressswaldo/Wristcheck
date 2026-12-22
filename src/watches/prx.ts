@@ -463,7 +463,7 @@ function buildDial(parent:T.Object3D,spec:PrxSpec){
  const brushed=spec.material==='titanium'?tiBrushedV:steelBrushedV
  // Official Tissot PRX Carbon (T137.907.97.201.00) uses polished silver hands, indices, and date frame
  // against the dark forged carbon dial and black date wheel.
- const handMetal=mirror
+ const handMetal=MAT.handMetal
  const R=spec.dialRadius
  const dialZ=spec.thickness-2.20
  const p=groupAt(parent,0,0,dialZ)
@@ -527,12 +527,12 @@ function buildDial(parent:T.Object3D,spec:PrxSpec){
  const seconds=groupAt(p,0,0,1.56,2.48)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,isCarbon?steelMirror:mirror,0,R*.34,.05,R*.012,R*1.12,.07,.012)
- box(seconds,isCarbon?steelMirror:mirror,0,-R*.22,.055,R*.026,R*.16,.09,.015)
+ box(seconds,handMetal,0,R*.34,.05,R*.012,R*1.12,.07,.012)
+ box(seconds,handMetal,0,-R*.22,.055,R*.026,R*.16,.09,.015)
 
  // Central pinion stack
  coin(p,handMetal,R*.052,.46,1.18)
- coin(p,isCarbon?steelMirror:mirror,R*.032,1.62,.16)
+ coin(p,handMetal,R*.032,1.62,.16)
 
  // Flat sapphire crystal
  put(p,new T.CircleGeometry(R*1.025,256),sapphire,0,0,2.18).renderOrder=1

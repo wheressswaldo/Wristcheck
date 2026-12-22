@@ -118,14 +118,14 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  // Heat-blued steel sword hands (~10:10)
  const hLen=spec.dialW*.36
  const hour=groupAt(dGroup,0,0,.45,56*pi/180)
- slab(hour,[[-.22,-.4],[-.42,hLen*.42],[0,hLen],[.42,hLen*.42],[.22,-.4]],MAT.bluedSteel,0,.10,.02)
+ slab(hour,[[-.22,-.4],[-.42,hLen*.42],[0,hLen],[.42,hLen*.42],[.22,-.4]],MAT.bluedHand,0,.10,.02)
 
  const mLen=spec.dialH*.37
  const minute=groupAt(dGroup,0,0,.72,-54*pi/180)
- slab(minute,[[-.18,-.5],[-.34,mLen*.45],[0,mLen],[.34,mLen*.45],[.18,-.5]],MAT.bluedSteel,0,.10,.02)
+ slab(minute,[[-.18,-.5],[-.34,mLen*.45],[0,mLen],[.34,mLen*.45],[.18,-.5]],MAT.bluedHand,0,.10,.02)
 
  // Central blued pinion cap
- coin(dGroup,MAT.bluedSteel,.48,.42,.46)
+ coin(dGroup,MAT.bluedHand,.48,.42,.46)
 
  // Flat rectangular sapphire crystal sitting flush inside brancards
  put(dGroup,new T.PlaneGeometry(spec.dialW+.2,spec.dialH+.2),MAT.crystal,0,0,1.18).renderOrder=1

@@ -185,42 +185,42 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
  for(let i=0;i<12;i++){
   const holder=groupAt(p,0,0,0,-i*pi/6)
   if(i===0){
-   slab(holder,[[-1.45,R*.83],[1.45,R*.83],[0,R*.58]],MAT.goldMirror,.04,.34,.05)
+   slab(holder,[[-1.45,R*.83],[1.45,R*.83],[0,R*.58]],MAT.goldHand,.04,.34,.05)
    slab(holder,[[-1.12,R*.81],[1.12,R*.81],[0,R*.62]],MAT.creamLume,.39,.05,.02)
   }else if(i%3===0){
-   box(holder,MAT.goldMirror,0,R*.72,.20,1.45,3.85,.38,.08)
+   box(holder,MAT.goldHand,0,R*.72,.20,1.45,3.85,.38,.08)
    box(holder,MAT.creamLume,0,R*.72,.40,1.09,3.51,.06,.02)
   }else{
-   coin(holder,MAT.goldMirror,1.22,.04,.34,0,R*.75)
+   coin(holder,MAT.goldHand,1.22,.04,.34,0,R*.75)
    coin(holder,MAT.creamLume,1.03,.38,.07,0,R*.75)
   }
  }
 
  // Iconic gilt Tudor Snowflake hour hand (~10:10)
  const hour=groupAt(p,0,0,.72,58*pi/180)
- slab(hour,[[-.42,-.5],[-.45,4.2],[-1.75,5.9],[0,7.7],[1.75,5.9],[.45,4.2],[.42,-.5]],MAT.goldMirror,0,.14,.04)
+ slab(hour,[[-.42,-.5],[-.45,4.2],[-1.75,5.9],[0,7.7],[1.75,5.9],[.45,4.2],[.42,-.5]],MAT.goldHand,0,.14,.04)
  slab(hour,[[-.22,.8],[-.24,4.2],[-1.28,5.9],[0,7.15],[1.28,5.9],[.24,4.2],[.22,.8]],MAT.creamLume,.15,.04,.01)
 
  // Gilt baton minute hand (~10:10)
  const minute=groupAt(p,0,0,1.16,-58*pi/180)
- box(minute,MAT.goldMirror,0,R*.427,.08,1.04,R*.94,.14,.03)
+ box(minute,MAT.goldHand,0,R*.427,.08,1.04,R*.94,.14,.03)
  box(minute,MAT.creamLume,0,R*.48,.155,.62,R*.72,.04,.01)
 
  // Seconds hand: Snowflake diamond on BB58, vintage lollipop circle on BB54
  const seconds=groupAt(p,0,0,1.60,2.42)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,MAT.goldMirror,0,R*.28,.05,.235,R*1.31,.08,.015)
+ box(seconds,MAT.goldHand,0,R*.28,.05,.235,R*1.31,.08,.015)
  if(spec.hasSnowflakeSec){
-  const sq=box(seconds,MAT.goldMirror,0,R*.52,.07,1.45,1.45,.12,.03); sq.rotation.z=pi/4
+  const sq=box(seconds,MAT.goldHand,0,R*.52,.07,1.45,1.45,.12,.03); sq.rotation.z=pi/4
   const sqL=box(seconds,MAT.creamLume,0,R*.52,.13,1.0,1.0,.05,.01); sqL.rotation.z=pi/4
  }else{
-  coin(seconds,MAT.goldMirror,.72,.02,.12,0,R*.52)
+  coin(seconds,MAT.goldHand,.72,.02,.12,0,R*.52)
   coin(seconds,MAT.creamLume,.52,.14,.04,0,R*.52)
  }
- box(seconds,MAT.goldMirror,0,-R*.29,.06,.42,R*.17,.11,.045)
- coin(p,MAT.goldMirror,.88,.44,1.24)
- coin(p,MAT.goldMirror,.58,1.68,.095)
+ box(seconds,MAT.goldHand,0,-R*.29,.06,.42,R*.17,.11,.045)
+ coin(p,MAT.goldHand,.88,.44,1.24)
+ coin(p,MAT.goldHand,.58,1.68,.095)
  coin(p,MAT.darkVoid,.16,1.775,.028)
 
  // Domed vintage sapphire crystal

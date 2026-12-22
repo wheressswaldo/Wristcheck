@@ -298,7 +298,7 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
   const holder=groupAt(p,0,0,0,-i*pi/6)
   if(i===3){
    // Iconic short white-gold baton stub right outside the 3 o'clock date window (matches royaloak-1.jpg!)
-   box(holder,MAT.flatMirror,0,R*.897,.18,R*.066,R*.085,.34,.12)
+   box(holder,MAT.handMetal,0,R*.897,.18,R*.066,R*.085,.34,.12)
    box(holder,MAT.lumeGreen,0,R*.897,.35,R*.034,R*.055,.05,.03)
    continue
   }
@@ -306,11 +306,11 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
   const rMid=R*.803
   if(i===0){
    for(const sx of [-1,1]){
-    box(holder,MAT.flatMirror,sx*R*.048,rMid,.18,w,len*1.06,.34,.14)
+    box(holder,MAT.handMetal,sx*R*.048,rMid,.18,w,len*1.06,.34,.14)
     box(holder,MAT.lumeGreen,sx*R*.048,rMid,.35,w*.54,len*.82,.05,.05)
    }
   }else{
-   box(holder,MAT.flatMirror,0,rMid,.18,w,len,.34,.14)
+   box(holder,MAT.handMetal,0,rMid,.18,w,len,.34,.14)
    box(holder,MAT.lumeGreen,0,rMid,.35,w*.54,len*.78,.05,.05)
   }
  }
@@ -321,19 +321,19 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
 
  // Bold rounded-tip Royal Oak baton hands (~10:10)
  const hour=groupAt(p,0,0,.72,55*pi/180)
- box(hour,MAT.flatMirror,0,R*.24,.08,R*.076,R*.56,.16,.12)
+ box(hour,MAT.handMetal,0,R*.24,.08,R*.076,R*.56,.16,.12)
  box(hour,MAT.lumeGreen,0,R*.28,.165,R*.038,R*.40,.04,.04)
 
  const minute=groupAt(p,0,0,1.12,-49*pi/180)
- box(minute,MAT.flatMirror,0,R*.39,.08,R*.060,R*.88,.15,.10)
+ box(minute,MAT.handMetal,0,R*.39,.08,R*.060,R*.88,.15,.10)
  box(minute,MAT.lumeGreen,0,R*.43,.16,R*.030,R*.66,.04,.03)
 
  const seconds=groupAt(p,0,0,1.52,2.45)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,MAT.flatMirror,0,R*.32,.05,R*.014,R*1.08,.08,.015)
- coin(p,MAT.flatMirror,R*.060,.46,1.18)
- coin(p,MAT.steelMirror,R*.030,1.64,.07)
+ box(seconds,MAT.handMetal,0,R*.32,.05,R*.014,R*1.08,.08,.015)
+ coin(p,MAT.handMetal,R*.060,.46,1.18)
+ coin(p,MAT.handMetal,R*.030,1.64,.07)
 
  put(p,new T.CircleGeometry(R*1.01,256),MAT.crystal,0,0,2.10).renderOrder=1
 

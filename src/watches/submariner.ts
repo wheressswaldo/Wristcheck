@@ -272,8 +272,8 @@ function coin(p:T.Object3D,mat:T.Material,r:number,z:number,h:number,x=0,y=0){
  const g=new T.CylinderGeometry(r,r,h,96).rotateX(pi/2)
  return put(p,g,mat,x,y,z+h/2)
 }
-function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0){
- return put(p,new T.TorusGeometry(r,w,16,r>10?512:96),mirror,x,y,z)
+function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0,mat:T.Material=mirror){
+ return put(p,new T.TorusGeometry(r,w,16,r>10?512:96),mat,x,y,z)
 }
 
 function dialAssembly(parent:T.Object3D,kind:Dial){
@@ -289,14 +289,14 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
   if(i===3&&hasDate)continue
   const marker=groupAt(p,0,0,0,-i*pi/6)
   if(i===0){
-   slab(marker,[[-1.7,12.4],[1.7,12.4],[0,8.23]],mirror,.04,.42,.07)
+   slab(marker,[[-1.7,12.4],[1.7,12.4],[0,8.23]],handMetal,.04,.42,.07)
    slab(marker,[[-1.44,12.23],[1.44,12.23],[0,8.67]],snow,.47,.045)
   }else if(i%3===0){
-   box(marker,mirror,0,10.48,.27,1.75,4.24,.52,.1)
+   box(marker,handMetal,0,10.48,.27,1.75,4.24,.52,.1)
    box(marker,snow,0,10.48,.54,1.4,3.91,.09)
   }else{
-   coin(marker,mirror,1.28,.02,.46,0,11.2)
-   wire(marker,1.2,.099,.47,0,11.2)
+   coin(marker,handMetal,1.28,.02,.46,0,11.2)
+   wire(marker,1.2,.099,.47,0,11.2,handMetal)
    coin(marker,snow,1.10,.47,.085,0,11.2).receiveShadow=true
   }
  }
@@ -305,7 +305,7 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  box(hour,snow,0,2.61,.195,.83,3.46,.045,.012)
  slab(hour,[[-.36,6.77],[0,7.8],[.36,6.77]],snow,.14,.02)
  coin(hour,handMetal,1.57,.03,.15,0,5.32)
- wire(hour,1.48,.09,.17,0,5.32)
+ wire(hour,1.48,.09,.17,0,5.32,handMetal)
  coin(hour,snow,1.34,.18,.035,0,5.32)
  for(let i=0;i<3;i++){
   const a=i*tau/3
@@ -329,9 +329,9 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  box(seconds,print,0,4.63,.066,.075,17.5,.019)
  coin(seconds,handMetal,.51,0,.16,0,-4.52)
  coin(seconds,snow,.63,.02,.11,0,7.45)
- wire(seconds,.689,.084,.126,0,7.45)
- coin(p,mirror,1.02,.61,1.01)
- coin(p,mirror,.83,1.65,.48);wire(p,.76,.073,2.14)
+ wire(seconds,.689,.084,.126,0,7.45,handMetal)
+ coin(p,handMetal,1.02,.61,1.01)
+ coin(p,handMetal,.83,1.65,.48);wire(p,.76,.073,2.14,0,0,handMetal)
  coin(p,dark,.24,2.15,.08);wire(p,.22,.05,2.24)
  // One continuous sapphire edge, with a narrow dark seat below the bevel.
  put(p,polar([[14.91,2.56],[14.91,3.19],[14.90,3.24],[14.78,3.37],[14.73,3.39],[14.65,3.39],[0,3.39]]),crystal).renderOrder=1

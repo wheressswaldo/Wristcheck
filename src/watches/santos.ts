@@ -309,17 +309,17 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
 
  const hLen=spec.dialSize*.28
  const hour=groupAt(dGroup,0,0,.48,58*pi/180)
- slab(hour,[[-.26,-.5],[-.58,hLen*.42],[0,hLen],[.58,hLen*.42],[.26,-.5]],MAT.bluedSteel,0,.11,.025)
+ slab(hour,[[-.26,-.5],[-.58,hLen*.42],[0,hLen],[.58,hLen*.42],[.26,-.5]],MAT.bluedHand,0,.11,.025)
 
  const mLen=spec.dialSize*.43
  const minute=groupAt(dGroup,0,0,.78,-56*pi/180)
- slab(minute,[[-.22,-.6],[-.46,mLen*.45],[0,mLen],[.46,mLen*.45],[.22,-.6]],MAT.bluedSteel,0,.11,.025)
+ slab(minute,[[-.22,-.6],[-.46,mLen*.45],[0,mLen],[.46,mLen*.45],[.22,-.6]],MAT.bluedHand,0,.11,.025)
 
  const seconds=groupAt(dGroup,0,0,1.08,2.85)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,MAT.bluedSteel,0,spec.dialSize*.14,.04,.16,spec.dialSize*.58,.07,.015)
- coin(dGroup,MAT.bluedSteel,.68,.44,.78)
+ box(seconds,MAT.bluedHand,0,spec.dialSize*.14,.04,.16,spec.dialSize*.58,.07,.015)
+ coin(dGroup,MAT.bluedHand,.68,.44,.78)
 
  // The dial sits below a sloping silver frame and a fine dark crystal seal.
  const d=spec.dialSize/2

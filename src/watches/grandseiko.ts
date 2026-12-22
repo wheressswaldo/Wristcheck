@@ -208,7 +208,7 @@ function buildDauphineHand(parent:T.Object3D,len:number,baseW:number,tailLen:num
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(p,3))
  g.computeVertexNormals()
- put(parent,g,MAT.steelMirror)
+ put(parent,g,MAT.handMetal)
 }
 
 // Authentic 5-piece Grand Seiko High-Intensity Titanium bracelet (matches snowflake.jpg & shunbun.webp):
@@ -329,7 +329,7 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
   const holder=groupAt(p,0,0,0,-i*pi/6)
   if(i===3){
    // Short stub outside 3 o'clock date window
-   box(holder,MAT.steelMirror,0,R*.87,.22,R*.048,R*.075,.38,.04)
+   box(holder,MAT.handMetal,0,R*.87,.22,R*.048,R*.075,.38,.04)
    continue
   }
   if(variant==='snowflake'){
@@ -344,7 +344,7 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
     put(holder,grid(1,1,(u,v)=>{
      const w=T.MathUtils.lerp(wIn,wOut,v)
      return [side*u*w*.5,T.MathUtils.lerp(rInner,rOuter,v),.53-.17*u]
-    }),MAT.steelMirror)
+    }),MAT.handMetal)
    }
    slab(holder,[[-wOut/2,rOuter],[wOut/2,rOuter],[wIn/2,rInner],[-wIn/2,rInner]],MAT.tiMirror,.04,.30,.02)
   }else{
@@ -354,7 +354,7 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
     const w=R*.053
     box(holder,MAT.tiMirror,x,R*.78,.20,w,len,.38,.034)
     for(const side of [-1,1]){
-     put(holder,grid(1,1,(u,v)=>[x+side*u*w*.5,R*.78+(v-.5)*len,.51-.12*u]),MAT.steelMirror)
+     put(holder,grid(1,1,(u,v)=>[x+side*u*w*.5,R*.78+(v-.5)*len,.51-.12*u]),MAT.handMetal)
     }
    }
   }
@@ -371,8 +371,8 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
 
  // Tiny Zaratsu power-reserve indicator hand at 7:30-8:00 o'clock (pivots at (-R*.23, -R*.33), pointing UP-LEFT into the fan!)
  const prHand=groupAt(p,-R*.23,-R*.33,.25,pi*.36)
- slab(prHand,[[-.18,-.35],[.18,-.35],[.06,R*.25],[-.06,R*.25]],MAT.steelMirror,.02,.10,.015)
- coin(p,MAT.steelMirror,.48,.22,.16,-R*.23,-R*.33)
+ slab(prHand,[[-.18,-.35],[.18,-.35],[.06,R*.25],[-.06,R*.25]],MAT.handMetal,.02,.10,.015)
+ coin(p,MAT.handMetal,.48,.22,.16,-R*.23,-R*.33)
 
  // True 3D central-ridge Zaratsu Dauphine hour & minute hands (~10:10)
  const hour=groupAt(p,0,0,.68,58*pi/180)
@@ -382,12 +382,12 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
  buildDauphineHand(minute,R*.88,1.88,3.2,.38)
 
  // Needle seconds hand (heat-blued steel on Snowflake, silver mirror on Shunbun!)
- const secMat=spec.variant==='snowflake'?MAT.bluedSteel:MAT.steelMirror
+ const secMat=spec.variant==='snowflake'?MAT.bluedHand:MAT.handMetal
  const seconds=groupAt(p,0,0,1.66,2.42)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,secMat,0,R*.32,.05,.18,R*1.12,.08,.015)
- coin(p,MAT.steelMirror,.82,.46,1.32)
+ coin(p,MAT.handMetal,.82,.46,1.32)
 
  // Box-shaped sapphire crystal on 62GS Shunbun, gently domed sapphire on Snowflake
  const crystalTop=spec.thickness-dialZ

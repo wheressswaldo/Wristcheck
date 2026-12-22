@@ -34,7 +34,11 @@ export function metalShader(kind:number){
    centroid varying vec3 N;
   varying vec3 P,L;
    void main(){
-    N=normalMatrix*normal;
+    #if MK == 13 || MK == 14 || MK == 15
+     N=normalMatrix*normalize(normal+vec3(position.x*.18,position.y*.042,0.));
+    #else
+     N=normalMatrix*normal;
+    #endif
     L=position;
     P=(modelViewMatrix*vec4(position,1.)).xyz;
     gl_Position=projectionMatrix*vec4(P,1.);
@@ -87,13 +91,15 @@ export function metalShader(kind:number){
      float br=.05+.62*band(y,.30,.26,.24)+.54*band(x,-.35,.32,.28)+.40*band(y,-.42,.24,.22);
      vec3 color=vec3(.024,.023,.022)+vec3(.80,.78,.76)*br*.56;
      color=mix(color,color*.74+env*.25,locationMix);
-    #elif MK == 6
-     // Heat-blued steel (Cartier Tank, Grand Seiko Snowflake seconds hand)
-     vec3 color=vec3(.004,.016,.065)+vec3(.04,.15,.54)*l*.65;
+    #elif MK == 6 || MK == 15
+     // Heat-blued steel (Cartier Tank, Santos, Grand Seiko Snowflake seconds hand)
+     float bl=MK==15?min(l,1.25):l;
+     vec3 color=vec3(.004,.016,.065)+vec3(.04,.15,.54)*bl*.65;
      color=mix(color,color*.65+env*vec3(.08,.18,.35),locationMix);
-    #elif MK == 7
+    #elif MK == 7 || MK == 14
      // Warm 18k gold / gilt polish
-     vec3 color=vec3(.04,.028,.008)+vec3(1.,.84,.48)*l*.74;
+     float gl=MK==14?min(l,1.25):l;
+     vec3 color=vec3(.04,.028,.008)+vec3(1.,.84,.48)*gl*.74;
      color=mix(color,color*.58+env*vec3(.42,.34,.18),locationMix);
     #elif MK == 8
      float glare=band(y+.30*x,.60,.22,.085)*smoothstep(-.2,.55,r.z);
@@ -120,8 +126,9 @@ export function metalShader(kind:number){
      vec3 color=vec3(.016)+vec3(.96,.98,1.)*ml*.72;
      color=mix(color,color*.56+env*.34,locationMix);
     #else
-     // High-contrast liquid mirror steel (for curved lugs, 72-facet fluted bezels, Jubilee links).
-     vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.72;
+     // High-contrast liquid mirror steel (for curved lugs, 72-facet fluted bezels, Jubilee links, crowned dial furniture).
+     float ml=MK==13?min(l,1.25):l;
+     vec3 color=vec3(.014)+vec3(.96,.98,1.)*ml*.72;
      color=mix(color,color*.53+env*.34,locationMix);
     #endif
     gl_FragColor=vec4(color*tint,a);
@@ -134,6 +141,9 @@ export function metalShader(kind:number){
 
 export const MAT={
  steelMirror: metalShader(0),
+ handMetal: metalShader(13),
+ goldHand: metalShader(14),
+ bluedHand: metalShader(15),
  flatMirror: metalShader(11),
  cartierPolish: metalShader(12),
  steelBrushedV: metalShader(1),

@@ -205,15 +205,15 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
  }
 }
 
-function appliedCoronet(cr:T.Group,sc:number){
+function appliedCoronet(cr:T.Group,sc:number,mat:T.Material=MAT.flatMirror){
  for(let j=-2;j<=2;j++){
   const tipY=(1.02-j*j*.11)*sc
   const tipX=(j*.40)*sc
   const baseL=(j*.145-.082)*sc, baseR=(j*.145+.082)*sc, baseY=-.62*sc
   const ray=new T.Shape()
   ray.moveTo(baseL,baseY); ray.lineTo(tipX,tipY); ray.lineTo(baseR,baseY); ray.closePath()
-  put(cr,new T.ExtrudeGeometry(ray,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),MAT.flatMirror)
-  coin(cr,MAT.flatMirror,.115*sc,.02,.32,tipX,tipY)
+  put(cr,new T.ExtrudeGeometry(ray,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),mat)
+  coin(cr,mat,.115*sc,.02,.32,tipX,tipY)
  }
  // Solid sculpted oval crown base with dark recessed inner oval
  const baseOval=new T.Shape()
@@ -221,7 +221,7 @@ function appliedCoronet(cr:T.Group,sc:number){
  const innerHole=new T.Path()
  innerHole.absellipse(0,-.72*sc,.27*sc,.10*sc,0,tau,true,0)
  baseOval.holes.push(innerHole)
- put(cr,new T.ExtrudeGeometry(baseOval,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),MAT.flatMirror)
+ put(cr,new T.ExtrudeGeometry(baseOval,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),mat)
 }
 
 export function datejust(a:number,b:number,size:'36'|'41'){
@@ -301,31 +301,31 @@ export function datejust(a:number,b:number,size:'36'|'41'){
    // Sculpted 3D applied white-gold Rolex Coronet at 12 o'clock (solid tapered rays + pearls + oval base)
    const cr=groupAt(holder,0,R*.751,.06)
    const sc=R*.109
-   appliedCoronet(cr,sc)
+   appliedCoronet(cr,sc,MAT.handMetal)
    continue
   }
   const len=i===6?R*.218:R*.251
   const w=R*.080
-  box(holder,MAT.flatMirror,0,R*.743,.22,w,len,.42,.06)
+  box(holder,MAT.handMetal,0,R*.743,.22,w,len,.42,.06)
   box(holder,MAT.lumeBlue,0,R*.743,.43,w*.60,len*.86,.06,.02)
  }
 
  // Bold polished Rolex baton hands (~10:10)
  const hour=groupAt(p,0,0,.74,58*pi/180)
- box(hour,MAT.flatMirror,0,R*.24,.08,R*.078,R*.62,.16,.035)
+ box(hour,MAT.handMetal,0,R*.24,.08,R*.078,R*.62,.16,.035)
  box(hour,MAT.lumeBlue,0,R*.28,.165,R*.042,R*.40,.045,.012)
 
  const minute=groupAt(p,0,0,1.16,-60*pi/180)
- box(minute,MAT.flatMirror,0,R*.39,.08,R*.062,R*.97,.15,.03)
+ box(minute,MAT.handMetal,0,R*.39,.08,R*.062,R*.97,.15,.03)
  box(minute,MAT.lumeBlue,0,R*.43,.16,R*.034,R*.66,.045,.012)
 
  const seconds=groupAt(p,0,0,1.56,2.45)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,MAT.flatMirror,0,R*.295,.05,R*.018,R*1.29,.08,.015)
- coin(p,MAT.flatMirror,R*.050,.46,1.22)
+ box(seconds,MAT.handMetal,0,R*.295,.05,R*.018,R*1.29,.08,.015)
+ coin(p,MAT.handMetal,R*.050,.46,1.22)
 
- coin(p,MAT.steelMirror,R*.033,1.68,.075)
+ coin(p,MAT.handMetal,R*.033,1.68,.075)
  coin(p,MAT.darkVoid,R*.013,1.755,.025)
 
  // Flat sapphire crystal
