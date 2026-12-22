@@ -430,3 +430,13 @@ export function typesForBrand(brand: string): string[] {
 export function watchesFor(brand: string, type: string): WatchEntry[] {
  return WATCHES.filter(w => w.brand === brand && w.type === type)
 }
+
+export function findWatches(query:string,brand:string,type:string){
+ const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'')
+ const terms=query.trim().split(/\s+/).map(normalize)
+ return WATCHES.filter(w=>{
+  if((brand&&w.brand!==brand)||(type&&w.type!==type))return false
+  const fields=[w.brand,w.name,w.label,w.reference,w.size,w.material,w.type].map(normalize)
+  return terms.every(term=>fields.some(field=>field.includes(term)))
+ })
+}

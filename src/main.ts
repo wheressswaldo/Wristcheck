@@ -1,9 +1,9 @@
 import './style.css'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import * as T from 'three'
-import {createIcons,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,X} from 'lucide'
+import {createIcons,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,Search,X} from 'lucide'
 import {build,studio} from './model'
-import {WATCHES,brands,typesForBrand,watchesFor} from './catalog'
+import {WATCHES,brands,typesForBrand,findWatches} from './catalog'
 import {studioAngle,lightColor} from './watches/submariner'
 import {setLumePower} from './watches/watch-kit'
 import {wristDelta,centerDial} from './rotation'
@@ -11,7 +11,7 @@ import {poses,presets,surroundings,updateBackdrop} from './environments'
 import {Mountain} from 'lucide'
 const $=(q:string)=>document.querySelector<HTMLElement>(q)!
 const canvas=$('#view') as HTMLCanvasElement
-const icons=()=>createIcons({icons:{Mountain,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,X}})
+const icons=()=>createIcons({icons:{Mountain,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,Search,X}})
 icons()
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(27,1,1,1200)
@@ -32,7 +32,6 @@ scene.add(arm)
 const DEFAULT_ZOOM=.78
 let view=presets[0]
 let current=WATCHES[0],cloth=0,tone=2,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view.tilt,auto=false
-let pickBrand=current.brand,pickType=current.type
 const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
 const size=$('#Wrist input') as HTMLInputElement
 // MSAA covers silhouettes, but a narrow polished bevel can still sample a
@@ -173,37 +172,56 @@ function options(q:string,initial:number,fn:(i:number)=>void){
  btn.onclick=()=>{buttons.forEach(b=>b.classList.toggle('active',b===btn));fn(i)}
  })
 }
-function renderWatchPicker(){
- const brandList=$('#brands'), typeList=$('#types'), modelList=$('#models')
- brandList.innerHTML=''; typeList.innerHTML=''; modelList.innerHTML=''
- const allBrands=brands()
- if(!allBrands.includes(pickBrand))pickBrand=allBrands[0]
- const availTypes=typesForBrand(pickBrand)
- if(!availTypes.includes(pickType))pickType=availTypes[0]
- for(const b of allBrands){
-  const btn=document.createElement('button')
-  btn.textContent=b; btn.dataset.brand=b
-  btn.classList.toggle('active',b===pickBrand)
-  btn.onclick=()=>{pickBrand=b;pickType=typesForBrand(b)[0];renderWatchPicker()}
-  brandList.append(btn)
- }
- for(const t of availTypes){
-  const btn=document.createElement('button')
-  btn.textContent=t; btn.dataset.type=t
-  btn.classList.toggle('active',t===pickType)
-  btn.onclick=()=>{pickType=t;renderWatchPicker()}
-  typeList.append(btn)
- }
- for(const w of watchesFor(pickBrand,pickType)){
-  const btn=document.createElement('button')
-  btn.textContent=w.label; btn.dataset.model=w.id
-  btn.classList.toggle('active',w.id===current.id)
-  btn.onclick=()=>{current=w;update();closePanel()}
-  modelList.append(btn)
- }
+const brand=$('#brands') as HTMLSelectElement
+const type=$('#types') as HTMLSelectElement
+const query=$('#query') as HTMLInputElement
+const models=$('#models')
+brand.add(new Option('All brands',''))
+for(const b of brands())brand.add(new Option(b,b))
+function updateTypes(){
+ const previous=type.value
+ const choices=brand.value?typesForBrand(brand.value):[...new Set(WATCHES.map(w=>w.type))]
+ type.replaceChildren(new Option('All types',''),...choices.map(t=>new Option(t,t)))
+ if(choices.includes(previous))type.value=previous
 }
+function renderWatchPicker(){
+ const results=findWatches(query.value,brand.value,type.value)
+ $('#count').textContent=results.length+(results.length===1?' watch':' watches')
+ $('#clear').hidden=!(query.value||brand.value||type.value)
+ models.replaceChildren()
+ for(const w of results){
+  const btn=document.createElement('button')
+  btn.dataset.model=w.id
+  btn.setAttribute('aria-pressed',String(w.id===current.id))
+  const image=new Image()
+  image.alt=''
+  image.src='./watches/'+w.id+'.webp'
+  const [name,...details]=w.label.split(' · ')
+  const copy=document.createElement('span')
+  const title=document.createElement('strong')
+  title.textContent=name
+  const meta=document.createElement('span')
+  meta.textContent=details.join(' · ')
+  const make=document.createElement('span')
+  make.textContent=w.brand+' · '+w.reference
+  copy.append(make,title,meta)
+  btn.append(image,copy)
+  btn.onclick=()=>{current=w;update();closePanel();tabs[0].focus()}
+  models.append(btn)
+ }
+ if(!results.length)models.textContent='No matches. Try another search or reset the filters.'
+ models.scrollTop=0
+}
+brand.onchange=()=>{updateTypes();renderWatchPicker()}
+type.onchange=query.oninput=renderWatchPicker
+$('#clear').onclick=()=>{
+ query.value=brand.value=type.value=''
+ updateTypes()
+ renderWatchPicker()
+ brand.focus()
+}
+updateTypes()
 options('#tones',tone,i=>{tone=i;update()})
-renderWatchPicker()
 options('#Outfit',0,i=>{cloth=i;update()})
 options('#Scene',0,i=>{
  view=presets[i]
@@ -241,8 +259,12 @@ tabs.forEach(b=>b.onclick=()=>{
  if(active)return
  panel.hidden=false;b.classList.add('active')
  $('h2').textContent=b.textContent
- if(b.textContent==='Watch'){pickBrand=current.brand;pickType=current.type;renderWatchPicker()}
  panel.querySelectorAll<HTMLElement>(':scope > div').forEach(d=>d.hidden=d.id!==b.textContent)
+ if(b.textContent==='Watch'){
+  $('h2').textContent='Watches'
+  renderWatchPicker()
+  models.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+ }
 })
 $('#close').onclick=closePanel
 function animate(on:boolean){
@@ -289,6 +311,6 @@ canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))}
 canvas.ondblclick=()=>$('#reset').click()
 window.onkeydown=e=>{
  if(e.key==='Escape')closePanel()
- if(e.target instanceof HTMLInputElement)return
+ if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return
  if(e.key.startsWith('Arrow'))turn(e.key==='ArrowLeft'?-.1:e.key==='ArrowRight'?.1:0,e.key==='ArrowUp'?-.1:e.key==='ArrowDown'?.1:0)
 }

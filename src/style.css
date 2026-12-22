@@ -21,13 +21,7 @@ nav button svg{width:22px;height:22px}
 #hint{bottom:calc(4% + 100px);text-shadow:0 1px 5px #000;pointer-events:none}
 section{bottom:calc(4% + 90px);width:min(340px,95vw);border-radius:22px;padding:20px;z-index:3}
 h2{font:25px Georgia;margin:0 0 18px}#close{float:right;height:32px;min-width:32px}
-section div>button,#models button{width:100%;margin:6px 0;border-radius:12px}
-.picker-label{font:bold 10px Arial;letter-spacing:2px;text-transform:uppercase;color:#edcd9e;margin:10px 0 6px}
-.picker-label:first-child{margin-top:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
-.chips button{width:auto;height:34px;min-width:0;padding:0 14px;margin:0;border-radius:18px;font-size:13px}
-#models{max-height:220px;overflow:auto;padding-right:2px}
-#models button{height:40px;font-size:13px}
+section div>button{width:100%;margin:6px 0;border-radius:12px}
 #Scene:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #Scene button{margin:0;height:40px;font-size:13px}
 input{width:100%;accent-color:#ecc893;margin:15px 0 0}output{float:right}label{display:block;margin-top:18px}#tones button{width:36px;min-width:30px;height:36px;border-radius:50%}#tones button.active{outline:2px solid ivory;outline-offset:2px}
@@ -37,3 +31,31 @@ input{width:100%;accent-color:#ecc893;margin:15px 0 0}output{float:right}label{d
 body.focus>:not(canvas):not(header),body.focus header>:not(#full){display:none}
 body.focus header{justify-content:end}
 @media(max-width:650px){nav button{width:18vw}}
+
+section:has(#Watch:not([hidden])){width:min(416px,calc(100vw - 20px));padding:16px;height:min(668px,calc(100dvh - 122px));max-height:none;overflow:hidden;background:#191918fa;color-scheme:dark}
+section:has(#Watch:not([hidden])) h2{height:34px;margin-bottom:12px;line-height:32px}
+#Watch:not([hidden]){height:calc(100% - 46px);display:flex;flex-direction:column}
+.search,.filters select{background:#ffffff09;border:1px solid #ffffff30;border-radius:12px}
+.search{display:flex;align-items:center;gap:10px;margin:0;padding:0 12px;color:#ccc5bc}
+.search svg{width:18px;flex:none}
+#query{height:44px;margin:0;background:none;border:none;font:16px Arial;color:inherit;min-width:0;outline:none}
+#query::placeholder{color:#b4afa9}
+.search:focus-within{border-color:#edcd9e}
+.filters{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:9px}
+.filters select{width:100%;height:41px;padding:0 8px;font:14px Arial;color:inherit;cursor:pointer}
+.filters option{background:#252421}
+.summary{display:flex;align-items:center;justify-content:space-between;min-height:38px}
+#count{font:bold 11px Arial;letter-spacing:1.6px;color:#edcd9e;text-transform:uppercase}
+#clear{width:auto;height:38px;background:none;backdrop-filter:none;border:none;color:#edcd9e;margin:0;font-size:13px}
+#clear[hidden]{display:none}
+#models{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff42 transparent;flex:1;line-height:1.6;color:#cbc6bf}
+#models button{display:grid;grid-template-columns:64px 1fr 16px;gap:12px;height:auto;margin:0 0 1px;padding:4px 10px 4px 7px;text-align:left;background:transparent;backdrop-filter:none;border-color:transparent;line-height:1.35}
+#models button:hover{background:#ffffff0b}
+#models button[aria-pressed=true]{background:#edcd9e12;border-color:#edcd9e80}
+#models button[aria-pressed=true]:after{content:'\2713';color:#edcd9e;font-size:18px}
+#models img{width:64px;height:60px;object-fit:cover;background:linear-gradient(145deg,#53504b,#302e2c);border-radius:8px}
+#models span{font-size:12px;display:block;overflow-wrap:anywhere}
+#models strong{display:block;font-size:16px;font-weight:500;color:#fffaf2;margin:1px 0}
+#Watch p{font-size:11px;margin:10px 0 0;text-align:center;color:#b4afa9}
+@media(min-width:1150px){section:has(#Watch:not([hidden])){left:2%;transform:none;bottom:50%;translate:0 50%;width:min(390px,32vw)}}
+@media(max-height:550px){section:has(#Watch:not([hidden])){bottom:6px;height:calc(100dvh - 12px);overflow:auto}#Watch:not([hidden]){min-height:238px}#Watch p{display:none}}

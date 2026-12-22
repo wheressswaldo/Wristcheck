@@ -22,7 +22,13 @@ html,body{margin:0;height:100dvh;background:radial-gradient(ellipse at 68% 10%,#
 <article><small id="make"></small><h1 id="name"></h1><div id="details"></div></article>
 <div id="hint"><i data-lucide="move"></i> Drag to rotate</div>
 <section hidden><button id="close" title="Close"><i data-lucide="x"></i></button><h2></h2>
-<div id="Watch"><div class="picker-label">Brand</div><div id="brands" class="chips"></div><div class="picker-label">Type</div><div id="types" class="chips"></div><div class="picker-label">Watch</div><div id="models"></div><p>Study models · Case profiles and bracelet fit are approximate.</p></div>
+<div id="Watch" hidden>
+ <label class="search"><i data-lucide="search"></i><input id="query" type="search" aria-label="Search watches" placeholder="Brand, model or reference" autocomplete="off" spellcheck="false"></label>
+ <div class="filters"><select id="brands" aria-label="Brand"></select><select id="types" aria-label="Watch type"></select></div>
+ <div class="summary"><span id="count" role="status"></span><button id="clear">Reset filters</button></div>
+ <div id="models"></div>
+ <p>Case profiles and bracelet fit are approximate.</p>
+</div>
 <div id="Wrist"><label> Circumference <output></output><input type="range" min="13" max="22" step=".1" value="17"></label><p>Skin tone</p><div id="tones"></div><p>Wrist shape estimated from circumference.</p></div>
 <div id="Outfit"><button>Black knit</button><button>Navy knit</button><button>Ivory knit</button><button>Bare arm</button></div>
 <div id="Scene"><button>Studio</button><button>Porsche 911</button><button>Bright daylight</button><button>Golden hour</button><button>Evening lounge</button><button>Night (Lume)</button></div>

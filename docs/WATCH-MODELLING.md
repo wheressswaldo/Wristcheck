@@ -1,5 +1,7 @@
 # Watch Modelling & Review Guide
 
+After adding or changing a watch, run `node scripts/review-watches.mjs --thumbnails` to refresh the picker images. Commit the affected WebP files under `public/watches/`. Check the dial and bracelet at phone size and search for the full reference.
+
 Compare the front, three-quarter and profile renders of every size with product and hands-on photos of the exact reference. Use the public links below. Keep private reference sheets and working photos local.
 
 ---

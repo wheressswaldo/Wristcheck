@@ -1,11 +1,12 @@
-import {writeFileSync} from 'node:fs'
+import {mkdirSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import {WATCHES} from '../src/catalog.ts'
 
 // Only this local server exposes the camera controls. Render the real application.
+const thumbnails=process.argv.includes('--thumbnails')
 const dials=process.argv.includes('--dials')
-const cm=Number(process.argv[2]==='--dials'?17:process.argv[2]??17)
+const cm=Number(thumbnails||dials?17:process.argv[2]??17)
 const server=await createServer({
  server:{host:'127.0.0.1',watch:null},
  plugins:[{name:'review-camera',transform(source,id){
@@ -14,6 +15,10 @@ const server=await createServer({
     current=WATCHES.find(w=>w.id===id)
     size.value=cm
     update()
+    if(${thumbnails}){
+     const watch=arm.getObjectByName('watch')
+     for(const child of watch.parent.children)child.visible=child===watch
+    }
     roll=x
     tilt=y
     view.angle=0
@@ -35,7 +40,21 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(server.resolvedUrls.local[0])
  await page.waitForFunction(()=>window.reviewWatch)
- if(dials){
+ if(thumbnails){
+  mkdirSync('public/watches',{recursive:true})
+  for(const {id} of WATCHES){
+   const data=await page.evaluate(id=>{
+    const image=document.createElement('canvas')
+    image.width=image.height=180
+    const context=image.getContext('2d')
+    context.imageSmoothingQuality='high'
+    context.drawImage(window.reviewWatch(id,0,0,17,56),0,0,180,180)
+    return image.toDataURL('image/webp',.93)
+   },id)
+   if(errors.length)throw Error(errors.join('\n'))
+   writeFileSync('public/watches/'+id+'.webp',Buffer.from(data.split(',')[1],'base64'))
+  }
+ }else if(dials){
   // 2160 / 38.4 mm gives ten times the pixels/mm of the 360 / 64 mm overview.
   for(const {id} of WATCHES){
    const png=await page.evaluate(({id,cm})=>{
