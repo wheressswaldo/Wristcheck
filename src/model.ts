@@ -1,10 +1,10 @@
 import * as T from 'three'
 import {radii} from './fit.ts'
-import {submariner,gmtBatman} from './watches/submariner.ts'
+import {submariner,gmtMaster} from './watches/submariner.ts'
 import {daytona} from './watches/daytona.ts'
 import {prx} from './watches/prx.ts'
 import {tank} from './watches/tank.ts'
-import {datejust} from './watches/datejust.ts'
+import {datejust,gmtJubilee} from './watches/datejust.ts'
 import {speedmaster} from './watches/speedmaster.ts'
 import {blackbay} from './watches/blackbay.ts'
 import {santos} from './watches/santos.ts'
@@ -18,7 +18,11 @@ function buildWatch(entry:WatchEntry,a:number,b:number){
   case 'rolex-submariner': return submariner(a,b,false)
   case 'rolex-datejust-36': return datejust(a,b,'36')
   case 'rolex-datejust-41': return datejust(a,b,'41')
-  case 'rolex-gmt-batman': return gmtBatman(a,b)
+  case 'rolex-gmt-batman': return gmtMaster(a,b,'blnr')
+  case 'rolex-gmt-pepsi': return gmtMaster(a,b,'blro',gmtJubilee)
+  case 'rolex-gmt-batgirl': return gmtMaster(a,b,'blnr',gmtJubilee)
+  case 'rolex-gmt-root-beer': return gmtMaster(a,b,'chnr')
+  case 'rolex-gmt-bruce-wayne': return gmtMaster(a,b,'grnr',gmtJubilee)
   case 'rolex-daytona-panda': return daytona(a,b,'panda')
   case 'rolex-daytona-black': return daytona(a,b,'black')
   case 'rolex-daytona-ice-blue': return daytona(a,b,'iceBlue')

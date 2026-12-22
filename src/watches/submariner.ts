@@ -24,9 +24,10 @@ export const studioBands=`
 
 // Rectangular strip lights and dark flags reflected in camera space.
 // The camera is fixed. Rotating the forearm changes the reflected direction.
-function finish(kind:number){
+function finish(kind:number,day=0,night=0,metal=0xffffff){
  return new T.ShaderMaterial({
-  uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
+  uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix,
+   day:{value:new T.Color(day)},night:{value:new T.Color(night)},metal:{value:new T.Color(metal)}},
   defines:{FINISH:kind},
   side:T.DoubleSide, transparent:kind===3,depthWrite:kind!==3,
   vertexShader:`
@@ -46,7 +47,7 @@ function finish(kind:number){
   centroid varying vec3 N;
   varying vec3 P,L;
   uniform float angle;
-  uniform vec3 tint;
+  uniform vec3 tint,day,night,metal;
   uniform sampler2D photo;
   uniform float locationMix;
   ${studioBands}
@@ -88,8 +89,8 @@ function finish(kind:number){
       color=mix(color,color*.26+.002+env*.057,locationMix);
       #if FINISH == 5
         // The ceramic colour boundary passes through 6 and 18 in bezel space.
-        float blue=1.-smoothstep(-fwidth(L.y),fwidth(L.y),L.y);
-        color+=blue*vec3(.001,.052,.35)*(.74+1.8*l);
+        float split=smoothstep(-fwidth(L.y),fwidth(L.y),L.y);
+        color+=mix(day,night,split)*(.74+1.8*l);
       #endif
     #elif FINISH == 3
       color=mix(color,.08+env*.7,locationMix);
@@ -98,14 +99,27 @@ function finish(kind:number){
       color=vec3(.014)+color*.68;
       color=mix(color,color*(FINISH==1?.72:.53)+env*.34,locationMix);
     #endif
-    gl_FragColor=vec4(color*tint,a);
+    gl_FragColor=vec4(color*metal*tint,a);
     #include <colorspace_fragment>
   }`
  })
 }
 const mirror=finish(0), satin=finish(1), ceramic=finish(2), crystal=finish(3)
-const machined=finish(4), blackBlue=finish(5), handMetal=finish(6)
-const blueHand=new T.MeshStandardMaterial({color:0x0057cf,metalness:.38,roughness:.23,emissive:0x001763})
+const machined=finish(4), steelHand=finish(6)
+const roseMirror=finish(0,0,0,0xffc1a2),roseEdge=finish(4,0,0,0xffbf9d)
+const roseHand=finish(6,0,0,0xffbb91)
+const rosePrint=new T.MeshStandardMaterial({color:0xffd1b8,metalness:.31,roughness:.42,emissive:0x6b3825})
+function arrow(color:number,emissive:number){
+ return new T.MeshStandardMaterial({color,metalness:.38,roughness:.23,emissive})
+}
+// The lower half of the 24-hour insert covers daylight hours, 06 to 18.
+const gmtFinishes={
+ blnr:{insert:finish(5,0x11419e),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
+ blro:{insert:finish(5,0xac2036,0x242b65),arrow:arrow(0xe31228,0x630409),text:'#f6f6f6'},
+ chnr:{insert:finish(5,0x884822),arrow:rosePrint,text:'#f2b793'},
+ grnr:{insert:finish(5,0x78797a),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
+}
+type GMT=keyof typeof gmtFinishes
 const dark=new T.MeshBasicMaterial({color:0x08090c})
 export const snow=new T.MeshStandardMaterial({color:0xcbd3d3,emissive:0x474c4d,roughness:.68,envMapIntensity:.35})
 const print=new T.MeshStandardMaterial({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})
@@ -143,7 +157,7 @@ export function wordmark(c:CanvasRenderingContext2D){
  c.restore()
 }
 // Keep specular reflections on the sapphire. The print only receives diffuse light.
-type Dial='date'|'noDate'|'batman'
+type Dial='date'|'noDate'|GMT
 function makeDial(kind:Dial){
  const hasDate=kind!=='noDate'
  return new T.MeshLambertMaterial({color:0xf2fbff,map:map(3072,3072,c=>{
@@ -159,8 +173,10 @@ function makeDial(kind:Dial){
  coronet(c,0,-6.25,1.055)
  wordmark(c)
  inscription(c,hasDate?'OYSTER PERPETUAL DATE':'OYSTER PERPETUAL',-3.28,hasDate?9.49:8.62,hasDate?.47:.52,16)
- if(kind==='batman'){
+ if(kind!=='date'&&kind!=='noDate'){
+  c.fillStyle=gmtFinishes[kind].text
   inscription(c,'GMT-MASTER II',4.78,7.46,.58,18)
+  c.fillStyle='#f6f6f6'
  }else{
   inscription(c,'SUBMARINER',3.87,7.46,.61,21)
   inscription(c,'1000',4.98,2.38,.59,16,-2.23)
@@ -279,6 +295,7 @@ function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0,mat:T.Material=mir
 function dialAssembly(parent:T.Object3D,kind:Dial){
  const hasDate=kind!=='noDate'
  const p=groupAt(parent,0,0,8.94)
+ const handMetal=kind==='chnr'?roseHand:steelHand
  const dial=dials.get(kind)??makeDial(kind)
  dials.set(kind,dial)
  put(p,new T.CircleGeometry(15.36,384),dial).receiveShadow=true
@@ -312,11 +329,12 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
   box(hour,handMetal,.69*sin(a),5.32+.69*cos(a),.24,.17,1.45,.07).rotation.z=-a
  }
  // Home time 09:10 on the 24-hour scale, local time 10:10.
- const gmt=kind==='batman'
+ const gmt=kind!=='noDate'&&kind!=='date'
  if(gmt){
+  const arrow=gmtFinishes[kind].arrow
   const hand=groupAt(p,0,0,1.21,-(9+10/60)*tau/24)
-  box(hand,blueHand,0,5.16,.04,.32,10.42,.08,.02)
-  slab(hand,[[-1.49,10.04],[1.49,10.04],[0,13.58]],blueHand,0,.08,.026)
+  box(hand,arrow,0,5.16,.04,.32,10.42,.08,.02)
+  slab(hand,[[-1.49,10.04],[1.49,10.04],[0,13.58]],arrow,0,.08,.026)
   slab(hand,[[-1.05,10.35],[1.05,10.35],[0,12.88]],snow,.09,.025,.009)
  }
  const minute=groupAt(p,0,0,gmt?1.49:1.32,-(gmt?60:63)*pi/180)
@@ -326,7 +344,7 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,handMetal,0,4.63,0,.135,17.5,.12)
- box(seconds,print,0,4.63,.066,.075,17.5,.019)
+ box(seconds,kind==='chnr'?rosePrint:print,0,4.63,.066,.075,17.5,.019)
  coin(seconds,handMetal,.51,0,.16,0,-4.52)
  coin(seconds,snow,.63,.02,.11,0,7.45)
  wire(seconds,.689,.084,.126,0,7.45,handMetal)
@@ -353,7 +371,7 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  put(lens,dome,crystal).renderOrder=2
 }
 
-function scallopedRim(p:T.Object3D){
+function scallopedRim(p:T.Object3D,edge:T.Material){
  // Intersect a turned shoulder with vertical cylindrical cutter profiles.
  // Split the ruled surfaces to keep the edges of the cuts crisp.
  const profile:Pair[]=[[19.28,8.49],[20.19,8.76],[20.24,8.85],[20.24,9.86],[20.20,9.98],[19.46,10.73],[19.31,10.78]]
@@ -367,14 +385,16 @@ function scallopedRim(p:T.Object3D){
    const cut=axis*cos(phi)-sqrt(Math.max(0,bit**2-(axis*sin(phi))**2))
    const r=Math.min(outer,cut)
    return [r*sin(t),r*cos(t),z]
-  }),machined)
+  }),edge)
  }
 }
-function bezel(p:T.Object3D,gmt=false){
+function bezel(p:T.Object3D,gmt?:GMT){
+ const rose=gmt==='chnr'
+ const engraving=rose?rosePrint:print
  put(p,polar([[18.3,8.13],[19.67,8.15],[19.67,8.55],[18.9,8.62]]),dark)
- scallopedRim(p)
- put(p,polar([[19.37,10.04],[19.45,10.71],[19.34,10.84],[19.21,10.86]]),mirror)
- put(p,polar([[19.29,10.8],[19.28,10.87],[15.47,11.66],[15.39,11.56]]),gmt?blackBlue:ceramic)
+ scallopedRim(p,rose?roseEdge:machined)
+ put(p,polar([[19.37,10.04],[19.45,10.71],[19.34,10.84],[19.21,10.86]]),rose?roseMirror:mirror)
+ put(p,polar([[19.29,10.8],[19.28,10.87],[15.47,11.66],[15.39,11.56]]),gmt?gmtFinishes[gmt].insert:ceramic)
  put(p,polar([[15.44,11.62],[15.36,11.70],[15.31,11.71],[15.14,11.71],[15.09,11.70],[14.96,11.57],[14.96,11.32],[14.89,11.30]]),machined)
  // Stamped numerals with radiused outer corners and smaller counters.
  const glyphs:Record<string,string>={
@@ -393,15 +413,15 @@ function bezel(p:T.Object3D,gmt=false){
   const g=new T.ExtrudeGeometry(shapes,{depth:1.1,bevelSize:.65,bevelThickness:.52,bevelSegments:4,curveSegments:16})
   g.scale(.0268,-.0268,-.0268)
   g.translate(0,0,.043)
-  put(obj,g,print,x)
+  put(obj,g,engraving,x)
  }
  if(gmt){
   for(let hour=0;hour<24;hour++){
    const holder=groupAt(p,0,0,0,-hour*tau/24)
    const mark=groupAt(holder,0,17.37,11.30)
    mark.rotation.x=-.204
-   if(!hour)slab(mark,[[-2.18,1.34],[2.18,1.34],[0,-1.51]],print,0,.035)
-   else if(hour%2)coin(mark,print,.45,0,.055)
+   if(!hour)slab(mark,[[-2.18,1.34],[2.18,1.34],[0,-1.51]],engraving,0,.035)
+   else if(hour%2)coin(mark,engraving,.45,0,.055)
    else if(hour<10)digit(mark,String(hour),0)
    else{
     const [left,right]=String(hour)
@@ -431,7 +451,7 @@ function bezel(p:T.Object3D,gmt=false){
 }
 
 // Broad, convex lug tops taper to the spring bar. Separate polished flanks.
-function housing(p:T.Group,lugInner=10.55){
+function housing(p:T.Group,lugInner=10.55,rose=false){
  put(p,polar([[.01,0],[13,0],[15.4,1.25],[16,2.1],[18.7,2.7],[19.55,3.1],[19.8,5.3],[19.68,7.89],[19.4,8.18],[.01,8.18]]),mirror)
  for(const sy of [-1,1])for(const sx of [-1,1]){
   const lug=groupAt(p)
@@ -470,22 +490,23 @@ function housing(p:T.Group,lugInner=10.55){
   }
   g.computeVertexNormals();put(guard,g,mirror)
  }
+ const crownMetal=rose?roseMirror:mirror
  const crown=groupAt(p,19.1,0,5.48)
  crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[3.13,0],[3.13,1.6],[3.46,1.9],[3.46,4.05],[3,4.47],[.01,4.55]],24,.32),machined)
- coin(crown,mirror,2.94,4.45,.16)
+ put(crown,polar([[.01,0],[3.13,0],[3.13,1.6],[3.46,1.9],[3.46,4.05],[3,4.47],[.01,4.55]],24,.32),rose?roseEdge:machined)
+ coin(crown,crownMetal,2.94,4.45,.16)
  for(let i=-2;i<=2;i++){
   const a=-i*.29
-  box(crown,mirror,i*.38,0,4.7,.17,1.87,.17).rotation.z=a
-  coin(crown,mirror,.157,4.62,.19,i*.64,1.04-abs(i)*.1)
-  if(abs(i)<2)coin(crown,mirror,.155,4.62,.18,i*.64,-1.55)
+  box(crown,crownMetal,i*.38,0,4.7,.17,1.87,.17).rotation.z=a
+  coin(crown,crownMetal,.157,4.62,.19,i*.64,1.04-abs(i)*.1)
+  if(abs(i)<2)coin(crown,crownMetal,.155,4.62,.18,i*.64,-1.55)
  }
- wire(crown,.57,.12,4.73,0,-.81).scale.y=.46
+ wire(crown,.57,.12,4.73,0,-.81,crownMetal).scale.y=.46
 }
 
 // The offset centre row overlaps two outer rows. Shape each link in its
 // own tangent plane, preserving the rounded roll-off into the hinge.
-export function oyster(root:T.Group,a:number,b:number,polishedCenter=false,startY=23.4,startZ=1.73){
+export function oyster(root:T.Group,a:number,b:number,polishedCenter=false,startY=23.4,startZ=1.73,rose=false){
  for(const sign of [-1,1]){
   const p=groupAt(root);p.rotation.z=sign<0?pi:0
   const end=new T.Vector3(0,startY,startZ)
@@ -501,7 +522,8 @@ export function oyster(root:T.Group,a:number,b:number,polishedCenter=false,start
   const len=path.getLength()
   const at=(s:number)=>path.getPointAt(T.MathUtils.clamp(s/len,0,1))
   for(const row of [-1,0,1]){
-   const face=polishedCenter&&!row?mirror:satin
+   const sideMetal=rose&&!row?roseMirror:mirror
+   const face=polishedCenter&&!row?sideMetal:satin
    const x=row*7.45
    const width=row?5.92:8.85
    const endY=startY+(row?.05:2.25)
@@ -516,11 +538,11 @@ export function oyster(root:T.Group,a:number,b:number,polishedCenter=false,start
    for(const side of [0,1])put(p,grid(4,84,(u,v)=>{
     const [px,y,z]=endLink(side,v)
     return [px,y,z-u*3.7]
-   }),mirror)
+   }),sideMetal)
    put(p,grid(24,32,(u,v)=>{
     const [px,y,z]=endLink(u,1)
     return [px,y+.84*sin(v*pi),z-3.7*v]
-   }),machined)
+   }),rose&&!row?roseEdge:machined)
    const n=Math.max(4,Math.round(len/6.35)),pitch=len/n
    for(let i=0;i<n;i++){
     const s=i*pitch+(row?0:pitch*.49)
@@ -543,7 +565,7 @@ export function oyster(root:T.Group,a:number,b:number,polishedCenter=false,start
       const q=g.attributes.position,j=Math.round(v*88)*29+(side===1?28:0)
       return [q.getX(j),q.getY(j)*u,q.getZ(j)*u]
      })
-     put(o,plate,mirror)
+     put(o,plate,sideMetal)
     }
    }
   }
@@ -555,17 +577,20 @@ export function submariner(a:number,b:number,hasDate:boolean){
  return p
 }
 
-// The BLNR shares the Oyster construction, with a smaller bezel and narrower band.
-export function gmtBatman(a:number,b:number){
+// Keep the 40 mm head independent of the bracelet and its wrist curve.
+export function gmtMaster(a:number,b:number,kind:GMT,jubilee?:(root:T.Group,a:number,b:number)=>void){
  const root=new T.Group()
  const head=groupAt(root)
  const scale=40/40.48
  head.scale.set(scale,scale,12/12.33)
- housing(head,10.05/scale)
- bezel(head,true)
- dialAssembly(head,'batman')
- const band=groupAt(root)
- band.scale.x=20/20.91
- oyster(band,a,b,true)
+ housing(head,10.05/scale,kind==='chnr')
+ bezel(head,kind)
+ dialAssembly(head,kind)
+ if(jubilee)jubilee(root,a,b)
+ else{
+  const band=groupAt(root)
+  band.scale.x=20/20.91
+  oyster(band,a,b,true,23.4,1.73,kind==='chnr')
+ }
  return root
 }

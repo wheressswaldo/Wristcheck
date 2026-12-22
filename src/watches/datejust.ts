@@ -145,7 +145,11 @@ function buildFlutedBezel(parent:T.Object3D,spec:DatejustSpec){
 
 // Gap-free 5-link Rolex Jubilee bracelet:
 // The end-link starts under the bezel and spans the gap between the lugs.
-function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
+type JubileeFit=Pick<DatejustSpec,'lugToLug'|'bezelOD'|'thickness'|'lugW'|'claspW'>
+export function gmtJubilee(root:T.Group,a:number,b:number){
+ buildJubilee(root,{lugToLug:47.56,bezelOD:40,thickness:12,lugW:20,claspW:16},a,b)
+}
+function buildJubilee(root:T.Group,spec:JubileeFit,a:number,b:number){
  const halfL=spec.lugToLug/2
  const bOut=spec.bezelOD/2
  const capZ=spec.thickness-2.85

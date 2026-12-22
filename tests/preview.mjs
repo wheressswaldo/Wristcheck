@@ -86,6 +86,11 @@ await page.getByRole('button',{name:'Watch',exact:true}).click()
 await page.locator('#types button[data-type="GMT"]').click()
 await page.locator('[data-model="rolex-gmt-batman"]').click()
 assert.equal(await page.locator('h1').innerText(),'GMT-Master II "Batman"')
+for(const [id,name] of [['pepsi','Pepsi'],['batgirl','Batgirl'],['root-beer','Root Beer'],['bruce-wayne','Bruce Wayne']]){
+ await page.getByRole('button',{name:'Watch',exact:true}).click()
+ await page.locator('[data-model="rolex-gmt-'+id+'"]').click()
+ assert.equal(await page.locator('h1').innerText(),'GMT-Master II "'+name+'"')
+}
 await page.getByRole('button',{name:'Watch',exact:true}).click()
 await page.locator('#types button[data-type="Diver"]').click()
 await page.locator('[data-model="rolex-submariner"]').click()

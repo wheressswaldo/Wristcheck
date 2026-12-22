@@ -4,6 +4,10 @@ export type WatchId =
  | 'rolex-datejust-36'
  | 'rolex-datejust-41'
  | 'rolex-gmt-batman'
+ | 'rolex-gmt-pepsi'
+ | 'rolex-gmt-batgirl'
+ | 'rolex-gmt-root-beer'
+ | 'rolex-gmt-bruce-wayne'
  | 'rolex-daytona-panda'
  | 'rolex-daytona-black'
  | 'rolex-daytona-ice-blue'
@@ -92,6 +96,54 @@ export const WATCHES: WatchEntry[] = [
   name: 'GMT-Master II "Batman"',
   label: 'Batman · 40 mm · Oyster',
   reference: '126710BLNR',
+  size: '40 mm',
+  material: 'Oystersteel',
+  pinionHeight: 10.78,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-gmt-pepsi',
+  brand: 'Rolex',
+  type: 'GMT',
+  name: 'GMT-Master II "Pepsi"',
+  label: 'Pepsi · 40 mm · Jubilee',
+  reference: '126710BLRO',
+  size: '40 mm',
+  material: 'Oystersteel',
+  pinionHeight: 10.78,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-gmt-batgirl',
+  brand: 'Rolex',
+  type: 'GMT',
+  name: 'GMT-Master II "Batgirl"',
+  label: 'Batgirl · 40 mm · Jubilee',
+  reference: '126710BLNR',
+  size: '40 mm',
+  material: 'Oystersteel',
+  pinionHeight: 10.78,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-gmt-root-beer',
+  brand: 'Rolex',
+  type: 'GMT',
+  name: 'GMT-Master II "Root Beer"',
+  label: 'Root Beer · 40 mm · Oyster',
+  reference: '126711CHNR',
+  size: '40 mm',
+  material: 'Oystersteel & Everose gold',
+  pinionHeight: 10.78,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-gmt-bruce-wayne',
+  brand: 'Rolex',
+  type: 'GMT',
+  name: 'GMT-Master II "Bruce Wayne"',
+  label: 'Bruce Wayne · 40 mm · Jubilee',
+  reference: '126710GRNR',
   size: '40 mm',
   material: 'Oystersteel',
   pinionHeight: 10.78,
