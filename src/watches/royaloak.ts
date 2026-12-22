@@ -1,6 +1,6 @@
 import {signature,inscription} from './dial-print.ts'
 import * as T from 'three'
-import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,wristCurve,sharedStd} from './watch-kit.ts'
+import {MAT,braceletLink,tau,canvasTex,grid,polar,put,groupAt,box,coin,integratedCurve,sharedStd} from './watch-kit.ts'
 
 const {sin,cos,PI:pi,pow,abs,min,atan2,hypot}=Math
 
@@ -172,7 +172,7 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
  const linkThick=2.65
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const curve=wristCurve(a,b,halfL-.25,spec.thickness-4.48,1.5)
+  const curve=integratedCurve(a,b,halfL,spec.thickness-3.78,linkThick,.33)
   const len=curve.getLength()
   const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
   const pitch=4.15
@@ -181,7 +181,9 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
   // First pair of twin polished plots bridging directly out of the case shoulder (matches royaloak-1.jpg!)
   const p0W=spec.strapStartW*.145, p0Off=spec.strapStartW*.225
   for(const sx of [-1,1]){
-   box(p,MAT.flatMirror,sx*p0Off,halfL-.15,spec.thickness-4.48,p0W,2.35,linkThick*.96,.12)
+   const bridge=groupAt(p,sx*p0Off,halfL-.15,spec.thickness-4.91)
+   bridge.rotation.x=-.28
+   braceletLink(bridge,MAT.flatMirror,p0W,2.55,linkThick,.54,.24)
   }
 
   for(let i=0;i<n;i++){
@@ -190,20 +192,15 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
    const h=from.distanceTo(to)
    const taper=min(1,(i*step)/44)
    const w=T.MathUtils.lerp(spec.strapStartW,spec.strapEndW,taper)
-   const o=groupAt(p,0,mid.y,mid.z)
-   o.rotation.x=atan2(to.z-from.z,to.y-from.y)
+   const tilt=atan2(to.z-from.z,to.y-from.y)
+   const o=groupAt(p,0,mid.y+sin(tilt)*linkThick/2,mid.z-cos(tilt)*linkThick/2)
+   o.rotation.x=tilt
 
-   // Tightly interlocked wide brushed link (h*.95 leaves only a razor-thin ~0.18mm articulation seam!)
-   box(o,MAT.flatMirror,0,0,-.04,w,h*.95,linkThick,.32)
-   box(o,MAT.steelBrushedV,0,0,linkThick*.44,w-.56,h*.90,.24,.04)
-
-   // Twin iconic Royal Oak intermediate connector plots flush across each seam (polished bevels + bright brushed top)
-   const plotW=w*.145
-   const plotOff=w*.225
+   // Wide, shallow barrels with paired connectors spanning the hinges.
+   braceletLink(o,MAT.steelBrushedV,w,h-.09,linkThick,.43,.44)
    for(const sx of [-1,1]){
-    box(o,MAT.darkVoid,sx*plotOff,h*.48,.04,plotW+.16,h*.48,linkThick*.95,.04)
-    box(o,MAT.flatMirror,sx*plotOff,h*.48,.08,plotW,h*.44,linkThick*.96,.10)
-    box(o,MAT.steelBrushedV,sx*plotOff,h*.48,linkThick*.48,plotW-.18,h*.38,.18,.04)
+    const bridge=groupAt(o,sx*w*.225,h*.5,.15)
+    braceletLink(bridge,MAT.flatMirror,w*.145,h*.62,linkThick,.55,.24)
    }
   }
  }
@@ -222,7 +219,7 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
  }
  const deckZ=spec.thickness-2.30
  for(const sy of [-1,1])for(const sx of [-1,1]){
-  const topZ=(v:number)=>deckZ-1.45*pow(v,11)
+  const topZ=(v:number)=>deckZ-1.45*pow(v,5)
   // Top brushed deck sloping smoothly down into the integrated first link (cut out inside rIn so dial is clear!)
   put(root,grid(12,48,(u,v)=>{
    const y=halfL*v, out=roHalfW(y)-.95

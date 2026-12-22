@@ -146,7 +146,12 @@ function update(){
  const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
  reused?.removeFromParent()
  lastWatch=signature
- arm.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.LineSegments){o.geometry.dispose();if(!(o.material as T.Material).userData?.shared)(o.material as T.Material).dispose()}})
+ arm.traverse(o=>{
+  if(!(o instanceof T.Mesh||o instanceof T.LineSegments))return
+  o.geometry.dispose()
+  const materials=Array.isArray(o.material)?o.material:[o.material]
+  for(const m of materials)if(!m.userData.shared)m.dispose()
+ })
  arm.clear()
  arm.add(build(+size.value,tones[tone],['#242426','#243752','#eee3ca',''][cloth],current,poses[view.pose],reused))
  secondsHand=arm.getObjectByName('seconds-hand')??null

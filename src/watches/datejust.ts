@@ -1,7 +1,7 @@
 import {inscription} from './dial-print.ts'
 import {wordmark,coronet,inner,studioAngle,lightColor} from './submariner.ts'
 import * as T from 'three'
-import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,wristCurve} from './watch-kit.ts'
+import {MAT,braceletLink,tau,canvasTex,grid,polar,put,groupAt,box,coin,wristCurve} from './watch-kit.ts'
 
 const {sin,cos,PI:pi,pow,abs,min,atan2}=Math
 
@@ -159,7 +159,7 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
   const elStartY=bOut-3.5
   const elEndY=halfL-1.92
   const totalW0=spec.lugW
-  const cw0=totalW0*.158, ow0=(totalW0-3*cw0-.04)/2
+  const cw0=totalW0*.166, ow0=(totalW0-3*cw0-.04)/2
   for(const row of [-2,-1,0,1,2]){
    const isOuter=abs(row)===2
    const xPos=isOuter?(Math.sign(row)*(cw0*1.5+ow0*.5+.02)):(row*(cw0+.02))
@@ -167,7 +167,7 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
    // Smoothly curved top surface from lug deck height down to first articulating link
    const topSurf=grid(8,24,(u,v)=>{
     const y=T.MathUtils.lerp(elStartY,elEndY,v)
-    const z=T.MathUtils.lerp(capZ-.36,4.85,pow(v,1.65))+(isOuter?0:.16)-.13*pow(abs(u*2-1),5)
+    const z=T.MathUtils.lerp(capZ-.36,4.85,pow(v,1.65))+(isOuter?0:.16)-.28*pow(abs(u*2-1),4)-.25*pow(v,9)
     return [xPos+(u-.5)*w,y,z]
    })
    put(p,topSurf,isOuter?MAT.steelBrushedV:MAT.flatMirror)
@@ -176,7 +176,7 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
   }
 
   // Articulating semi-circular 5-link Jubilee rows around the wrist (gap-free staggered half-links)
-  const pitch=3.14
+  const pitch=3.45
   const n=Math.max(10,Math.round(len/pitch)), step=len/n
   for(const row of [-2,-1,0,1,2]){
    const isOuter=abs(row)===2
@@ -189,17 +189,13 @@ function buildJubilee(root:T.Group,spec:DatejustSpec,a:number,b:number){
     const h=from.distanceTo(to)
     const taper=min(1,s0/42)
     const totalW=T.MathUtils.lerp(spec.lugW,spec.claspW,taper)
-    const centerW=totalW*.156, outerW=(totalW-3*centerW-.08)/2
+    const centerW=totalW*.166, outerW=(totalW-3*centerW-.08)/2
     const xPos=isOuter?(Math.sign(row)*(centerW*1.5+outerW*.5+.04)):(row*(centerW+.03))
     const w=isOuter?outerW:centerW
     const o=groupAt(p,xPos,mid.y,mid.z+(isOuter?0:.14))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    if(isOuter)box(o,MAT.steelBrushedV,0,0,0,w,h-.11,2.72,Math.min(.78,h*.43))
-    else{
-     const barrel=new T.CylinderGeometry(1,1,w,36).rotateZ(pi/2)
-     barrel.scale(1,(h-.035)/2,1.46)
-     put(o,barrel,MAT.steelMirror)
-    }
+    if(isOuter)braceletLink(o,MAT.steelBrushedV,w,h-.06,2.76,.82,.34)
+    else braceletLink(o,MAT.flatMirror,w,h-.04,2.92,.96,.2)
    }
   }
  }

@@ -1,7 +1,7 @@
 import {signature,inscription} from './dial-print.ts'
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js'
 import * as T from 'three'
-import {MAT,cartierRomans,tau,canvasTex,grid,put,groupAt,box,coin,polar,slab,wristCurve,sharedStd} from './watch-kit.ts'
+import {MAT,braceletLink,cartierRomans,tau,canvasTex,grid,put,groupAt,box,coin,polar,slab,wristCurve,sharedStd} from './watch-kit.ts'
 
 const {sin,cos,PI:pi,min,atan2}=Math
 
@@ -171,20 +171,11 @@ function archAlongY(g:T.BufferGeometry,k:number){
 
 // Crown each link across its pitch so the brushing rolls through the light.
 function linkBody(link:T.Group,w:number,h:number,depth:number){
- const body=box(link,MAT.steelBrushedH,0,0,0,w,h,depth,.46)
- const {position,normal}=body.geometry.attributes
- const n=new T.Vector3()
- for(let i=0;i<position.count;i++){
-  const y=position.getY(i)
-  position.setZ(i,position.getZ(i)-.055*y*y)
-  n.fromBufferAttribute(normal,i)
-  n.y+=.11*y*n.z
-  n.normalize()
-  normal.setXYZ(i,n.x,n.y,n.z)
- }
+ braceletLink(link,MAT.steelBrushedH,w,h,depth,.66,.48)
 }
 
 function braceletScrews(link:T.Group,w:number,top:number,index:number){
+ top-=.18*.69**2 // crown drop at the screw centres
  for(const side of [-1,1]){
   const x=side*w*.345
   coin(link,MAT.darkVoid,1.08,top-.06,.08,x)

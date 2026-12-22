@@ -6,6 +6,8 @@ Compare the front, three-quarter and profile renders of every size with product 
 
 ## 1. Reference & Measurement Workflow
 
+**Check the reference at 10× before modelling and again before publishing.** Put the highest-resolution photo beside a render at the same angle and scale. Work clockwise around the dial. At six, transcribe every character, including suffixes, and compare letter height, spacing and baseline against the minute ticks. Check the logo, date frame, marker facets, hand edges and crystal seat. Follow the case bevel into the first three links. Rotate the model to check how the highlights travel. If a crop is blurry, find another macro or record the uncertainty. Never fill in dial text from a case number. Recheck the result at wrist size.
+
 Start each size variant with its own measurements.
 
 1. **Collect real photos for the exact SKU.** Gather straight-on official product shots, side profiles, three-quarter angles, wrist rolls, and dial/bracelet macros. Never guess proportions from memory.
@@ -34,10 +36,19 @@ Start each size variant with its own measurements.
 - **Zero-gap staggered link loops.** Never start a staggered center row at `i = 0` with `s = (i + stagger) * step` (leaves a hole at the end-link) or special-case `i === 0` to `s = 0` (leaves a hole between link 0 and link 1). Always iterate `for (let i = -1; i < n; i++)` with clamped spans `s0 = max(0, (i + stagger) * step)` and `s1 = min(len, (i + 1 + stagger) * step)` so a half-link fills the start seamlessly.
 - **Match link architecture to the reference.** Use arched pill-shaped 5-row links for the 3861 Speedmaster, tightly interlocked links with flush twin intermediate plots for the Royal Oak, 5-piece links (brushed outer/center + thin mirror inner accents) for Grand Seiko, semi-circular 5-link Jubilee for Datejust, and rounded barrel-screw links for Santos.
 
+### Bracelet checks by family
+
+- Start with `braceletLink` in [watch-kit.ts](../src/watches/watch-kit.ts) for a rounded cross section and closed ends. Check the outer profile at wrist level. Zoom in on the first three links of every size under side lighting. Look for a continuous highlight across each curved shoulder, clearance around interlocking tongues and a narrow seam under the end link. A flat plate over a rounded core can hide the entire radius. Keep the Jubilee centre rows almost cylindrical and stagger their hinges. Give the Black Bay wider shoulders, a flatter centre and separate rivets.
+- The Speedmaster Hesalite has five brushed rows. Follow one light across several links. A repeating bright line can come from a second surface intersecting the core or a narrow reflection on every arch. Use one continuous surface and the softer satin finish.
+- Use the [Oyster bracelet](../src/watches/submariner.ts) for the Submariner, GMT and Daytona. Set the attachment width, hinge position and height per case. Polish only the centre on the GMT and Daytona. Check the final half-link under the end piece.
+- For PRX and Royal Oak, use `integratedCurve` to follow the top of the links from the case to a tangent on the wrist. Place each hinge along that curve, then offset the link centre inward along its local normal. Compare the first three seams on 13, 17 and 22 cm wrists.
+- Grand Seiko uses two narrow polished strips and a wider brushed centre. Check the strips under changing light and look along the side for a visible roll into the end faces.
+
 ### Dials, Typography & Hands
 - Use [dial-print.ts](../src/watches/dial-print.ts) for measured letterforms. Check every character before sharing a glyph set. Earlier versions lost J and H. Give each family its own proportions, tracking and placements. Reserve a dedicated outline for a distinctive wordmark.
 - **Verify dial features and orientation.**
-  - Grand Seiko Snowflake has a single wide tapered diamond-cut trapezoid at 12, cobalt-blue `SPRING DRIVE`, and an upward-left recessed power-reserve fan at 7:30–8:00.
+  - On the [Snowflake](https://www.grand-seiko.com/us-en/collections/sbga211g), use trapezoids at 6, 9 and 12. Keep the other markers rectangular with a short polished marker beside the date. The [Shunbun](https://www.grand-seiko.com/us-en/collections/sbga413g) has twin batons at 12. Give each bevel its own plane. Check the hand ridges as they cross the indices. Model the reserve grooves in relief. Follow the [Snowflake dial photo and transcription](https://www.safonagastrocrono.club/resena-grand-seiko-snowflake-sbga211/). Space JAPAN across the left arc and start the smaller 9R65-0BL0 T 2 beneath the left bevel of the six. Both share a curved baseline below the minute ticks. The case code differs from the dial print. Leave the main SPRING DRIVE line horizontal.
+  - Compare the [Daytona 126500LN](https://www.rolex.com/en-us/watches/cosmograph-daytona/m126500ln-0001) against the [wrist and dial photos](https://teddybaldassarre.com/blogs/watches/owner-s-review-one-year-later-with-the-rolex-daytona-126500). Raise the two side register centres slightly above the pinion. Cut all three apertures and project the same dial coordinates across the recessed surfaces. Check the thin black rings, short markers at 3, 6 and 9, red lettering, and running seconds at 6.
   - Tudor Black Bay 58/54 has a closed gilt railroad minute track ring and compact 12 o'clock bezel triangle (red on BB58, silver on BB54).
   - Speedmaster has large recessed snailed subdials (`r ≈ 4.2 mm`), long 1/3-second ticks, twin 12 o'clock dots, and tapered pointed baton hands.
   - Royal Oak has a thin outer chapter ring, bold rounded-tip batons, and a short 3 o'clock baton stub beside the color-matched date window.

@@ -1,6 +1,6 @@
 import {inscription} from './dial-print.ts'
 import * as T from 'three'
-import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,slab,wristCurve,sharedStd} from './watch-kit.ts'
+import {MAT,braceletLink,tau,canvasTex,grid,polar,put,groupAt,box,coin,slab,wristCurve,sharedStd} from './watch-kit.ts'
 
 const {sin,cos,PI:pi,min,max,abs,atan2,sqrt,pow}=Math
 
@@ -182,21 +182,6 @@ const tachyMat=sharedStd({map:tachyTex,roughness:.34,metalness:.20,envMapIntensi
 
 // Modern 3861 5-row tapered Moonwatch bracelet with rounded arched pill-shaped links (matches speedy-1.jpg)
 function buildSpeedyBracelet(root:T.Group,a:number,b:number){
- // Helper to build a single arched pill-shaped link (semi-cylindrical domed top + flat underside)
- function archedLink(parent:T.Group,mat:T.Material,x:number,y:number,z:number,w:number,h:number,d:number){
-  const g=grid(8,14,(u,v)=>{
-   const lx=x+(u-.5)*w
-   const ly=y+(v-.5)*h
-   const arch=sin(v*pi)
-   const bevel=1-.14*pow(abs(u*2-1),4)
-   const lz=z+d*.5*(.35+.65*arch)*bevel
-   return [lx,ly,lz]
-  })
-  put(parent,g,mat)
-  // Solid lower body & side closure
-  box(parent,mat,x,y,z-.15*d,w,h*.94,d*.70,.16)
- }
-
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
   const curve=wristCurve(a,b,22.8,2.1,1.6)
@@ -209,20 +194,20 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
    const isThin=abs(row)===1
    const w=abs(row)===2?ow0:(isThin?tw0:cw0)
    const xPos=row===0?0:(Math.sign(row)*(isThin?(cw0*.5+tw0*.5+.02):(cw0*.5+tw0+ow0*.5+.04)))
-   const elG=grid(6,22,(u,v)=>{
-    const y=T.MathUtils.lerp(16.8,23.2,v)
-    const zTop=T.MathUtils.lerp(7.6,3.55,pow(v,1.45))+(row===0?.18:0)+.18*sin(v*pi)-.12*pow(2*u-1,6)
+   const elG=grid(14,28,(u,v)=>{
+    const y=T.MathUtils.lerp(16.8,23.58,v)
+    const zTop=T.MathUtils.lerp(7.6,3.55,pow(v,1.45))+(row===0?.18:0)+.18*sin(v*pi)-.21*pow(2*u-1,4)-.36*pow(v,9)
     return [xPos+(u-.5)*w,y,zTop]
    })
-   put(p,elG,MAT.steelBrushedV)
-   box(p,MAT.steelBrushedV,xPos,19.85,2.12,w,6.1,2.8,.18)
+   put(p,elG,MAT.linkSatin)
+   box(p,MAT.linkSatin,xPos,20.1,1.98,w,6.8,2.8,.44)
   }
 
-  const pitch=4.35
+  const pitch=4.6
   const n=Math.max(9,Math.round(len/pitch)), step=len/n
   for(const row of [-2,-1,0,1,2]){
    const isThin=abs(row)===1
-   const stagger=row===0?.48:0
+   const stagger=isThin?.5:0
    for(let i=-1;i<n;i++){
     const s0=max(0,(i+stagger)*step), s1=min(len,(i+1+stagger)*step)
     if(s1-s0<.25)continue
@@ -236,7 +221,7 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.04):(centerW*.5+thinW+outerW*.5+.08)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.10:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    archedLink(o,MAT.steelBrushedV,0,0,0,w,max(.4,h-.05),2.85)
+    braceletLink(o,MAT.linkSatin,w,max(.4,h-.06),2.85,.74,isThin?.14:.3)
    }
   }
  }

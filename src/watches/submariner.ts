@@ -485,10 +485,10 @@ function housing(p:T.Group,lugInner=10.55){
 
 // The offset centre row overlaps two outer rows. Shape each link in its
 // own tangent plane, preserving the rounded roll-off into the hinge.
-function oyster(root:T.Group,a:number,b:number,polishedCenter=false){
+export function oyster(root:T.Group,a:number,b:number,polishedCenter=false,startY=23.4,startZ=1.73){
  for(const sign of [-1,1]){
   const p=groupAt(root);p.rotation.z=sign<0?pi:0
-  const end=new T.Vector3(0,23.4,1.73)
+  const end=new T.Vector3(0,startY,startZ)
   const ry=a+1.95,rz=b+1.95
   const start=Math.atan2(end.y/ry,(end.z+b)/rz)
   const join=start+Math.acos(Math.min(1,1/Math.hypot(end.y/ry,(end.z+b)/rz)))
@@ -504,12 +504,12 @@ function oyster(root:T.Group,a:number,b:number,polishedCenter=false){
    const face=polishedCenter&&!row?mirror:satin
    const x=row*7.45
    const width=row?5.92:8.85
-   const endY=row?23.45:25.65
+   const endY=startY+(row?.05:2.25)
    // Solid end link follows the case curvature.
    function endLink(u:number,v:number):Point{
     const y=14+(endY-14)*v
-    const d=Math.max(0,y-18)
-    const z=6.92-.12*d-.054*d*d-.68*pow(v,14)-.11*pow(2*u-1,8)
+    const d=Math.max(0,y-startY+5.4)
+    const z=startZ+5.19-.12*d-.054*d*d-.68*pow(v,14)-.23*pow(2*u-1,4)
     return [x+width*(u-.5),y,z]
    }
    put(p,grid(24,84,endLink),face)
@@ -531,9 +531,9 @@ function oyster(root:T.Group,a:number,b:number,polishedCenter=false){
     const w=row?width-1.18*taper:width-1.64*taper
     const h=from.distanceTo(to)
     const g=grid(28,88,(u,v)=>{
-     const t=v*tau, y=Math.sign(sin(t))*pow(abs(sin(t)),.54)
-     const z=Math.sign(cos(t))*pow(abs(cos(t)),.54)
-     const d=1-.04*pow(abs(2*u-1),36)
+     const t=v*tau, y=Math.sign(sin(t))*pow(abs(sin(t)),.68)
+     const z=Math.sign(cos(t))*pow(abs(cos(t)),.68)
+     const d=1-.055*pow(2*u-1,2)-.072*pow(2*u-1,10)
      return [(u-.5)*(w-.18*y*(1-taper)),y*(h-.05)*.5*d,1.66*z*d]
     })
     const o=put(p,g,face,row*(7.45-1.41*taper),mid.y,mid.z+(row?0:.09))

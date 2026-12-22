@@ -1,7 +1,7 @@
 import {inscription} from './dial-print.ts'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {MAT} from './watch-kit.ts'
+import {MAT,integratedCurve} from './watch-kit.ts'
 import {studioBands,studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
 
 const {sin,cos,PI:pi,pow,abs,max,min,atan2,hypot}=Math
@@ -673,78 +673,55 @@ function buildIntegratedBracelet(root:T.Group,spec:PrxSpec,a:number,b:number){
   // Right tapered edge up to +Y
   shape.lineTo(hwB,y1)
   // Top edge (+Y) has the matching wide central U-cutout for the next link's tongue
-  shape.lineTo(hTw+.09,y1)
-  shape.lineTo(hTw+.09,y1-tongueDepth-.06)
-  shape.lineTo(-hTw-.09,y1-tongueDepth-.06)
-  shape.lineTo(-hTw-.09,y1)
+  shape.lineTo(hTw+.31,y1)
+  shape.lineTo(hTw+.31,y1-tongueDepth-.06)
+  shape.lineTo(-hTw-.31,y1-tongueDepth-.06)
+  shape.lineTo(-hTw-.31,y1)
   shape.lineTo(-hwB,y1)
   shape.closePath()
 
-  // Extruded body with crisp polished chamfered bevels
-  const bodyGeo=new T.ExtrudeGeometry(shape,{
-   depth:linkThick-.28,
-   bevelEnabled:true,
-   bevelThickness:.14,
-   bevelSize:.12,
-   bevelSegments:2
+  // Round both the tongue and its mating recess before rolling the edges.
+  const corners=shape.getPoints().slice(0,-1)
+  const rounded=new T.Shape()
+  corners.forEach((p,i)=>{
+   const next=corners[(i+1)%corners.length],prev=corners[(i+corners.length-1)%corners.length]
+   const r=Math.abs(p.x)>hTw+.4 ? .38 : .22
+   const start=p.clone().lerp(prev,r/p.distanceTo(prev))
+   const end=p.clone().lerp(next,r/p.distanceTo(next))
+   if(i)rounded.lineTo(start.x,start.y)
+   else rounded.moveTo(start.x,start.y)
+   rounded.quadraticCurveTo(p.x,p.y,end.x,end.y)
   })
-  bodyGeo.translate(0,0,-(linkThick-.28)/2)
-  put(parent,bodyGeo,mirror)
-
-  // Flat horizontally brushed top cap sitting flush on the link face
-  const capGeo=new T.ShapeGeometry(shape)
-  capGeo.translate(0,0,linkThick/2+.015)
-  put(parent,capGeo,brushedH)
+  rounded.closePath()
+  const body=new T.ExtrudeGeometry(rounded,{
+   depth:linkThick-.56,curveSegments:4,
+   bevelThickness:.28,bevelSize:.12,bevelSegments:4
+  })
+  body.translate(0,0,-(linkThick-.56)/2)
+  const mesh=new T.Mesh(body,[brushedH,mirror])
+  mesh.castShadow=true
+  parent.add(mesh)
  }
 
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const dropAngle=.40
-  const startY=halfL+.08-linkThick*.5*sin(dropAngle)
-  const topZ=tonneauTopZ(spec,halfL)-.18
-  const firstLen=spec.firstLinkLen
-  const w0=spec.strapStartW, w1=spec.strapStartW-1.3
-  const firstEnd=new T.Vector3(0,startY+firstLen*cos(dropAngle),topZ-linkThick*.5-firstLen*sin(dropAngle))
-
-  // Crisp dark hairline seam between case flat end and first link
-  box(p,seamDark,0,halfL+.03,topZ-linkThick*.5,w0-.2,.16,linkThick*.96,.02)
-
-  // Rigid integrated first link flush against the straight tonneau lug end
-  const firstObj=groupAt(p,0,startY+firstLen*.5*cos(dropAngle),topZ-linkThick*.5-firstLen*.5*sin(dropAngle))
-  firstObj.rotation.x=-dropAngle
-  makeLinkMesh(firstObj,w0,w1,firstLen-.12,spec.notchW,firstLen*.34,false)
-
-  // Smooth curve wrapping around the wrist ellipse from first link end to underside clasp
-  const ry=a+1.45, rz=b+1.45
-  const startTheta=atan2(firstEnd.y/ry,(firstEnd.z+b)/rz)
-  const join=startTheta+Math.acos(min(1,1/hypot(firstEnd.y/ry,(firstEnd.z+b)/rz)))
-  const pts=[firstEnd]
-  for(let j=0;j<=100;j++){
-   const t=join+(pi-join)*j/100
-   pts.push(new T.Vector3(0,ry*sin(t),rz*cos(t)-b))
-  }
-  const curve=new T.CatmullRomCurve3(pts)
-  const totalLen=curve.getLength()
-  const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/totalLen,0,1))
-
-  const nLinks=max(8,Math.round(totalLen/spec.linkPitch))
-  const pitch=totalLen/nLinks
-  for(let i=0;i<nLinks;i++){
-   const s0=i*pitch, s1=(i+1)*pitch
-   const from=at(s0), to=at(s1)
+  const topZ=tonneauTopZ(spec,halfL)-.10
+  const curve=integratedCurve(a,b,halfL+.04,topZ,linkThick,.16)
+  const len=curve.getLength()
+  const first=spec.firstLinkLen
+  const count=max(8,Math.round((len-first)/spec.linkPitch))
+  const pitch=(len-first)/count
+  const width=(s:number)=>T.MathUtils.lerp(spec.strapStartW,spec.strapEndW,min(1,s/49))
+  const tongue=(s:number)=>T.MathUtils.lerp(spec.notchW,spec.strapEndW*.46,min(1,s/49))
+  box(p,seamDark,0,halfL+.03,topZ-linkThick*.5,spec.strapStartW-.2,.16,linkThick*.96,.02)
+  for(let i=0;i<=count;i++){
+   const s0=i?first+(i-1)*pitch:0, s1=first+i*pitch
+   const from=curve.getPointAt(s0/len), to=curve.getPointAt(min(1,s1/len))
    const mid=from.clone().lerp(to,.5)
-   const h=from.distanceTo(to)
-   const t0=min(1,(s0+firstLen)/46)
-   const t1=min(1,(s1+firstLen)/46)
-   const wt=T.MathUtils.lerp(w1,spec.strapEndW,t0)
-   const wb=T.MathUtils.lerp(w1,spec.strapEndW,t1)
-   const tongueW=T.MathUtils.lerp(spec.notchW,spec.strapEndW*.46,t0)
-   const linkGroup=groupAt(p,0,mid.y,mid.z)
-   linkGroup.rotation.x=atan2(to.z-from.z,to.y-from.y)
-   // Align the visible lip to the notch as the bracelet turns around the wrist.
-   linkGroup.position.y-=linkThick*.5*(sin(-linkGroup.rotation.x)-sin(dropAngle))*(1-t0)
-
-   makeLinkMesh(linkGroup,wt,wb,h-.24,tongueW,h*.34,true)
+   const tilt=atan2(to.z-from.z,to.y-from.y)
+   const link=groupAt(p,0,mid.y+sin(tilt)*linkThick/2,mid.z-cos(tilt)*linkThick/2)
+   link.rotation.x=tilt
+   makeLinkMesh(link,width(s0),width(s1),from.distanceTo(to)-.29,tongue(s0),pitch*.34,i>0)
   }
  }
 }
@@ -798,16 +775,7 @@ function buildCarbonRubberStrap(root:T.Group,spec:PrxSpec,a:number,b:number){
 
  for(const sign of [-1,1]){
   const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const startPt=new T.Vector3(0,halfL-.84,topZ-strapThick*.5)
-  const ry=a+1.5, rz=b+1.5
-  const startTheta=atan2(startPt.y/ry,(startPt.z+b)/rz)
-  const join=startTheta+Math.acos(min(1,1/hypot(startPt.y/ry,(startPt.z+b)/rz)))
-  const pts=[startPt]
-  for(let j=0;j<=110;j++){
-   const t=join+(pi-join)*j/110
-   pts.push(new T.Vector3(0,ry*sin(t),rz*cos(t)-b))
-  }
-  const curve=new T.CatmullRomCurve3(pts)
+  const curve=integratedCurve(a,b,halfL-.28,topZ-strapThick*.5,strapThick*.5,.18)
   const totalLen=curve.getLength()
   const segs=88
 

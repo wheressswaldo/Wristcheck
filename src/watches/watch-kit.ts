@@ -64,7 +64,7 @@ export function metalShader(kind:number){
     float back=.045+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
     l=mix(back,l+.045+.07*r.y,smoothstep(-.16,.16,r.z));
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
-    vec3 env=textureLod(photo,uv,(MK==1||MK==2||MK==4||MK==5)?5.8:3.6).rgb;
+    vec3 env=textureLod(photo,uv,(MK==1||MK==2||MK==4||MK==5||MK==16)?5.8:3.6).rgb;
     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.36);
 
     #if MK == 1 || MK == 4
@@ -77,6 +77,13 @@ export function metalShader(kind:number){
      vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
      vec3 color=vec3(.014)+base*l*(MK==4?.62:.68);
      color=mix(color,color*(MK==4?.70:.72)+env*(MK==4?.28:.34),locationMix);
+    #elif MK == 16
+     // Diffuse studio strips on the fine satin of articulated links.
+     float grain=fract(sin(dot(floor(L.xy*vec2(95.,2.)),vec2(.357,51.13)))*4321.);
+     float satin=.17+.40*band(y,.42,.32,.34)+.31*band(y,-.55,.30,.32)+.10*r.z;
+     satin*=1.+.26*(grain-.5)/(1.+21.*fwidth(L.x));
+     vec3 color=vec3(.94,.96,1.)*mix(satin,l,.12)*.76;
+     color=mix(color,color*.72+env*.30,locationMix);
     #elif MK == 2
      float g=fract(sin(dot(floor(L.xy*vec2(2.,120.)),vec2(51.13,.357)))*4321.);
      float br=.026+.74*band(x,.34,.17,.16)+.70*band(x,-.48,.22,.19)
@@ -141,6 +148,7 @@ export function metalShader(kind:number){
 
 export const MAT={
  steelMirror: metalShader(0),
+ linkSatin: metalShader(16),
  handMetal: metalShader(13),
  goldHand: metalShader(14),
  bluedHand: metalShader(15),
@@ -282,6 +290,51 @@ export function wristCurve(a:number,b:number,startY:number,startZ:number,clearan
  return new T.CatmullRomCurve3(pts)
 }
 
+// Follow the visible top of an integrated bracelet. A short lead follows
+// the case slope, then the curve meets the wrist ellipse at its tangent.
+export function integratedCurve(a:number,b:number,y:number,z:number,depth:number,slope:number){
+ const ry=a+depth+.18, rz=b+depth+.18
+ const start=new T.Vector3(0,y,z)
+ // A shorter lead keeps the first few links closer to a small wrist.
+ const lead=T.MathUtils.clamp((ry-y)*.36,3.5,6.5)
+ const control=new T.Vector3(0,y+lead,z-lead*(slope+.14*T.MathUtils.smoothstep(y/ry,.5,.84)))
+ const x=control.y/ry, h=(control.z+b)/rz
+ const join=atan2(x,h)+Math.acos(min(1,1/hypot(x,h)))
+ const point=(t:number)=>new T.Vector3(0,ry*sin(t),rz*cos(t)-b)
+ const bend=new T.QuadraticBezierCurve3(start,control,point(join))
+ const points=bend.getPoints(30)
+ for(let i=1;i<=90;i++)points.push(point(join+(pi-join)*i/90))
+ return new T.CatmullRomCurve3(points)
+}
+
+// Sweep a rounded section along the hinge pin. The last rings roll into
+// closed end faces. A lower exponent gives a flatter, wider brushed table.
+export function braceletLink(parent:T.Group,material:T.Material,w:number,h:number,d:number,exponent:number,bevel:number){
+ const b=min(bevel,w*.2,h*.2,d*.2)
+ const section=(n:number)=>Math.sign(n)*pow(abs(n),exponent)
+ // Quarter-round shoulders meet a slightly arched face across the pin.
+ const edge=[ [w/2-b,0,1],[w/2-.5*b,.134,1],[w/2-.134*b,.5,1],[w/2,1,1],[w/2,1,0] ]
+ const rings=[...edge.map(([x,c,k])=>[-x,c,k]).reverse(),[-w*.28,0,1],[0,0,1],[w*.28,0,1],...edge]
+ const g=grid(48,rings.length-1,(u,v)=>{
+  const [x,cut,k]=rings[Math.round(v*(rings.length-1))]
+  const t=u*tau
+  const across=2*x/w
+  const roll=min(w*.032,.18)*across*across
+  return [x,k*(h/2-b*cut-min(h*.04,.14)*pow(across,4))*section(cos(t)),k*(d/2-b*cut-roll)*section(sin(t))]
+ })
+ const normals=g.attributes.normal
+ for(let i=0;i<rings.length;i++){
+  const j=i*49
+  if(i<2||i>=rings.length-2){
+   for(let k=j;k<=j+48;k++)normals.setXYZ(k,i<2?-1:1,0,0)
+   continue
+  }
+  const n=new T.Vector3().fromBufferAttribute(normals,j).add(new T.Vector3().fromBufferAttribute(normals,j+48)).normalize()
+  for(const k of [j,j+48])normals.setXYZ(k,n.x,n.y,n.z)
+ }
+ put(parent,g,material)
+}
+
 // Builds a realistic padded stitched leather strap wrapping around the wrist ellipse.
 const leatherGrainTex=canvasTex(512,512,c=>{
  c.fillStyle='#1b1a1a'; c.fillRect(0,0,512,512)
@@ -352,13 +405,13 @@ export function buildThreeLinkBracelet(
    const xPos=row?(row*(cw0*.5+ow0*.5)):0
    const w=row?ow0:cw0
    const elG=grid(8,24,(u,v)=>{
-    const y=T.MathUtils.lerp(startY-6.5,startY+.35,v)
-    const zTop=T.MathUtils.lerp(startZ+3.8,startZ+linkThick*.48,Math.pow(v,1.35))+(row?0:.18)-.13*pow(2*u-1,6)-.12*pow(v,12)
+    const y=T.MathUtils.lerp(startY-6.5,startY+.84,v)
+    const zTop=T.MathUtils.lerp(startZ+4.3,startZ+linkThick*.48,Math.pow(v,1.6))+(row?0:.18)-.24*pow(2*u-1,4)-.34*pow(v,9)
     return [xPos+(u-.5)*w,y,zTop]
    })
    put(p,elG,row?outerMat:centerMat)
    // Solid backing block filling the underside of the end link
-   box(p,row?outerMat:centerMat,xPos,startY-3.05,startZ-.04,w,6.2,linkThick*.92,.22)
+   box(p,row?outerMat:centerMat,xPos,startY-3.05,startZ-.12,w,7.2,linkThick*.9,.52)
   }
   const n=Math.max(5,Math.round(len/linkPitch)), pitch=len/n
   for(const row of [-1,0,1]){
@@ -376,7 +429,7 @@ export function buildThreeLinkBracelet(
     const w=row?ow:cw
     const o=groupAt(p,xPos,mid.y,mid.z+(row?0:.08))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    box(o,row?outerMat:centerMat,0,0,0,w,Math.max(.4,h-.08),linkThick,.42)
+    braceletLink(o,row?outerMat:centerMat,w,Math.max(.4,h-.06),linkThick,.73,.36)
     // Optional vintage rivet pin heads on outer link flanks (Black Bay 58)
     if(riveted&&row!==0&&i>=0&&i<5){
      coin(o,sideMat,.52,-.175,.35,row*(w*.5+.04),0).rotation.y=pi/2
