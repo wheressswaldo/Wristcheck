@@ -4,18 +4,20 @@ import {createServer} from 'vite'
 import {WATCHES} from '../src/catalog.ts'
 
 // Only this local server exposes the camera controls. Render the real application.
+const dials=process.argv.includes('--dials')
+const cm=Number(process.argv[2]==='--dials'?17:process.argv[2]??17)
 const server=await createServer({
  server:{host:'127.0.0.1',watch:null},
  plugins:[{name:'review-camera',transform(source,id){
   if(id.endsWith('/src/main.ts'))return source+`
-   window.reviewWatch=(id,x,y,cm)=>{
+   window.reviewWatch=(id,x,y,cm,span=64)=>{
     current=WATCHES.find(w=>w.id===id)
     size.value=cm
     update()
     roll=x
     tilt=y
     view.angle=0
-    zoom=Math.max(view.width,view.height)/64
+    zoom=Math.max(view.width,view.height)/span
     draw(true)
     if(renderer.getContext().isContextLost())throw Error('Lost WebGL context for '+id)
     return canvas
@@ -26,14 +28,32 @@ let browser
 try{
  await server.listen()
  browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
- const page=await browser.newPage({viewport:{width:360,height:360}})
+ const size=dials?1080:360
+ const page=await browser.newPage({viewport:{width:size,height:size}})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(server.resolvedUrls.local[0])
  await page.waitForFunction(()=>window.reviewWatch)
- for(const [name,x,y] of [['front',0,0],['angle',-.64,.42],['profile',.08,-1.28]]){
-  const cm=Number(process.argv[2]??17)
+ if(dials){
+  // 2160 / 38.4 mm gives ten times the pixels/mm of the 360 / 64 mm overview.
+  for(const {id} of WATCHES){
+   const png=await page.evaluate(({id,cm})=>{
+    const input=document.querySelector('#Wrist input')
+    if(!(cm>=+input.min&&cm<=+input.max))throw Error('Invalid wrist circumference')
+    const image=document.createElement('canvas')
+    image.width=image.height=2160
+    const source=window.reviewWatch(id,0,0,cm,38.4)
+    if(source.width<image.width)throw Error('Insufficient render resolution for '+id)
+    image.getContext('2d').drawImage(source,0,0,image.width,image.height)
+    return image.toDataURL()
+   },{id,cm})
+   if(errors.length)throw Error(errors.join('\n'))
+   const file=`review-${cm}-dial-${id}.local.png`
+   writeFileSync(file,Buffer.from(png.split(',')[1],'base64'))
+   console.log(file)
+  }
+ }else for(const [name,x,y] of [['front',0,0],['angle',-.64,.42],['profile',.08,-1.28]]){
   const png=await page.evaluate(({ids,x,y,cm})=>{
    const input=document.querySelector('#Wrist input')
    if(!(cm>=+input.min&&cm<=+input.max))throw Error('Invalid wrist circumference')

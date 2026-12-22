@@ -1,9 +1,9 @@
 import {signature,inscription} from './dial-print.ts'
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js'
 import * as T from 'three'
-import {MAT,braceletLink,cartierRomans,tau,canvasTex,grid,put,groupAt,box,coin,polar,slab,wristCurve,sharedStd} from './watch-kit.ts'
+import {MAT,braceletLink,cartierRomans,canvasTex,grid,put,groupAt,box,coin,polar,slab,wristCurve,sharedStd} from './watch-kit.ts'
 
-const {sin,cos,PI:pi,min,atan2}=Math
+const {PI:pi,min,atan2}=Math
 
 export interface SantosSpec {
  variant: 'medium'|'large'
@@ -111,41 +111,75 @@ function getSantosDial(spec:SantosSpec){
  if(santosDialCache.has(spec.variant))return santosDialCache.get(spec.variant)!
  const S=2048, half=S/2
  const tex=canvasTex(S,S,c=>{
-  // Crisp bright silvered-white opaline Cartier dial
+  // Silvered opaline. The crystal seat casts its own shadow at the edge.
   const bg=c.createRadialGradient(S*.46,S*.42,20,half,half,S*.68)
-  bg.addColorStop(0,'#fbfbf9'); bg.addColorStop(.7,'#f2f1ed'); bg.addColorStop(1,'#e4e2dc')
+  bg.addColorStop(0,'#f0f0ef'); bg.addColorStop(.7,'#e6e6e4'); bg.addColorStop(1,'#d3d4d2')
   c.fillStyle=bg; c.fillRect(0,0,S,S)
 
-  // Inner square chemin-de-fer (railroad minute track) — tighter & bolder like real Santos!
-  const pad=S*.265, rw=S-pad*2, railW=30
-  c.strokeStyle='#111214'; c.lineWidth=7
-  c.strokeRect(pad,pad,rw,rw)
-  c.strokeRect(pad+railW,pad+railW,rw-railW*2,rw-railW*2)
-  for(let i=0;i<60;i++){
-   const ang=(i/60)*tau-pi/2
-   const dx=cos(ang), dy=sin(ang)
-   const t1=min(dx?Math.abs((rw/2)/dx):1e9,dy?Math.abs((rw/2)/dy):1e9)
-   const t2=min(dx?Math.abs((rw/2-railW)/dx):1e9,dy?Math.abs((rw/2-railW)/dy):1e9)
-   c.beginPath(); c.moveTo(half+dx*t2,half+dy*t2); c.lineTo(half+dx*t1,half+dy*t1)
-   c.lineWidth=i%5===0?14:6; c.stroke()
+  // Measure the railway against the visible aperture, allowing for the seat
+  // which masks about 3% of the texture. Fifteen divisions cross each side.
+  const outer=S*.30, inner=S*.273
+  c.save()
+  c.translate(half,half)
+  c.strokeStyle='#29282a'
+  for(const r of [outer,inner]){
+   c.lineWidth=S*.002
+   c.beginPath(); c.roundRect(-r,-r,2*r,2*r,S*.023); c.stroke()
   }
+  for(let side=0;side<4;side++){
+   for(let i=-7;i<=7;i++){
+    const slope=Math.tan(i*pi/30)
+    // Clip both ends parallel to the rails, including the broad diagonal marks.
+    const halfTick=S*(i%5===0?.01:.0013)
+    c.fillStyle=c.strokeStyle
+    c.beginPath()
+    c.moveTo(outer*slope-halfTick,-outer)
+    c.lineTo(outer*slope+halfTick,-outer)
+    c.lineTo(inner*slope+halfTick,-inner)
+    c.lineTo(inner*slope-halfTick,-inner)
+    c.fill()
+   }
+   c.rotate(pi/2)
+  }
+  c.restore()
 
   cartierRomans(c,S,S,true,spec.hasDate)
-  c.textBaseline='middle'
-  // 6 o'clock date aperture on Large Santos with crisp fine-stroke Cartier date font
+  // The Cartier micro-signature forms the hairline of VII. Follow the
+  // sheared V from its inner point towards the edge of the dial.
+  c.save()
+  c.translate(S*.302,S*.884)
+  c.rotate(-.844)
+  c.fillStyle=bg
+  c.fillRect(-S*.046,-S*.0055,S*.092,S*.011)
+  c.fillStyle='#18191c'
+  signature(c,'CARTIER',0,0,S*.09,S*.010,5)
+  c.restore()
+
+  // The Large replaces VI with an outlined frame, sloped bevel and date disc.
   if(spec.hasDate){
-   c.fillStyle='#f7f8fa'; c.fillRect(half-82,S*.765,164,178)
-   const dg=c.createLinearGradient(0,S*.765,0,S*.765+42)
-   dg.addColorStop(0,'rgba(0,0,0,.32)'); dg.addColorStop(1,'rgba(0,0,0,0)')
-   c.fillStyle=dg; c.fillRect(half-82,S*.765,164,42)
-   c.strokeStyle='#18191d'; c.lineWidth=7; c.strokeRect(half-82,S*.765,164,178)
+   c.save()
+   c.translate(half,S*.885)
+   const w=S*.102,h=S*.132
+   c.beginPath(); c.roundRect(-w/2,-h/2,w,h,S*.009)
+   c.fillStyle='#eceae6'; c.fill()
+   c.lineWidth=S*.0025; c.strokeStyle='#242426'; c.stroke()
+   const bevel=c.createLinearGradient(-w/2,h/2,w/2,-h/2)
+   bevel.addColorStop(0,'#ffffff'); bevel.addColorStop(1,'#878581')
+   c.fillStyle=bevel; c.fillRect(-w*.432,-h*.442,w*.864,h*.884)
+   const shade=c.createRadialGradient(-w*.22,h*.22,0,-w*.22,h*.22,h*.78)
+   shade.addColorStop(0,'#f0f0ee'); shade.addColorStop(.78,'#cdcdcb'); shade.addColorStop(1,'#858581')
+   c.fillStyle=shade; c.fillRect(-w*.36,-h*.385,w*.72,h*.77)
    c.fillStyle='#101114'
-   inscription(c,'18',S*.808,124,94,11,half)
+   inscription(c,'18',0,S*.053,S*.057,12)
+   c.restore()
   }
-  c.fillStyle='#0e0f12'
-  signature(c,'CARTIER',half,S*.342,S*.318,S*.039,3)
-  inscription(c,'AUTOMATIC',S*.652,S*.224,S*.018,11,half)
-  inscription(c,'SWISS MADE',S*.954,S*.153,S*.012,14,half)
+  c.fillStyle='#141519'
+  signature(c,'CARTIER',half,S*.316,S*.269,S*.033,4)
+  inscription(c,'AUTOMATIC',S*.695,S*.226,S*.021,12,half)
+  if(spec.hasDate){
+   inscription(c,'SWISS',S*.954,S*.065,S*.009,13,S*.397)
+   inscription(c,'MADE',S*.954,S*.060,S*.009,13,S*.603)
+  }else inscription(c,'SWISS MADE',S*.957,S*.139,S*.010,14,half)
  })
  const m=sharedStd({map:tex,roughness:.52,metalness:.05,envMapIntensity:.38})
  santosDialCache.set(spec.variant,m)
@@ -298,19 +332,20 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
  const dGroup=groupAt(root,0,0,dialZ)
  put(dGroup,new T.PlaneGeometry(spec.dialSize-1.35,spec.dialSize-1.35),getSantosDial(spec),0,0,.40).receiveShadow=true
 
- const hLen=spec.dialSize*.28
+ const hLen=spec.dialSize*.262
  const hour=groupAt(dGroup,0,0,.48,58*pi/180)
- slab(hour,[[-.26,-.5],[-.58,hLen*.42],[0,hLen],[.58,hLen*.42],[.26,-.5]],MAT.bluedHand,0,.11,.025)
+ slab(hour,[[-.26,-.5],[-.52,hLen*.30],[-.34,hLen*.86],[0,hLen],[.34,hLen*.86],[.52,hLen*.30],[.26,-.5]],MAT.bluedHand,0,.11,.025)
 
- const mLen=spec.dialSize*.43
+ const mLen=spec.dialSize*.396
  const minute=groupAt(dGroup,0,0,.78,-56*pi/180)
- slab(minute,[[-.22,-.6],[-.46,mLen*.45],[0,mLen],[.46,mLen*.45],[.22,-.6]],MAT.bluedHand,0,.11,.025)
+ slab(minute,[[-.22,-.6],[-.41,mLen*.28],[-.29,mLen*.90],[0,mLen],[.29,mLen*.90],[.41,mLen*.28],[.22,-.6]],MAT.bluedHand,0,.11,.025)
 
  const seconds=groupAt(dGroup,0,0,1.08,2.85)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,MAT.bluedHand,0,spec.dialSize*.14,.04,.16,spec.dialSize*.58,.07,.015)
- coin(dGroup,MAT.bluedHand,.68,.44,.78)
+ box(seconds,MAT.bluedHand,0,spec.dialSize*.172,.04,.139,spec.dialSize*.514,.07,.015)
+ coin(dGroup,MAT.bluedHand,spec.dialSize*.04,.44,.78)
+ coin(dGroup,MAT.flatMirror,.21,1.22,.04)
 
  // The dial sits below a sloping silver frame and a fine dark crystal seal.
  const d=spec.dialSize/2

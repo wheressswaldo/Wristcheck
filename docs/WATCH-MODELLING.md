@@ -6,7 +6,20 @@ Compare the front, three-quarter and profile renders of every size with product 
 
 ## 1. Reference & Measurement Workflow
 
-**Check the reference at 10× before modelling and again before publishing.** Put the highest-resolution photo beside a render at the same angle and scale. Work clockwise around the dial. At six, transcribe every character, including suffixes, and compare letter height, spacing and baseline against the minute ticks. Check the logo, date frame, marker facets, hand edges and crystal seat. Follow the case bevel into the first three links. Rotate the model to check how the highlights travel. If a crop is blurry, find another macro or record the uncertainty. Never fill in dial text from a case number. Recheck the result at wrist size.
+### Dial review for every reference and size
+
+Use a straight-on photo of the exact reference. Save the source link, variant, wrist size and matching render before editing. A wrist shot is useful for judging reflections and apparent size. Perspective makes it unreliable for measuring print.
+
+1. **Match the openings.** Align the pinions and scale the visible dial edges to the same width and height. Exclude the bezel, crystal seal and any part of the texture concealed under the frame. Compare at wrist size first. A cramped centre or a heavy numeral band should be apparent here.
+2. **Measure the layout.** Record the minute track span, numeral height, wordmark width and distance from the pinion to each line as fractions of the visible dial. Compare the same measurements on the render. Check both axes on shaped watches. Record the actual differences and correct them before adjusting colour or lighting.
+3. **Inspect the photo and render at 10×.** Start at twelve and move clockwise. Check numeral strokes, slant, spacing, minute divisions and corner joins. Inspect every date frame, marker facet, hand tip, counter scale and micro-signature. At six, transcribe the complete inscription and check baseline curvature and clearance from the ticks. Find a clearer photo for unreadable markings or record them as unresolved. Never substitute the case number for a dial code.
+4. **Recheck after editing.** Inspect a second hand position when a hand covers print. Match the supplied wrist angle, then return to phone size. Rotate the model to check the crystal seat, case bevels and first three links. Repeat for every model affected by shared code.
+5. **Keep a record per catalogue ID.** Include the reference link, before and after renders, measurements, corrections and unresolved details. Distinguish a generated image, a visual inspection and a completed photo comparison. Only mark the last one complete after comparing that exact variant. A contact sheet or passing test alone cannot establish a match.
+
+#### Santos example
+
+- Compare the [Medium WSSA0029](https://cdn.shopify.com/s/files/1/0566/7982/5558/files/4.Cartier-Santos-WSSA0029-White-Dial_2_432da802-b2ec-4501-9dae-8fc79cbca14c.jpg?v=1731896577) and [Large WSSA0018](https://www.watchclub.com/upload/watches/originali/watch-club-cartier-santos-wssa0018-newmodel-ref-wssa0018-year-2024-16014-1738947604360-16014-7.jpg) separately. The original railway covered about 48% of the visible opening and XII stood about 21% high. The photos suggest roughly 61–63% and 11–13%, respectively. Check those proportions before judging the font.
+- Look for two fine rounded rails with heavier five-minute divisions. End each diagonal division flush with both rails. Check the corners at full resolution for strokes protruding past either edge. Keep clear space between the numerals and the outer rail. Verify IIII, the tiny CARTIER inside VII, and the space around CARTIER and AUTOMATIC. The Medium has VI. The Large has a bevelled date window and split lower print. Preserve the Tank's separate layout.
 
 Start each size variant with its own measurements.
 
@@ -77,9 +90,12 @@ node tests/preview.mjs
 node scripts/review-watches.mjs
 node scripts/review-watches.mjs 13
 node scripts/review-watches.mjs 22
+node scripts/review-watches.mjs 17 --dials
 ```
 
-[review-watches.mjs](../scripts/review-watches.mjs) reads all entries in [catalog.ts](../src/catalog.ts). Each run writes three labelled sheets named `review-<cm>-<view>.local.png`. The default wrist is 17 cm. Every tile uses the same 64 mm camera span at the pinion. Perspective changes the apparent width of parts above and below it. Measure the mesh for dimensions.
+[review-watches.mjs](../scripts/review-watches.mjs) reads all entries in [catalog.ts](../src/catalog.ts). The standard run writes three labelled sheets named `review-<cm>-<view>.local.png`. The default wrist is 17 cm. Every tile uses the same 64 mm camera span at the pinion. Perspective changes the apparent width of parts above and below it. Measure the mesh for dimensions.
+
+The `--dials` run writes one 2160 px image per catalogue entry as `review-<cm>-dial-<id>.local.png`. A 38.4 mm field gives ten times the pixels per millimetre of a 360 px overview tile at 64 mm. Inspect the original files at full size beside the matching reference crops. Enlarging a low-resolution source cannot recover missing detail.
 
 Save a baseline before editing. The next run replaces sheets for the same wrist size. Compare every tile against its reference and the baseline, including other models that use the same material or bracelet code. Recheck the smallest and largest wrists after changing a join. A clean browser run checks for runtime errors. It cannot judge the match to a photograph.
 

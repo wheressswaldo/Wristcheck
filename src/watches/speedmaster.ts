@@ -38,8 +38,8 @@ const speedyDialTex=canvasTex(2048,2048,c=>{
  // Outer 1/3-second chronograph/minute track (180 crisp long ticks, matching speedy-4.jpg)
  c.fillStyle='#eef1f5'
  for(let i=0;i<180;i++){
-  // Leave clean small gap at very bottom (i=88..92) for SWISS MADE
-  if(i>=88&&i<=92) continue
+  // Each word extends to 0.085 + atan(0.925/15.44) radians from six.
+  if(Math.abs(i-90)<=4)continue
   c.save(); c.rotate(i*tau/180)
   const major=i%15===0, sec=i%3===0
   if(major) c.fillRect(-.10,-R*.978,.20,1.65)
