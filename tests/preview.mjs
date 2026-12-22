@@ -84,9 +84,10 @@ for(const [id,name,ref] of [['black','Black','126500LN-0002'],['ice-blue','Ice B
 }
 await page.getByRole('button',{name:'Watch',exact:true}).click()
 await page.locator('#types button[data-type="GMT"]').click()
+assert.equal(await page.locator('#models button').count(),4)
 await page.locator('[data-model="rolex-gmt-batman"]').click()
 assert.equal(await page.locator('h1').innerText(),'GMT-Master II "Batman"')
-for(const [id,name] of [['pepsi','Pepsi'],['batgirl','Batgirl'],['root-beer','Root Beer'],['bruce-wayne','Bruce Wayne']]){
+for(const [id,name] of [['pepsi','Pepsi'],['root-beer','Root Beer'],['bruce-wayne','Bruce Wayne']]){
  await page.getByRole('button',{name:'Watch',exact:true}).click()
  await page.locator('[data-model="rolex-gmt-'+id+'"]').click()
  assert.equal(await page.locator('h1').innerText(),'GMT-Master II "'+name+'"')

@@ -20,7 +20,6 @@ function buildWatch(entry:WatchEntry,a:number,b:number){
   case 'rolex-datejust-41': return datejust(a,b,'41')
   case 'rolex-gmt-batman': return gmtMaster(a,b,'blnr')
   case 'rolex-gmt-pepsi': return gmtMaster(a,b,'blro',gmtJubilee)
-  case 'rolex-gmt-batgirl': return gmtMaster(a,b,'blnr',gmtJubilee)
   case 'rolex-gmt-root-beer': return gmtMaster(a,b,'chnr')
   case 'rolex-gmt-bruce-wayne': return gmtMaster(a,b,'grnr',gmtJubilee)
   case 'rolex-daytona-panda': return daytona(a,b,'panda')
