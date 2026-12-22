@@ -6,7 +6,7 @@ import {box,canvasTex,coin,grid,groupAt,metalShader,put,sharedStd,tau} from './w
 const {sin,cos,PI:pi}=Math
 function president(alloy:number){
  const rehaut=inner.clone()
- rehaut.color.setHex(alloy).multiplyScalar(1.45)
+ rehaut.color.setHex(alloy)
  return {rehaut,polish:metalShader(0,alloy),satin:metalShader(1,alloy),rim:metalShader(11,alloy),hand:metalShader(13,alloy)}
 }
 export const dayDates={

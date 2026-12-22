@@ -224,11 +224,11 @@ const lensMaterial=new T.ShaderMaterial({
   #include <colorspace_fragment>
  }`
 })
-export const inner=new T.MeshBasicMaterial({side:T.DoubleSide,map:map(8192,192,c=>{
+export const inner=new T.MeshStandardMaterial({side:T.DoubleSide,metalness:.72,roughness:.28,envMapIntensity:.85,map:map(8192,192,c=>{
  const g=c.createLinearGradient(0,0,0,192)
- g.addColorStop(0,'#aaa');g.addColorStop(.25,'#747578');g.addColorStop(.9,'#28292d');g.addColorStop(1,'#101012')
+ g.addColorStop(0,'#d8dadc');g.addColorStop(.25,'#a6a8ac');g.addColorStop(.9,'#46484e');g.addColorStop(1,'#1c1d20')
  c.fillStyle=g;c.fillRect(0,0,8192,192)
- c.fillStyle='#828386'
+ c.fillStyle='#bfc2c6'
  for(let i=0;i<60;i++){
   if(!i){coronet(c,0,92,48);coronet(c,8192,92,48)}
   else signature(c,'ROLEX'[(i+4)%5],8192*i/60,94,53,62)

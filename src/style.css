@@ -32,7 +32,7 @@ body.focus>:not(canvas):not(header),body.focus header>:not(#full){display:none}
 body.focus header{justify-content:end}
 @media(max-width:650px){nav button{width:18vw}}
 
-section:has(#Watch:not([hidden])){width:min(416px,calc(100vw - 20px));padding:16px;height:min(668px,calc(100dvh - 122px));max-height:none;overflow:hidden;background:#191918fa;color-scheme:dark}
+section:has(#Watch:not([hidden])){width:min(416px,calc(100vw - 20px));padding:16px;height:min(580px,calc(100dvh - 4% - 176px));max-height:none;overflow:hidden;background:#191918fa;color-scheme:dark}
 section:has(#Watch:not([hidden])) h2{height:34px;margin-bottom:12px;line-height:32px}
 #Watch:not([hidden]){height:calc(100% - 46px);display:flex;flex-direction:column}
 .search,.filters select{background:#ffffff09;border:1px solid #ffffff30;border-radius:12px}
@@ -57,5 +57,4 @@ section:has(#Watch:not([hidden])) h2{height:34px;margin-bottom:12px;line-height:
 #models span{font-size:12px;display:block;overflow-wrap:anywhere}
 #models strong{display:block;font-size:16px;font-weight:500;color:#fffaf2;margin:1px 0}
 #Watch p{font-size:11px;margin:10px 0 0;text-align:center;color:#b4afa9}
-@media(min-width:1150px){section:has(#Watch:not([hidden])){left:2%;transform:none;bottom:50%;translate:0 50%;width:min(390px,32vw)}}
-@media(max-height:550px){section:has(#Watch:not([hidden])){bottom:6px;height:calc(100dvh - 12px);overflow:auto}#Watch:not([hidden]){min-height:238px}#Watch p{display:none}}
+@media(max-height:550px){section:has(#Watch:not([hidden])){bottom:82px;height:calc(100dvh - 140px);overflow:auto}#Watch:not([hidden]){min-height:238px}#Watch p{display:none}}
