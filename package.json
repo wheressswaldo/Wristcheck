@@ -11,8 +11,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
-    "test": "node --test fit.test.mjs",
-    "deploy": "npm test && npm run build && node publish.mjs"
+    "test": "node --test tests/fit.test.mjs",
+    "deploy": "npm test && npm run build && node scripts/publish.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.1"

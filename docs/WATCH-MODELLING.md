@@ -34,7 +34,7 @@ Start each size variant with its own measurements.
 - **Match link architecture to the reference.** Use arched pill-shaped 5-row links for the 3861 Speedmaster, tightly interlocked links with flush twin intermediate plots for the Royal Oak, 5-piece links (brushed outer/center + thin mirror inner accents) for Grand Seiko, semi-circular 5-link Jubilee for Datejust, and rounded barrel-screw links for Santos.
 
 ### Dials, Typography & Hands
-- Use [dial-print.ts](dial-print.ts) for measured letterforms. Check every character before sharing a glyph set. Earlier versions lost J and H. Give each family its own proportions, tracking and placements. Reserve a dedicated outline for a distinctive wordmark.
+- Use [dial-print.ts](../src/watches/dial-print.ts) for measured letterforms. Check every character before sharing a glyph set. Earlier versions lost J and H. Give each family its own proportions, tracking and placements. Reserve a dedicated outline for a distinctive wordmark.
 - **Verify dial features and orientation.**
   - Grand Seiko Snowflake has a single wide tapered diamond-cut trapezoid at 12, cobalt-blue `SPRING DRIVE`, and an upward-left recessed power-reserve fan at 7:30–8:00.
   - Tudor Black Bay 58/54 has a closed gilt railroad minute track ring and compact 12 o'clock bezel triangle (red on BB58, silver on BB54).
@@ -47,7 +47,7 @@ Start each size variant with its own measurements.
 
 - **Check brushing across a full bracelet**. A bank of narrow strips repeats on every curved link. Use broad lights on satin faces and keep sharper highlights on the shoulders. Compare adjacent links at a shallow angle and check that the grain fades with distance.
 - **Check large polished faces at grazing angles.** The Santos uses `MAT.cartierPolish` for a broad reflection across the curved bezel. Use `MAT.flatMirror` for small flat seats. Reserve the narrower strips of `MAT.steelMirror` for polished flanks and chamfers.
-- **Keep the watch centered and responsive.** Every watch defines `pinionHeight` in [catalog.ts](catalog.ts) so the dial stays centered through rotation, zoom, and viewport changes. Keep `catalog.ts` pure metadata (zero DOM/Three.js imports) so `node --test` validates it headlessly.
+- **Keep the watch centered and responsive.** Every watch defines `pinionHeight` in [catalog.ts](../src/catalog.ts) so the dial stays centered through rotation, zoom, and viewport changes. Keep `catalog.ts` pure metadata (zero DOM/Three.js imports) so `node --test` validates it headlessly.
 
 ---
 
@@ -58,13 +58,13 @@ Run the checks from the project root with Chrome installed. Use a Node version t
 ```sh
 npm test
 npm run build
-node preview.mjs
-node review-watches.mjs
-node review-watches.mjs 13
-node review-watches.mjs 22
+node tests/preview.mjs
+node scripts/review-watches.mjs
+node scripts/review-watches.mjs 13
+node scripts/review-watches.mjs 22
 ```
 
-[review-watches.mjs](review-watches.mjs) reads all entries in [catalog.ts](catalog.ts). Each run writes three labelled sheets named `review-<cm>-<view>.local.png`. The default wrist is 17 cm. Every tile uses the same 64 mm camera span at the pinion. Perspective changes the apparent width of parts above and below it. Measure the mesh for dimensions.
+[review-watches.mjs](../scripts/review-watches.mjs) reads all entries in [catalog.ts](../src/catalog.ts). Each run writes three labelled sheets named `review-<cm>-<view>.local.png`. The default wrist is 17 cm. Every tile uses the same 64 mm camera span at the pinion. Perspective changes the apparent width of parts above and below it. Measure the mesh for dimensions.
 
 Save a baseline before editing. The next run replaces sheets for the same wrist size. Compare every tile against its reference and the baseline, including other models that use the same material or bracelet code. Recheck the smallest and largest wrists after changing a join. A clean browser run checks for runtime errors. It cannot judge the match to a photograph.
 

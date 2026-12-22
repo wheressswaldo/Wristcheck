@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {radii} from './fit.ts'
+import {radii} from '../src/fit.ts'
 import {Euler,Vector3,Group,PerspectiveCamera} from 'three'
-import {wristAngle,wristDelta,centerDial} from './rotation.ts'
-import {WATCHES,brands,typesForBrand,watchesFor} from './catalog.ts'
+import {wristAngle,wristDelta,centerDial} from '../src/rotation.ts'
+import {WATCHES,brands,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko'])
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress'])

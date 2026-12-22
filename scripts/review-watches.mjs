@@ -1,13 +1,13 @@
 import {writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
-import {WATCHES} from './catalog.ts'
+import {WATCHES} from '../src/catalog.ts'
 
 // Only this local server exposes the camera controls. Render the real application.
 const server=await createServer({
  server:{host:'127.0.0.1',watch:null},
  plugins:[{name:'review-camera',transform(source,id){
-  if(id.endsWith('/main.ts'))return source+`
+  if(id.endsWith('/src/main.ts'))return source+`
    window.reviewWatch=(id,x,y,cm)=>{
     current=WATCHES.find(w=>w.id===id)
     size.value=cm

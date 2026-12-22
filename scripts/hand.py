@@ -4,7 +4,7 @@ import math, struct, json, bpy, bmesh
 from mathutils import Vector, Matrix
 from math import sin, cos, atan2, radians
 
-folder=Path(__file__).parent/'public'
+folder=Path(__file__).resolve().parents[1]/'public'
 raw=(folder/'left.glb').read_bytes()
 size=struct.unpack_from('<I',raw,12)[0]
 model=json.loads(raw[20:20+size])
