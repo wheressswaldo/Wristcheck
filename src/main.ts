@@ -224,6 +224,9 @@ function applyLighting(){
 }
 applyLighting()
 update()
+draw()
+const loader=document.getElementById('loader')
+if(loader){loader.classList.add('ready');loader.ontransitionend=()=>loader.remove()}
 const panel=$('section'),tabs=document.querySelectorAll<HTMLButtonElement>('nav button')
 function closePanel(){panel.hidden=true;tabs.forEach(b=>b.classList.remove('active'))}
 function hideHint(){$('#hint').style.display='none'}
