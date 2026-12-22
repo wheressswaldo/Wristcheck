@@ -1,6 +1,7 @@
 import {inscription} from './dial-print.ts'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {MAT} from './watch-kit.ts'
 import {studioBands,studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
 
 const {sin,cos,PI:pi,pow,abs,max,min,atan2,hypot}=Math
@@ -223,7 +224,7 @@ function sharedStd(opts:T.MeshStandardMaterialParameters){
  m.userData.shared=true
  return m
 }
-const lumeMat=sharedStd({color:0xeaf1ed,emissive:0x545f5b,roughness:.54,envMapIntensity:.35})
+const lumeMat=MAT.lumeCyan
 const rubberMat=sharedStd({color:0x191a1e,roughness:.84,metalness:.04,envMapIntensity:.28})
 const rubberSpineMat=sharedStd({color:0x22242a,roughness:.76,metalness:.06,envMapIntensity:.34})
 const seamDark=new T.MeshBasicMaterial({color:0x0b0c0e}); seamDark.userData.shared=true
@@ -439,7 +440,7 @@ function getDialMaterial(spec:PrxSpec){
  return mat
 }
 
-const dateTextures=new Map<boolean,T.MeshBasicMaterial>()
+const dateTextures=new Map<boolean,T.MeshStandardMaterial>()
 function getDateMaterial(darkDisc:boolean){
  if(dateTextures.has(darkDisc))return dateTextures.get(darkDisc)!
  const tex=canvasTex(256,256,c=>{
@@ -451,8 +452,7 @@ function getDateMaterial(darkDisc:boolean){
   c.fillStyle=darkDisc?'#f3f5f8':'#14161a'
   inscription(c,'8',132,120,137,12,128)
  })
- const m=new T.MeshBasicMaterial({map:tex})
- m.userData.shared=true
+ const m=sharedStd({map:tex,roughness:.75,metalness:0,envMapIntensity:.25})
  dateTextures.set(darkDisc,m)
  return m
 }
@@ -525,6 +525,8 @@ function buildDial(parent:T.Object3D,spec:PrxSpec){
 
  // Needle seconds hand with slender rear tail
  const seconds=groupAt(p,0,0,1.56,2.48)
+ seconds.name='seconds-hand'
+ seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,isCarbon?steelMirror:mirror,0,R*.34,.05,R*.012,R*1.12,.07,.012)
  box(seconds,isCarbon?steelMirror:mirror,0,-R*.22,.055,R*.026,R*.16,.09,.015)
 

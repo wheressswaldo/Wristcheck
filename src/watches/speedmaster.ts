@@ -392,11 +392,19 @@ export function speedmaster(a:number,b:number){
  for(let i=0;i<12;i++){
   const holder=groupAt(p,0,0,0,-i*pi/6)
   const len=i%3===0&&i!==0?1.55:2.75
-  box(holder,MAT.lume,0,R*.885-len/2,.035,.58,len,.08,.035)
+  box(holder,MAT.lumeGreen,0,R*.885-len/2,.035,.58,len,.08,.035)
+  if(i===0){
+   coin(holder,MAT.lumeGreen,.34,.02,.07,-.82,R*.885-len+.32)
+   coin(holder,MAT.lumeGreen,.34,.02,.07,.82,R*.885-len+.32)
+  }
  }
  for(const [sx,sy,ang] of registers){
   printed(polar([[0,-.22],[subR-.32,-.22],[subR-.16,-.18],[subR,0]]),sx,sy)
   const sh=groupAt(p,sx,sy,.24,ang)
+  if(sx<0){
+   sh.name='seconds-hand'
+   sh.userData.baseAngle=ang
+  }
   slab(sh,[[-.18,-.55],[.18,-.55],[.07,3.35],[-.07,3.35]],whiteLacquer,.02,.10,.015)
   coin(p,whiteLacquer,.34,-.22,.60,sx,sy)
   coin(p,MAT.steelMirror,.13,.38,.04,sx,sy)
@@ -405,16 +413,17 @@ export function speedmaster(a:number,b:number){
  // Slender tapered white-lacquered baton hour & minute hands with pointed tips (~10:10, matches speedy-4.jpg)
  const hour=groupAt(p,0,0,.68,58*pi/180)
  slab(hour,[[-.52,-1.6],[.52,-1.6],[.48,8.1],[0,9.5],[-.48,8.1]],whiteLacquer,.02,.16,.02)
- box(hour,MAT.lume,0,4.2,.18,.44,6.4,.04,.01)
+ box(hour,MAT.lumeGreen,0,4.2,.18,.44,6.4,.04,.01)
 
  const minute=groupAt(p,0,0,1.12,-58*pi/180)
  slab(minute,[[-.44,-2.0],[.44,-2.0],[.36,13.0],[0,14.8],[-.36,13.0]],whiteLacquer,.02,.15,.02)
- box(minute,MAT.lume,0,6.6,.17,.36,10.2,.04,.01)
+ box(minute,MAT.lumeGreen,0,6.6,.17,.36,10.2,.04,.01)
 
  // Iconic spear-tipped central chronograph seconds hand with teardrop counterweight (parked at 12 o'clock)
  const chrono=groupAt(p,0,0,1.58,0)
  slab(chrono,[[-.13,-4.4],[.13,-4.4],[.09,15.0],[-.09,15.0]],whiteLacquer,.02,.09,.015)
  slab(chrono,[[-.58,10.8],[0,13.6],[.58,10.8],[0,9.9]],whiteLacquer,.02,.10,.015)
+ slab(chrono,[[-.36,10.9],[0,12.85],[.36,10.9],[0,10.25]],MAT.lumeGreen,.11,.035,.01)
  slab(chrono,[[-.42,-3.6],[0,-4.9],[.42,-3.6],[0,-2.6]],whiteLacquer,.02,.09,.015)
  coin(p,whiteLacquer,.73,.44,1.29)
  coin(p,MAT.steelMirror,.23,1.73,.05)

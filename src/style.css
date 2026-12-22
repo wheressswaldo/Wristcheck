@@ -28,6 +28,8 @@ section div>button,#models button{width:100%;margin:6px 0;border-radius:12px}
 .chips button{width:auto;height:34px;min-width:0;padding:0 14px;margin:0;border-radius:18px;font-size:13px}
 #models{max-height:220px;overflow:auto;padding-right:2px}
 #models button{height:40px;font-size:13px}
+#Scene:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#Scene button{margin:0;height:40px;font-size:13px}
 input{width:100%;accent-color:#ecc893;margin:15px 0 0}output{float:right}label{display:block;margin-top:18px}#tones button{width:36px;min-width:30px;height:36px;border-radius:50%}#tones button.active{outline:2px solid ivory;outline-offset:2px}
 @media(max-width:1100px){article{bottom:145px;left:5%}footer{bottom:116px;right:5%}#hint{display:none}nav{bottom:22px}}
 @media(max-width:650px){header{top:18px;left:5%;right:5%}.brand{font-size:24px}.brand svg{width:27px}#save span{display:none}#save{padding:0}nav button{width:21vw}aside{top:56%}aside button{min-width:38px;height:38px}article{bottom:136px}footer{left:5%;bottom:110px;font-size:11px}section{bottom:106px}}

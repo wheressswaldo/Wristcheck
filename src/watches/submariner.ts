@@ -101,7 +101,7 @@ const mirror=finish(0), satin=finish(1), ceramic=finish(2), crystal=finish(3)
 const machined=finish(4), blackBlue=finish(5)
 const blueHand=new T.MeshStandardMaterial({color:0x0057cf,metalness:.38,roughness:.23,emissive:0x001763})
 const dark=new T.MeshBasicMaterial({color:0x08090c})
-const snow=new T.MeshStandardMaterial({color:0xcbd3d3,emissive:0x474c4d,roughness:.68,envMapIntensity:.35})
+export const snow=new T.MeshStandardMaterial({color:0xcbd3d3,emissive:0x474c4d,roughness:.68,envMapIntensity:.35})
 const print=new T.MeshStandardMaterial({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})
 
 function map(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
@@ -179,7 +179,7 @@ const dateMap=map(512,384,c=>{
 // Project the window up to the lens. As the viewer moves the date
 // slides behind the aperture and disappears at grazing angles.
 const lensMaterial=new T.ShaderMaterial({
- uniforms:{stamp:{value:dateMap}},
+ uniforms:{stamp:{value:dateMap},tint:lightColor},
  vertexShader:`
  varying vec2 coord;
  varying vec3 eye;
@@ -192,12 +192,13 @@ const lensMaterial=new T.ShaderMaterial({
  varying vec2 coord;
  varying vec3 eye;
  uniform sampler2D stamp;
+ uniform vec3 tint;
  void main(){
   vec2 p=coord*(1.+.009*dot(coord,coord))-eye.xy/max(.23*length(eye),eye.z)*1.55;
   vec2 q=p/vec2(4.65,3.16)+.5;
   float edge=max(abs(q.x-.5),abs(q.y-.5));
   vec3 col=mix(texture2D(stamp,q).rgb,vec3(.002,.004,.008),smoothstep(.482,.5,edge));
-  gl_FragColor=vec4(col,1.);
+  gl_FragColor=vec4(col*tint,1.);
   #include <colorspace_fragment>
  }`
 })
@@ -316,6 +317,8 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  slab(minute,[[-.26,-.56],[-.26,1.52],[-.59,1.98],[-.59,11.18],[0,13.28],[.59,11.18],[.59,1.98],[.26,1.52],[.26,-.56]],mirror,0,.12,.055)
  box(minute,snow,0,6.63,.16,.86,9.02,.055)
  const seconds=groupAt(p,0,0,1.95,gmt?2.30:hasDate?1.39:-1.31)
+ seconds.name='seconds-hand'
+ seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,mirror,0,4.63,0,.135,17.5,.12)
  box(seconds,print,0,4.63,.066,.075,17.5,.019)
  coin(seconds,mirror,.51,0,.16,0,-4.52)

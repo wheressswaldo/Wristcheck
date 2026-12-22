@@ -208,6 +208,8 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
 
  // Seconds hand: Snowflake diamond on BB58, vintage lollipop circle on BB54
  const seconds=groupAt(p,0,0,1.60,2.42)
+ seconds.name='seconds-hand'
+ seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,MAT.goldMirror,0,R*.28,.05,.235,R*1.31,.08,.015)
  if(spec.hasSnowflakeSec){
   const sq=box(seconds,MAT.goldMirror,0,R*.52,.07,1.45,1.45,.12,.03); sq.rotation.z=pi/4

@@ -15,11 +15,11 @@ await page.screenshot({path:'desktop.local.png'})
 if(process.env.SCENES){
  for(const width of [960,390]){
   await page.setViewportSize({width,height:width===390?844:620})
-  for(const [i,title] of ['Behind the wheel','Outdoor sun','Looking down','Studio'].entries()){
+  for(const [i,title] of ['Porsche 911','Bright daylight','Golden hour','Evening lounge','Night (Lume)','Studio'].entries()){
    await page.locator('nav button').nth(3).click()
    await page.locator('#Scene button').filter({hasText:title}).click()
    await page.waitForTimeout(i===0?1400:350)
-   assert.match(await page.locator('footer').innerText(),new RegExp(title))
+   assert.ok((await page.locator('footer').innerText()).includes(title))
    await page.screenshot({path:'scene'+width+i+'.local.png'})
   }
  }
@@ -89,7 +89,7 @@ assert.equal(await page.locator('h1').innerText(),'Submariner')
 await page.locator('nav button').last().click()
 assert.equal(await page.locator('nav button').count(),4)
 assert.equal(await page.locator('#Lighting,#angle').count(),0)
-await page.locator('#Scene button').filter({hasText:'Outdoor sun'}).click()
+await page.locator('#Scene button').filter({hasText:'Porsche 911'}).click()
 await page.keyboard.press('Escape')
 await page.mouse.move(180,340)
 await page.mouse.down()

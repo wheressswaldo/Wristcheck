@@ -98,13 +98,12 @@ function getRoDial(spec:RoyalOakSpec){
  return m
 }
 
-const roDateMat=new T.MeshBasicMaterial({map:canvasTex(256,256,c=>{
+const roDateMat=sharedStd({map:canvasTex(256,256,c=>{
  // Charcoal date wheel with crisp white numerals
  c.fillStyle='#1e1e1e'; c.fillRect(0,0,256,256)
  c.fillStyle='#f2f5fa'
  inscription(c,'8',127,128,163,12,128)
-})})
-roDateMat.userData.shared=true
+}),roughness:.75,metalness:0,envMapIntensity:.25})
 
 // Iconic Royal Oak slim octagonal bezel with wide 45° polished outer bevel & 8 large hexagonal screws
 // Built WITHOUT ExtrudeGeometry inward bevel shrinkage so the dial opening stays full-width!
@@ -300,7 +299,7 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
   if(i===3){
    // Iconic short white-gold baton stub right outside the 3 o'clock date window (matches royaloak-1.jpg!)
    box(holder,MAT.flatMirror,0,R*.897,.18,R*.066,R*.085,.34,.12)
-   box(holder,MAT.lume,0,R*.897,.35,R*.034,R*.055,.05,.03)
+   box(holder,MAT.lumeGreen,0,R*.897,.35,R*.034,R*.055,.05,.03)
    continue
   }
   const len=i===6?R*.262:R*.268, w=R*.066
@@ -308,11 +307,11 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
   if(i===0){
    for(const sx of [-1,1]){
     box(holder,MAT.flatMirror,sx*R*.048,rMid,.18,w,len*1.06,.34,.14)
-    box(holder,MAT.lume,sx*R*.048,rMid,.35,w*.54,len*.82,.05,.05)
+    box(holder,MAT.lumeGreen,sx*R*.048,rMid,.35,w*.54,len*.82,.05,.05)
    }
   }else{
    box(holder,MAT.flatMirror,0,rMid,.18,w,len,.34,.14)
-   box(holder,MAT.lume,0,rMid,.35,w*.54,len*.78,.05,.05)
+   box(holder,MAT.lumeGreen,0,rMid,.35,w*.54,len*.78,.05,.05)
   }
  }
 
@@ -323,13 +322,15 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
  // Bold rounded-tip Royal Oak baton hands (~10:10)
  const hour=groupAt(p,0,0,.72,55*pi/180)
  box(hour,MAT.flatMirror,0,R*.24,.08,R*.076,R*.56,.16,.12)
- box(hour,MAT.lume,0,R*.28,.165,R*.038,R*.40,.04,.04)
+ box(hour,MAT.lumeGreen,0,R*.28,.165,R*.038,R*.40,.04,.04)
 
  const minute=groupAt(p,0,0,1.12,-49*pi/180)
  box(minute,MAT.flatMirror,0,R*.39,.08,R*.060,R*.88,.15,.10)
- box(minute,MAT.lume,0,R*.43,.16,R*.030,R*.66,.04,.03)
+ box(minute,MAT.lumeGreen,0,R*.43,.16,R*.030,R*.66,.04,.03)
 
  const seconds=groupAt(p,0,0,1.52,2.45)
+ seconds.name='seconds-hand'
+ seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,MAT.flatMirror,0,R*.32,.05,R*.014,R*1.08,.08,.015)
  coin(p,MAT.flatMirror,R*.060,.46,1.18)
  coin(p,MAT.steelMirror,R*.030,1.64,.07)

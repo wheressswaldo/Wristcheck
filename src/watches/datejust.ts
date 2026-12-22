@@ -99,7 +99,7 @@ const djDateTex=canvasTex(512,384,c=>{
  inscription(c,'28',199,355,188,11,256)
 })
 const djCyclopsMat=new T.ShaderMaterial({
- uniforms:{stamp:{value:djDateTex}},
+ uniforms:{stamp:{value:djDateTex},tint:lightColor},
  vertexShader:`
   varying vec2 coord;
   varying vec3 eye;
@@ -112,12 +112,13 @@ const djCyclopsMat=new T.ShaderMaterial({
   varying vec2 coord;
   varying vec3 eye;
   uniform sampler2D stamp;
+  uniform vec3 tint;
   void main(){
    vec2 p=coord*(1.+.009*dot(coord,coord))-eye.xy/max(.23*length(eye),eye.z)*1.15;
    vec2 q=p/vec2(4.8,3.36)+.5;
    float edge=max(abs(q.x-.5),abs(q.y-.5));
    vec3 col=mix(texture2D(stamp,q).rgb,vec3(.003,.012,.034),smoothstep(.482,.50,edge));
-   gl_FragColor=vec4(col,1.);
+   gl_FragColor=vec4(col*tint,1.);
    #include <colorspace_fragment>
   }`
 })
@@ -306,19 +307,21 @@ export function datejust(a:number,b:number,size:'36'|'41'){
   const len=i===6?R*.218:R*.251
   const w=R*.080
   box(holder,MAT.flatMirror,0,R*.743,.22,w,len,.42,.06)
-  box(holder,MAT.lume,0,R*.743,.43,w*.60,len*.86,.06,.02)
+  box(holder,MAT.lumeBlue,0,R*.743,.43,w*.60,len*.86,.06,.02)
  }
 
  // Bold polished Rolex baton hands (~10:10)
  const hour=groupAt(p,0,0,.74,58*pi/180)
  box(hour,MAT.flatMirror,0,R*.24,.08,R*.078,R*.62,.16,.035)
- box(hour,MAT.lume,0,R*.28,.165,R*.042,R*.40,.045,.012)
+ box(hour,MAT.lumeBlue,0,R*.28,.165,R*.042,R*.40,.045,.012)
 
  const minute=groupAt(p,0,0,1.16,-60*pi/180)
  box(minute,MAT.flatMirror,0,R*.39,.08,R*.062,R*.97,.15,.03)
- box(minute,MAT.lume,0,R*.43,.16,R*.034,R*.66,.045,.012)
+ box(minute,MAT.lumeBlue,0,R*.43,.16,R*.034,R*.66,.045,.012)
 
  const seconds=groupAt(p,0,0,1.56,2.45)
+ seconds.name='seconds-hand'
+ seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,MAT.flatMirror,0,R*.295,.05,R*.018,R*1.29,.08,.015)
  coin(p,MAT.flatMirror,R*.050,.46,1.22)
 

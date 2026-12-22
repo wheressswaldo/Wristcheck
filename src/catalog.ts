@@ -30,6 +30,7 @@ export interface WatchEntry {
  size: string
  material: string
  pinionHeight: number
+ beatRate: number | 'continuous' | null
 }
 
 export const WATCHES: WatchEntry[] = [
@@ -42,7 +43,8 @@ export const WATCHES: WatchEntry[] = [
   reference: '126610LN',
   size: '41 mm',
   material: 'Oystersteel',
-  pinionHeight: 11.08
+  pinionHeight: 11.08,
+  beatRate: 28800
  },
  {
   id: 'rolex-submariner',
@@ -53,7 +55,8 @@ export const WATCHES: WatchEntry[] = [
   reference: '124060',
   size: '41 mm',
   material: 'Oystersteel',
-  pinionHeight: 11.08
+  pinionHeight: 11.08,
+  beatRate: 28800
  },
  {
   id: 'rolex-datejust-36',
@@ -64,7 +67,8 @@ export const WATCHES: WatchEntry[] = [
   reference: '126234',
   size: '36 mm',
   material: 'Oystersteel & White Gold',
-  pinionHeight: 10.88
+  pinionHeight: 10.88,
+  beatRate: 28800
  },
  {
   id: 'rolex-datejust-41',
@@ -75,7 +79,8 @@ export const WATCHES: WatchEntry[] = [
   reference: '126334',
   size: '41 mm',
   material: 'Oystersteel & White Gold',
-  pinionHeight: 10.88
+  pinionHeight: 10.88,
+  beatRate: 28800
  },
  {
   id: 'rolex-gmt-batman',
@@ -86,7 +91,8 @@ export const WATCHES: WatchEntry[] = [
   reference: '126710BLNR',
   size: '40 mm',
   material: 'Oystersteel',
-  pinionHeight: 10.78
+  pinionHeight: 10.78,
+  beatRate: 28800
  },
  {
   id: 'tissot-prx-35',
@@ -97,7 +103,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'T137.207.11.041.00',
   size: '35 mm',
   material: '316L Steel',
-  pinionHeight: 9.8
+  pinionHeight: 9.8,
+  beatRate: 21600
  },
  {
   id: 'tissot-prx-38',
@@ -108,7 +115,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'T137.807.44.041.00',
   size: '38 mm',
   material: 'Titanium',
-  pinionHeight: 9.85
+  pinionHeight: 9.85,
+  beatRate: 21600
  },
  {
   id: 'tissot-prx-40',
@@ -119,7 +127,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'T137.407.11.041.00',
   size: '40 mm',
   material: '316L Steel',
-  pinionHeight: 9.8
+  pinionHeight: 9.8,
+  beatRate: 21600
  },
  {
   id: 'tissot-prx-carbon',
@@ -130,7 +139,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'T137.907.97.201.00',
   size: '40.5 mm',
   material: 'Forged Carbon',
-  pinionHeight: 10.05
+  pinionHeight: 10.05,
+  beatRate: 21600
  },
  {
   id: 'cartier-tank-small',
@@ -141,7 +151,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'WSTA0042',
   size: '29.5 × 22 mm',
   material: 'Steel · Calfskin',
-  pinionHeight: 5.8
+  pinionHeight: 5.8,
+  beatRate: null
  },
  {
   id: 'cartier-tank-large',
@@ -152,7 +163,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'WSTA0041',
   size: '33.7 × 25.5 mm',
   material: 'Steel · Calfskin',
-  pinionHeight: 5.8
+  pinionHeight: 5.8,
+  beatRate: null
  },
  {
   id: 'cartier-santos-medium',
@@ -163,7 +175,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'WSSA0029',
   size: '35.1 mm',
   material: 'Steel · SmartLink',
-  pinionHeight: 8.4
+  pinionHeight: 8.4,
+  beatRate: 28800
  },
  {
   id: 'cartier-santos-large',
@@ -174,7 +187,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'WSSA0018',
   size: '39.8 mm',
   material: 'Steel · SmartLink',
-  pinionHeight: 8.95
+  pinionHeight: 8.95,
+  beatRate: 28800
  },
  {
   id: 'omega-speedmaster',
@@ -185,7 +199,8 @@ export const WATCHES: WatchEntry[] = [
   reference: '310.30.42.50.01.001',
   size: '42 mm',
   material: 'Stainless Steel',
-  pinionHeight: 10.6
+  pinionHeight: 10.6,
+  beatRate: 21600
  },
  {
   id: 'tudor-bb58',
@@ -196,7 +211,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'M79030N',
   size: '39 mm',
   material: 'Steel · Gilt',
-  pinionHeight: 10.1
+  pinionHeight: 10.1,
+  beatRate: 28800
  },
  {
   id: 'tudor-bb54',
@@ -207,7 +223,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'M79000N',
   size: '37 mm',
   material: 'Stainless Steel',
-  pinionHeight: 9.5
+  pinionHeight: 9.5,
+  beatRate: 28800
  },
  {
   id: 'ap-royaloak-37',
@@ -218,7 +235,8 @@ export const WATCHES: WatchEntry[] = [
   reference: '15550ST',
   size: '37 mm',
   material: 'Stainless Steel',
-  pinionHeight: 8.0
+  pinionHeight: 8.0,
+  beatRate: 28800
  },
  {
   id: 'ap-royaloak-41',
@@ -229,7 +247,8 @@ export const WATCHES: WatchEntry[] = [
   reference: '15510ST',
   size: '41 mm',
   material: 'Stainless Steel',
-  pinionHeight: 9.5
+  pinionHeight: 9.5,
+  beatRate: 28800
  },
  {
   id: 'gs-snowflake',
@@ -240,7 +259,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'SBGA211',
   size: '41 mm',
   material: 'High-Intensity Titanium',
-  pinionHeight: 10.6
+  pinionHeight: 10.6,
+  beatRate: 'continuous'
  },
  {
   id: 'gs-shunbun',
@@ -251,7 +271,8 @@ export const WATCHES: WatchEntry[] = [
   reference: 'SBGA413',
   size: '40 mm',
   material: '62GS Titanium',
-  pinionHeight: 11.4
+  pinionHeight: 11.4,
+  beatRate: 'continuous'
  }
 ]
 

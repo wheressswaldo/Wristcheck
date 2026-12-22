@@ -17,6 +17,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.equal(watchesFor('Rolex','GMT')[0].reference,'126710BLNR')
  for(const w of WATCHES){
   assert.ok(w.pinionHeight>5 && w.pinionHeight<14)
+  assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===21600 || w.beatRate===28800)
  }
 })
 test('dial projects to viewport centre through rotation, aspect and zoom changes',()=>{

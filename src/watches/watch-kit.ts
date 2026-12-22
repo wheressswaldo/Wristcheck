@@ -1,7 +1,7 @@
 import {signature} from './dial-print.ts'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {studioBands,studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
+import {studioBands,studioAngle,reflection,locationMix,lightColor,snow} from './submariner.ts'
 
 const {sin,cos,PI:pi,pow,abs,min,hypot,atan2}=Math
 export const tau=pi*2
@@ -147,10 +147,32 @@ export const MAT={
  blackBezel: metalShader(9),
  darkPvd: metalShader(10),
  lume: sharedStd({color:0xeaf1ec,emissive:0x525d58,roughness:.54,envMapIntensity:.35}),
+ lumeBlue: sharedStd({color:0xeaf2f0,emissive:0x4b565c,roughness:.54,envMapIntensity:.35}),
+ lumeCyan: sharedStd({color:0xeaf1ed,emissive:0x545f5b,roughness:.54,envMapIntensity:.35}),
+ lumeGreen: sharedStd({color:0xeef2e6,emissive:0x525d54,roughness:.54,envMapIntensity:.35}),
  creamLume: sharedStd({color:0xebe3cd,emissive:0x4c4534,roughness:.58,envMapIntensity:.32}),
  blackLeather: sharedStd({color:0x151416,roughness:.62,metalness:.06,envMapIntensity:.36}),
  darkVoid: sharedBasic(0x07080a),
  blueCabochon: sharedStd({color:0x102c78,roughness:.18,metalness:.15,envMapIntensity:.95})
+}
+
+const lumeSpecs:[T.MeshStandardMaterial,number,number,number,number,number][]=[
+ // [material, dayColor, dayEmissive, nightColor, nightEmissive, maxBoost]
+ [snow,0xcbd3d3,0x474c4d,0x94f3ff,0x1cd4ff,1.65],          // Rolex Submariner / GMT Chromalight (icy blue)
+ [MAT.lumeBlue,0xeaf2f0,0x4b565c,0x94f3ff,0x1cd4ff,1.55],  // Rolex Datejust Chromalight (icy blue)
+ [MAT.lumeCyan,0xeaf1ed,0x545f5b,0x9cf8ff,0x2ce6f0,1.25],  // Tissot PRX BGW9 (cool cyan-blue)
+ [MAT.lumeGreen,0xeef2e6,0x525d54,0xc8ffc4,0x46ff52,1.55], // Speedmaster & Royal Oak Super-LumiNova (green)
+ [MAT.lume,0xeaf1ec,0x525d58,0xc8ffc4,0x46ff52,1.55],
+ [MAT.creamLume,0xebe3cd,0x4c4534,0xc2ffc6,0x48ff62,1.65]  // Tudor Black Bay 58/54 Super-LumiNova (green)
+]
+const tmpDayC=new T.Color(), tmpNightC=new T.Color(), tmpDayE=new T.Color(), tmpNightE=new T.Color()
+export function setLumePower(power:number){
+ const p=T.MathUtils.clamp(power,0,1)
+ for(const [mat,dayC,dayE,nightC,nightE,boost] of lumeSpecs){
+  mat.color.copy(tmpDayC.setHex(dayC)).lerp(tmpNightC.setHex(nightC),p)
+  mat.emissive.copy(tmpDayE.setHex(dayE)).lerp(tmpNightE.setHex(nightE),p)
+  mat.emissiveIntensity=1+p*boost
+ }
 }
 
 export function sharedStd(opts:T.MeshStandardMaterialParameters){

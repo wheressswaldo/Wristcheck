@@ -5,8 +5,9 @@ import {createIcons,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,R
 import {build,studio} from './model'
 import {WATCHES,brands,typesForBrand,watchesFor} from './catalog'
 import {studioAngle,lightColor} from './watches/submariner'
+import {setLumePower} from './watches/watch-kit'
 import {wristDelta,centerDial} from './rotation'
-import {poses,presets,surroundings} from './environments'
+import {poses,presets,surroundings,updateBackdrop} from './environments'
 import {Mountain} from 'lucide'
 const $=(q:string)=>document.querySelector<HTMLElement>(q)!
 const canvas=$('#view') as HTMLCanvasElement
@@ -24,7 +25,8 @@ key.shadow.mapSize.set(2048,2048)
 Object.assign(key.shadow.camera,{left:-155,right:155,bottom:-155,top:155})
 key.shadow.normalBias=.045
 key.shadow.camera.updateProjectionMatrix()
-scene.add(key,new T.HemisphereLight(0xfff4ea,0x695038,.42))
+const hemi=new T.HemisphereLight(0xfff4ea,0x695038,.42)
+scene.add(key,hemi)
 const arm=new T.Group()
 scene.add(arm)
 const DEFAULT_ZOOM=.78
@@ -75,9 +77,25 @@ function renderStill(){
   camera.clearViewOffset()
  }
 }
-let frame=0,settle=0
+let frame=0,settle=0,secondsHand:T.Object3D|null=null,lastBeat=-1,dirty=true
+const clockStart=performance.now()
+function updateSeconds(now:number){
+ if(!secondsHand||!current.beatRate)return false
+ const base=(secondsHand.userData.baseAngle as number)??0
+ const elapsed=(now-clockStart)/1000
+ if(current.beatRate==='continuous'){
+  secondsHand.rotation.z=base-(elapsed/60)*Math.PI*2
+  return true
+ }
+ const hz=current.beatRate/3600
+ const beat=Math.floor(elapsed*hz)
+ if(beat===lastBeat)return false
+ lastBeat=beat
+ secondsHand.rotation.z=base-((beat/hz)/60)*Math.PI*2
+ return true
+}
 function draw(still=false){
- frame=0
+ dirty=false
  camera.aspect=innerWidth/innerHeight
  const portrait=camera.aspect<.9
  const angle=view.angle+(portrait?.18:0)
@@ -85,15 +103,21 @@ function draw(still=false){
  camera.position.z=span/.48
  camera.far=camera.position.z+2600
  camera.updateProjectionMatrix()
- arm.rotation.set(roll+(auto?.49*Math.sin(performance.now()/1050):0),tilt,angle,'ZXY')
+ const curRoll=roll+(auto?.49*Math.sin(performance.now()/1050):0)
+ arm.rotation.set(curRoll,tilt,angle,'ZXY')
+ updateBackdrop(camera.aspect,curRoll,tilt,zoom)
  // The pinion sits above the wrist surface. Compensate for its full rotated offset.
  centerDial(arm,current.pinionHeight)
  if(still)return renderStill()
  renderer.render(scene,camera)
- if(auto)queue()
- else settle=window.setTimeout(renderStill,150)
+ if(!auto&&!current.beatRate)settle=window.setTimeout(renderStill,150)
 }
-function queue(){clearTimeout(settle);if(!frame)frame=requestAnimationFrame(()=>draw())}
+function tick(now:number){
+ frame=requestAnimationFrame(tick)
+ const moved=updateSeconds(now)
+ if(auto||dirty||moved)draw()
+}
+function queue(){clearTimeout(settle);dirty=true;if(!frame)frame=requestAnimationFrame(tick)}
 function resize(){
  renderer.setPixelRatio(Math.min(2,Math.max(devicePixelRatio,Math.sqrt(5200000/(innerWidth*innerHeight)))))
  renderer.setSize(innerWidth,innerHeight,false);queue()
@@ -108,6 +132,8 @@ function update(){
  arm.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.LineSegments){o.geometry.dispose();if(!(o.material as T.Material).userData?.shared)(o.material as T.Material).dispose()}})
  arm.clear()
  arm.add(build(+size.value,tones[tone],['#242426','#243752','#eee3ca',''][cloth],current,poses[view.pose],reused))
+ secondsHand=arm.getObjectByName('seconds-hand')??null
+ lastBeat=-1
  $('output').textContent=Number(size.value).toFixed(1)+' cm · '+(+size.value/2.54).toFixed(2)+' in'
  $('#make').textContent=current.brand.toUpperCase()
  $('#name').textContent=current.name
@@ -171,9 +197,13 @@ function applyLighting(){
  studioAngle.value=a
  key.intensity=view.power
  key.color.set(view.color)
- lightColor.value.copy(key.color).lerp(new T.Color(0xffffff),.68)
+ lightColor.value.copy(key.color).lerp(new T.Color(0xffffff),.68).multiplyScalar(view.metalExposure)
+ hemi.color.set(view.hemiSky)
+ hemi.groundColor.set(view.hemiGround)
+ hemi.intensity=view.hemiPower
  key.shadow.radius=view.softness
  key.position.set(-1+3*Math.sin(a),3*Math.cos(a),3).multiplyScalar(60)
+ setLumePower(view.lume)
 }
 applyLighting()
 update()

@@ -188,15 +188,14 @@ function getGsDial(spec:GrandSeikoSpec){
  return mat
 }
 
-const gsDateMat=new T.MeshBasicMaterial({map:canvasTex(256,256,c=>{
+const gsDateMat=sharedStd({map:canvasTex(256,256,c=>{
  c.fillStyle='#f3f4f6'; c.fillRect(0,0,256,256)
  const g=c.createLinearGradient(0,0,0,65)
  g.addColorStop(0,'rgba(0,0,0,.32)'); g.addColorStop(1,'rgba(0,0,0,0)')
  c.fillStyle=g; c.fillRect(0,0,256,65)
  c.fillStyle='#14161a'
  inscription(c,'6',134,152,138,11,128)
-})})
-gsDateMat.userData.shared=true
+}),roughness:.75,metalness:0,envMapIntensity:.25})
 
 // True 3D ridged Zaratsu Dauphine hand
 function buildDauphineHand(parent:T.Object3D,len:number,baseW:number,tailLen:number,zHeight:number){
@@ -385,6 +384,8 @@ export function grandseiko(a:number,b:number,variant:'snowflake'|'shunbun'){
  // Needle seconds hand (heat-blued steel on Snowflake, silver mirror on Shunbun!)
  const secMat=spec.variant==='snowflake'?MAT.bluedSteel:MAT.steelMirror
  const seconds=groupAt(p,0,0,1.66,2.42)
+ seconds.name='seconds-hand'
+ seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,secMat,0,R*.32,.05,.18,R*1.12,.08,.015)
  coin(p,MAT.steelMirror,.82,.46,1.32)
 
