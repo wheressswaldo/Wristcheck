@@ -30,7 +30,8 @@ function finish(kind:number){
   defines:{FINISH:kind},
   side:T.DoubleSide, transparent:kind===3,depthWrite:kind!==3,
   vertexShader:`
-  varying vec3 N,P,L;
+  centroid varying vec3 N;
+  varying vec3 P,L;
   void main(){
     N=normalMatrix*normal;
     L=position;
@@ -38,7 +39,8 @@ function finish(kind:number){
     gl_Position=projectionMatrix*vec4(P,1.);
   }`,
   fragmentShader:`
-  varying vec3 N,P,L;
+  centroid varying vec3 N;
+  varying vec3 P,L;
   uniform float angle;
   uniform vec3 tint;
   uniform sampler2D photo;
@@ -63,7 +65,7 @@ function finish(kind:number){
         +.16*band(x,-.38,.48,.45)+.085*smoothstep(-.9,.4,r.z);
       float face=abs(normalize(cross(dFdx(L),dFdy(L))).z);
       l=mix(l,b*(1.+.34*(g-.5)/(1.+18.*fwidth(L.x))),.94*smoothstep(.05,.64,face));
-    #elif FINISH == 2
+    #elif FINISH == 2 || FINISH == 5
       l=.004+.15*band(x,-.71,.21,.088)+.045*band(y,.84,.22,.11)+.004*band(y,-.3,.35,.26);
     #elif FINISH == 3
       float glare=band(y+.32*x,.625,.235,.082)*smoothstep(-.2,.55,r.z);
@@ -76,8 +78,13 @@ function finish(kind:number){
     vec3 env=textureLod(photo,uv,FINISH==1?6.:3.7).rgb;
     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.38);
     vec3 color=vec3(.96,.98,1.)*l;
-    #if FINISH == 2
+    #if FINISH == 2 || FINISH == 5
       color=mix(color,color*.26+.002+env*.057,locationMix);
+      #if FINISH == 5
+        // The ceramic colour boundary passes through 6 and 18 in bezel space.
+        float blue=1.-smoothstep(-fwidth(L.y),fwidth(L.y),L.y);
+        color+=blue*vec3(.001,.052,.35)*(.74+1.8*l);
+      #endif
     #elif FINISH == 3
       color=mix(color,.08+env*.7,locationMix);
       a+=locationMix*.021;
@@ -91,7 +98,8 @@ function finish(kind:number){
  })
 }
 const mirror=finish(0), satin=finish(1), ceramic=finish(2), crystal=finish(3)
-const machined=finish(4)
+const machined=finish(4), blackBlue=finish(5)
+const blueHand=new T.MeshStandardMaterial({color:0x0057cf,metalness:.38,roughness:.23,emissive:0x001763})
 const dark=new T.MeshBasicMaterial({color:0x08090c})
 const snow=new T.MeshStandardMaterial({color:0xcbd3d3,emissive:0x474c4d,roughness:.68,envMapIntensity:.35})
 const print=new T.MeshStandardMaterial({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})
@@ -129,7 +137,10 @@ export function wordmark(c:CanvasRenderingContext2D){
  c.restore()
 }
 // Keep specular reflections on the sapphire. The print only receives diffuse light.
-function makeDial(hasDate:boolean){return new T.MeshLambertMaterial({color:0xf2fbff,map:map(3072,3072,c=>{
+type Dial='date'|'noDate'|'batman'
+function makeDial(kind:Dial){
+ const hasDate=kind!=='noDate'
+ return new T.MeshLambertMaterial({color:0xf2fbff,map:map(3072,3072,c=>{
  c.translate(1536,1536);c.scale(100,100)
  const gradient=c.createRadialGradient(-6,-8,0,0,0,15)
  gradient.addColorStop(0,'#15161a');gradient.addColorStop(1,'#020305')
@@ -142,11 +153,15 @@ function makeDial(hasDate:boolean){return new T.MeshLambertMaterial({color:0xf2f
  coronet(c,0,-6.25,1.055)
  wordmark(c)
  inscription(c,hasDate?'OYSTER PERPETUAL DATE':'OYSTER PERPETUAL',-3.28,hasDate?9.49:8.62,hasDate?.47:.52,16)
- inscription(c,'SUBMARINER',3.87,7.46,.61,21)
- inscription(c,'1000',4.98,2.38,.59,16,-2.23)
- inscription(c,'ft',4.98,.72,.59,15,-.54,.22)
- inscription(c,'= 300',4.98,2.32,.59,15,1.23)
- inscription(c,'m',4.89,.85,.72,13,3.01,.20)
+ if(kind==='batman'){
+  inscription(c,'GMT-MASTER II',4.78,7.46,.58,18)
+ }else{
+  inscription(c,'SUBMARINER',3.87,7.46,.61,21)
+  inscription(c,'1000',4.98,2.38,.59,16,-2.23)
+  inscription(c,'ft',4.98,.72,.59,15,-.54,.22)
+  inscription(c,'= 300',4.98,2.32,.59,15,1.23)
+  inscription(c,'m',4.89,.85,.72,13,3.01,.20)
+ }
  inscription(c,'SUPERLATIVE CHRONOMETER',5.94,9.44,.50,19)
  inscription(c,'OFFICIALLY CERTIFIED',6.85,7.37,.50,19)
  coronet(c,0,13.21,.32)
@@ -154,7 +169,7 @@ function makeDial(hasDate:boolean){return new T.MeshLambertMaterial({color:0xf2f
   c.save();c.rotate(-sign*.112);inscription(c,sign<0?'SWISS':'MADE',13.2,1.95,.38,19);c.restore()
  }
 })})}
-const dials=new Map<boolean,T.MeshLambertMaterial>()
+const dials=new Map<Dial,T.MeshLambertMaterial>()
 const dateMap=map(512,384,c=>{
  const grad=c.createLinearGradient(0,0,0,384)
  grad.addColorStop(0,'#767783');grad.addColorStop(.22,'#dddfe2');grad.addColorStop(1,'white')
@@ -254,10 +269,11 @@ function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0){
  return put(p,new T.TorusGeometry(r,w,16,r>10?512:96),mirror,x,y,z)
 }
 
-function dialAssembly(parent:T.Object3D,hasDate:boolean){
+function dialAssembly(parent:T.Object3D,kind:Dial){
+ const hasDate=kind!=='noDate'
  const p=groupAt(parent,0,0,8.94)
- const dial=dials.get(hasDate)??makeDial(hasDate)
- dials.set(hasDate,dial)
+ const dial=dials.get(kind)??makeDial(kind)
+ dials.set(kind,dial)
  put(p,new T.CircleGeometry(15.36,384),dial).receiveShadow=true
  put(p,polar([[13.82,.01],[14.44,2.34]]),inner)
  wire(p,13.8,.07,.06)
@@ -288,10 +304,18 @@ function dialAssembly(parent:T.Object3D,hasDate:boolean){
   const a=i*tau/3
   box(hour,mirror,.69*sin(a),5.32+.69*cos(a),.24,.17,1.45,.07).rotation.z=-a
  }
- const minute=groupAt(p,0,0,1.32,-63*pi/180)
+ // Home time 09:10 on the 24-hour scale, local time 10:10.
+ const gmt=kind==='batman'
+ if(gmt){
+  const hand=groupAt(p,0,0,1.21,-(9+10/60)*tau/24)
+  box(hand,blueHand,0,5.16,.04,.32,10.42,.08,.02)
+  slab(hand,[[-1.49,10.04],[1.49,10.04],[0,13.58]],blueHand,0,.08,.026)
+  slab(hand,[[-1.05,10.35],[1.05,10.35],[0,12.88]],snow,.09,.025,.009)
+ }
+ const minute=groupAt(p,0,0,gmt?1.49:1.32,-(gmt?60:63)*pi/180)
  slab(minute,[[-.26,-.56],[-.26,1.52],[-.59,1.98],[-.59,11.18],[0,13.28],[.59,11.18],[.59,1.98],[.26,1.52],[.26,-.56]],mirror,0,.12,.055)
  box(minute,snow,0,6.63,.16,.86,9.02,.055)
- const seconds=groupAt(p,0,0,1.95,hasDate?1.39:-1.31)
+ const seconds=groupAt(p,0,0,1.95,gmt?2.30:hasDate?1.39:-1.31)
  box(seconds,mirror,0,4.63,0,.135,17.5,.12)
  box(seconds,print,0,4.63,.066,.075,17.5,.019)
  coin(seconds,mirror,.51,0,.16,0,-4.52)
@@ -337,11 +361,11 @@ function scallopedRim(p:T.Object3D){
   }),machined)
  }
 }
-function bezel(p:T.Object3D){
+function bezel(p:T.Object3D,gmt=false){
  put(p,polar([[18.3,8.13],[19.67,8.15],[19.67,8.55],[18.9,8.62]]),dark)
  scallopedRim(p)
  put(p,polar([[19.37,10.04],[19.45,10.71],[19.34,10.84],[19.21,10.86]]),mirror)
- put(p,polar([[19.29,10.8],[19.28,10.87],[15.47,11.66],[15.39,11.56]]),ceramic)
+ put(p,polar([[19.29,10.8],[19.28,10.87],[15.47,11.66],[15.39,11.56]]),gmt?blackBlue:ceramic)
  put(p,polar([[15.44,11.62],[15.36,11.70],[15.31,11.71],[15.14,11.71],[15.09,11.70],[14.96,11.57],[14.96,11.32],[14.89,11.30]]),machined)
  // Stamped numerals with radiused outer corners and smaller counters.
  const glyphs:Record<string,string>={
@@ -350,6 +374,8 @@ function bezel(p:T.Object3D){
   '2':'M-30 -22 V-38 Q-30 -50 -18 -50 H18 Q30 -50 30 -38 V-6 Q30 2 20 4 L-15 14 V35 H30 V50 H-30 V12 Q-30 3 -21 0 L15 -10 V-32 Q15 -35 12 -35 H-12 Q-15 -35 -15 -32 V-22 Z',
   '3':'M-30 -21 V-38 Q-30 -50 -18 -50 H18 Q30 -50 30 -38 V-9 Q30 -3 26 0 Q30 4 30 9 V38 Q30 50 18 50 H-18 Q-30 50 -30 38 V21 H-15 V32 Q-15 35 -12 35 H12 Q15 35 15 32 V8 H-7 V-7 H15 V-32 Q15 -35 12 -35 H-12 Q-15 -35 -15 -32 V-21 Z',
   '4':'M11 -50 H26 V10 H35 V25 H26 V50 H11 V25 H-35 V10 Z M11 -26 L-16 10 H11 Z',
+  '6':'M30 -21H15V-35H-15V-9H18Q30 -9 30 3V38Q30 50 18 50H-18Q-30 50 -30 38V-38Q-30 -50 -18 -50H18Q30 -50 30 -38Z M-15 6V35H15V6Z',
+  '8':'M-18 -50H18Q30 -50 30 -38V-10Q30 -3 24 0Q30 3 30 10V38Q30 50 18 50H-18Q-30 50 -30 38V10Q-30 3 -24 0Q-30 -3 -30 -10V-38Q-30 -50 -18 -50Z M-15 -35V-7H15V-35Z M-15 7V35H15V7Z',
   '5':'M-29 -50 H29 V-35 H-14 V-10 H18 Q30 -10 30 2 V38 Q30 50 18 50 H-18 Q-30 50 -30 38 V21 H-15 V32 Q-15 35 -12 35 H12 Q15 35 15 32 V8 Q15 5 12 5 H-29 Z'
  }
  function digit(obj:T.Group,id:string,x:number){
@@ -359,6 +385,22 @@ function bezel(p:T.Object3D){
   g.scale(.0268,-.0268,-.0268)
   g.translate(0,0,.043)
   put(obj,g,print,x)
+ }
+ if(gmt){
+  for(let hour=0;hour<24;hour++){
+   const holder=groupAt(p,0,0,0,-hour*tau/24)
+   const mark=groupAt(holder,0,17.37,11.30)
+   mark.rotation.x=-.204
+   if(!hour)slab(mark,[[-2.18,1.34],[2.18,1.34],[0,-1.51]],print,0,.035)
+   else if(hour%2)coin(mark,print,.45,0,.055)
+   else if(hour<10)digit(mark,String(hour),0)
+   else{
+    const [left,right]=String(hour)
+    digit(mark,left,-.97)
+    digit(mark,right,left==='1'?.37:.97)
+   }
+  }
+  return
  }
  for(let i=0;i<60;i++){
   if(i>15&&i%5!==0)continue
@@ -380,7 +422,7 @@ function bezel(p:T.Object3D){
 }
 
 // Broad, convex lug tops taper to the spring bar. Separate polished flanks.
-function housing(p:T.Group){
+function housing(p:T.Group,lugInner=10.55){
  put(p,polar([[.01,0],[13,0],[15.4,1.25],[16,2.1],[18.7,2.7],[19.55,3.1],[19.8,5.3],[19.68,7.89],[19.4,8.18],[.01,8.18]]),mirror)
  for(const sy of [-1,1])for(const sx of [-1,1]){
   const lug=groupAt(p)
@@ -389,7 +431,7 @@ function housing(p:T.Group){
   const top=(y:number)=>8.02-.0083*Math.max(0,y-4)**2-.66*pow(y/24,30)+.085*sin((y-14)*.63)
   const bottom=(y:number)=>2.92-.009*Math.max(0,y-3)**2
   put(lug,grid(40,96,(u,v)=>{
-   const y=24*v,x=10.55+(edge(y)-10.55)*u
+   const y=24*v,x=lugInner+(edge(y)-lugInner)*u
    return [x,y,top(y)-.27*u*u-.08*pow(u,17)]
   }),satin)
   put(lug,grid(36,96,(u,v)=>{
@@ -398,9 +440,9 @@ function housing(p:T.Group){
   }),mirror)
   for(const z of [0,1])put(lug,grid(2,64,(u,v)=>{
    const y=24*v
-   return z?[10.55,y,T.MathUtils.lerp(bottom(y),top(y),u)]:[10.55+(edge(y)-10.55)*u,y,bottom(y)]
+   return z?[lugInner,y,T.MathUtils.lerp(bottom(y),top(y),u)]:[lugInner+(edge(y)-lugInner)*u,y,bottom(y)]
   }),mirror)
-  put(lug,grid(24,8,(u,v)=>[10.55+(edge(24)-10.55)*u,24+.065*sin(pi*v),T.MathUtils.lerp(top(24)-.27*u*u-.08*pow(u,17),bottom(24),v)]),mirror)
+  put(lug,grid(24,8,(u,v)=>[lugInner+(edge(24)-lugInner)*u,24+.065*sin(pi*v),T.MathUtils.lerp(top(24)-.27*u*u-.08*pow(u,17),bottom(24),v)]),mirror)
  }
  for(const sign of [-1,1]){
   const guard=groupAt(p);guard.scale.y=sign
@@ -434,7 +476,7 @@ function housing(p:T.Group){
 
 // The offset centre row overlaps two outer rows. Shape each link in its
 // own tangent plane, preserving the rounded roll-off into the hinge.
-function oyster(root:T.Group,a:number,b:number){
+function oyster(root:T.Group,a:number,b:number,polishedCenter=false){
  for(const sign of [-1,1]){
   const p=groupAt(root);p.rotation.z=sign<0?pi:0
   const end=new T.Vector3(0,23.4,1.73)
@@ -450,6 +492,7 @@ function oyster(root:T.Group,a:number,b:number){
   const len=path.getLength()
   const at=(s:number)=>path.getPointAt(T.MathUtils.clamp(s/len,0,1))
   for(const row of [-1,0,1]){
+   const face=polishedCenter&&!row?mirror:satin
    const x=row*7.45
    const width=row?5.92:8.85
    const endY=row?23.45:25.65
@@ -460,7 +503,7 @@ function oyster(root:T.Group,a:number,b:number){
     const z=6.92-.12*d-.054*d*d-.68*pow(v,14)-.11*pow(2*u-1,8)
     return [x+width*(u-.5),y,z]
    }
-   put(p,grid(24,84,endLink),satin)
+   put(p,grid(24,84,endLink),face)
    for(const side of [0,1])put(p,grid(4,84,(u,v)=>{
     const [px,y,z]=endLink(side,v)
     return [px,y,z-u*3.7]
@@ -484,7 +527,7 @@ function oyster(root:T.Group,a:number,b:number){
      const d=1-.04*pow(abs(2*u-1),36)
      return [(u-.5)*(w-.18*y*(1-taper)),y*(h-.05)*.5*d,1.66*z*d]
     })
-    const o=put(p,g,satin,row*(7.45-1.41*taper),mid.y,mid.z+(row?0:.09))
+    const o=put(p,g,face,row*(7.45-1.41*taper),mid.y,mid.z+(row?0:.09))
     o.rotation.x=Math.atan2(to.z-from.z,to.y-from.y)
     for(const side of [-1,1]){
      const plate=grid(1,88,(u,v)=>{
@@ -499,6 +542,21 @@ function oyster(root:T.Group,a:number,b:number){
 }
 export function submariner(a:number,b:number,hasDate:boolean){
  const p=new T.Group()
- housing(p);oyster(p,a,b);bezel(p);dialAssembly(p,hasDate)
+ housing(p);oyster(p,a,b);bezel(p);dialAssembly(p,hasDate?'date':'noDate')
  return p
+}
+
+// The BLNR shares the Oyster construction, with a smaller bezel and narrower band.
+export function gmtBatman(a:number,b:number){
+ const root=new T.Group()
+ const head=groupAt(root)
+ const scale=40/40.48
+ head.scale.set(scale,scale,12/12.33)
+ housing(head,10.05/scale)
+ bezel(head,true)
+ dialAssembly(head,'batman')
+ const band=groupAt(root)
+ band.scale.x=20/20.91
+ oyster(band,a,b,true)
+ return root
 }

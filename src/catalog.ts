@@ -3,6 +3,7 @@ export type WatchId =
  | 'rolex-submariner'
  | 'rolex-datejust-36'
  | 'rolex-datejust-41'
+ | 'rolex-gmt-batman'
  | 'tissot-prx-35'
  | 'tissot-prx-38'
  | 'tissot-prx-40'
@@ -75,6 +76,17 @@ export const WATCHES: WatchEntry[] = [
   size: '41 mm',
   material: 'Oystersteel & White Gold',
   pinionHeight: 10.88
+ },
+ {
+  id: 'rolex-gmt-batman',
+  brand: 'Rolex',
+  type: 'GMT',
+  name: 'GMT-Master II "Batman"',
+  label: 'Batman · 40 mm · Oyster',
+  reference: '126710BLNR',
+  size: '40 mm',
+  material: 'Oystersteel',
+  pinionHeight: 10.78
  },
  {
   id: 'tissot-prx-35',

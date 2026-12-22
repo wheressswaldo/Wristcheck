@@ -16,7 +16,7 @@ const server=await createServer({
     tilt=y
     view.angle=0
     zoom=Math.max(view.width,view.height)/64
-    draw()
+    draw(true)
     if(renderer.getContext().isContextLost())throw Error('Lost WebGL context for '+id)
     return canvas
    }`

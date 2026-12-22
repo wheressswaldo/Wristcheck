@@ -98,6 +98,8 @@ The case dimensions below come from published specifications. Corner radii, loca
 
 ### Diagnosing moving highlights
 
+The live view uses multisampling and samples metal normals inside the covered part of each triangle. After 150 ms of rest, the viewer averages four slightly offset views. Exports and review sheets use the same four samples immediately. Compare moving and settled frames at identical zoom. White flecks that disappear after settling often come from polished edges thinner than a pixel. Check the hands, marker rims, crystal seat and centre links before adding more geometry.
+
 1. Freeze the camera and compare a close-up with a wrist-size view. Rotate a few degrees each way. A persistent polygon points to the outline. A single vertical pinch points to the seam normals. Sparkle that changes with zoom can come from subpixel highlights, grain or overlapping surfaces.
 2. In a turned surface, share the first and last normal at each profile height. Match adjacent segment counts on thin concentric parts. Check face winding with a one-sided material. A two-sided mirror can hide reversed faces.
 3. Filter each reflected light strip using the screen-space derivative of its coordinate. Subtract two softened steps so a narrow strip loses intensity as it shrinks below one pixel. Blend the front and back of the studio across the horizon. Attenuate grain across the brushing direction as it becomes too fine to resolve.
@@ -124,6 +126,7 @@ Band widths run from the case toward the clasp. The second value is the target w
 | [Datejust 41](https://www.rolex.com/watches/datejust/m126334-0002) | ~39.6 x 47.5 x ~11.7 | 21 to ~16 | 41 is the catalog diameter. The model uses a 39.5 bezel. [Fit data](https://tempuseuropa.com/en/reference/rolex-datejust-41-126334) and [strap sizing](https://delugs.com/pages/rolex-datejust-41-126334-0006) are secondary sources. |
 | [Submariner Date](https://www.rolex.com/watches/submariner/m126610ln-0001) | 40.47 x 48.13 x 12.33 | 21 to ~17 | Nominal 41. See the [caliper discussion](https://rolexforums.com/archive/index.php/t-813791.html). |
 | [Submariner](https://www.rolex.com/watches/submariner/m124060-0001) | 40.47 x 48.13 x 12.33 | 21 to ~17 | Shared case approximation for the two [41 mm references](https://timelessticks.com/models/rolex-submariner/). |
+| [GMT-Master II Batman](https://www.rolex.com/en-us/watches/gmt-master-ii/m126710blnr-0003) | 40 x ~47.56 x ~12 | 20 to ~16 | Oyster 126710BLNR-0003. [Fit measurements](https://millenarywatches.com/rolex-126710blnr-dimensions-size/) inform thickness and lug width. The case profile and lug span are adapted from the Submariner. |
 | [PRX 35](https://www.tissotwatches.com/en-in/T1372071104100.html) | 35 x 35 x 10.93 | ~24.1 to ~16 | Published connector 11. |
 | [PRX Titanium](https://www.tissotwatches.com/en-gb/T1378074404100.html) | 38 x 37.5 x 10.98 | ~26.2 to ~17 | Published connector 11. |
 | [PRX 40](https://www.tissotwatches.com/en-gb/T1374071104100.html) | 40 x 39.5 x 10.93 | ~27.6 to ~18 | Published connector 12. |
@@ -144,6 +147,7 @@ Band widths run from the case toward the clasp. The second value is the target w
 
 Use face-on photos for text placement. Normalize cap height, line width and vertical position to the dial radius. Keep the plate, print and reflective applied furniture separate. The vector shapes are visual approximations. The manufacturers' original fonts and manufacturing drawings were unavailable.
 
+- Check the Batman against the [Rolex brochure](https://assets.rolex.com/api/brochure/en/gmt-master-ii/m126710blnr-0003.pdf). The blue ceramic runs from 6 through 12 to 18. Centre the colour split on the 6 and 18 numerals. Use odd-hour dots and a solid triangle at midnight. Read the blue arrow against the 24-hour scale. Its minutes should agree with the local minute hand. Check that the polished centre links stay distinct from the brushed sides.
 - The Datejust needs the Rolex wordmark, a separate DATEJUST line, an applied coronet, and the correct minute scale for each size. The 41 has five-minute numbers. Rotate the light and check that the sunburst moves while the print stays legible. Check the date against the edge of the magnifier at an angle.
 - Compare the Datejust and PRX photos linked above with the rendered sheet. Check the width of TISSOT, the small 1853 line and the slanted PRX. A heavy waffle pattern can swallow thin strokes.
 - AP and Cartier need sharp thick-to-thin transitions. Grand Seiko needs pointed joins. Omega needs a connected script and a separate symbol. Compare these shapes at close range, then check legibility at wrist size.

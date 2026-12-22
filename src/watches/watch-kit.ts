@@ -31,7 +31,8 @@ export function metalShader(kind:number){
   transparent:kind===8,
   depthWrite:kind!==8,
   vertexShader:`
-   varying vec3 N,P,L;
+   centroid varying vec3 N;
+  varying vec3 P,L;
    void main(){
     N=normalMatrix*normal;
     L=position;
@@ -39,7 +40,8 @@ export function metalShader(kind:number){
     gl_Position=projectionMatrix*vec4(P,1.);
    }`,
   fragmentShader:`
-   varying vec3 N,P,L;
+   centroid varying vec3 N;
+  varying vec3 P,L;
    uniform float angle;
    uniform vec3 tint;
    uniform sampler2D photo;

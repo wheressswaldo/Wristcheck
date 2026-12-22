@@ -1,4 +1,5 @@
 import './style.css'
+import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import * as T from 'three'
 import {createIcons,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,X} from 'lucide'
 import {build,studio} from './model'
@@ -32,8 +33,50 @@ let current=WATCHES[0],cloth=0,tone=2,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view
 let pickBrand=current.brand,pickType=current.type
 const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
 const size=$('#Wrist input') as HTMLInputElement
-let frame=0
-function draw(){
+// MSAA covers silhouettes, but a narrow polished bevel can still sample a
+// different light strip in every pixel. Average four subpixel views on the GPU.
+// Keep the framebuffer's display colours and premultiplied alpha intact.
+const blend=new T.ShaderMaterial({
+ uniforms:{previous:{value:null as T.FramebufferTexture|null}},
+ vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`uniform sampler2D previous;
+ void main(){gl_FragColor=texelFetch(previous,ivec2(gl_FragCoord.xy),0);}`,
+ transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,
+ blendSrc:T.ConstantAlphaFactor,blendDst:T.OneMinusConstantAlphaFactor
+})
+const quad=new FullScreenQuad(blend)
+const offsets=[[-.375,-.125],[.125,-.375],[.375,.125],[-.125,.375]]
+function renderStill(){
+ const {width,height}=canvas
+ const history=blend.uniforms.previous
+ if(history.value?.image.width!==width||history.value.image.height!==height){
+  history.value?.dispose()
+  history.value=new T.FramebufferTexture(width,height)
+ }
+ const aspect=camera.aspect
+ const shadows=renderer.shadowMap.autoUpdate
+ try{
+  for(const [i,[x,y]] of offsets.entries()){
+   camera.setViewOffset(width,height,x,y,width,height)
+   renderer.render(scene,camera)
+   renderer.shadowMap.autoUpdate=false
+   if(i){
+    renderer.autoClear=false
+    blend.blendAlpha=i/(i+1)
+    quad.render(renderer)
+    renderer.autoClear=true
+   }
+   if(i<offsets.length-1)renderer.copyFramebufferToTexture(history.value)
+  }
+ }finally{
+  renderer.autoClear=true
+  renderer.shadowMap.autoUpdate=shadows
+  camera.aspect=aspect
+  camera.clearViewOffset()
+ }
+}
+let frame=0,settle=0
+function draw(still=false){
  frame=0
  camera.aspect=innerWidth/innerHeight
  const portrait=camera.aspect<.9
@@ -45,10 +88,12 @@ function draw(){
  arm.rotation.set(roll+(auto?.49*Math.sin(performance.now()/1050):0),tilt,angle,'ZXY')
  // The pinion sits above the wrist surface. Compensate for its full rotated offset.
  centerDial(arm,current.pinionHeight)
+ if(still)return renderStill()
  renderer.render(scene,camera)
  if(auto)queue()
+ else settle=window.setTimeout(renderStill,150)
 }
-function queue(){if(!frame)frame=requestAnimationFrame(draw)}
+function queue(){clearTimeout(settle);if(!frame)frame=requestAnimationFrame(()=>draw())}
 function resize(){
  renderer.setPixelRatio(Math.min(2,Math.max(devicePixelRatio,Math.sqrt(5200000/(innerWidth*innerHeight)))))
  renderer.setSize(innerWidth,innerHeight,false);queue()
@@ -161,7 +206,7 @@ $('#full').onclick=async()=>{
 }
 $('#save').onclick=()=>{
  renderer.setClearColor(0x35302c,1)
- renderer.render(scene,camera)
+ renderStill()
  const a=document.createElement('a');a.download='Wristcheck-'+$('#make').textContent+'.png';a.href=canvas.toDataURL();a.click()
  renderer.setClearColor(0,0);queue()
 }
