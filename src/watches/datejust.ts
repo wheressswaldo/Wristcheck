@@ -20,8 +20,8 @@ export interface DatejustSpec {
 // Photo-calibrated Rolex Datejust 36 (126234) & 41 (126334)
 // Model names are nominal. Use the bezel and dial opening as independent dimensions.
 export const DATEJUST_SPECS:Record<'36'|'41',DatejustSpec>={
- '36':{size:36,width:36.0,lugToLug:43.3,thickness:11.7,bezelOD:35.6,dialRadius:14.30,lugW:20.0,claspW:15.5,hasFiveMinNums:false},
- '41':{size:41,width:39.6,lugToLug:47.5,thickness:11.7,bezelOD:39.5,dialRadius:15.90,lugW:21.0,claspW:16.0,hasFiveMinNums:true}
+ '36':{size:36,width:36.0,lugToLug:43.3,thickness:11.7,bezelOD:35.6,dialRadius:14.70,lugW:20.0,claspW:15.5,hasFiveMinNums:false},
+ '41':{size:41,width:39.6,lugToLug:47.5,thickness:11.7,bezelOD:39.5,dialRadius:16.30,lugW:21.0,claspW:16.0,hasFiveMinNums:true}
 }
 
 const djDialCache=new Map<number,T.Material>()
@@ -123,18 +123,19 @@ const djCyclopsMat=new T.ShaderMaterial({
 })
 djCyclopsMat.userData.shared=true
 
-// A continuous skirt and inner lip close the ends of each white-gold flute.
+// A continuous skirt and wider smooth inner rim close the ends of each white-gold flute.
 function buildFlutedBezel(parent:T.Object3D,spec:DatejustSpec){
  const outer=spec.bezelOD/2, innerR=spec.dialRadius*1.012
+ const rimW=spec.bezelOD*.014, fluteIn=innerR+rimW
  const base=spec.thickness-2.92, top=spec.thickness-.48
  put(parent,polar([[outer-.18,base],[outer,base+.12],[outer,base+.42],
-  [outer-.12,base+.56],[innerR+.18,top-.42],[innerR+.18,top-.04],
-  [innerR+.12,top],[innerR,top],[innerR,base+.28]]),MAT.flatMirror)
+  [outer-.14,base+.50],[fluteIn+.02,top-.42],[fluteIn+.02,top-.06],
+  [innerR+.14,top],[innerR,top],[innerR,base+.28]]),MAT.flatMirror)
  const count=spec.size===36?72:80
  const facets=grid(count*2,3,(u,v)=>{
   const t=u*tau, peak=Math.round(u*count*2)%2
-  const r=[outer,outer-.11,innerR+.28,innerR+.16][Math.round(v*3)]
-  const z=[base+.39,base+.53+peak*.36,top-.26+peak*.26,top-.04][Math.round(v*3)]
+  const r=[outer,outer-.11,fluteIn+.10,fluteIn][Math.round(v*3)]
+  const z=[base+.39,base+.53+peak*.36,top-.24+peak*.22,top-.06][Math.round(v*3)]
   return [sin(t)*r,cos(t)*r,z]
  }).toNonIndexed()
  facets.computeVertexNormals()
