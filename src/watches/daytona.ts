@@ -1,5 +1,5 @@
 import {inscription} from './dial-print.ts'
-import {wordmark,coronet,inner} from './submariner.ts'
+import {wordmark,coronet,inner,studioBands,studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
 import * as T from 'three'
 import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,slab,buildThreeLinkBracelet,sharedStd} from './watch-kit.ts'
 
@@ -122,94 +122,130 @@ const daytonaDialTex=canvasTex(2048,2048,c=>{
 })
 const daytonaDialMat=sharedStd({map:daytonaDialTex,roughness:.32,metalness:.04,envMapIntensity:.45})
 
-// Shared helper to paint the 126500LN Cerachrom tachymeter engraving mask:
-// - 2-line stacked "UNITS PER" / "HOUR" at ~12:45
-// - Outer numerals 400..60 with inner-rim triangles & fine tick marks between 100 and 60
-function paintBezelMask(c:CanvasRenderingContext2D,bg:string,fg:string){
+// Exact 126500LN Cerachrom tachymeter engraving height/mask (2048x2048):
+// - White (1.0) = depressed platinum-filled engraving, Black (0.0) = mirror-gloss black Cerachrom ceramic.
+// - Verified directly against 126500LN macro & wrist photos:
+//   * 2-line stacked "UNITS PER" / "HOUR" right past 12 o'clock
+//   * Bold wide geometric numerals: 400, 300, 240, 200, 180, 160, 140, 130, 120, 110, 100, 90, 85, 80, 75, 70, 65, 60
+//   * Bold outward-pointing triangles on the inner side of each numeral
+//   * Bold radial bars at 190, 170, 150 (no dots)
+//   * Continuous inner tick scale from 100 through 60
+const daytonaBezelMask=canvasTex(2048,2048,c=>{
  const half=1024, bOut=19.12, sc=half/bOut
  c.translate(half,half); c.scale(sc,sc)
- c.fillStyle=bg; c.fillRect(-20,-20,40,40)
- c.fillStyle=fg
+ c.fillStyle='#000000'; c.fillRect(-20,-20,40,40)
+ c.fillStyle='#ffffff'
+ c.textAlign='center'; c.textBaseline='middle'
 
- // 2-line stacked UNITS PER / HOUR between 60 (12:00) and 400 (1:30)
- const drawArcText=(txt:string,rTxt:number,startTurn:number,stepTurn:number,h:number)=>{
+ const drawBoldArc=(txt:string,rTxt:number,startTurn:number,stepTurn:number,px:number,stretchX=1.08)=>{
+  c.font=`700 ${px}px "Arial","Helvetica Neue",sans-serif`
   for(let i=0;i<txt.length;i++){
    const ch=txt[i]
    if(ch===' ')continue
    const ang=(startTurn+i*stepTurn)*tau-pi/2
-   c.save(); c.translate(cos(ang)*rTxt,sin(ang)*rTxt); c.rotate(ang+pi/2)
-   inscription(c,ch,0,ch==='I'?.16:.48,h,13)
+   c.save(); c.translate(cos(ang)*rTxt,sin(ang)*rTxt); c.rotate(ang+pi/2); c.scale(stretchX,1)
+   c.fillText(ch,0,0)
    c.restore()
   }
  }
- drawArcText('UNITS PER',17.78,.025,.0098,.68)
- drawArcText('HOUR',16.82,.050,.0112,.68)
+ // 2-line stacked UNITS PER / HOUR cleanly between 60 (12:00) and 400 (1:30 = 0.15 turns)
+ drawBoldArc('UNITS PER',18.02,.026,.0102,.96,1.04)
+ drawBoldArc('HOUR',16.92,.048,.0118,.96,1.04)
 
- // Fine inner-rim subdivision ticks between 100 and 60 (matching 126500LN macro!)
+ // Continuous inner hairline + crisp radial ticks between 100 and 60
+ c.strokeStyle='#ffffff'; c.lineWidth=.14
+ c.beginPath(); c.arc(0,0,15.66,(3600/100/60)*tau-pi/2,tau-pi/2); c.stroke()
  for(let rate=61;rate<100;rate++){
   if(rate%5===0)continue
   const ang=(3600/rate/60)*tau-pi/2
   c.save(); c.rotate(ang+pi/2)
-  c.fillRect(-.055,-16.22,.11,.46)
+  c.fillRect(-.075,-16.36,.15,.68)
   c.restore()
  }
- // Continuous thin inner hairline between 100 and 60
- c.strokeStyle=fg; c.lineWidth=.10
- c.beginPath(); c.arc(0,0,15.78,(3600/100/60)*tau-pi/2,tau-pi/2); c.stroke()
 
- // Official Daytona tachymeter rates: numerals on outer track, triangles along inner rim
- const rates=[400,300,240,200,180,160,150,140,130,120,110,100,90,85,80,75,70,65,60]
+ // Official 126500LN rates (no 150 numeral — 150, 170, 190 are bold radial bars!)
+ const rates=[400,300,240,200,180,160,140,130,120,110,100,90,85,80,75,70,65,60]
  for(const rate of rates){
   const sec=3600/rate
   const ang=(sec/60)*tau-pi/2
   const lbl=String(rate)
-  const rTxt=17.64
-  // Signature Daytona triangle on the INNER side of each numeral (pointing outward toward the numeral)
+  // Large bold outward-pointing triangle on the inner rim
   c.save(); c.rotate(ang+pi/2)
-  if(rate===60){
-   c.beginPath()
-   c.moveTo(-.36,-15.86); c.lineTo(.36,-15.86); c.lineTo(0,-16.58)
-   c.closePath(); c.fill()
-  }else if(rate>=100){
-   c.beginPath()
-   c.moveTo(-.38,-15.88); c.lineTo(.38,-15.88); c.lineTo(0,-16.60)
-   c.closePath(); c.fill()
-  }else{
-   // Between 90 and 65: wider inner triangle integrated into the fine tick scale
-   c.beginPath()
-   c.moveTo(-.40,-15.80); c.lineTo(.40,-15.80); c.lineTo(0,-16.55)
-   c.closePath(); c.fill()
-  }
+  c.beginPath()
+  c.moveTo(-.48,-15.68); c.lineTo(.48,-15.68); c.lineTo(0,-16.64)
+  c.closePath(); c.fill()
   c.restore()
 
-  // Numerals along outer track with base facing center
-  c.save(); c.translate(cos(ang)*rTxt,sin(ang)*rTxt)
-  c.rotate(ang+pi/2)
-  const adv=lbl.length===3?.49:.55
-  inscription(c,lbl,0,adv*lbl.length,.98,13)
+  // Large bold wide Daytona numeral on the outer track
+  const rTxt=17.88
+  const fontSize=lbl.length===3?1.44:1.52
+  c.save(); c.translate(cos(ang)*rTxt,sin(ang)*rTxt); c.rotate(ang+pi/2); c.scale(1.10,1)
+  c.font=`700 ${fontSize}px "Arial","Helvetica Neue",sans-serif`
+  c.fillText(lbl,0,0)
   c.restore()
  }
 
- // Intermediate dots between 200 and 100 (at 190, 170, 155, 145, 135, 125, 115, 105)
- for(const rate of [190,170,135,125,115,105]){
+ // Bold rectangular bars at 190, 170, 150 (matching 126500LN photos)
+ for(const rate of [190,170,150]){
   const ang=(3600/rate/60)*tau-pi/2
-  c.beginPath(); c.arc(cos(ang)*16.25,sin(ang)*16.25,.18,0,tau); c.fill()
+  c.save(); c.rotate(ang+pi/2)
+  c.fillRect(-.18,-18.30,.36,1.25)
+  c.restore()
  }
-}
-
-// High-gloss black Cerachrom ceramic bezel with genuinely depressed/recessed platinum-filled engravings!
-const daytonaBezelColor=canvasTex(2048,2048,c=>paintBezelMask(c,'#08090c','#e8ecf2'))
-const daytonaBezelBump=canvasTex(2048,2048,c=>paintBezelMask(c,'#e8e8e8','#181818')) // dark = recessed/depressed!
-const daytonaBezelRough=canvasTex(2048,2048,c=>paintBezelMask(c,'#141414','#7a7a7a')) // glossy 0.08 ceramic vs satin platinum!
-const daytonaBezelMat=sharedStd({
- map:daytonaBezelColor,
- bumpMap:daytonaBezelBump,
- bumpScale:.48,
- roughnessMap:daytonaBezelRough,
- roughness:1.0,
- metalness:.32,
- envMapIntensity:1.15
 })
+
+// Glossy black Cerachrom ceramic shader matching submariner.ts's mirror-ceramic look,
+// with 3D depressed/recessed platinum-filled tachymeter engravings from the mask gradient!
+const daytonaBezelMat=new T.ShaderMaterial({
+ uniforms:{mask:{value:daytonaBezelMask},angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
+ side:T.DoubleSide,
+ vertexShader:`
+  centroid varying vec3 N;
+  varying vec3 P;
+  varying vec2 vUv;
+  void main(){
+   N=normalMatrix*normal;
+   P=(modelViewMatrix*vec4(position,1.)).xyz;
+   vUv=uv;
+   gl_Position=projectionMatrix*vec4(P,1.);
+  }`,
+ fragmentShader:`
+  centroid varying vec3 N;
+  varying vec3 P;
+  varying vec2 vUv;
+  uniform sampler2D mask,photo;
+  uniform float angle,locationMix;
+  uniform vec3 tint;
+  ${studioBands}
+  void main(){
+   float m=texture2D(mask,vUv).r;
+   // Sample mask gradient to create a true depressed/recessed engraved bevel lip around every numeral & triangle
+   float eps=.0009;
+   float gx=texture2D(mask,vUv+vec2(eps,0.)).r-texture2D(mask,vUv-vec2(eps,0.)).r;
+   float gy=texture2D(mask,vUv+vec2(0.,eps)).r-texture2D(mask,vUv-vec2(0.,eps)).r;
+   vec3 n=normalize(N+vec3(gx*.55,gy*.55,0.));
+   vec3 v=normalize(-P);
+   vec3 r=reflect(-v,n);
+   r.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*r.xz;
+   float x=r.x+.18*r.y, y=r.y-.51*r.x;
+   // Mirror-gloss black Cerachrom ceramic reflection (crisp softbox glints + dark obsidian depth)
+   float cl=.005+.22*band(x,-.66,.22,.075)+.14*band(y,.78,.22,.09)+.07*band(x,.34,.14,.07)+.02*band(y,-.3,.35,.22);
+   vec2 euv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
+   vec3 env=textureLod(photo,euv,2.6).rgb;
+   env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.34);
+   vec3 ceramic=vec3(.008,.009,.011)+vec3(.94,.96,1.)*cl;
+   ceramic=mix(ceramic,ceramic*.45+env*.11,locationMix);
+   // Satin platinum-filled recessed engraving with subtle inner wall shadow
+   float recessShadow=clamp(1.-.38*(gx-gy),0.62,1.18);
+   float platLight=.46+.30*band(x,-.4,.45,.35)+.24*band(y,.4,.45,.35);
+   vec3 platinum=vec3(.78,.80,.83)*platLight*recessShadow;
+   platinum=mix(platinum,platinum*.72+env*.22,locationMix);
+   vec3 col=mix(ceramic,platinum,smoothstep(.18,.68,m));
+   gl_FragColor=vec4(col*tint,1.);
+   #include <colorspace_fragment>
+  }`
+})
+daytonaBezelMat.userData.shared=true
 
 function appliedCoronet(cr:T.Group,sc:number,mat:T.Material){
  for(let j=-2;j<=2;j++){
