@@ -54,11 +54,12 @@ export function metalShader(kind:number){
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    float l=.006+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
-      +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
-      +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
-    float back=.045+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
-    l=mix(back,l+.045+.07*r.y,smoothstep(-.16,.16,r.z));
+    float l=.04+.72*band(x,-.54,.23,.065)+.78*band(y,.66,.16,.055)
+      +.58*band(y,-.55,.085,.050)+.82*band(x,.27,.046,.038)
+      +.32*band(x,.62,.19,.10)+.76*band(y,.38,.065,.048);
+    float back=.055+.52*band(y,.1,.25,.14)+.58*band(x,.73,.12,.065)+.28*band(x,-.32,.2,.18);
+    l=mix(back,l+.05+.09*r.y+.05*r.x,smoothstep(-.18,.18,r.z));
+    l=l/(1.+.52*l)*1.12;
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
     vec3 env=textureLod(photo,uv,(MK==1||MK==2||MK==4||MK==5)?5.8:3.6).rgb;
     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.36);

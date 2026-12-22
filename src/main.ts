@@ -46,9 +46,18 @@ const blend=new T.ShaderMaterial({
  transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,
  blendSrc:T.ConstantAlphaFactor,blendDst:T.OneMinusConstantAlphaFactor
 })
+const gl=renderer.getContext()
+const debugInfo=gl.getExtension('WEBGL_debug_renderer_info')
+const gpuName=debugInfo?String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)):''
+const isSoftware=/SwiftShader|llvmpipe|Software/i.test(gpuName)
+const maxDim=Math.min(4096,renderer.capabilities.maxTextureSize)
 const quad=new FullScreenQuad(blend)
-const offsets=[[-.375,-.125],[.125,-.375],[.375,.125],[-.125,.375]]
-function renderStill(){
+const offsets4:[number,number][]=[[-.375,-.125],[.125,-.375],[.375,.125],[-.125,.375]]
+const offsets8:[number,number][]=[
+ [-.4375,-.1875],[.0625,-.4375],[.4375,-.0625],[-.0625,.4375],
+ [-.3125,.1875],[.1875,.1875],[.3125,-.3125],[-.1875,-.0625]
+]
+function renderStill(samples=offsets8){
  const {width,height}=canvas
  const history=blend.uniforms.previous
  if(history.value?.image.width!==width||history.value.image.height!==height){
@@ -58,7 +67,7 @@ function renderStill(){
  const aspect=camera.aspect
  const shadows=renderer.shadowMap.autoUpdate
  try{
-  for(const [i,[x,y]] of offsets.entries()){
+  for(const [i,[x,y]] of samples.entries()){
    camera.setViewOffset(width,height,x,y,width,height)
    renderer.render(scene,camera)
    renderer.shadowMap.autoUpdate=false
@@ -68,7 +77,7 @@ function renderStill(){
     quad.render(renderer)
     renderer.autoClear=true
    }
-   if(i<offsets.length-1)renderer.copyFramebufferToTexture(history.value)
+   if(i<samples.length-1)renderer.copyFramebufferToTexture(history.value)
   }
  }finally{
   renderer.autoClear=true
@@ -77,7 +86,8 @@ function renderStill(){
   camera.clearViewOffset()
  }
 }
-let frame=0,settle=0,secondsHand:T.Object3D|null=null,lastBeat=-1,dirty=true
+const points=new Map<number,PointerEvent>()
+let frame=0,settle=0,secondsHand:T.Object3D|null=null,lastBeat=-1,dirty=true,lastInteract=0
 const clockStart=performance.now()
 function updateSeconds(now:number){
  if(!secondsHand||!current.beatRate)return false
@@ -108,9 +118,13 @@ function draw(still=false){
  updateBackdrop(camera.aspect,curRoll,tilt,zoom)
  // The pinion sits above the wrist surface. Compensate for its full rotated offset.
  centerDial(arm,current.pinionHeight)
- if(still)return renderStill()
+ if(still)return renderStill(offsets8)
+ const settled=!auto&&!points.size&&performance.now()-lastInteract>180
+ if(settled&&!isSoftware&&current.beatRate&&current.beatRate!=='continuous'){
+  return renderStill(offsets4)
+ }
  renderer.render(scene,camera)
- if(!auto&&!current.beatRate)settle=window.setTimeout(renderStill,150)
+ if(!auto&&!current.beatRate)settle=window.setTimeout(()=>renderStill(offsets8),150)
 }
 function tick(now:number){
  frame=requestAnimationFrame(tick)
@@ -119,7 +133,10 @@ function tick(now:number){
 }
 function queue(){clearTimeout(settle);dirty=true;if(!frame)frame=requestAnimationFrame(tick)}
 function resize(){
- renderer.setPixelRatio(Math.min(2,Math.max(devicePixelRatio,Math.sqrt(5200000/(innerWidth*innerHeight)))))
+ const targetPx=isSoftware?5200000:10500000
+ const capRatio=isSoftware?2:Math.min(3,maxDim/Math.max(innerWidth,innerHeight,1))
+ const ideal=Math.max(devicePixelRatio*(isSoftware?1:1.5),Math.sqrt(targetPx/(innerWidth*innerHeight)))
+ renderer.setPixelRatio(Math.min(capRatio,ideal))
  renderer.setSize(innerWidth,innerHeight,false);queue()
 }
 window.onresize=resize;resize()
@@ -224,7 +241,7 @@ function animate(on:boolean){
  auto=on;$('#play').innerHTML=on?'<i data-lucide="pause"></i>':'<i data-lucide="play"></i>';icons();queue()
 }
 $('#play').onclick=()=>{hideHint();animate(!auto)}
-function scale(f:number){zoom=T.MathUtils.clamp(zoom*f,.60,Math.max(view.height,view.width/camera.aspect)/46);queue()}
+function scale(f:number){lastInteract=performance.now();zoom=T.MathUtils.clamp(zoom*f,.60,Math.max(view.height,view.width/camera.aspect)/46);queue()}
 $('#plus').onclick=()=>scale(1.15)
 $('#minus').onclick=()=>scale(1/1.15)
 function reset(){zoom=DEFAULT_ZOOM;roll=view.roll;tilt=view.tilt;animate(false)}
@@ -240,9 +257,9 @@ $('#save').onclick=()=>{
  const a=document.createElement('a');a.download='Wristcheck-'+$('#make').textContent+'.png';a.href=canvas.toDataURL();a.click()
  renderer.setClearColor(0,0);queue()
 }
-const points=new Map<number,PointerEvent>()
 function distance(){const [a,b]=[...points.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 function turn(x:number,y:number){
+ lastInteract=performance.now()
  const delta=wristDelta(x,y,view.angle+(camera.aspect<.9?.18:0))
  roll=T.MathUtils.clamp(roll+delta.roll,-1.37,1.37)
  tilt=T.MathUtils.clamp(tilt+delta.tilt,-.68,.68)

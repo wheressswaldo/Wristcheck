@@ -12,13 +12,15 @@ export const reflection={value:null as T.Texture|null}
 export const locationMix={value:0}
 export const lightColor={value:new T.Color()}
 
-// Integrate narrow highlights across the pixel footprint on curved metal.
+// Integrate narrow highlights across the pixel footprint on curved metal,
+// attenuating subpixel-thin edges so bevels never speckle during rotation.
 export const studioBands=`
  float band(float x,float center,float width,float blur){
    float footprint=min(fwidth(x),2.);
-   float soft=sqrt(blur*blur+.36*footprint*footprint);
+   float soft=sqrt(blur*blur+.48*footprint*footprint);
    float d=x-center;
-   return smoothstep(-width-soft,-width+soft,d)-smoothstep(width-soft,width+soft,d);
+   float b=smoothstep(-width-soft,-width+soft,d)-smoothstep(width-soft,width+soft,d);
+   return b*(width/(width+.45*max(0.,footprint-width)));
  }
 `
 
@@ -53,11 +55,12 @@ function finish(kind:number){
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    float l=.006+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
-      +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
-      +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
-    float back=.045+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
-    l=mix(back,l+.045+.07*r.y,smoothstep(-.16,.16,r.z));
+    float l=.04+.72*band(x,-.54,.23,.065)+.78*band(y,.66,.16,.055)
+      +.58*band(y,-.55,.085,.050)+.82*band(x,.27,.046,.038)
+      +.32*band(x,.62,.19,.10)+.76*band(y,.38,.065,.048);
+    float back=.055+.52*band(y,.1,.25,.14)+.58*band(x,.73,.12,.065)+.28*band(x,-.32,.2,.18);
+    l=mix(back,l+.05+.09*r.y+.05*r.x,smoothstep(-.18,.18,r.z));
+    l=l/(1.+.52*l)*1.12;
     #if FINISH == 1
       float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
       // Broad satin reflections on the link faces, sharper at the shoulders.
