@@ -76,6 +76,12 @@ await page.locator('#brands button[data-brand="Rolex"]').click()
 await page.locator('#types button[data-type="Chronograph"]').click()
 await page.locator('[data-model="rolex-daytona-panda"]').click()
 assert.equal(await page.locator('h1').innerText(),'Cosmograph Daytona')
+for(const [id,name,ref] of [['black','Black','126500LN-0002'],['ice-blue','Ice Blue','126506-0001']]){
+ await page.getByRole('button',{name:'Watch',exact:true}).click()
+ await page.locator('[data-model="rolex-daytona-'+id+'"]').click()
+ assert.equal(await page.locator('h1').innerText(),'Cosmograph Daytona '+name)
+ assert.ok((await page.locator('#details').innerText()).includes(ref))
+}
 await page.getByRole('button',{name:'Watch',exact:true}).click()
 await page.locator('#types button[data-type="GMT"]').click()
 await page.locator('[data-model="rolex-gmt-batman"]').click()

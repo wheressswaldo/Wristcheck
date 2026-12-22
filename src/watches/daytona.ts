@@ -5,123 +5,136 @@ import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,slab,sharedStd} from '
 
 const {sin,cos,PI:pi,pow,min,max,sqrt}=Math
 
-// Photo-calibrated Rolex Cosmograph Daytona "Panda" Ref. 126500LN:
-// - 40 mm nominal (~39.6 mm case / 39.0 mm bezel OD with thin Oystersteel outer rim around glossy black Cerachrom)
-// - 47.6 mm lug-to-lug, 11.9 mm thickness, sleek slender tapered Oyster lugs, 20 -> 16 mm PCL Oyster bracelet
-// - Glossy white lacquer dial, pointed obelisk white-gold indices + short batons at 3/6/9
-// - Large thin-ringed black Panda subdials with concentric snailed grooves & radially oriented numerals
-// - 2-line UNITS PER / HOUR + depressed platinum-filled tachymeter numerals on high-gloss black ceramic bezel
-// - Calibre 4131 (28,800 vph / 8 Hz), running seconds at 6 o'clock, Chromalight blue lume
+// Shared 40 mm Daytona case and 4131 register layout.
+type Finish='panda'|'black'|'iceBlue'
 const R=14.46
 const subR=4.51, subX=6.88, subY=.87, subY6=6.94
 const registers=[[subX,subY,-1.28],[-subX,subY,1.44],[0,-subY6,.42]] as const
 
-const daytonaDialTex=canvasTex(2048,2048,c=>{
- const half=1024, sc=half/(R*1.04)
- c.translate(half,half); c.scale(sc,sc)
+const dials=new Map<Finish,T.MeshStandardMaterial>()
+function dialMaterial(finish:Finish){
+ const cached=dials.get(finish)
+ if(cached)return cached
+ const black=finish==='black',ice=finish==='iceBlue'
+ const ink=black?'#fafafa':'#14161a'
+ const texture=canvasTex(2048,2048,c=>{
+  const half=1024, sc=half/(R*1.04)
+  c.translate(half,half); c.scale(sc,sc)
 
- // Crisp glossy porcelain-white Panda dial
- const bg=c.createRadialGradient(-2.5,-3.5,0,0,0,R*1.06)
- bg.addColorStop(0,'#fcfdfd'); bg.addColorStop(.72,'#f2f4f5'); bg.addColorStop(1,'#dfe3e6')
- c.fillStyle=bg; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
-
- // Fine 1/5-second outer minute/chronograph track (300 ticks, matching 126500LN macro)
- c.fillStyle='#14161a'
- for(let i=0;i<300;i++){
-  if(i>=147&&i<=153)continue // clean gap for SWISS [coronet] MADE at 6
-  c.save(); c.rotate(i*tau/300)
-  const maj=i%25===0, sec=i%5===0
-  if(maj) c.fillRect(-.075,-R*.968,.15,1.06)
-  else if(sec) c.fillRect(-.046,-R*.968,.092,.72)
-  else c.fillRect(-.024,-R*.976,.048,.40)
-  c.restore()
- }
-
- // 3 Large thin-ringed 126500LN Panda subdials with concentric azurage grooves & radial numerals
- // Note: canvas Y is downward, so 3h/9h sit at y = -subY (slightly above center) and 6h at y = +subY6.
- const subs:[number,number,string[],number,number][]=[
-  [subX,-subY,['30','10','20'],30,5],      // 3h 30-min recorder
-  [-subX,-subY,['12','3','6','9'],12,1],   // 9h 12-hour recorder
-  [0,subY6,['60','20','40'],60,5]          // 6h running seconds
- ]
- for(const [sx,sy,labels,ticks,majorStep] of subs){
-  c.save(); c.translate(sx,sy)
-  // Thin jet-black Panda chapter ring (126500LN has noticeably slimmer rings than 116500LN)
-  const innerR=subR*.774
-  c.fillStyle='#050608'
-  c.beginPath(); c.arc(0,0,subR,0,tau); c.fill()
-  // Fine concentric metallic snailed grooves (azurage) etched into the black ring itself!
-  c.strokeStyle='rgba(205,212,222,.31)'; c.lineWidth=.035
-  for(let r=innerR+.065;r<subR-.04;r+=.118){
-   c.beginPath(); c.arc(0,0,r,0,tau); c.stroke()
+  function field(radius:number,disc=false){
+   if(ice){
+    const g=c.createConicGradient(disc?-.32:.12,0,0)
+    const stops=disc?['#99c1ce','#d3f2fb','#80acbf','#c3e7f1','#99c1ce']:['#a0c6d3','#d9f4ff','#a1c8d6','#c7e9f5','#a0c6d3']
+    stops.forEach((color,i)=>g.addColorStop(i/4,color))
+    return g
+   }
+   const g=c.createRadialGradient(disc?-.6:-2.5,disc?-.7:-3.5,0,0,0,radius)
+   const colors=black?['#232428','#101115','#040508']:disc?['#f6f7f8','#eaedf0','#cfd4da']:['#fcfdfd','#f2f4f5','#dfe3e6']
+   g.addColorStop(0,colors[0]);g.addColorStop(disc?.82:.72,colors[1]);g.addColorStop(1,colors[2])
+   return g
   }
-  // Crisp thin silver inner & outer border lines framing the black ring
-  c.strokeStyle='rgba(220,226,234,.35)'; c.lineWidth=.045
-  c.beginPath(); c.arc(0,0,subR-.03,0,tau); c.stroke()
-  c.beginPath(); c.arc(0,0,innerR+.03,0,tau); c.stroke()
+  c.fillStyle=field(R*1.06); c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
 
-  // Silky pearlescent-white slightly recessed inner disc
-  const sg=c.createRadialGradient(-.6,-.7,0,0,0,innerR)
-  sg.addColorStop(0,'#f6f7f8'); sg.addColorStop(.82,'#eaedf0'); sg.addColorStop(1,'#cfd4da')
-  c.fillStyle=sg
-  c.beginPath(); c.arc(0,0,innerR,0,tau); c.fill()
-
-  // Crisp silver-white radial ticks on the black ring
-  c.fillStyle='#eef1f5'
-  const rMid=(subR+innerR)*.5
-  for(let i=0;i<ticks;i++){
-   const isLabeled=(ticks===30)?(i%10===0):(ticks===60?(i%20===0):(i%3===0))
-   if(isLabeled)continue
-   c.save(); c.rotate(i*tau/ticks)
-   const big=i%majorStep===0
-   const tW=big?.082:.046
-   const tLen=big?.68:.46
-   c.fillRect(-tW/2,-subR+.16,tW,tLen)
+  // Fine 1/5-second outer minute/chronograph track (300 ticks, matching 126500LN macro)
+  c.fillStyle=ink
+  for(let i=0;i<300;i++){
+   if(i>=147&&i<=153)continue // clean gap for SWISS [coronet] MADE at 6
+   c.save(); c.rotate(i*tau/300)
+   const maj=i%25===0, sec=i%5===0
+   if(maj) c.fillRect(-.075,-R*.968,.15,1.06)
+   else if(sec) c.fillRect(-.046,-R*.968,.092,.72)
+   else c.fillRect(-.024,-R*.976,.048,.40)
    c.restore()
   }
-  // Radially oriented silver-white numerals matching 126500LN macro (base facing subdial center)
-  labels.forEach((lbl,idx)=>{
-   const a=idx*tau/labels.length-pi/2
-   c.save(); c.translate(cos(a)*rMid,sin(a)*rMid); c.rotate(a+pi/2)
-   inscription(c,lbl,0,.46*lbl.length,.64,12)
+
+  // Three thin-ringed subdials with concentric azurage grooves & radial numerals
+  // Note: canvas Y is downward, so 3h/9h sit at y = -subY (slightly above center) and 6h at y = +subY6.
+  const subs:[number,number,string[],number,number][]=[
+   [subX,-subY,['30','10','20'],30,5],      // 3h 30-min recorder
+   [-subX,-subY,['12','3','6','9'],12,1],   // 9h 12-hour recorder
+   [0,subY6,['60','20','40'],60,5]          // 6h running seconds
+  ]
+  for(const [sx,sy,labels,ticks,majorStep] of subs){
+   c.save(); c.translate(sx,sy)
+   const innerR=subR*.774
+   if(black){
+    const steel=c.createLinearGradient(-subR,-subR,subR,subR)
+    const stops=['#a3a6ab','#ffffff','#b2b6be','#ebeff3','#9b9fa5']
+    stops.forEach((color,i)=>steel.addColorStop(i/4,color))
+    c.fillStyle=steel
+   }else c.fillStyle=ice?'#50251c':'#050608'
+   c.beginPath(); c.arc(0,0,subR,0,tau); c.fill()
+   // Fine concentric metallic snailed grooves (azurage) on the ring
+   c.strokeStyle=black?'rgba(46,51,57,.22)':ice?'rgba(255,209,185,.16)':'rgba(205,212,222,.31)'; c.lineWidth=.035
+   for(let r=innerR+.065;r<subR-.04;r+=.118){
+    c.beginPath(); c.arc(0,0,r,0,tau); c.stroke()
+   }
+   // Crisp thin silver inner & outer border lines framing the ring
+   c.strokeStyle='rgba(220,226,234,.35)'; c.lineWidth=.045
+   c.beginPath(); c.arc(0,0,subR-.03,0,tau); c.stroke()
+   c.beginPath(); c.arc(0,0,innerR+.03,0,tau); c.stroke()
+
+   c.fillStyle=field(innerR,true)
+   c.beginPath(); c.arc(0,0,innerR,0,tau); c.fill()
+
+   c.fillStyle=black?'#050608':'#eef1f5'
+   const rMid=(subR+innerR)*.5
+   for(let i=0;i<ticks;i++){
+    const isLabeled=(ticks===30)?(i%10===0):(ticks===60?(i%20===0):(i%3===0))
+    if(isLabeled)continue
+    c.save(); c.rotate(i*tau/ticks)
+    const big=i%majorStep===0
+    const tW=big?.082:.046
+    const tLen=big?.68:.46
+    c.fillRect(-tW/2,-subR+.16,tW,tLen)
+    c.restore()
+   }
+   // Radially oriented numerals matching 126500LN macro (base facing subdial center)
+   labels.forEach((lbl,idx)=>{
+    const a=idx*tau/labels.length-pi/2
+    c.save(); c.translate(cos(a)*rMid,sin(a)*rMid); c.rotate(a+pi/2)
+    inscription(c,lbl,0,.46*lbl.length,.64,12)
+    c.restore()
+   })
    c.restore()
-  })
-  c.restore()
- }
+  }
 
- // Keep the five lines clear of the raised registers.
- c.fillStyle='#101216'
- c.save()
- c.translate(0,-R*.605); c.scale(R*.368/6.96,R*.062/1.04); c.translate(0,4.47)
- wordmark(c); c.restore()
- inscription(c,'OYSTER PERPETUAL',-R*.534,R*.53,R*.033,19)
- inscription(c,'SUPERLATIVE CHRONOMETER',-R*.468,R*.61,R*.032,17)
- inscription(c,'OFFICIALLY CERTIFIED',-R*.406,R*.52,R*.031,17)
- inscription(c,'COSMOGRAPH',-R*.345,R*.40,R*.034,17)
-
- // Iconic curved crimson-red DAYTONA hugging tightly above the 6 o'clock subdial
- c.fillStyle='#c41822'
- const word='DAYTONA'
- const arcR=subR+.49
- for(let i=0;i<word.length;i++){
-  const a=-pi/2+(i-(word.length-1)/2)*.147
+  // Keep the five lines clear of the raised registers.
+  c.fillStyle=black?ink:'#101216'
   c.save()
-  c.translate(cos(a)*arcR,subY6+sin(a)*arcR)
-  c.rotate(a+pi/2)
-  inscription(c,word[i],0,.51,.55,18)
-  c.restore()
- }
+  c.translate(0,-R*.605); c.scale(R*.368/6.96,R*.062/1.04); c.translate(0,4.47)
+  wordmark(c); c.restore()
+  inscription(c,'OYSTER PERPETUAL',-R*.534,R*.53,R*.033,19)
+  inscription(c,'SUPERLATIVE CHRONOMETER',-R*.468,R*.61,R*.032,17)
+  inscription(c,'OFFICIALLY CERTIFIED',-R*.406,R*.52,R*.031,17)
+  inscription(c,'COSMOGRAPH',-R*.345,R*.40,R*.034,17)
 
- // SWISS [coronet] MADE at 6 o'clock
- c.fillStyle='#14161a'
- coronet(c,0,R*.918,R*.022)
- for(const sign of [-1,1]){
-  c.save(); c.rotate(-sign*.12)
-  inscription(c,sign<0?'SWISS':'MADE',R*.918,R*.14,R*.026,15)
-  c.restore()
- }
-})
-const daytonaDialMat=sharedStd({map:daytonaDialTex,side:T.DoubleSide,roughness:.54,metalness:.03,envMapIntensity:.29})
+  // Iconic curved crimson-red DAYTONA hugging tightly above the 6 o'clock subdial
+  c.fillStyle=black?'#ff3238':'#c41822'
+  const word='DAYTONA'
+  const arcR=subR+.49
+  for(let i=0;i<word.length;i++){
+   const a=-pi/2+(i-(word.length-1)/2)*.147
+   c.save()
+   c.translate(cos(a)*arcR,subY6+sin(a)*arcR)
+   c.rotate(a+pi/2)
+   inscription(c,word[i],0,.51,.55,18)
+   c.restore()
+  }
+
+  // SWISS [coronet] MADE at 6 o'clock
+  c.fillStyle=ink
+  coronet(c,0,R*.918,R*.022)
+  for(const sign of [-1,1]){
+   c.save(); c.rotate(-sign*.12)
+   inscription(c,sign<0?'SWISS':'MADE',R*.918,R*.14,R*.026,15)
+   c.restore()
+  }
+ })
+ const material=sharedStd({map:texture,side:T.DoubleSide,roughness:ice?.39:black?.32:.54,metalness:ice?.18:.03,envMapIntensity:black?.14:.29})
+ dials.set(finish,material)
+ return material
+}
 
 // Exact 126500LN Cerachrom tachymeter engraving height/mask (2048x2048):
 // - White (1.0) = depressed platinum-filled engraving, Black (0.0) = mirror-gloss black Cerachrom ceramic.
@@ -190,8 +203,9 @@ const daytonaBezelMask=canvasTex(2048,2048,c=>{
 
 // Glossy black Cerachrom ceramic shader matching submariner.ts's mirror-ceramic look,
 // with 3D depressed/recessed platinum-filled tachymeter engravings from the mask gradient!
-const daytonaBezelMat=new T.ShaderMaterial({
- uniforms:{mask:{value:daytonaBezelMask},angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
+function ceramicBezel(color:T.Vector3){
+ const material=new T.ShaderMaterial({
+ uniforms:{ceramicColor:{value:color},mask:{value:daytonaBezelMask},angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
  side:T.DoubleSide,
  vertexShader:`
   centroid varying vec3 N;
@@ -209,7 +223,7 @@ const daytonaBezelMat=new T.ShaderMaterial({
   varying vec2 vUv;
   uniform sampler2D mask,photo;
   uniform float angle,locationMix;
-  uniform vec3 tint;
+  uniform vec3 tint,ceramicColor;
   ${studioBands}
   void main(){
    float m=texture2D(mask,vUv).r;
@@ -227,7 +241,7 @@ const daytonaBezelMat=new T.ShaderMaterial({
    vec2 euv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
    vec3 env=textureLod(photo,euv,2.6).rgb;
    env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.34);
-   vec3 ceramic=vec3(.002,.002,.003)+vec3(.94,.96,1.)*cl;
+   vec3 ceramic=ceramicColor+vec3(.94,.96,1.)*cl;
    ceramic=mix(ceramic,ceramic*.45+env*.11,locationMix);
    // Satin platinum-filled recessed engraving with subtle inner wall shadow
    float recessShadow=clamp(1.-.38*(gx-gy),0.62,1.18);
@@ -239,7 +253,11 @@ const daytonaBezelMat=new T.ShaderMaterial({
    #include <colorspace_fragment>
   }`
 })
-daytonaBezelMat.userData.shared=true
+ material.userData.shared=true
+ return material
+}
+const blackCeramic=ceramicBezel(new T.Vector3(.002,.002,.003))
+const chestnutCeramic=ceramicBezel(new T.Vector3(.075,.024,.008))
 
 function appliedCoronet(cr:T.Group,sc:number,mat:T.Material){
  for(let j=-2;j<=2;j++){
@@ -259,7 +277,11 @@ function appliedCoronet(cr:T.Group,sc:number,mat:T.Material){
  put(cr,new T.ExtrudeGeometry(baseOval,{depth:.24,bevelEnabled:true,bevelThickness:.035,bevelSize:.025,bevelSegments:2}),mat)
 }
 
-export function daytona(a:number,b:number){
+// Keep the narrow white-gold hands legible against the black lacquer in shadow.
+const satinSilver=sharedStd({color:0xe9edf1,metalness:.66,roughness:.22,envMapIntensity:.8,side:T.DoubleSide})
+export function daytona(a:number,b:number,finish:Finish){
+ const handFinish=finish==='black'?satinSilver:MAT.handMetal
+ const daytonaDialMat=dialMaterial(finish)
  const root=new T.Group()
  const width=39.6, halfW=width/2, halfL=23.8, thickness=11.9
  const lugW=20.0
@@ -362,9 +384,9 @@ export function daytona(a:number,b:number){
  for(let i=0;i<iPos.count;i++){
   iUv.setXY(i,iPos.getX(i)/(rScale*2)+.5,iPos.getY(i)/(rScale*2)+.5)
  }
- put(root,insert,daytonaBezelMat)
+ put(root,insert,finish==='iceBlue'?chestnutCeramic:blackCeramic)
 
- // 4. Panda white dial, engraved rehaut, pointed obelisk white-gold indices, Chromalight lume, hands, flat sapphire
+ // 4. Dial, engraved rehaut, pointed obelisk white-gold indices, Chromalight lume, hands, flat sapphire
  const dialZ=thickness-2.62 // 9.28 mm
  const p=groupAt(root,0,0,dialZ)
  // Project one print over the lacquer, recessed chapter rings and bowls.
@@ -394,13 +416,13 @@ export function daytona(a:number,b:number){
   const holder=groupAt(p,0,0,0,-i*pi/6)
   if(i===0){
    const cr=groupAt(holder,0,R*.80,.06)
-   appliedCoronet(cr,R*.108,MAT.handMetal)
+   appliedCoronet(cr,R*.108,handFinish)
    continue
   }
   if(i===3||i===6||i===9){
    // Short white-gold marker at 3, 6, 9
    const s=R*.057, rMid=R*.852
-   box(holder,MAT.handMetal,0,rMid,.20,s,s*1.78,.38,.055)
+   box(holder,handFinish,0,rMid,.20,s,s*1.78,.38,.055)
    box(holder,MAT.lumeBlue,0,rMid,.39,s*.58,s*1.39,.055,.018)
    continue
   }
@@ -409,7 +431,7 @@ export function daytona(a:number,b:number){
   const rShoulder=rOut-len*.79, rTip=rOut-len
   slab(holder,[
    [-hw,rOut],[hw,rOut],[hw,rShoulder],[0,rTip],[-hw,rShoulder]
-  ],MAT.handMetal,.04,.34,.055)
+  ],handFinish,.04,.34,.055)
   // Matching pointed Chromalight blue lume inlay inside the white-gold bezel frame
   const lw=hw*.60, lo=rOut-.18, ls=rShoulder+.10, lt=rTip+.26
   slab(holder,[
@@ -424,7 +446,7 @@ export function daytona(a:number,b:number){
    sh.name='seconds-hand'
    sh.userData.baseAngle=ang
   }
-  slab(sh,[[-.12,-.2],[.12,-.2],[.06,3.38],[0,3.62],[-.06,3.38]],MAT.handMetal,.02,.10,.015)
+  slab(sh,[[-.12,-.2],[.12,-.2],[.06,3.38],[0,3.62],[-.06,3.38]],handFinish,.02,.10,.015)
   coin(p,MAT.flatMirror,.37,-.18,.65,sx,sy)
   coin(p,MAT.darkVoid,.106,.47,.04,sx,sy)
  }
@@ -435,18 +457,18 @@ export function daytona(a:number,b:number){
  for(const hand of [hour,minute]){
   const length=hand===hour?8.65:13.2, half=hand===hour?.47:.39
   const split=hand===hour?3.95:6.55
-  slab(hand,[[-half,-2.53],[half,-2.53],[half,length-.24],[0,length],[-half,length-.24]],MAT.handMetal,0,.14,.043)
+  slab(hand,[[-half,-2.53],[half,-2.53],[half,length-.24],[0,length],[-half,length-.24]],handFinish,0,.14,.043)
   box(hand,MAT.steelMirror,0,(split-2.53)/2,.16,half*.62,split+2.45,.05,.012)
   box(hand,MAT.lumeBlue,0,(length+split-.24)/2,.164,half*1.08,length-split-.32,.042,.01)
  }
 
  // Park the chronograph clear of the dial signatures.
  const chrono=groupAt(p,0,0,1.54,2.18)
- box(chrono,MAT.handMetal,0,R*.28,.05,R*.009,R*1.24,.075,.012)
- slab(chrono,[[-.17,R*.76],[0,R*.93],[.17,R*.76],[0,R*.71]],MAT.handMetal,.02,.08,.012)
- slab(chrono,[[-.22,-R*.18],[-.25,-R*.30],[0,-R*.38],[.25,-R*.30],[.22,-R*.18]],MAT.handMetal,.02,.09,.015)
- coin(p,MAT.handMetal,R*.054,.46,1.18)
- coin(p,MAT.handMetal,R*.032,1.64,.07)
+ box(chrono,handFinish,0,R*.28,.05,R*.009,R*1.24,.075,.012)
+ slab(chrono,[[-.17,R*.76],[0,R*.93],[.17,R*.76],[0,R*.71]],handFinish,.02,.08,.012)
+ slab(chrono,[[-.22,-R*.18],[-.25,-R*.30],[0,-R*.38],[.25,-R*.30],[.22,-R*.18]],handFinish,.02,.09,.015)
+ coin(p,handFinish,R*.054,.46,1.18)
+ coin(p,handFinish,R*.032,1.64,.07)
  coin(p,MAT.darkVoid,R*.012,1.71,.025)
 
  // Flat sapphire crystal (no Cyclops)

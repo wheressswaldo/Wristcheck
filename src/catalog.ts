@@ -5,6 +5,8 @@ export type WatchId =
  | 'rolex-datejust-41'
  | 'rolex-gmt-batman'
  | 'rolex-daytona-panda'
+ | 'rolex-daytona-black'
+ | 'rolex-daytona-ice-blue'
  | 'tissot-prx-35'
  | 'tissot-prx-38'
  | 'tissot-prx-40'
@@ -104,6 +106,30 @@ export const WATCHES: WatchEntry[] = [
   reference: '126500LN',
   size: '40 mm',
   material: 'Oystersteel · Cerachrom',
+  pinionHeight: 10.65,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-daytona-black',
+  brand: 'Rolex',
+  type: 'Chronograph',
+  name: 'Cosmograph Daytona Black',
+  label: 'Daytona Black · 40 mm',
+  reference: '126500LN-0002',
+  size: '40 mm',
+  material: 'Oystersteel · Cerachrom',
+  pinionHeight: 10.65,
+  beatRate: 28800
+ },
+ {
+  id: 'rolex-daytona-ice-blue',
+  brand: 'Rolex',
+  type: 'Chronograph',
+  name: 'Cosmograph Daytona Ice Blue',
+  label: 'Daytona Ice Blue · 40 mm',
+  reference: '126506-0001',
+  size: '40 mm',
+  material: 'Platinum · Cerachrom',
   pinionHeight: 10.65,
   beatRate: 28800
  },
