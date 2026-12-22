@@ -150,32 +150,31 @@ const daytonaBezelMask=canvasTex(2048,2048,c=>{
  drawBoldArc('UNITS PER',18.18,.043,.0084)
  drawBoldArc('HOUR',16.99,.061,.0098)
 
- // Continuous inner hairline + crisp radial ticks between 100 and 60
- c.strokeStyle='#ffffff'; c.lineWidth=.14
- c.beginPath(); c.arc(0,0,15.66,(3600/100/60)*tau-pi/2,tau-pi/2); c.stroke()
+ // The track ends at the outer corners of the 100 and 60 triangles.
+ const rates=[400,300,240,200,180,160,140,130,120,110,100,90,85,80,75,70,65,60]
+ const angle=(rate:number)=>60/rate*tau
+ const base=15.59,stroke=.14,halfSpan=Math.asin(.48/base)
+ c.strokeStyle='#ffffff'; c.lineWidth=stroke
+ c.beginPath()
+ c.arc(0,0,base+stroke/2,angle(100)-pi/2-halfSpan,angle(60)-pi/2+halfSpan)
+ c.stroke()
  for(let rate=61;rate<100;rate++){
-  if(rate%5===0)continue
-  const ang=(3600/rate/60)*tau-pi/2
-  c.save(); c.rotate(ang+pi/2)
-  c.fillRect(-.075,-16.36,.15,.68)
+  if(rates.includes(rate))continue
+  c.save(); c.rotate(angle(rate))
+  c.fillRect(-.075,-16.36,.15,16.36-base)
   c.restore()
  }
 
- // Official 126500LN rates (no 150 numeral — 150, 170, 190 are bold radial bars!)
- const rates=[400,300,240,200,180,160,140,130,120,110,100,90,85,80,75,70,65,60]
  for(const rate of rates){
-  const sec=3600/rate
-  const ang=(sec/60)*tau-pi/2
   const lbl=String(rate)
-  // Large bold outward-pointing triangle on the inner rim
-  c.save(); c.rotate(ang+pi/2)
+  // Share the track's inner radius across the full width of each marker.
+  c.save(); c.rotate(angle(rate))
   c.beginPath()
-  c.moveTo(-.48,-15.68); c.lineTo(.48,-15.68); c.lineTo(0,-16.64)
+  c.arc(0,0,base,-pi/2-halfSpan,-pi/2+halfSpan)
+  c.lineTo(0,-16.64)
   c.closePath(); c.fill()
-  c.restore()
 
   // Large bold wide Daytona numeral on the outer track
-  c.save(); c.rotate(ang+pi/2)
   inscription(c,lbl,-17.96,lbl.length===3?2.97:2.26,.87,17)
   c.restore()
  }
