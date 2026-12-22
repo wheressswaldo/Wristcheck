@@ -12,15 +12,13 @@ export const reflection={value:null as T.Texture|null}
 export const locationMix={value:0}
 export const lightColor={value:new T.Color()}
 
-// Integrate narrow highlights across the pixel footprint on curved metal,
-// attenuating subpixel-thin edges so bevels never speckle during rotation.
+// Integrate narrow highlights across the pixel footprint on curved metal.
 export const studioBands=`
  float band(float x,float center,float width,float blur){
    float footprint=min(fwidth(x),2.);
-   float soft=sqrt(blur*blur+.48*footprint*footprint);
+   float soft=sqrt(blur*blur+.36*footprint*footprint);
    float d=x-center;
-   float b=smoothstep(-width-soft,-width+soft,d)-smoothstep(width-soft,width+soft,d);
-   return b*(width/(width+.45*max(0.,footprint-width)));
+   return smoothstep(-width-soft,-width+soft,d)-smoothstep(width-soft,width+soft,d);
  }
 `
 
@@ -55,25 +53,18 @@ function finish(kind:number){
     float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
     float a=1.;
-    // Smooth studio dome: continuous metallic gradient with broad softboxes and a
-    // subtle dark flag so flat hands and lugs glide smoothly instead of flashing white.
-    float dome=.20+.16*smoothstep(-.9,.9,r.y)+.10*smoothstep(-.9,.9,-r.x);
-    float keyBox=.48*exp(-3.2*(x+.34)*(x+.34)-1.6*(y-.46)*(y-.46));
-    float fillBox=.26*exp(-2.2*(x-.52)*(x-.52)-1.4*(y+.24)*(y+.24));
-    float rimStrip=.22*band(y-.25*x,.58,.14,.18);
-    float darkFlag=1.-.52*exp(-4.5*(x-.12)*(x-.12)-2.4*(y+.42)*(y+.42));
-    float l=(dome+keyBox+fillBox+rimStrip)*darkFlag;
-    float back=.14+.18*smoothstep(-.8,.8,r.y)+.22*exp(-2.8*(x-.45)*(x-.45)-2.0*y*y);
-    l=mix(back,l,smoothstep(-.22,.22,r.z));
-    l=l/(1.+.45*l)*1.08;
+    float l=.006+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
+      +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
+      +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
+    float back=.045+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
+    l=mix(back,l+.045+.07*r.y,smoothstep(-.16,.16,r.z));
     #if FINISH == 1
       float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
       // Broad satin reflections on the link faces, sharper at the shoulders.
-      float b=.22+.36*exp(-2.4*(y-.36)*(y-.36))+.22*exp(-2.2*(y+.48)*(y+.48))
-        +.12*exp(-1.8*(x+.32)*(x+.32))+.08*smoothstep(-.9,.5,r.z);
-      b=b/(1.+.35*b)*1.06;
+      float b=.058+.62*band(y,.42,.33,.32)+.34*band(y,-.56,.27,.26)
+        +.16*band(x,-.38,.48,.45)+.085*smoothstep(-.9,.4,r.z);
       float face=abs(normalize(cross(dFdx(L),dFdy(L))).z);
-      l=mix(l,b*(1.+.28*(g-.5)/(1.+18.*fwidth(L.x))),.92*smoothstep(.05,.64,face));
+      l=mix(l,b*(1.+.34*(g-.5)/(1.+18.*fwidth(L.x))),.94*smoothstep(.05,.64,face));
     #elif FINISH == 2 || FINISH == 5
       l=.004+.15*band(x,-.71,.21,.088)+.045*band(y,.84,.22,.11)+.004*band(y,-.3,.35,.26);
     #elif FINISH == 3
@@ -82,6 +73,11 @@ function finish(kind:number){
       l=.83;
     #elif FINISH == 4
       l=.06+.69*band(y,.34,.30,.24)+.31*band(x,-.62,.22,.18)+.47*band(y,-.59,.23,.19)+.16*l;
+    #elif FINISH == 6
+      // Smooth polished white-gold hands: continuous metallic sheen without flashing flat white.
+      float room=.24+.22*smoothstep(-.8,.8,r.y)+.14*smoothstep(-.8,.8,-r.x);
+      float sheen=.44*exp(-2.8*(x+.28)*(x+.28)-1.6*(y-.42)*(y-.42))+.22*exp(-2.2*(x-.45)*(x-.45)-1.5*(y+.2)*(y+.2));
+      l=(room+sheen)/(1.+.38*(room+sheen));
     #endif
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
     vec3 env=textureLod(photo,uv,FINISH==1?6.:3.7).rgb;
@@ -107,7 +103,7 @@ function finish(kind:number){
  })
 }
 const mirror=finish(0), satin=finish(1), ceramic=finish(2), crystal=finish(3)
-const machined=finish(4), blackBlue=finish(5)
+const machined=finish(4), blackBlue=finish(5), handMetal=finish(6)
 const blueHand=new T.MeshStandardMaterial({color:0x0057cf,metalness:.38,roughness:.23,emissive:0x001763})
 const dark=new T.MeshBasicMaterial({color:0x08090c})
 export const snow=new T.MeshStandardMaterial({color:0xcbd3d3,emissive:0x474c4d,roughness:.68,envMapIntensity:.35})
@@ -304,15 +300,15 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
   }
  }
  const hour=groupAt(p,0,0,.84,58*pi/180)
- slab(hour,[[-.55,-.4],[-.62,6.4],[-.72,6.81],[0,8.37],[.72,6.81],[.62,6.4],[.55,-.4]],mirror,0,.12,.055)
+ slab(hour,[[-.55,-.4],[-.62,6.4],[-.72,6.81],[0,8.37],[.72,6.81],[.62,6.4],[.55,-.4]],handMetal,0,.12,.055)
  box(hour,snow,0,2.61,.195,.83,3.46,.045,.012)
  slab(hour,[[-.36,6.77],[0,7.8],[.36,6.77]],snow,.14,.02)
- coin(hour,mirror,1.57,.03,.15,0,5.32)
+ coin(hour,handMetal,1.57,.03,.15,0,5.32)
  wire(hour,1.48,.09,.17,0,5.32)
  coin(hour,snow,1.34,.18,.035,0,5.32)
  for(let i=0;i<3;i++){
   const a=i*tau/3
-  box(hour,mirror,.69*sin(a),5.32+.69*cos(a),.24,.17,1.45,.07).rotation.z=-a
+  box(hour,handMetal,.69*sin(a),5.32+.69*cos(a),.24,.17,1.45,.07).rotation.z=-a
  }
  // Home time 09:10 on the 24-hour scale, local time 10:10.
  const gmt=kind==='batman'
@@ -323,14 +319,14 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
   slab(hand,[[-1.05,10.35],[1.05,10.35],[0,12.88]],snow,.09,.025,.009)
  }
  const minute=groupAt(p,0,0,gmt?1.49:1.32,-(gmt?60:63)*pi/180)
- slab(minute,[[-.26,-.56],[-.26,1.52],[-.59,1.98],[-.59,11.18],[0,13.28],[.59,11.18],[.59,1.98],[.26,1.52],[.26,-.56]],mirror,0,.12,.055)
+ slab(minute,[[-.26,-.56],[-.26,1.52],[-.59,1.98],[-.59,11.18],[0,13.28],[.59,11.18],[.59,1.98],[.26,1.52],[.26,-.56]],handMetal,0,.12,.055)
  box(minute,snow,0,6.63,.16,.86,9.02,.055)
  const seconds=groupAt(p,0,0,1.95,gmt?2.30:hasDate?1.39:-1.31)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,mirror,0,4.63,0,.135,17.5,.12)
+ box(seconds,handMetal,0,4.63,0,.135,17.5,.12)
  box(seconds,print,0,4.63,.066,.075,17.5,.019)
- coin(seconds,mirror,.51,0,.16,0,-4.52)
+ coin(seconds,handMetal,.51,0,.16,0,-4.52)
  coin(seconds,snow,.63,.02,.11,0,7.45)
  wire(seconds,.689,.084,.126,0,7.45)
  coin(p,mirror,1.02,.61,1.01)
