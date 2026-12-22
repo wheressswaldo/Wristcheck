@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {radii} from './fit.ts'
 import {submariner,gmtBatman} from './watches/submariner.ts'
+import {daytona} from './watches/daytona.ts'
 import {prx} from './watches/prx.ts'
 import {tank} from './watches/tank.ts'
 import {datejust} from './watches/datejust.ts'
@@ -18,6 +19,7 @@ function buildWatch(entry:WatchEntry,a:number,b:number){
   case 'rolex-datejust-36': return datejust(a,b,'36')
   case 'rolex-datejust-41': return datejust(a,b,'41')
   case 'rolex-gmt-batman': return gmtBatman(a,b)
+  case 'rolex-daytona-panda': return daytona(a,b)
   case 'tissot-prx-35': return prx(a,b,'35')
   case 'tissot-prx-38': return prx(a,b,'38')
   case 'tissot-prx-40': return prx(a,b,'40')

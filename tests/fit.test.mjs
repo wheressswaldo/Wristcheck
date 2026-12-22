@@ -6,15 +6,16 @@ import {wristAngle,wristDelta,centerDial} from '../src/rotation.ts'
 import {WATCHES,brands,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko'])
- assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT'])
+ assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])
  assert.deepEqual(typesForBrand('Omega'),['Chronograph'])
  assert.deepEqual(typesForBrand('Tudor'),['Diver'])
  assert.deepEqual(typesForBrand('Audemars Piguet'),['Sport'])
  assert.deepEqual(typesForBrand('Grand Seiko'),['Dress','Sport'])
- assert.equal(WATCHES.length,20)
+ assert.equal(WATCHES.length,21)
  assert.equal(watchesFor('Rolex','GMT')[0].reference,'126710BLNR')
+ assert.equal(watchesFor('Rolex','Chronograph')[0].reference,'126500LN')
  for(const w of WATCHES){
   assert.ok(w.pinionHeight>5 && w.pinionHeight<14)
   assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===21600 || w.beatRate===28800)
