@@ -238,6 +238,8 @@ export class Viewer {
   await change()
   this.draw()
   requestAnimationFrame(()=>{
+   // After a quick change the browser has not seen the opaque picture yet, and would skip the fade.
+   void fade.offsetWidth
    fade.classList.add('active')
    fade.style.opacity='0'
   })
