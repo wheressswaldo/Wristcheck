@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Drape,Wall} from './drape.ts'
 import type {Hold,Point} from './drape.ts'
+import {Plate} from '../touch.ts'
 import {ALLOYS,metal} from './metal.ts'
 import type {Alloy} from './metal.ts'
 
@@ -135,6 +136,27 @@ class Half {
   const turn=new T.Matrix4().makeRotationZ(this.side<0?pi:0)
   return turn.clone().multiply(bone.matrix).multiply(new T.Matrix4().makeTranslation(-rest.x,-rest.y,-rest.z)).multiply(turn.invert())
  }
+ /** The band cut into short plates, with the matrix that takes each one to the watch. */
+ plates(length:number){
+  const chunks=new Map<number,T.Box3>(),p=new T.Vector3()
+  for(const [mesh,skinned] of this.swapped){
+   const {position,station}=mesh.geometry.attributes
+   for(let i=0;i<position.count;i++){
+    const k=Math.floor(clamp(station.getX(i),0,this.total*this.step-.01)/length),at=this.bone((k+.5)*length)
+    p.fromBufferAttribute(position,i).applyMatrix4(skinned.bindMatrix).sub(this.restPoints[at]).applyAxisAngle(AXIS,-this.rest[at])
+    if(!chunks.has(k))chunks.set(k,new T.Box3())
+    chunks.get(k)!.expandByPoint(p)
+   }
+  }
+  return [...chunks].sort(([a],[b])=>a-b).map(([k,box])=>{
+   const bone=this.bones[this.bone((k+.5)*length)],level=new T.Matrix4().makeRotationX(this.rest[this.bone((k+.5)*length)])
+   const side=new T.Matrix4().makeRotationZ(this.side<0?pi:0)
+   return {plate:Plate.box(box),matrix:()=>{
+    bone.updateMatrix()
+    return side.clone().multiply(bone.matrix).multiply(level)
+   }}
+  })
+ }
  dispose(){
   for(const [mesh,skinned] of this.swapped){
    this.group.add(mesh)
@@ -145,6 +167,12 @@ class Half {
   this.skeleton.dispose()
  }
 }
+
+const AXIS=new T.Vector3(1,0,0)
+/** A plate that stands for a part of the watch. */
+interface Shell {plate:Plate;matrix:()=>T.Matrix4}
+/** A place on the clasp for a fingertip, with the way out of the surface, in the space of the watch. */
+export interface Spot {point:T.Vector3;normal:T.Vector3}
 
 /** Half of the band as a chain of points. */
 interface Strand {half:Half;nodes:number[];stations:number[];rest:number[]}
@@ -239,9 +267,113 @@ export class BandRig {
   if(this.kind==='buckle')this.soften()
   else this.fold(clasp)
   this.grip=this.findGrip()
+  this.enclose()
+ }
+ /** Stand-ins for every part that a hand can touch. */
+ private enclose(){
+  const {watch,shell}=this,still=new T.Matrix4(),slabs:T.Vector3[][]=[[],[],[]],points:T.Vector3[]=[]
+  watch.updateMatrixWorld(true)
+  const inverse=watch.matrixWorld.clone().invert(),add=(plate:Plate,matrix:()=>T.Matrix4,list?:Plate[])=>{
+   shell.push({plate,matrix})
+   this.plates.push(plate)
+   list?.push(plate)
+  }
+  const parts=(root:T.Object3D,to:T.Matrix4,out:T.Vector3[])=>{
+   if(root instanceof T.Mesh){
+    const {position}=root.geometry.attributes,m=to.clone().multiply(root.matrixWorld)
+    for(let i=0;i<position.count;i++)out.push(new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(m))
+   }
+   root.children.forEach(child=>parts(child,to,out))
+  }
+  // The case narrows toward its back, so it is cut into three slabs.
+  const others=new Set<T.Object3D>([this.halves[0].group.parent!,...this.blades.map(b=>b.mesh),...this.knuckles])
+  watch.children.forEach(o=>{if(!others.has(o))parts(o,inverse,points)})
+  const {min:{z:low},max:{z:high}}=new T.Box3().setFromPoints(points),tall=(high-low)/3
+  for(const p of points)slabs[clamp(Math.floor((p.z-low)/tall),0,2)].push(p)
+  slabs.forEach((slab,i)=>add(new Plate(slab.map(p=>new T.Vector2(p.x,p.y)),low+i*tall,low+(i+1)*tall),()=>still,this.case))
+  this.guard(points)
+  for(const half of this.halves)half.plates(6).forEach(({plate,matrix},i)=>{
+   add(plate,matrix,this.band)
+   if(!i)this.roots.push(plate)
+  })
+  const blocks=(object:T.Object3D,length:number)=>{
+   const all:T.Vector3[]=[],pieces=new Map<number,T.Box3>()
+   parts(object,object.matrixWorld.clone().invert(),all)
+   for(const p of all){
+    const k=Math.floor(p.y/length)
+    if(!pieces.has(k))pieces.set(k,new T.Box3())
+    pieces.get(k)!.expandByPoint(p)
+   }
+   for(const box of pieces.values())add(Plate.box(box),()=>{
+    object.updateMatrix()
+    return object.matrix
+   })
+  }
+  for(const {piece} of this.rides)blocks(piece,6)
+  for(const {mesh} of this.blades)blocks(mesh,8)
+  this.spots=this.findSpots()
+  this.fill()
+ }
+ /** The outline of the case seen from the side, for the band to knock against. */
+ private guard(points:T.Vector3[]){
+  const {drape,strands,hinges}=this,side=points.filter(p=>Math.abs(p.x)<9),{min:a,max:b}=new T.Box3().setFromPoints(side),z=(a.z+b.z)/2
+  const rays=48,far=Array.from({length:rays},(_,i)=>{
+   const c=cos(i/rays*2*pi),s=sin(i/rays*2*pi)
+   return side.reduce((most,p)=>max(most,p.y*c+(p.z-z)*s),0)
+  })
+  drape.shield=new Wall(0,z,far.map((_,i)=>{
+   let least=Infinity
+   for(let k=1-rays/4;k<rays/4;k++)least=min(least,far[(i+k+rays)%rays]/cos(k/rays*2*pi))
+   return least
+  }))
+  for(const [i,{nodes,stations}] of strands.entries()){
+   const free=nodes.filter((_,k)=>k>0&&stations[k-1]>12)
+   drape.loose.push(...i?free.reverse():[...free,...hinges.slice(1,-1)])
+  }
+ }
+ /** Bring the stand-ins to where their parts are, in the space that holds the watch. */
+ fill(){for(const {plate,matrix} of this.shell)plate.place(matrix().clone().premultiply(this.watch.matrix))}
+ /**
+  * Where the fingers go. The catch lifts by its lip, which faces 12 o'clock and the
+  * thumb. The cover, or the end of the band, lifts by the one that faces 6 and the
+  * index finger, with the thumb on its back.
+  */
+ private findSpots(){
+  const {lock,cover,halves:[twelve,six]}=this,inverse=this.watch.matrixWorld.clone().invert(),p=new T.Vector3()
+  const edge=(root:T.Object3D,toward:1|-1)=>{
+   const all:T.Vector3[]=[]
+   root.traverse(o=>{
+    if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh)return
+    const {position}=o.geometry.attributes,m=inverse.clone().multiply(o.matrixWorld)
+    for(let i=0;i<position.count;i++)if(Math.abs(p.fromBufferAttribute(position,i).applyMatrix4(m).x)<5)all.push(p.clone())
+   })
+   const last=all.reduce((most,q)=>max(most,q.y*toward),-Infinity),lip=all.filter(q=>q.y*toward>last-1)
+   return new T.Vector3(0,last*toward,lip.reduce((sum,q)=>sum+q.z,0)/lip.length)
+  }
+  const middle=twelve.at(twelve.length).point
+  const lip=cover?edge(cover.piece,-1):middle.clone().setY(middle.y-.5)
+  const back=twelve.at(twelve.nearest(lip)-11)
+  const out=cover?2:1.2
+  return [
+   {ride:lock??null,half:six,spot:{point:lock?edge(lock.piece,1):middle,normal:new T.Vector3(-.3,.95,0)}},
+   {ride:cover??null,half:twelve,spot:{point:lip,normal:new T.Vector3(0,-.8,-.6)}},
+   {ride:cover??null,half:twelve,spot:{point:back.point.addScaledVector(back.normal,out+1.6),normal:back.normal}}
+  ]
+ }
+ /** Where one of the spots is now. */
+ spot(which:'catch'|'lip'|'back'):Spot{
+  const {ride,half,spot:{point,normal}}=this.spots[['catch','lip','back'].indexOf(which)]
+  let m:T.Matrix4
+  if(ride){
+   ride.piece.updateMatrix()
+   m=ride.piece.matrix.clone().multiply(new T.Matrix4().compose(ride.position,ride.quaternion,ONE).invert())
+  }else m=half.carry(half.length)
+  return {point:point.clone().applyMatrix4(m),normal:normal.clone().transformDirection(m)}
  }
  /** Where the band leaves the lugs at 12 o'clock. */
  get start(){return this.halves[0].start}
+ /** How far the band pulls at the lugs. */
+ get tug(){return this.drape.tug}
  /** Around the opened band and the case, in millimetres. */
  get girth(){return 2*this.start.y+this.halves.reduce((sum,h)=>sum+h.length,0)+this.blades.reduce((sum,b)=>sum+b.length,0)}
 
@@ -364,7 +496,7 @@ export class BandRig {
    width=this.pushers.reduce((w,{mesh})=>max(w,Math.abs(mesh.getWorldPosition(new T.Vector3()).applyMatrix4(inverse).x)),0)+.5
    return {width:width*2,normal,point:center.setX(0)}
   }
-  for(const part of on?[on.piece]:[twelve.group,six.group])part.traverse(o=>{
+  for(const part of on?[on.piece]:this.kind==='buckle'?[six.group]:[twelve.group,six.group])part.traverse(o=>{
    if(!(o instanceof T.Mesh))return
    const {position}=o.geometry.attributes,m=inverse.clone().multiply(o.matrixWorld)
    for(let i=0;i<position.count;i++){
@@ -418,8 +550,18 @@ export class BandRig {
   })
   this.follow(clasp)
   this.unfold(clasp)
+  this.fill()
  }
  private coverTurn=0
+ /** Case first, then the band, then the clasp. */
+ private shell:Shell[]=[]
+ readonly plates:Plate[]=[]
+ /** The part of `plates` that stands for the case, and for the band. */
+ readonly case:Plate[]=[]
+ readonly band:Plate[]=[]
+ /** The first plate of each half, at the lugs. */
+ readonly roots:Plate[]=[]
+ private spots:{ride:Ride|null;half:Half;spot:Spot}[]=[]
  /** Where the fingers bring the first hinge: up from the wrist and toward 12 o'clock. */
  private raised(lift:number):Point{
   const [pin]=this.pins
@@ -474,20 +616,10 @@ export class BandRig {
    piece.position.copy(position).sub(middle).applyQuaternion(q).add(joints[1].clone().add(joints[2]).multiplyScalar(.5))
   }
  }
- /** How far the part between the fingers has moved. `shift` goes from the catch or buttons to what they pull next. */
- pulled(shift:number){
-  const {point}=this.grip,moved=(ride:Ride)=>{
-   const {piece,position,quaternion}=ride
-   piece.updateMatrix()
-   return point.clone().applyMatrix4(new T.Matrix4().compose(position,quaternion,ONE).invert()).applyMatrix4(piece.matrix).sub(point)
-  }
-  const [twelve,six]=this.halves
-  if(this.kind==='buckle'){
-   return point.clone().applyMatrix4(six.carry(six.length+TAIL)).sub(point)
-  }
-  const first=this.lock?moved(this.lock).clampLength(0,7):this.base?moved(this.base):new T.Vector3()
-  const then=this.cover?moved(this.cover):point.clone().applyMatrix4(twelve.carry(twelve.length)).sub(point)
-  return first.lerp(then,shift)
+ /** Where the tail of a strap has gone, from the place it has when worn. */
+ get tail(){
+  const [,six]=this.halves
+  return six.carry(six.length+TAIL)
  }
  /** Put the original meshes back, closed. */
  dispose(){

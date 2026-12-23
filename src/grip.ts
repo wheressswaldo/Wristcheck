@@ -1,5 +1,7 @@
 import * as T from 'three'
 import type {Arm} from './arm/index.ts'
+import {flesh} from './touch.ts'
+import type {Ball,Surface} from './touch.ts'
 
 // Poses a rigged hand by where its fingertips touch. Everything is worked out
 // from the positions of the joints in the open hand, for a wrist of any size.
@@ -12,13 +14,18 @@ export type FingerName=typeof FINGERS[number]
 export type Bend=[swing:number,base:number,middle:number,end:number]
 export type Bends=Record<FingerName,Bend>
 export interface HandPose {position:T.Vector3;quaternion:T.Quaternion;bends:Bends}
-/** A fingertip on a surface. The normal points out of the surface, and it all lives in one space. */
-export interface Contact {finger:FingerName;point:T.Vector3;normal:T.Vector3}
+/**
+ * A fingertip on a surface. The normal points out of the surface, and it all lives
+ * in one space. `tip` is how far it touches beyond the pad, up to 1 at the nail.
+ */
+export interface Contact {finger:FingerName;point:T.Vector3;normal:T.Vector3;tip?:number}
 
 const LOW:Bend=[-.35,-.35,0,0],HIGH:Bend=[.35,1.5,1.75,1.1]
 const THUMB_LOW:Bend=[-.5,-.6,-.2,-.25],THUMB_HIGH:Bend=[1,.7,.9,1.1]
-/** Distance from the bone to the skin of the finger pad. */
-const PAD:Record<FingerName,number>={thumb:8.5,index:7,middle:7,ring:6.8,pinky:6}
+const limits=(f:FingerName)=>f==='thumb'?[THUMB_LOW,THUMB_HIGH]:[LOW,HIGH]
+/** Middle of the finger pad, from the last joint to the tip. */
+const PAD=.62
+const {max,min}=Math,{clamp}=T.MathUtils
 
 /** How far a wrist bends before the forearm has to follow, in radians. */
 const MAX_WRIST=.75
@@ -31,7 +38,24 @@ interface Chain {
  after:T.Quaternion[]
  flex:T.Vector3[]
  swing:T.Vector3
+ /** Distance from the bone to the skin of the finger pad. */
+ pad:number
 }
+
+/** A ball of flesh with the joints that move it: `link` of them along `finger`, or none in the palm. */
+interface Bulk {finger:FingerName|null;link:number;at:T.Vector3;radius:number}
+/** What a hand may do to get out of the way. Zero is not at all. */
+export interface Freedom {
+ move:number
+ turn:number
+ bend:number
+}
+/** How much steel or skin sinks into a fingertip, in mm. */
+const GIVE=.5
+/** Joints that `settle` moves: a shift, a turn and three for each finger. */
+const FREE=6+3*FINGERS.length
+/** The last joint of a finger follows the middle one. */
+const TENDON=.6
 
 const flip=(v:T.Vector3)=>v.setY(-v.y)
 
@@ -44,6 +68,7 @@ export class PosableHand {
  private wrist=new T.Vector3()
  private palm=new T.Vector3()
  private chains={} as Record<FingerName,Chain>
+ private bulk:Bulk[]
  private carpus:{bone:T.Bone;before:T.Quaternion;after:T.Quaternion}
 
  constructor(arm:Arm){
@@ -87,11 +112,28 @@ export class PosableHand {
     ? joints[1].clone().sub(joints[0]).cross(this.back.clone().negate()).normalize()
     : this.back.clone()
    this.chains[f]={
-    bones,joints,flex,swing,
+    bones,joints,flex,swing,pad:0,
     before:bones.slice(0,3).map(b=>turn(b.parent!).invert()),
     after:bones.slice(0,3).map(turn)
    }
   }
+  const links=new Map(FINGERS.flatMap(f=>this.chains[f].bones.slice(0,3).map((b,i)=>[b.name,{finger:f,link:i}] as const)))
+  this.bulk=flesh(arm).map(({bone,at,radius}:Ball)=>({...links.get(bone)??{finger:null,link:-1},at,radius}))
+  for(const f of FINGERS){
+   const chain=this.chains[f],{joints,flex}=chain,along=joints[3].clone().sub(joints[2]).normalize(),facing=flex[2].clone().cross(along)
+   const root=joints[2].clone().lerp(joints[3],PAD),off=new T.Vector3()
+   for(const {finger,link,at,radius} of this.bulk)if(finger===f&&link===2&&Math.abs(off.copy(at).sub(root).dot(along))<4)chain.pad=max(chain.pad,off.dot(facing)+radius)
+  }
+ }
+ /** Where the joints of a finger are and how far each has turned, in the space of the bones. */
+ private bent(finger:FingerName,bend:Bend){
+  const {joints,swing,flex}=this.chains[finger],q=new T.Quaternion(),turns:T.Quaternion[]=[],places=[joints[0].clone()],axes=[swing.clone()]
+  this.turns(this.chains[finger],bend).forEach((r,i)=>{
+   axes.push(flex[i].clone().applyQuaternion(i?q:new T.Quaternion().setFromAxisAngle(swing,bend[0])))
+   turns.push(q.multiply(r).clone())
+   places.push(joints[i+1].clone().sub(joints[i]).applyQuaternion(q).add(places[i]))
+  })
+  return {turns,places,axes}
  }
  private out(v:T.Vector3){return this.mirrored?flip(v):v}
  private turns(chain:Chain,bend:Bend){
@@ -101,15 +143,10 @@ export class PosableHand {
   })
  }
  /** The pad of a finger and the direction it faces, in the space of the hand. */
- pad(finger:FingerName,bend:Bend){
-  const chain=this.chains[finger],{joints}=chain,q=new T.Quaternion(),p=joints[0].clone()
-  this.turns(chain,bend).forEach((r,i)=>{
-   q.multiply(r)
-   p.addScaledVector(joints[i+1].clone().sub(joints[i]).applyQuaternion(q),i<2?1:.62)
-  })
-  const along=joints[3].clone().sub(joints[2]).normalize()
-  const facing=chain.flex[2].clone().cross(along).applyQuaternion(q)
-  p.addScaledVector(facing,PAD[finger])
+ pad(finger:FingerName,bend:Bend,tip=0){
+  const {joints,flex,pad}=this.chains[finger],{turns:[,,q],places}=this.bent(finger,bend)
+  const along=joints[3].clone().sub(joints[2]).normalize(),facing=flex[2].clone().cross(along).applyQuaternion(q)
+  const p=places[2].lerp(places[3],PAD+(1.06-PAD)*tip).addScaledVector(facing,pad*(1-.45*tip))
   return {point:this.out(p),facing:this.out(facing)}
  }
  /**
@@ -119,8 +156,8 @@ export class PosableHand {
  apply({position,quaternion,bends}:HandPose,elbow:T.Vector3){
   const along=this.out(this.forward.clone()).applyQuaternion(quaternion)
   const full=new T.Quaternion().setFromUnitVectors(along,elbow.clone().negate().normalize())
-  const angle=2*Math.acos(Math.min(1,Math.abs(full.w)))
-  const swing=new T.Quaternion().slerp(full,Math.min(1,MAX_WRIST/Math.max(angle,1e-6)))
+  const angle=2*Math.acos(min(1,Math.abs(full.w)))
+  const swing=new T.Quaternion().slerp(full,min(1,MAX_WRIST/Math.max(angle,1e-6)))
   const wrist=this.out(this.wrist.clone())
   const {arm,carpus}=this,held=wrist.clone().applyQuaternion(quaternion).add(position)
   arm.quaternion.copy(swing).multiply(quaternion)
@@ -141,6 +178,85 @@ export class PosableHand {
    this.turns(chain,bends[f]).forEach((r,i)=>
     chain.bones[i].quaternion.copy(chain.before[i]).multiply(r).multiply(chain.after[i]))
   }
+ }
+ /** Every ball of flesh for a pose, in the space of the pose. */
+ private filled(pose:HandPose){
+  const fingers=Object.fromEntries(FINGERS.map(f=>[f,this.bent(f,pose.bends[f])])) as Record<FingerName,ReturnType<PosableHand['bent']>>
+  return this.bulk.map(({finger,link,at,radius})=>{
+   const inside=at.clone()
+   if(finger){
+    const {turns,places}=fingers[finger]
+    inside.sub(this.chains[finger].joints[link]).applyQuaternion(turns[link]).add(places[link])
+   }
+   return {finger,link,inside,radius,center:this.out(inside.clone()).applyQuaternion(pose.quaternion).add(pose.position),bent:finger&&fingers[finger]}
+  })
+ }
+ /** The deepest overlap with a surface, for checks. */
+ overlap(pose:HandPose,surface:Surface){
+  return this.filled(pose).reduce((most,{center,radius,finger,link})=>{
+   const found=surface.near(center,radius+1),deep=found?radius-found.distance:-1
+   return deep>most.deep?{deep,part:finger?finger+link:'palm',at:center}:most
+  },{deep:-1,part:'',at:new T.Vector3()})
+ }
+ /**
+  * Move a hand out of whatever it overlaps, by as little as it takes, while the
+  * fingertips in `contacts` stay on their spots. Fingers yield before the hand does.
+  */
+ settle(pose:HandPose,surface:Surface,{move,turn,bend}:Freedom,contacts:Contact[]=[],rounds=3):HandPose{
+  const ease=[...Array(3).fill(move),...Array(3).fill(turn/3000),...Array(FREE-6).fill(bend/500)] as number[]
+  let now=pose
+  for(let round=0;round<rounds;round++){
+   const rows:{slope:number[];miss:number;both:boolean;push:number;size:number}[]=[],{position,quaternion,bends}=now
+   const back=quaternion.clone().invert(),pivot=this.out(this.palm.clone()).applyQuaternion(quaternion).add(position)
+   const row=(at:T.Vector3,inside:T.Vector3,finger:FingerName|null,link:number,way:T.Vector3,miss:number,both:boolean)=>{
+    const slope=Array<number>(FREE).fill(0)
+    way.toArray(slope,0)
+    at.clone().sub(pivot).cross(way).toArray(slope,3)
+    if(finger){
+     const {places,axes}=this.bent(finger,bends[finger]),from=6+3*FINGERS.indexOf(finger),local=this.out(way.clone().applyQuaternion(back))
+     const lever=(axis:number,joint:number)=>axes[axis].dot(inside.clone().sub(places[joint]).cross(local))
+     slope[from]=lever(0,0)
+     slope[from+1]=lever(1,0)
+     if(link>0)slope[from+2]=lever(2,1)+(link>1?TENDON*lever(3,2):0)
+    }
+    const size=slope.reduce((sum,v,i)=>sum+v*v*ease[i],0)
+    if(size>1e-9)rows.push({slope,miss,both,push:0,size})
+   }
+   // What it overlaps comes last, and so has the last word.
+   for(const {finger,point,tip} of contacts){
+    const at=this.pad(finger,bends[finger],tip).point,inside=this.out(at.clone())
+    at.applyQuaternion(quaternion).add(position)
+    for(const way of [new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,0,1)])
+     row(at,inside,finger,2,way,point.clone().sub(at).dot(way),true)
+   }
+   for(const {finger,link,inside,radius,center} of this.filled(now)){
+    const found=surface.near(center,radius+4)
+    if(found)row(center,inside,finger,link,found.normal,radius-GIVE-found.distance,false)
+   }
+   if(!rows.some(r=>r.both||r.miss>0))break
+   const step=Array<number>(FREE).fill(0)
+   for(let sweep=0;sweep<16;sweep++)for(const r of rows){
+    const left=r.miss-r.slope.reduce((sum,v,i)=>sum+v*step[i],0)
+    const push=r.both?r.push+left/r.size*.7:max(0,r.push+left/r.size)
+    const more=push-r.push
+    r.push=push
+    if(more)for(let i=0;i<FREE;i++)step[i]+=r.slope[i]*ease[i]*more
+   }
+   now=this.moved(now,step)
+  }
+  return now
+ }
+ private moved({position,quaternion,bends}:HandPose,step:number[]):HandPose{
+  const shift=new T.Vector3().fromArray(step,0).clampLength(0,12),spin=new T.Vector3().fromArray(step,3).clampLength(0,.25),angle=spin.length()
+  const palm=this.out(this.palm.clone()),q=quaternion.clone()
+  const pivot=palm.clone().applyQuaternion(q).add(position).add(shift)
+  if(angle>1e-9)q.premultiply(new T.Quaternion().setFromAxisAngle(spin.divideScalar(angle),angle))
+  const next={} as Bends
+  FINGERS.forEach((f,k)=>{
+   const [a,b,c]=step.slice(6+3*k).map(v=>clamp(v,-.3,.3)),[low,high]=limits(f),was=bends[f]
+   next[f]=[a,b,c,c*TENDON].map((v,i)=>clamp(was[i]+v,min(low[i],was[i]),max(high[i],was[i]))) as Bend
+  })
+  return {position:pivot.sub(palm.applyQuaternion(q)),quaternion:q,bends:next}
  }
  /** Hold the middle of the palm at a point. */
  around(palm:T.Vector3,quaternion:T.Quaternion){
@@ -171,18 +287,18 @@ export class PosableHand {
   }
   const miss=(x:number[])=>{
    const pose=read(x),out:number[]=[]
-   for(const {finger,point,normal} of contacts){
-    const {point:p,facing}=this.pad(finger,pose.bends[finger])
+   for(const {finger,point,normal,tip} of contacts){
+    const {point:p,facing}=this.pad(finger,pose.bends[finger],tip)
     p.applyQuaternion(pose.quaternion).add(pose.position).sub(point)
     facing.applyQuaternion(pose.quaternion).add(normal)
     out.push(p.x,p.y,p.z,facing.x*3,facing.y*3,facing.z*3)
    }
    for(let i=3;i<6;i++)out.push(x[i]*2/loose)
    used.forEach((f,k)=>{
-    const [low,high]=f==='thumb'?[THUMB_LOW,THUMB_HIGH]:[LOW,HIGH]
+    const [low,high]=limits(f)
     for(let j=0;j<4;j++){
      const v=x[6+4*k+j]
-     out.push((v-natural[4*k+j])*.8,20*Math.max(0,v-high[j],low[j]-v))
+     out.push((v-natural[4*k+j])*.8,20*max(0,v-high[j],low[j]-v))
     }
     // The last two joints of a finger share a tendon.
     if(f!=='thumb')out.push((x[9+4*k]-x[8+4*k]*.62)*4)
@@ -201,7 +317,7 @@ export class PosableHand {
    const next=x.map((v,i)=>v+move[i]),error=miss(next)
    if(cost(error)<cost(r)){
     const done=cost(r)-cost(error)<1e-6
-    x=next;r=error;damp=Math.max(damp*.4,1e-6)
+    x=next;r=error;damp=max(damp*.4,1e-6)
     if(done)break
    }else if((damp*=4)>1e8)break
   }

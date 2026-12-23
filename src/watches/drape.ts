@@ -22,6 +22,13 @@ export class Wall {
   this.y=y;this.z=z
   this.edge=Array.from(reach,(r,i)=>[y+cos(i/reach.length*2*pi)*r,z+sin(i/reach.length*2*pi)*r])
  }
+ /** Length of the outline. */
+ get girth(){
+  return this.edge.reduce((sum,[y,z],i)=>{
+   const [v,w]=this.edge[(i+1)%this.edge.length]
+   return sum+hypot(v-y,w-z)
+  },0)
+ }
  /** Depth of a point under the surface, negative outside, with the way out. */
  depth(y:number,z:number):[number,number,number]{
   const n=this.edge.length,turn=atan2(z-this.z,y-this.y)/(2*pi)*n,i=(floor(turn)+n)%n
@@ -54,17 +61,22 @@ interface Joint {a:number;b:number;c:number;low:number;high:number;rest:number;s
 const STEP=1/420,ITERATIONS=14
 /** Speed lost to the air and to rubbing joints, per second. */
 const DRAG=3.2
-/** Back of the case, which nothing passes. */
-const BACK=-1.2
+/** Links that are not neighbours stay this far apart, in mm. */
+const APART=3.7
 
 export class Drape {
  y:number[]=[]
  z:number[]=[]
  guide:[number,number][]=[]
+ /** How hard the band pulls at the lugs, in mm, for the watch to follow. */
+ readonly tug:[number,number]=[0,0]
  private vy:number[]=[]
  private vz:number[]=[]
  private give:number[]=[]
  private size:number[]=[]
+ /** The case, which the band swings against, and the points that are far enough from the lugs to do so. */
+ shield:Wall|null=null
+ readonly loose:number[]=[]
  private rods:Rod[]=[]
  private joints:Joint[]=[]
 
@@ -83,6 +95,7 @@ export class Drape {
   const n=ceil(push.seconds/STEP)
   if(!n)return
   const h=push.seconds/n
+  this.tug.fill(0)
   for(let i=0;i<n;i++)this.step(h,1/n,push)
  }
  private step(h:number,part:number,{turn,shift,fall,wall,follow,holds}:Push){
@@ -102,8 +115,16 @@ export class Drape {
     z[point]=lerp(z[point],at[1],firm*.25)
    }
    for(const j of this.joints)this.bend(j)
-   if(wall&&follow<1)this.touch(wall)
+   if(follow<1){
+    if(wall)this.touch(wall,this.rods)
+    if(this.shield)this.touch(this.shield,this.free)
+    if(k%3===2)this.part()
+   }
    for(const {a,b,length} of this.rods)this.stretch(a,b,length)
+  }
+  if(follow<1)for(const {a,b,length} of this.rods)if(!give[a]&&give[b]){
+   const dy=y[b]-y[a],dz=z[b]-z[a],now=hypot(dy,dz)||1,far=now-length
+   if(far>.02){this.tug[0]+=dy/now*far*part;this.tug[1]+=dz/now*far*part}
   }
   const pull=follow>=1?1:.25*follow**3
   for(let i=0;i<y.length;i++){
@@ -147,10 +168,25 @@ export class Drape {
   y[b]+=by*move*give[b];z[b]+=bz*move*give[b]
   y[c]+=cy*move*give[c];z[c]+=cz*move*give[c]
  }
- /** Keep points and the middle of long rods out of the hand and the case. */
- private touch(wall:Wall){
+ private get free(){return this.outer??=this.rods.filter(({a,b})=>this.loose.includes(a)&&this.loose.includes(b))}
+ private outer:Rod[]|null=null
+ /** Keep links from passing through each other. */
+ private part(){
+  const {y,z,give,loose}=this
+  for(let i=0;i<loose.length;i++)for(let j=i+4;j<loose.length;j++){
+   const a=loose[i],b=loose[j],dy=y[b]-y[a],dz=z[b]-z[a]
+   if(Math.abs(dy)>=APART||Math.abs(dz)>=APART)continue
+   const now=hypot(dy,dz)||1e-6
+   if(now>=APART)continue
+   const move=(APART-now)/now/(give[a]+give[b])
+   y[a]-=dy*move*give[a];z[a]-=dz*move*give[a]
+   y[b]+=dy*move*give[b];z[b]+=dz*move*give[b]
+  }
+ }
+ /** Keep points and the middle of long rods out of the hand or the case. */
+ private touch(wall:Wall,rods:Rod[]){
   const {y,z,give,size}=this
-  for(const {a,b,length,bow} of this.rods)for(const t of length>9?[.25,.5,.75,1]:[1]){
+  for(const {a,b,length,bow} of rods)for(const t of length>9?[.25,.5,.75,1]:[1]){
    const py=lerp(y[a],y[b],t),pz=lerp(z[a],z[b],t),[deep,ny,nz]=wall.depth(py,pz),into=deep+lerp(size[a],size[b],t)-bow*4*t*(1-t)
    const ka=(1-t)*give[a],kb=t*give[b],sum=ka*(1-t)+kb*t
    if(!sum)continue
@@ -158,10 +194,6 @@ export class Drape {
     const move=min(into,4)/sum
     y[a]+=ny*move*ka;z[a]+=nz*move*ka
     y[b]+=ny*move*kb;z[b]+=nz*move*kb
-   }
-   if(pz>BACK&&Math.abs(py)<12){
-    const move=(BACK-pz)/sum
-    z[a]+=move*ka;z[b]+=move*kb
    }
   }
  }
