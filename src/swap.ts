@@ -139,7 +139,7 @@ class Swap implements Drive {
   this.wearing=new Wearing(viewer,next.watch,hands!.posable,this.other!)
   this.time=this.wearing.length
   // The band hangs still by the time it comes into view.
-  for(let i=0;i<40;i++)this.wearing.act(this.time,.025,true)
+  this.wearing.prepare()
   await viewer.renderer.compileAsync(next.watch,viewer.camera,viewer.scene)
   if(this.stopped)return
   next.watch.visible=true

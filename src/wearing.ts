@@ -7,13 +7,14 @@ import {PALM_UP} from './rotation.ts'
 import {BandRig} from './watches/rig.ts'
 import type {Clasp} from './watches/rig.ts'
 import {Ride,outline} from './ride.ts'
-import {Wall} from './watches/drape.ts'
+import type {Ring} from './ride.ts'
+import type {Wall} from './watches/drape.ts'
 import {Group,Skin} from './touch.ts'
 
 // What both hands do between a watch that is worn and one that is out of the
 // frame. Times run in the order of taking it off.
 
-const {smootherstep,lerp,clamp}=T.MathUtils
+const {smootherstep,smoothstep,lerp,clamp}=T.MathUtils
 const {sin,atan2,max,min,exp,PI:pi}=Math
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 const span=(t:number,from:number,to:number)=>smootherstep(t,from,to)
@@ -47,6 +48,10 @@ const FOLD:Partial<Record<FingerName,[number,number]>>={index:[.08,.08],ring:[.0
 const TIP={catch:.7,lip:.9,back:0}
 /** Radius of a loop that is held open, in mm. */
 const OPEN=20
+/** Height of its middle under the dial. */
+const HANG=-28
+/** How fast a hand pushes the band aside, in mm/s. */
+const ASIDE=400
 /** Fingers yield before the hand does. */
 const FREE={move:.5,turn:1,bend:1}
 
@@ -175,6 +180,7 @@ export class Wearing {
  private feet:T.Vector3[]
  private ride=new Ride()
  private frame:T.Matrix4|null=null
+ private wall:Wall|null=null
  /** How snugly the band goes around the hand: 0 is loose, 1 leaves no room. */
  private snug=0
  /** How fast the clock may run. Hands slow down when the watch gets stuck. */
@@ -263,23 +269,27 @@ export class Wearing {
    closed:1-span(t,from,from+.32)
   }
  }
+ /** Get the next watch ready out of sight: clasp unfolded, and the band hanging still. */
+ prepare(){
+  for(let i=0;i<48;i++)this.act(this.length,.025,true,i<20)
+ }
  /** Move everything on by some time. The wrist has its place already. */
- act(t:number,seconds:number,arriving:boolean){
+ act(t:number,seconds:number,arriving:boolean,opening=false){
   const {rig,viewer,other,ride,score,strap}=this,{mount,pivot}=viewer,{watch}=rig
-  const clasp=this.clasp(t,arriving),carried=span(t,score.slide[0]-.35,score.slide[0])
+  const clasp={...this.clasp(t,arriving),...opening&&{lift:1,hold:1}},carried=span(t,score.slide[0]-.35,score.slide[0])
   other.pose(strap?0:span(t,score.back[0],score.back[1])*(1-span(t,score.out[0]+.3,score.end)),strap?0:watch.position.x,this.snug,seconds)
   other.arm.shade(1-(strap?span(t,2.5,3.6):max(.35*span(t,this.from,this.from+.6),span(t,score.slide[0],score.slide[0]+.4))))
   const space=new T.Quaternion().setFromRotationMatrix(mount.matrixWorld).invert(),fall=GRAVITY.clone().applyQuaternion(space)
   // The watch rests on the wrist until the fingers have it.
-  let wall:Wall|null=null
+  let around:Wall|null=null,ring:Ring|undefined
   if(carried>0){
    const aim=this.aim(t,arriving)
    if(!this.frame)ride.place(aim)
-   ride.move(seconds,aim,fall,other.skin,this.feet,rig.tug,this.snug)
-   if(!strap&&clasp.closed<=0)({wall,snug:this.snug}=ride.thread(other.skin,rig.girth,seconds))
-   // Fingers hold a loop open while it goes over the fingertips.
-   const spread=strap?0:arriving?OPEN:OPEN*(1-span(t,...score.out))
-   if(spread>2&&(wall?.girth??0)<spread*2*pi)wall=new Wall(0,-OPEN-8,Array<number>(24).fill(spread))
+   // Fingers hold a loop open for the fingertips to go in, and let go of it bit by bit. On the way off it just falls from the hand.
+   const spread=strap||!arriving?0:smoothstep(ride.position.x,other.reach-70,other.reach-5),[y,z]=rig.tug
+   ride.move(seconds,aim,fall,other.skin,this.feet,[y*(1-spread),z*(1-spread)],this.snug)
+   if(!strap&&clasp.closed<=0)({wall:around,snug:this.snug}=ride.thread(other.skin,rig.girth,seconds))
+   if(spread>0)ring={y:lerp(around?.y??0,0,spread),z:lerp(around?.z??HANG,HANG,spread),radius:OPEN*spread,ahead:spread}
    this.pace=clamp(1.4-aim.position.distanceTo(ride.position)/14,.15,1)
   }else{
    this.pace=1
@@ -290,7 +300,7 @@ export class Wearing {
   watch.updateMatrix()
   const frame=mount.matrixWorld.clone().multiply(watch.matrix),moved=frame.clone().invert().multiply(this.frame??frame)
   this.frame=frame
-  if(clasp.closed<1&&(!wall||carried<1))wall=outline(other.skin,watch.matrix)
+  const wall=this.wall=clasp.closed<1?outline(other.skin,watch.matrix,ring,this.wall,ASIDE*seconds):null
   rig.update(clasp,{seconds,moved,wall,fall:fall.clone().applyQuaternion(watch.quaternion.clone().invert())})
   this.reach(t,seconds,pivot,mount)
  }

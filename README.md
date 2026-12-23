@@ -19,7 +19,7 @@ This independent visual study estimates fit. Dimensions and finishes are approxi
 
 ## Local development
 
-Use Node.js 24. Run `npm ci` and `npm run dev`. Run `npm test` for fit, camera and frame rate checks. Run `npm run build` to create the static site in `dist/`. With Chrome installed, run `node tests/preview.mjs` after building for a browser smoke test.
+Use Node.js 24. Run `npm ci` and `npm run dev`. Run `npm test` for fit, camera, frame rate and band checks. Run `npm run build` to create the static site in `dist/`. With Chrome installed, run `node tests/preview.mjs` after building for a browser smoke test. Run `node tests/swap.mjs` after changing the swap animation, a bracelet or a clasp: it takes every watch off and puts it on, and fails if a band flies up or a watch gets stuck. Set `SPEED` (1 to 3), `CM` (wrist size) or `ONLY` (one watch) to narrow it.
 
 Add `?fps` to the address, before any `#`, to see the frame rate on a device. Its Test button turns the wrist, steps through the views and changes the watch, then lists the frame rate of each. [src/pace.ts](src/pace.ts) lowers the resolution of moving pictures when a device falls behind. A wrist at rest is always drawn in full.
 

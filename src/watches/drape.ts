@@ -22,6 +22,8 @@ export class Wall {
   this.y=y;this.z=z
   this.edge=Array.from(reach,(r,i)=>[y+cos(i/reach.length*2*pi)*r,z+sin(i/reach.length*2*pi)*r])
  }
+ /** How far it reaches in a direction. */
+ support(c:number,s:number){return this.edge.reduce((most,[y,z])=>max(most,y*c+z*s),-Infinity)}
  /** Length of the outline. */
  get girth(){
   return this.edge.reduce((sum,[y,z],i)=>{
@@ -61,8 +63,18 @@ interface Joint {a:number;b:number;c:number;low:number;high:number;rest:number;s
 const STEP=1/420,ITERATIONS=14
 /** Speed lost to the air and to rubbing joints, per second. */
 const DRAG=3.2
+/** How fast fingers move a band, in mm/s. */
+const GUIDE=420
+/** Apart from going along with the watch, a band never moves faster than this, in mm/s. */
+const FASTEST=450
 /** Links that are not neighbours stay this far apart, in mm. */
 const APART=3.7
+
+/** The way to a place, no longer than `most`. */
+function toward(y:number,z:number,[v,w]:Point,most:number):Point{
+ const part=min(1,most/(hypot(v-y,w-z)||1))
+ return [(v-y)*part,(w-z)*part]
+}
 
 export class Drape {
  y:number[]=[]
@@ -77,6 +89,8 @@ export class Drape {
  /** The case, which the band swings against, and the points that are far enough from the lugs to do so. */
  shield:Wall|null=null
  readonly loose:number[]=[]
+ /** Leather bends and unbends slowly. */
+ drag=DRAG
  private rods:Rod[]=[]
  private joints:Joint[]=[]
 
@@ -99,20 +113,26 @@ export class Drape {
   for(let i=0;i<n;i++)this.step(h,1/n,push)
  }
  private step(h:number,part:number,{turn,shift,fall,wall,follow,holds}:Push){
-  const {y,z,vy,vz,give,guide}=this,c=cos(turn*part),s=sin(turn*part),drag=exp(-DRAG*h),oldY:number[]=[],oldZ:number[]=[]
+  const {y,z,vy,vz,give,guide}=this,c=cos(turn*part),s=sin(turn*part),drag=exp(-this.drag*h),oldY:number[]=[],oldZ:number[]=[],along:Point[]=[]
   for(let i=0;i<y.length;i++){
+   const v=y[i],w=z[i]
    if(give[i]){
     // The band stays where it was in the room while the watch moves on.
     ;[y[i],z[i]]=[c*y[i]-s*z[i]+shift[0]*part,s*y[i]+c*z[i]+shift[1]*part]
     ;[vy[i],vz[i]]=[(c*vy[i]-s*vz[i])*drag+fall[0]*h,(s*vy[i]+c*vz[i])*drag+fall[1]*h]
    }
-   oldY.push(y[i]);oldZ.push(z[i])
+   oldY.push(y[i]);oldZ.push(z[i]);along.push([v-y[i],w-z[i]])
    if(give[i]){y[i]+=vy[i]*h;z[i]+=vz[i]*h}
   }
+  const held=holds.filter(({firm})=>firm>0).map(({point,at,firm})=>{
+   // A gentle hold only gets part of the way in one step.
+   const [dy,dz]=toward(oldY[point],oldZ[point],at,GUIDE*h/min(1,firm*.25*ITERATIONS))
+   return {point,firm:firm*.25,y:oldY[point]+dy,z:oldZ[point]+dz}
+  })
   for(let k=0;k<ITERATIONS;k++){
-   for(const {point,at,firm} of holds)if(firm>0){
-    y[point]=lerp(y[point],at[0],firm*.25)
-    z[point]=lerp(z[point],at[1],firm*.25)
+   for(const {point,firm,y:v,z:w} of held){
+    y[point]=lerp(y[point],v,firm)
+    z[point]=lerp(z[point],w,firm)
    }
    for(const j of this.joints)this.bend(j)
    if(follow<1){
@@ -126,15 +146,22 @@ export class Drape {
    const dy=y[b]-y[a],dz=z[b]-z[a],now=hypot(dy,dz)||1,far=now-length
    if(far>.02){this.tug[0]+=dy/now*far*part;this.tug[1]+=dz/now*far*part}
   }
-  const pull=follow>=1?1:.25*follow**3
+  const pull=follow>=1?1:.25*follow**2
   for(let i=0;i<y.length;i++){
    if(!give[i])continue
-   if(pull){
-    y[i]=lerp(y[i],guide[i][0],pull)
-    z[i]=lerp(z[i],guide[i][1],pull)
+   if(follow<1){
+    const [ay,az]=along[i],way=clamp(((y[i]-oldY[i])*ay+(z[i]-oldZ[i])*az)/(ay*ay+az*az||1),0,1),v=oldY[i]+ay*way,w=oldZ[i]+az*way
+    const [dy,dz]=toward(v,w,[y[i],z[i]],FASTEST*h)
+    y[i]=v+dy
+    z[i]=w+dz
    }
    vy[i]=(y[i]-oldY[i])/h
    vz[i]=(z[i]-oldZ[i])/h
+   if(!pull)continue
+   // Fingers lay it down. It gets no swing from that.
+   const [dy,dz]=toward(y[i],z[i],guide[i],follow<1?GUIDE*h/pull:Infinity)
+   y[i]+=dy*pull
+   z[i]+=dz*pull
   }
   // Neighbouring links rub against each other, which takes the rattle out.
   for(const {a,b} of this.rods){

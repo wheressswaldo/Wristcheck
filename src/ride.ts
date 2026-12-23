@@ -140,31 +140,41 @@ function rotate(q:T.Quaternion,by:T.Vector3){
 const ONE=new T.Vector3(1,1,1),Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1)
 /** Half the width of a band. */
 const HALF=9
-/** The band climbs what comes up beside it from this far. */
-const RAMP=12
+/** The band climbs what comes up beside it from this far, slowly at first. */
+const RAMP=20
+/** Fingers make room for what is this far away. */
+const AHEAD=45
+/** How soon a fingertip counts for less, in mm. */
+const RISE=12
 /** Share of a loop that a hand can fill before it sticks. */
 const FILL=.955
 const RAYS=48
 /** How fast a tight loop works itself free, in mm/s and rad/s. */
 const SLIP=420,TILT=7,ROUNDS=3
-/** Outline of the hand where the band goes around it, as a string would lie on it. `matrix` places the watch. */
-export function outline(skin:Skin,matrix:T.Matrix4):Wall|null{
- const e=matrix.clone().invert().elements,{points,count}=skin,ring:number[]=[]
+/** A ring that fingers keep open, in the plane of the band. They widen it by `ahead`, up to 1, for what is about to come in. */
+export interface Ring {y:number;z:number;radius:number;ahead:number}
+/** Outline of the hand where the band goes around it, as a string would lie on it. `matrix` places the watch. A `ring` counts as part of the hand. It grows no more than `most` from what it was `before`, as fingers push a band aside rather than hit it. */
+export function outline(skin:Skin,matrix:T.Matrix4,ring?:Ring,before?:Wall|null,most=0):Wall|null{
+ const e=matrix.clone().invert().elements,{points,count}=skin,near:number[]=[],ahead=ring?.ahead??0
  let y0=Infinity,y1=-Infinity,z0=Infinity,z1=-Infinity
  for(let i=0;i<count;i++){
   const x=points[i*3],y=points[i*3+1],z=points[i*3+2],beside=abs(e[0]*x+e[4]*y+e[8]*z+e[12])-HALF
-  if(beside>RAMP)continue
+  if(beside>(ahead?AHEAD:RAMP))continue
   const v=e[1]*x+e[5]*y+e[9]*z+e[13],w=e[2]*x+e[6]*y+e[10]*z+e[14]
-  ring.push(v,w,Math.max(0,beside))
+  near.push(v,w,beside>0?beside*(1+beside/RISE*(1-ahead)):0)
   if(beside>0)continue
   y0=Math.min(y0,v);y1=Math.max(y1,v);z0=Math.min(z0,w);z1=Math.max(z1,w)
  }
- if(!(y1-y0>4))return null
- const y=(y0+y1)/2,z=(z0+z1)/2,far=Array.from({length:RAYS},(_,i)=>{
+ const empty=!(y1-y0>4)
+ if(empty){
+  if(!ring)return null
+  near.length=0
+ }
+ const y=empty?ring!.y:(y0+y1)/2,z=empty?ring!.z:(z0+z1)/2,far=Array.from({length:RAYS},(_,i)=>{
   const c=cos(i/RAYS*2*Math.PI),s=sin(i/RAYS*2*Math.PI)
-  let most=0
-  for(let k=0;k<ring.length;k+=3)most=Math.max(most,(ring[k]-y)*c+(ring[k+1]-z)*s-ring[k+2])
-  return most
+  let far=ring?Math.max(0,(ring.y-y)*c+(ring.z-z)*s+ring.radius):0
+  for(let k=0;k<near.length;k+=3)far=Math.max(far,(near[k]-y)*c+(near[k+1]-z)*s-near[k+2])
+  return before?Math.max(1,Math.min(far,before.support(c,s)-y*c-z*s+most)):far
  })
  return new Wall(y,z,far.map((_,i)=>{
   let least=Infinity

@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
-    "test": "node --test tests/fit.test.mjs tests/pace.test.mjs",
+    "test": "node --test tests/fit.test.mjs tests/pace.test.mjs tests/drape.test.mjs",
     "deploy": "npm test && npm run build && node scripts/publish.mjs"
   },
   "dependencies": {

@@ -240,7 +240,7 @@ export class BandRig {
  private pins:T.Vector3[]
  private hinges:number[]=[]
  private drape=new Drape()
- /** The buckle half of a strap, half opened. */
+ /** Both halves of a strap, half opened. */
  private braced:Hold[]=[]
 
  constructor(watch:T.Object3D){
@@ -411,10 +411,13 @@ export class BandRig {
  }
  /** Leather keeps some of its curl and bends evenly. */
  private soften(){
-  const [{half:twelve,nodes:points,stations:at}]=this.strands,open=twelve.trace(twelve.rest.map(a=>lerp(twelve.rest[0],a,.35)))
-  this.braced=at.slice(1).map((s,k)=>{
-   const {y,z}=open[twelve.bone(s)]
-   return {point:points[k+2],at:[y,z],firm:0}
+  this.drape.drag=9
+  this.braced=this.strands.flatMap(({half,nodes,stations})=>{
+   const open=half.trace(half.rest.map(a=>lerp(half.rest[0],a,.35)))
+   return stations.slice(1).map((s,k)=>{
+    const {y,z}=open[half.bone(s)]
+    return {point:nodes[k+2],at:[half.side*y,z] as Point,firm:0}
+   })
   })
   for(const {half,nodes,stations,rest} of this.strands)for(let k=2;k<nodes.length;k++){
    const turn=wrap(rest[k-1]-rest[k-2])*(stations[k-1]>half.length?.15:.4)
@@ -530,7 +533,7 @@ export class BandRig {
     {point:held,at:this.raised(clasp.lift),firm:clasp.hold},
     // Springs push the other wing of a butterfly clasp open as well.
     ...(this.kind==='butterfly'?[{point:this.hinges[3],at:this.sprung(clasp.lift),firm:clasp.hold*.5}]:[])
-   ]:this.braced.map(hold=>({...hold,firm:.03*clasp.brace}))
+   ]:this.braced.map(hold=>({...hold,firm:.005*clasp.brace}))
   })
   strands.forEach(({half,nodes,stations,rest},i)=>{
    let last=0
