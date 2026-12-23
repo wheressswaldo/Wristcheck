@@ -62,13 +62,14 @@ async function desktop(){
   assert.deepEqual(await cut(page),[],id)
  }
 
- // The price is the last caption line
+ // The price is the last caption line, below the name and the size
  const price=async id=>{
   // Tiles far from view are empty.
   await page.locator(`[data-model=${id}]`).scrollIntoViewIfNeeded()
   return page.locator(`[data-model=${id}] span`).last().innerText()
  }
  assert.deepEqual([await price('rolex-submariner-date'),await price('patek-nautilus-5711')],['$11,350','$17,000'])
+ assert.deepEqual([await price('rolex-gmt-batman'),...await page.locator('[data-model=rolex-gmt-batman]').locator('b,span').allTextContents()],['$11,800','Batman','40 mm','$11,800'])
 
  // Search and brands
  assert.equal(await tiles(),33)
@@ -170,7 +171,7 @@ async function desktop(){
  // Saving
  const download=page.waitForEvent('download')
  await page.locator('#save').click()
- assert.equal((await download).suggestedFilename(),'Wristcheck Rolex Datejust Mint green.png')
+ assert.equal((await download).suggestedFilename(),'Wristcheck Rolex Datejust 36 mm.png')
 
  // Choices survive a reload
  await page.locator('#motion').click()
@@ -247,7 +248,7 @@ async function phone(){
   assert.ok(views.x>=0&&views.x+views.width<=width,`views at ${width}`)
   assert.ok(bar.x>=0&&bar.x+bar.width<=width,`top bar at ${width}`)
   // The longest names, sizes and references all fit
-  for(const id of ['tissot-prx-38','tissot-prx-35-ice-blue','cartier-santos-large','cartier-tank-small','ap-royaloak-41','patek-calatrava-6119r','rolex-gmt-bruce-wayne','omega-speedmaster','rolex-datejust-36']){
+  for(const id of ['rolex-submariner-date','tissot-prx-38','tissot-prx-35-ice-blue','cartier-santos-large','cartier-tank-small','ap-royaloak-41','patek-calatrava-6119r','rolex-gmt-bruce-wayne','omega-speedmaster','rolex-datejust-36']){
    await page.locator(`[data-model=${id}]`).tap()
    assert.deepEqual(await cut(page),[],`${id} at ${width}`)
    // The arrow has its own space beside the sizes

@@ -25,7 +25,7 @@ function standIns(count){
  return Array.from({length:count},(_,i)=>{
   const like=WATCHES[i%WATCHES.length],size=28+random(18),name=word(),detail=word(),brand=makers[Math.floor(i/count*makers.length)]
   return {...like,id:`${brand}-${name}-${i}`.toLowerCase(),brand,name:`${name} ${detail}`,label:`${name} · ${size} mm · ${detail}`,title:`${brand} ${name}`,
-   caption:[name,detail],price:500+random(90000),reference:String(1e5+random(9e5))+'-'+random(99),size:size+' mm',
+   caption:name,price:500+random(90000),reference:String(1e5+random(9e5))+'-'+random(99),size:size+' mm',
    case:[size+random(9)/10,size+8+random(9)/10,8+random(60)/10],pinionHeight:7+random(50)/10,...(like.family&&{family:`${brand} ${name}`})}
  })
 }

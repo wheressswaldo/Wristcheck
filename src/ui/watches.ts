@@ -43,12 +43,13 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
   for(const {target,isIntersecting} of entries)target.replaceChildren(...isIntersecting?content(byId((target as HTMLElement).dataset.model!)!):[])
  },{root:list,rootMargin:AHEAD+'px'})
  function content(watch:WatchEntry){
-  const image=new Image(),[name,detail]=watch.caption
+  const image=new Image()
   image.alt=''
   image.decoding='async'
   image.width=image.height=180
   image.src='./watches/'+watch.id+'.webp'
-  return [image,el('b',name),el('span',detail),el('span','$'+watch.price.toLocaleString('en-US'))]
+  // A long name gets narrower letters where tiles are small. A rectangular watch goes by its width, as in shops.
+  return [image,el('b',watch.caption,watch.caption.length>13?'long':''),el('span',watch.size.split(' × ').at(-1)),el('span','$'+watch.price.toLocaleString('en-US'))]
  }
  function tile(watch:WatchEntry){
   let button=tiles.get(watch.id)

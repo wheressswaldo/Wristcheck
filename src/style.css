@@ -107,6 +107,7 @@ h1{font-size:20px;font-weight:650;font-stretch:104%;line-height:1.2;letter-spaci
 #models button:empty:before{content:'';display:block;aspect-ratio:1;margin-bottom:calc(6px + 3*1.25em)}
 #models button{display:block;text-align:left;font-size:13px;line-height:1.25;color:var(--soft);min-width:0}
 #models button b{display:block;font-weight:600;color:var(--ink)}
+body:not(.browsing) #models .long{font-stretch:80%}
 #models button b,#models button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #models button span{display:block}
 #models img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;margin-bottom:6px;padding:4px;border-radius:12px;background:var(--sunk)}
@@ -142,7 +143,7 @@ body:not(.browsing) #models button{flex:0 0 88px}
 #brands button[aria-pressed=true]{background:var(--ink);color:var(--surface);box-shadow:none}
 .browsing[data-tab=watches] #watches{display:flex;flex-direction:column;height:100%;padding-inline:0;padding-bottom:0}
 .browsing #models{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--gap) var(--gap)}
-.browsing #models>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:12px 8px;padding-bottom:20px}
+.browsing #models>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:12px 8px;padding-bottom:20px}
 .browsing #models h3{grid-column:1/-1;position:sticky;top:0;z-index:1;background:var(--surface);margin-bottom:-8px;padding:6px 0 8px}
 /* A slim scrollbar inside the margin, so the list keeps its edges. */
 @media(hover:hover){

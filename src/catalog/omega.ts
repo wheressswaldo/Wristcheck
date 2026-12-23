@@ -9,7 +9,7 @@ export const omega: WatchEntry[] = [
   name: 'Speedmaster Moonwatch',
   label: 'Speedmaster Pro · 42 mm',
   title: 'Omega Speedmaster',
-  caption: ['Speedmaster', 'Moonwatch'],
+  caption: 'Speedmaster',
   price: 7800,
   reference: '310.30.42.50.01.001',
   size: '42 mm',

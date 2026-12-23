@@ -9,7 +9,7 @@ export const vacheronConstantin: WatchEntry[] = [
   name: 'Fiftysix Self-Winding',
   label: 'Fiftysix 4600E · 40 mm',
   title: 'Vacheron Constantin Fiftysix',
-  caption: ['Fiftysix', '40 mm, blue'],
+  caption: 'Fiftysix',
   price: 14300,
   reference: '4600E/000A-B487',
   size: '40 mm',

@@ -224,7 +224,7 @@ $('#save').onclick=async()=>{
  const picture=await viewer.capture()
  try{
   if(!picture)throw new Error('No picture')
-  await sharePhoto(picture,'Wristcheck '+currentWatch().title+' '+currentWatch().caption[1])
+  await sharePhoto(picture,'Wristcheck '+currentWatch().title+' '+currentWatch().size)
  }catch{
   say('Couldn’t save the photo. Try again.',5)
  }
