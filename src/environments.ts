@@ -120,6 +120,66 @@ export const presets:ScenePreset[]=[
   sun:.55,power:2.05,color:0x9ae2ee,fill:.75,softness:6.5,
   hemiSky:0x4bc0d6,hemiGround:0x0b3a4a,hemiPower:.44,metalExposure:.84,lume:.30,
   image:'coral-reef.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Alpine summit',pose:2,height:134,width:132,angle:.34,roll:-.12,tilt:.18,
+  sun:-.35,power:2.95,color:0xf2f7ff,fill:.90,softness:1.8,
+  hemiSky:0xc8e4ff,hemiGround:0xd0dce8,hemiPower:.60,metalExposure:1.18,lume:0,
+  image:'alpine.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Kyoto garden',pose:2,height:136,width:132,angle:.28,roll:-.14,tilt:.14,
+  sun:-.30,power:2.38,color:0xfff0dc,fill:1.05,softness:3.8,
+  hemiSky:0xf4eee6,hemiGround:0x4f5c3a,hemiPower:.48,metalExposure:1.04,lume:0,
+  image:'kyoto.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Sahara dunes',pose:2,height:136,width:132,angle:.28,roll:-.14,tilt:.16,
+  sun:-.38,power:2.90,color:0xffd199,fill:1.05,softness:2.2,
+  hemiSky:0xffe2be,hemiGround:0x8a6038,hemiPower:.50,metalExposure:1.08,lume:0,
+  image:'desert.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Tokyo neon',pose:0,height:144,width:130,angle:.26,roll:-.11,tilt:.08,
+  sun:.45,power:.85,color:0xdccbf2,fill:.42,softness:9.0,
+  hemiSky:0x574a78,hemiGround:0x101824,hemiPower:.24,metalExposure:.42,lume:.85,
+  image:'tokyo-neon.jpg',blur:.0028,brightness:.84
+ },
+ {
+  title:'Fireside chalet',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:-.38,power:1.18,color:0xffb366,fill:.58,softness:8.5,
+  hemiSky:0x7a421e,hemiGround:0x1c1008,hemiPower:.25,metalExposure:.46,lume:.40,
+  image:'fireside.jpg',blur:.0030,brightness:.84
+ },
+ {
+  title:'Infinity pool',pose:2,height:134,width:132,angle:.34,roll:-.11,tilt:.18,
+  sun:-.35,power:2.88,color:0xfff8ec,fill:.86,softness:1.7,
+  hemiSky:0xd6f2ff,hemiGround:0x58a0b0,hemiPower:.54,metalExposure:1.18,lume:0,
+  image:'poolside.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Flight deck',pose:1,height:138,width:128,angle:.14,roll:-.10,tilt:.06,
+  sun:.65,power:.72,color:0x9ab0de,fill:.36,softness:9.5,
+  hemiSky:0x384d7a,hemiGround:0x261a10,hemiPower:.22,metalExposure:.34,lume:.90,
+  image:'cockpit.jpg',blur:.0026,brightness:.84
+ },
+ {
+  title:'Rainy London',pose:0,height:140,width:130,angle:.28,roll:-.13,tilt:.10,
+  sun:-.15,power:2.04,color:0xe2eaf2,fill:1.10,softness:8.5,
+  hemiSky:0xd2dce6,hemiGround:0x42454a,hemiPower:.46,metalExposure:.92,lume:0,
+  image:'rainy-london.jpg',blur:.0030,brightness:.90
+ },
+ {
+  title:'Deep dive',pose:0,height:144,width:130,angle:.30,roll:-.11,tilt:.08,
+  sun:-.30,power:.42,color:0x62b8d8,fill:.26,softness:10,
+  hemiSky:0x1c5878,hemiGround:0x05101a,hemiPower:.20,metalExposure:.24,lume:1.0,
+  image:'deep-dive.jpg',blur:.0028,brightness:.84
+ },
+ {
+  title:'Redwood forest',pose:2,height:136,width:132,angle:.30,roll:-.13,tilt:.14,
+  sun:.65,power:2.28,color:0xffecc8,fill:.95,softness:4.5,
+  hemiSky:0xd8e8cc,hemiGround:0x3d482a,hemiPower:.44,metalExposure:.96,lume:0,
+  image:'forest.jpg',blur:.0030,brightness:.92
  }
 ]
 
