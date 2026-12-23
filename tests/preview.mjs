@@ -63,7 +63,11 @@ async function desktop(){
  }
 
  // The price is the last caption line
- const price=id=>page.locator(`[data-model=${id}] span`).last().innerText()
+ const price=async id=>{
+  // Tiles far from view are empty.
+  await page.locator(`[data-model=${id}]`).scrollIntoViewIfNeeded()
+  return page.locator(`[data-model=${id}] span`).last().innerText()
+ }
  assert.deepEqual([await price('rolex-submariner-date'),await price('patek-nautilus-5711')],['$11,350','$17,000'])
 
  // Search and brands

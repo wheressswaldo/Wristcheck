@@ -50,7 +50,6 @@ async function measure(entries){
   page.on('response',r=>sizes.push(r.body().then(b=>/javascript|css|html|json/.test(r.headers()['content-type'])?gzipSync(b).length:b.length,()=>0)))
   await page.goto(server.resolvedUrls.local[0])
   await page.locator('#loader').waitFor({state:'detached',timeout:60000})
-  if(process.env.SIZES)console.log(await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name.split('/').pop()+' '+r.decodedBodySize+' '+Math.round(r.startTime)+'-'+Math.round(r.responseEnd)).join('\n')))
   const loaded=(await Promise.all(sizes)).reduce((a,b)=>a+b,0),ready=await page.evaluate(()=>performance.getEntriesByName('ready')[0]?.startTime??performance.now())
   // Drawing without a graphics card would hide what the controls cost.
   await page.evaluate(()=>{for(const name of ['drawElements','drawArrays','drawElementsInstanced'])WebGL2RenderingContext.prototype[name]=()=>{}})
@@ -72,7 +71,7 @@ async function measure(entries){
    }
    const last=[...document.querySelectorAll('[data-model]')].at(-1),height=last.offsetHeight
    last.replaceChildren()
-   return {keys:Math.max(...keys),scroll,most,filledHeight:height,emptyHeight:last.offsetHeight}
+   return {share:list.clientHeight/innerHeight,keys:Math.max(...keys),scroll,most,filledHeight:height,emptyHeight:last.offsetHeight}
   })
   assert.deepEqual(errors,[])
   return {total,loaded,ready,...found}
@@ -87,6 +86,7 @@ try{
   console.log(`${total} watches: first load ${(loaded/1e6).toFixed(2)} MB, on screen after ${Math.round(ready)} ms, slowest key ${Math.round(keys)} ms, slowest scroll ${Math.round(scroll)} ms, at most ${most} tiles filled`)
  assert.ok(large.loaded-small.loaded<COUNT*BYTES,'The catalogue adds too much to the first load')
  assert.ok(large.keys<BLOCK,'Search is slow')
+ assert.ok(large.share>.4,'The brands leave too little room for the watches')
  assert.ok(large.most<200,'Too many tiles are filled at once')
  assert.ok(Math.abs(large.filledHeight-large.emptyHeight)<1,'Empty tiles have another height than filled ones')
 }finally{await browser.close()}

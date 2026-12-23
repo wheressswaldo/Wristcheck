@@ -1,5 +1,5 @@
 import {WATCHES,brands,byId,findWatches,sizesOf} from '../catalog.ts'
-import {$,centerInStrip,el,press} from './dom.ts'
+import {$,centerInStrip,el,press,wheelSideways} from './dom.ts'
 import {choices} from './choices.ts'
 import {fitText} from './fit.ts'
 import {settings} from './settings.ts'
@@ -94,6 +94,9 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
   brand=i?names[i]:''
   refresh()
  })
+ // A few rows of brands at most. More of them run sideways in one.
+ $('#brands').classList.toggle('many',names.length>12)
+ wheelSideways($('#brands'))
  function clear(){
   query.value=brand=''
   showBrand(0)
