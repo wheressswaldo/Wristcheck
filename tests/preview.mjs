@@ -98,18 +98,18 @@ async function desktop(){
  await tab('wrist')
  assert.ok(await page.locator('#tones').isVisible()&&await page.locator('#outfits').isVisible())
  const reading=page.locator('#reading')
- assert.equal(await reading.innerText(),'17.0 cm')
+ assert.equal(await reading.innerText(),'6.75 in')
  await page.locator('#circumference').focus()
  for(let i=0;i<3;i++)await page.keyboard.press('ArrowRight')
- assert.equal(await reading.innerText(),'17.3 cm')
+ assert.equal(await reading.innerText(),'6.90 in')
  const tape=await page.locator('#tape').boundingBox(),y=tape.y+30,x=tape.x+tape.width/2
  await page.mouse.move(x,y)
  await page.mouse.down()
  await page.mouse.move(x+50,y,{steps:5})
  await page.mouse.up()
- assert.equal(await reading.innerText(),'16.8 cm')
- await page.locator('[data-unit=in]').click()
- assert.equal(await reading.innerText(),'6.61 in')
+ assert.equal(await reading.innerText(),'6.65 in')
+ await page.locator('[data-unit=cm]').click()
+ assert.equal(await reading.innerText(),'16.9 cm')
 
  // Sleeves offer only the colours they come in
  await page.locator('#outfits button').last().click()
@@ -163,7 +163,7 @@ async function desktop(){
  await page.reload()
  await ready(page)
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
- assert.equal(await reading.textContent(),'6.61 in')
+ assert.equal(await reading.textContent(),'16.9 cm')
  assert.equal(await page.locator('#animate').isChecked(),false)
  await context.close()
 }

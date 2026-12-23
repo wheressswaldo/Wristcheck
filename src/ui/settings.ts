@@ -2,17 +2,17 @@ import {HAIR,OUTFITS,TONES} from '../arm/outfits.ts'
 import {WATCHES} from '../catalog.ts'
 import {presets} from '../environments.ts'
 
-const KEY='wristcheck'
+const KEY='wristcheck-choices'
 export const MIN_CM=13,MAX_CM=22
 
 /** Everything someone has chosen. Kept on their device between visits. */
 export const settings={
  watch:WATCHES[0].id as string,
- cm:17,
- unit:'cm' as 'cm'|'in',
+ cm:6.75*2.54,
+ unit:'in' as 'cm'|'in',
  tone:2,
- hair:1,
- outfit:0,
+ hair:0,
+ outfit:1,
  color:0,
  scene:0,
  // Off to begin with for people who ask their device for less motion.
@@ -27,7 +27,7 @@ function restore(){
  const index=(value:unknown,list:unknown[],usual:number)=>Number.isInteger(value)&&list[value as number]!==undefined?value as number:usual
  if(WATCHES.some(w=>w.id===saved.watch))settings.watch=saved.watch!
  if(typeof saved.cm==='number'&&saved.cm>=MIN_CM&&saved.cm<=MAX_CM)settings.cm=saved.cm
- if(saved.unit==='in')settings.unit='in'
+ if(saved.unit==='cm')settings.unit='cm'
  settings.tone=index(saved.tone,TONES,settings.tone)
  settings.hair=index(saved.hair,HAIR,settings.hair)
  settings.outfit=index(saved.outfit,OUTFITS,settings.outfit)
