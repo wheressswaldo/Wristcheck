@@ -55,12 +55,13 @@ var e=1e3,t=1001,n=1002,r=1003,i=1004,a=1005,o=1006,s=1007,c=1008,l=1009,u=1010,
      vec3 color=vec3(.02)+base*l*(MK==4?.64:.70);
      color=mix(color,color*(MK==4?.72:.74)+env*(MK==4?.26:.30),locationMix);
     #elif MK == 16
-     // Matches brushed steel case lugs with solid opaque metallic body and zero mirror-outlined edges.
-     float grain=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
-     float satin=.105+.58*band(y,.32,.30,.28)+.38*band(x,-.36,.32,.30)+.22*band(y,-.54,.34,.32)+.06*smoothstep(-.5,.9,r.y);
-     satin*=1.+.20*(grain-.5)/(1.+28.*fwidth(L.x));
-     vec3 color=vec3(.02)+vec3(.96,.98,1.)*satin*.70;
-     color=mix(color,color*.74+env*.30,locationMix);
+     // Crisp brushed stainless steel matching Santos/PRX (MK == 2) metallic contrast, with longitudinal grain & zero mirror-edge snap.
+     float grain=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
+     float satin=.028+.74*band(y,.36,.18,.16)+.68*band(x,-.46,.22,.18)
+       +.56*band(y,-.42,.18,.16)+.38*band(x,.34,.16,.14);
+     satin*=1.+.22*(grain-.5)/(1.+30.*fwidth(L.x));
+     vec3 color=vec3(.014)+vec3(.96,.98,1.)*satin*.68;
+     color=mix(color,color*.72+env*.34,locationMix);
     #elif MK == 2 || MK == 18
      float g=fract(sin(dot(floor(L.xy*vec2(2.,120.)),vec2(51.13,.357)))*4321.);
      float br=.026+.74*band(x,.34,.17,.16)+.70*band(x,-.48,.22,.19)
@@ -110,11 +111,13 @@ var e=1e3,t=1001,n=1002,r=1003,i=1004,a=1005,o=1006,s=1007,c=1008,l=1009,u=1010,
      vec3 color=vec3(.014)+vec3(.97,.98,1.)*ml*.78;
      color=mix(color,color*.53+env*.38,locationMix);
     #elif MK == 19
-     // Clean studio-reflected mirror polish for Jubilee, President, and PCL links (no razor-thin 'l' diagonal Z-lines).
-     float hi=.06+.86*band(y,.24,.26,.20)+.52*band(y,-.46,.24,.20)+.34*band(x,-.34,.30,.24);
-     float spec=.36*smoothstep(.45,.95,r.z)*band(y,.18,.15,.11);
-     vec3 color=vec3(.018)+vec3(.97,.98,1.)*(hi+spec)*.74;
-     color=mix(color,color*.54+env*.38,locationMix);
+     // Crisp liquid mirror chrome matching the case & bezel (MK == 0) high-contrast reflections, clean on small curved beads/plots.
+     float pl=.010+.92*band(y,.48,.14,.045)+.86*band(x,-.50,.20,.055)
+       +.74*band(y,-.46,.12,.045)+.64*band(x,.46,.16,.06);
+     float pback=.035+.62*band(y,.12,.22,.09)+.58*band(x,.66,.14,.05)+.28*band(x,-.34,.18,.12);
+     pl=mix(pback,pl+.035+.06*r.y,smoothstep(-.16,.16,r.z));
+     vec3 color=vec3(.014)+vec3(.96,.98,1.)*pl*.74;
+     color=mix(color,color*.53+env*.34,locationMix);
     #elif MK == 11
      // Flat mirror-polished steel with subtle room bounce so flat bezels (Santos, Tank) stay metallic silver without turning black or chalky.
      float roomFill=.13+.16*smoothstep(-.4,.8,r.y)+.08*band(x,.0,.65,.45);
