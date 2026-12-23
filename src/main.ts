@@ -21,7 +21,7 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 key.castShadow=true
 key.shadow.mapSize.set(2048,2048)
-Object.assign(key.shadow.camera,{left:-155,right:155,bottom:-155,top:155})
+Object.assign(key.shadow.camera,{left:-340,right:200,bottom:-220,top:220})
 key.shadow.normalBias=.045
 key.shadow.camera.updateProjectionMatrix()
 const hemi=new T.HemisphereLight(0xfff4ea,0x695038,.42)
@@ -186,7 +186,7 @@ async function update(animateSwap=false){
   card.classList.add('swap')
  }
  const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
- const built=await build(wristCm,tones[tone],['#242426','#243752','#eee3ca',''][cloth],entry,poses[view.pose],reused,hairType)
+ const built=await build(wristCm,tones[tone],['#2e3034','#2d4668','#fff6e6',''][cloth],entry,poses[view.pose],reused,hairType)
  if(seq!==buildSeq){
   if(reused&&reused.parent===built)arm.add(reused)
   disposeObject(built)

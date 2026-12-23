@@ -64,41 +64,47 @@ export function studio(){
  map.mapping=T.EquirectangularReflectionMapping
  return map
 }
-function surface(knit:boolean){
+function skinSurface(){
  let seed=21
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  const map=texture(1024,1024,c=>{
   const data=c.createImageData(1024,1024)
   for(let i=0;i<data.data.length;i+=4){
    const x=i/4%1024,y=Math.floor(i/4096)
-   if(knit){
-    // Fine-gauge merino/cashmere knit: crisp vertical wales, subtle V-stitch loops, soft heathering.
-    const wale=Math.cos(x*pi/3)
-    const loop=Math.sin((y+((x/3)&1)*2)*pi/4)
-    const v=178+26*wale+16*loop+rand()*28
-    data.data.set([v,v,v,255],i)
-   }else{
-    // Organic skin micro-pores and soft subcutaneous warmth variation (no scratchy lines).
-    const pore=Math.sin(x*.38+Math.sin(y*.21))*Math.cos(y*.35+Math.cos(x*.19))
-    const mottle=Math.sin(x*.028+Math.sin(y*.024))*Math.cos(y*.031-Math.sin(x*.019))
-    const grain=(rand()-.5)*14
-    const base=228+6*mottle+4.5*pore+grain
-    data.data.set([
-     Math.min(255,base+3*mottle),
-     Math.min(255,base-1.5*mottle),
-     Math.min(255,base-2.5*mottle),
-     255
-    ],i)
-   }
+   // Organic skin micro-pores and soft subcutaneous warmth variation.
+   const pore=Math.sin(x*.38+Math.sin(y*.21))*Math.cos(y*.35+Math.cos(x*.19))
+   const mottle=Math.sin(x*.028+Math.sin(y*.024))*Math.cos(y*.031-Math.sin(x*.019))
+   const grain=(rand()-.5)*14
+   const base=228+6*mottle+4.5*pore+grain
+   data.data.set([
+    Math.min(255,base+3*mottle),
+    Math.min(255,base-1.5*mottle),
+    Math.min(255,base-2.5*mottle),
+    255
+   ],i)
   }
   c.putImageData(data,0,0)
  })
  map.wrapS=map.wrapT=T.RepeatWrapping
- map.repeat.set(knit?5:2.5,knit?4:1.4)
+ map.repeat.set(2.5,1.4)
+ map.userData.shared=true
  return map
 }
-const skin=surface(false),knit=surface(true)
-skin.userData.shared=knit.userData.shared=true
+const texLoader=new T.TextureLoader()
+function loadKnit(file:string,srgb:boolean){
+ const tex=texLoader.load(file)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.repeat.set(2.4,2.4)
+ tex.anisotropy=8
+ if(srgb)tex.colorSpace=T.SRGBColorSpace
+ tex.userData.shared=true
+ return tex
+}
+const skin=skinSurface()
+const knitDiff=loadKnit('./knit-diff.jpg',true)
+const knitNor=loadKnit('./knit-nor.jpg',false)
+const knitRough=loadKnit('./knit-rough.jpg',false)
+const knitNorScale=new T.Vector2(.85,.85)
 export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry,pose:T.BufferGeometry,reused?:T.Group,hairType=1){
  const root=new T.Group(),{a,b}=radii(cm)
  function mesh(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
@@ -179,20 +185,20 @@ export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry
    const x=-22-(170-i)*2.1-Math.pow(Math.max(0,60-i),1.35)*1.1+.7*Math.cos(2*t+.6)
    const expand=1+Math.min(220,-x-10)*.0028
    // Neat 28 mm ribbed cuff transitioning smoothly into soft draped sweater fabric.
-   const pastCuff=T.MathUtils.smoothstep(-x,46,66)
-   const cuffRib=(1-pastCuff)*.22*Math.cos(t*44)
+   const pastCuff=T.MathUtils.smoothstep(-x,46,68)
+   const cuffRib=(1-pastCuff)*.20*Math.cos(t*42)
    const hem=Math.max(0,i-166)
    const turnIn=hem*hem*.36
-   const drape=pastCuff*(2.4+.85*Math.cos(3*t+x*.022)+.65*Math.sin(2*t-x*.018)+1.1*Math.max(0,-Math.sin(t)))
+   const drape=pastCuff*(2.8+1.1*Math.cos(3*t+x*.028)+.8*Math.sin(2*t-x*.021)+1.3*Math.max(0,-Math.sin(t)))
    const extra=3.2+cuffRib+drape-turnIn
    p.push(x,(a*expand+extra)*Math.cos(t),(b*expand+extra)*Math.sin(t))
-   uv.push(x/320,j/144)
+   uv.push(-x/165,j/144)
    const k=i*145+j
    if(i*j)index.push(k-146,k-145,k,k-146,k,k-1)
   }
   const g=new T.BufferGeometry();g.setIndex(index);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
-  const clothSheen=new T.Color(sleeve).lerp(new T.Color(0xffffff),.26)
-  mesh(g,new T.MeshPhysicalMaterial({color:sleeve,map:knit,bumpMap:knit,bumpScale:.22,roughness:.92,sheen:.46,sheenRoughness:.82,sheenColor:clothSheen,envMapIntensity:.28,side:T.DoubleSide})).receiveShadow=true
+  const clothSheen=new T.Color(sleeve).lerp(new T.Color(0xffffff),.22)
+  mesh(g,new T.MeshPhysicalMaterial({color:sleeve,map:knitDiff,normalMap:knitNor,normalScale:knitNorScale,roughnessMap:knitRough,roughness:.96,sheen:.42,sheenRoughness:.85,sheenColor:clothSheen,envMapIntensity:.30,side:T.DoubleSide})).receiveShadow=true
  }
  root.position.z=-b
  const watch=reused??await buildWatch(entry,a,b)
