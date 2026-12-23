@@ -6,9 +6,10 @@ import {inscription} from '../dial-print.ts'
 import {pathRecess} from '../engraving.ts'
 import {coin,facets,facing,flutes,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,needsPaint,sharedStd} from '../materials.ts'
 import {fitBand} from '../wrist.ts'
-import type {Models} from '../index.ts'
+import {layPattern,preparePattern} from '../patterns.ts'
+import type {Models,Prepare} from '../index.ts'
 
 const {sin,cos,sqrt,PI:pi,min,max}=Math
 const {lerp,smoothstep}=T.MathUtils
@@ -18,16 +19,6 @@ const {lerp,smoothstep}=T.MathUtils
 // the 62GS: two faceted rails, no bezel, and a box sapphire on a polished collar.
 
 type Variant='snowflake'|'shunbun'
-
-/** Repeatable random numbers, so a dial looks the same on every visit. */
-function random(seed:number){
- return ()=>{
-  seed=seed+0x6d2b79f5|0
-  let t=Math.imul(seed^seed>>>15,1|seed)
-  t=t+Math.imul(t^t>>>7,61|t)^t
-  return ((t^t>>>14)>>>0)/4294967296
- }
-}
 
 // Broad-nib cuts, pointed joins and diamond terminals of the maker's lettering.
 const letters:Record<string,string>={
@@ -68,53 +59,17 @@ const R={snowflake:16.15,shunbun:15.45}
 /** Pivot, reach and grooved band of the power reserve. */
 const RESERVE={x:-3.2,y:-5.7,r:4.85,band:3.4}
 
-type Stroke=(x0:number,y0:number,x1:number,y1:number,w:number,light:number)=>void
-/** Snow after wind: upright fibres, broken by short ledges that throw a soft shadow. */
-function snow(stroke:Stroke,rnd:()=>number){
- for(let i=0;i<30000;i++){
-  const x=(rnd()-.5)*33,y=(rnd()-.5)*33,l=.35+rnd()*.9,lean=(rnd()-.5)*.24
-  stroke(x,y,x+lean*l,y+l,.05+rnd()*.05,(rnd()-.5)*.5)
- }
- for(let i=0;i<1000;i++){
-  let x=(rnd()-.5)*33,y=(rnd()-.5)*33,a=(rnd()-.5)*.7
-  const n=2+Math.floor(rnd()*4),k=.08+rnd()*.18
-  for(let j=0;j<n;j++){
-   const nx=x+cos(a)*.2,ny=y+sin(a)*.2
-   for(let q=0;q<3;q++)stroke(x,y+q*.07,nx,ny+q*.07,.1,q?-k/q:k)
-   x=nx; y=ny; a+=(rnd()-.5)*.6
-  }
- }
-}
-/** Blossom on water: overlapping tufts of fine strokes, bright at their tips. */
-function blossom(stroke:Stroke,rnd:()=>number){
- for(let i=0;i<5200;i++){
-  const x=(rnd()-.5)*32,y=(rnd()-.5)*32,a=.9*sin(x*.31+y*.17)+.6*sin(y*.43-x*.2)+(rnd()-.5)*1.1,reach=.7+rnd()*.9,spread=.35+rnd()*.35
-  const tone=(rnd()-.5)*.34
-  for(let j=0;j<15;j++){
-   const across=rnd()-.5,b=a+across*spread,l=reach*(1-1.1*across*across)*(.75+rnd()*.35)
-   const ox=x-sin(a)*across*1.5,oy=y+cos(a)*across*1.5,light=tone+(rnd()-.5)*.3
-   stroke(ox,oy,ox+cos(b)*l*.5,oy+sin(b)*l*.5,.055,light-.07)
-   stroke(ox+cos(b)*l*.45,oy+sin(b)*l*.45,ox+cos(b)*l,oy+sin(b)*l,.055,light+.1)
-  }
- }
-}
-
-const dials=new Map<Variant,T.Material>()
+const S=2048
+const pattern=(variant:Variant)=>[variant==='shunbun'?'blossom':'snow',S,S/2/(R[variant]*1.03)] as const
+const dials=new Map<Variant,T.MeshStandardMaterial>()
 function dialFace(variant:Variant){
  const known=dials.get(variant)
  if(known)return known
- const pink=variant==='shunbun',radius=R[variant],S=2048,k=S/2/(radius*1.03)
+ const pink=variant==='shunbun',radius=R[variant],k=S/2/(radius*1.03)
  const paint=(relief:boolean,print:(c:CanvasRenderingContext2D)=>void)=>canvasTex(S,S,c=>{
   c.setTransform(k,0,0,k,S/2,S/2)
-  c.fillStyle=relief?'#808080':pink?'#f2e5e3':'#f0f1f1'; c.fillRect(-20,-20,40,40)
+  layPattern(c,pattern(variant),relief)
   c.lineCap='round'
-  const share=relief?1:pink?.62:.3,dark=relief?'0,0,0':pink?'158,130,134':'128,136,146'
-  const stroke:Stroke=(x0,y0,x1,y1,w,light)=>{
-   c.strokeStyle=`rgba(${light>0?'255,255,255':dark},${Math.abs(light)*share})`
-   c.lineWidth=w
-   c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.stroke()
-  }
-  if(pink)blossom(stroke,random(7)); else snow(stroke,random(3))
   drawReserve(c,relief,pink)
   // Minutes: on the Shunbun they have a smooth ring of their own.
   if(pink){
@@ -382,4 +337,9 @@ export function grandseiko(a:number,b:number,variant:Variant){
 export const models:Models={
  'gs-snowflake':(a,b)=>grandseiko(a,b,'snowflake'),
  'gs-shunbun':(a,b)=>grandseiko(a,b,'shunbun')
+}
+/** The fibres take half a second, so they are made in the background before the dial is built. */
+export const prepare:Prepare=id=>{
+ const variant=id==='gs-shunbun'?'shunbun':'snowflake'
+ return needsPaint(dials.get(variant)?.map)?preparePattern(pattern(variant)):undefined
 }

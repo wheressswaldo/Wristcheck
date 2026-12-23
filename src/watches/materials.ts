@@ -59,6 +59,9 @@ export function canvasTex(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>
  return tex
 }
 
+/** Whether a texture is not painted yet, or was freed. */
+export const needsPaint=(tex?:T.Texture|null)=>!tex||freed.has(tex)
+
 /** The painted textures of a watch. */
 function painted(root:T.Object3D){
  const found=new Set<T.Texture>()

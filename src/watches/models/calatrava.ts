@@ -2,12 +2,13 @@ import * as T from 'three'
 import {inscription} from '../dial-print.ts'
 import {coin,facets,facing,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Point} from '../geometry.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,needsPaint,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {BandPath} from '../links.ts'
 import {buildStrap} from '../strap.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
-import type {Models} from '../index.ts'
+import {layPattern,preparePattern} from '../patterns.ts'
+import type {Models,Prepare} from '../index.ts'
 
 const {sin,cos,PI:pi}=Math
 const gold=metal('roseGold','polish')
@@ -151,42 +152,12 @@ function secondsFinish(){
  return sharedStd({map,roughness:.62,metalness:.11,envMapIntensity:.38})
 }
 
+const LEATHER=['alligator',768,1536] as const
 /** Glazed alligator: square plates, amber creases and a dark stitched edge. One tile is 21 by 45 mm. */
 function strapFinish(){
- const w=768,h=1536,rows=5
- let seed=255
- const random=()=>(seed=seed*16807%2147483647)/2147483647
- const wave=(phase:number,t:number)=>sin(t*tau+phase)+.5*sin(2*t*tau+phase*2.3)+.3*sin(5*t*tau+phase*4.1)
- const row=Array.from({length:rows},(_,i)=>({y:(i+.5+(random()-.5)*.3)/rows,phase:random()*tau}))
- // Each row of plates has its own upright creases, so they step sideways at the row's edge.
- const cuts=Array.from({length:rows},(_,i)=>[.16,.47,.8].map(x=>({x:x+(random()-.5)*.13+(i%2)*.05,phase:random()*tau})))
- // The waves depend on one direction each, so a table of them saves most of the work.
- const rowWave=row.map(({phase})=>Array.from({length:w},(_,x)=>.011*wave(phase,x/w)))
- const cutWave=cuts.map(list=>list.map(({phase})=>Array.from({length:h},(_,y)=>.008*wave(phase,y/h))))
+ const w=768,h=1536
  const paint=(relief:boolean)=>canvasTex(w,h,c=>{
-  const image=c.createImageData(w,h)
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const u=x/w,v=y/h
-   let near=9,index=0,below=9
-   for(let i=0;i<rows;i++){
-    const d=v-row[i].y-rowWave[i][x],turn=d-Math.round(d),past=d-Math.floor(d)
-    if(Math.abs(turn)*2<Math.abs(near))near=turn*2
-    if(past<below){below=past;index=i}
-   }
-   let side=9
-   for(const [i,cut] of cuts[index].entries()){
-    const d=u-cut.x-cutWave[index][i][y]
-    if(Math.abs(d)<Math.abs(side))side=d
-   }
-   const d=Math.min(Math.abs(near)*1.05,Math.abs(side))*21
-   const crease=Math.exp(-((d/.14)**2)),dome=1-Math.exp(-d/.75)
-   const fine=.5+.5*sin(u*95+4*sin(v*37))*sin(v*160+3*sin(u*23))
-   if(relief){const k=70+150*dome-60*crease;image.data.set([k,k,k,255],(y*w+x)*4);continue}
-   const shade=.72+.34*dome+.05*fine
-   const glow=crease*(.5+.35*sin(u*11+3*sin(v*19))),mix=(a:number,b:number)=>a*shade*(1-crease*.85)+b*glow
-   image.data.set([mix(78,184),mix(33,112),mix(20,58),255],(y*w+x)*4)
-  }
-  c.putImageData(image,0,0)
+  layPattern(c,LEATHER,relief)
   for(const x of [47,721])for(let y=0;y<h;y+=64){
    c.fillStyle=relief?'rgba(0,0,0,.55)':'rgba(24,9,5,.8)';c.fillRect(x-6,y,12,64)
    c.fillStyle=relief?'#d8d8d8':'#4a2618';c.beginPath();c.roundRect(x-4,y+9,8,46,4);c.fill()
@@ -240,7 +211,7 @@ function hands(dial:T.Group){
  coin(dial,MAT.steel,.2,1.43,.05);coin(dial,MAT.darkVoid,.07,1.485,.005)
 }
 
-let dialMat:T.Material,registerMat:T.Material,strapMat:T.Material
+let dialMat:T.Material,registerMat:T.Material,strapMat:T.MeshStandardMaterial
 export function calatrava(a:number,b:number){
  const root=new T.Group()
  casework(root)
@@ -276,3 +247,4 @@ export function calatrava(a:number,b:number){
 export const models:Models={
  'patek-calatrava-6119r':calatrava
 }
+export const prepare:Prepare=()=>needsPaint(strapMat?.map)?preparePattern(LEATHER):undefined

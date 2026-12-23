@@ -4,9 +4,11 @@ import {mergeParts} from './merge.ts'
 
 /** The watches that one file of `models/` can build, by catalogue id. */
 export type Models=Record<string,(a:number,b:number)=>Group>
+/** What a file does before it builds one of its watches, such as slow patterns in the background. */
+export type Prepare=(id:string)=>Promise<void>|undefined
 
 // Each file loads when one of its watches is first worn. The catalogue names the file in `model`.
-const files=import.meta.glob<{models:Models}>('./models/*.ts')
+const files=import.meta.glob<{models:Models;prepare?:Prepare}>('./models/*.ts')
 
 /** Fit a watch to another wrist. Only the band is rebuilt. */
 export function refit(watch:Group,a:number,b:number){
@@ -15,7 +17,8 @@ export function refit(watch:Group,a:number,b:number){
 
 /** Build a watch for a wrist whose cross section has half axes a and b. */
 export async function buildWatch(id:string,a:number,b:number){
- const {model}=byId(id)!,{models}=await files[`./models/${model}.ts`]()
+ const {model}=byId(id)!,{models,prepare}=await files[`./models/${model}.ts`]()
+ await prepare?.(id)
  const watch=models[id](a,b)
  watch.name='watch'
  mergeParts(watch)
