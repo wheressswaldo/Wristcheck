@@ -1,35 +1,47 @@
-import {inscription} from './dial-print.ts'
-import {calendar,dayDateMarker,dayDates,ridgedStroke} from './day-date.ts'
-import {wordmark,coronet,rolexRehaut,cyclopsLens} from './parts.ts'
 import * as T from 'three'
-import {MAT,braceletLink,tau,canvasTex,grid,polar,put,groupAt,box,coin,wristCurve,studioAngle,lightColor} from './watch-kit.ts'
+import {jubilee,oyster,president} from './bracelet-styles.ts'
+import {oysterclasp} from './clasp.ts'
+import {buildLugs} from './case.ts'
+import {calendar,dayDateMarker,ridgedStroke} from './day-date.ts'
+import {inscription} from './dial-print.ts'
+import {box,coin,facets,groupAt,polar,put,tau} from './geometry.ts'
+import type {Point} from './geometry.ts'
+import {MAT,canvasTex,sceneLight} from './materials.ts'
+import {ALLOYS,metal} from './metal.ts'
+import type {Alloy} from './metal.ts'
+import {appliedCoronet,coronet,cyclops,cyclopsLens,rolexRehaut,wordmark} from './rolex.ts'
+import {fitBand} from './wrist.ts'
 
-const {sin,cos,PI:pi,pow,abs,min,atan2}=Math
+const {sin,cos,PI:pi,pow,min}=Math
 
-export interface DatejustSpec {
- size: 36|40|41
- width: number
- lugToLug: number
- thickness: number
- bezelOD: number
- dialRadius: number
- lugW: number
- claspW: number
- hasFiveMinNums: boolean
+interface DatejustSpec {
+ size:36|40|41
+ width:number
+ lugToLug:number
+ thickness:number
+ bezelOD:number
+ dialRadius:number
+ lugW:number
+ claspW:number
+ /** The Day-Date is solid gold and shows the weekday. */
+ gold?:Alloy
 }
 
-// Photo-calibrated Rolex Datejust 36 (126234) & 41 (126334)
+// Datejust 36 (126234) and 41 (126334), Day-Date 36 (128238) and 40 (228235).
 // Model names are nominal. Use the bezel and dial opening as independent dimensions.
-export const DATEJUST_SPECS:Record<'36'|'41',DatejustSpec>={
- '36':{size:36,width:36.0,lugToLug:43.3,thickness:11.7,bezelOD:35.6,dialRadius:14.70,lugW:20.0,claspW:15.5,hasFiveMinNums:false},
- '41':{size:41,width:39.6,lugToLug:47.5,thickness:11.7,bezelOD:39.5,dialRadius:16.30,lugW:21.0,claspW:16.0,hasFiveMinNums:true}
+const DATEJUST:Record<'36'|'41',DatejustSpec>={
+ '36':{size:36,width:36,lugToLug:43.3,thickness:11.7,bezelOD:35.6,dialRadius:14.7,lugW:20,claspW:15.5},
+ '41':{size:41,width:39.6,lugToLug:47.5,thickness:11.7,bezelOD:39.5,dialRadius:16.3,lugW:21,claspW:16}
+}
+const DAY_DATE:Record<'36'|'40',DatejustSpec>={
+ '36':{size:36,width:36,lugToLug:43.4,thickness:12,bezelOD:35.6,dialRadius:14.7,lugW:20,claspW:16,gold:'yellowGold'},
+ '40':{size:40,width:40,lugToLug:47.4,thickness:12,bezelOD:39.5,dialRadius:16.3,lugW:21,claspW:16,gold:'everose'}
 }
 
-type DressSpec=DatejustSpec & {metal?:typeof dayDates['36']['metal']}
 // Linear sunray endpoints, print colour and matching Cyclops surround for each dial.
 const djDialCache=new Map<ReturnType<typeof finish>,T.Material>()
-function getDjDial(spec:DressSpec,dial:ReturnType<typeof finish>){
- const day=!!spec.metal
+function getDjDial(spec:DatejustSpec,dial:ReturnType<typeof finish>){
+ const day=!!spec.gold
  if(djDialCache.has(dial))return djDialCache.get(dial)!
  const R=spec.dialRadius, S=3072, half=S/2, sc=half/(R*1.03)
  const tex=canvasTex(S,S,c=>{
@@ -45,7 +57,7 @@ function getDjDial(spec:DressSpec,dial:ReturnType<typeof finish>){
    if(i>=28&&i<=32)continue
    c.save(); c.rotate(i*pi/30)
    if(day)c.fillRect(-.035,-R*.968,.07,R*.047)
-   else if(i%5===0&&spec.hasFiveMinNums){
+   else if(i%5===0&&spec.size===41){
     inscription(c,String(i||60).padStart(2,'0'),-R*.936,R*.116,R*.046,12)
    }else{
     const major=i%5===0
@@ -71,7 +83,7 @@ function getDjDial(spec:DressSpec,dial:ReturnType<typeof finish>){
  })
  // Radial brushing follows the light in the dial plane. The print stays diffuse.
  const m=new T.ShaderMaterial({
-  uniforms:{printMap:{value:tex},angle:studioAngle,tint:lightColor,
+  uniforms:{printMap:{value:tex},angle:sceneLight.angle,tint:sceneLight.tint,
    shade:{value:dial.shade},highlight:{value:dial.highlight},lettering:{value:dial.lettering}},
   vertexShader:`
    varying vec2 coord,axis;
@@ -136,181 +148,72 @@ function polishedBezel(parent:T.Group,spec:DatejustSpec){
   ? [[r,z+.66],[r-.055,z+.97],[r-.20,z+1.35],[r-.44,z+1.7],[r-.78,z+1.99],
      [r-1.18,z+2.22],[r-1.68,z+2.37],[d+.52,z+2.43]]
   : [[r,z+.63],[r-.045,z+.77],[r-.12,z+.86],[d+.44,z+2.36],[d+.29,z+2.425]]
- put(parent,polar([[r-.18,z],[r,z+.12],...contour,[d+.14,z+2.44],[d,z+2.41],[d,z+.28]]),MAT.flatMirror)
+ put(parent,polar([[r-.18,z],[r,z+.12],...contour,[d+.14,z+2.44],[d,z+2.41],[d,z+.28]]),MAT.steel)
 }
 
-function buildFlutedBezel(parent:T.Object3D,spec:DressSpec){
+function buildFlutedBezel(parent:T.Object3D,spec:DatejustSpec){
  const outer=spec.bezelOD/2, innerR=spec.dialRadius*1.012
  const rimW=spec.bezelOD*.014, fluteIn=innerR+rimW
  const base=spec.thickness-2.92, top=spec.thickness-.48
  put(parent,polar([[outer-.18,base],[outer,base+.12],[outer,base+.42],
   [outer-.14,base+.50],[fluteIn+.02,top-.42],[fluteIn+.02,top-.06],
-  [innerR+.14,top],[innerR,top],[innerR,base+.28]]),spec.metal?.rim??MAT.flatMirror)
+  [innerR+.14,top],[innerR,top],[innerR,base+.28]]),metal(spec.gold??'whiteGold','polish'))
  const count=spec.size===36?72:80
- const facets=grid(count*2,3,(u,v)=>{
-  const t=u*tau, peak=Math.round(u*count*2)%2
-  const r=[outer,outer-.11,fluteIn+.10,fluteIn][Math.round(v*3)]
-  const z=[base+.39,base+.53+peak*.36,top-.24+peak*.22,top-.06][Math.round(v*3)]
-  return [sin(t)*r,cos(t)*r,z]
- }).toNonIndexed()
- facets.computeVertexNormals()
- put(parent,facets,spec.metal?.polish??MAT.steelMirror)
-}
-
-// Gap-free 5-link Rolex Jubilee bracelet:
-// The end-link starts under the bezel and spans the gap between the lugs.
-type JubileeFit=Pick<DatejustSpec,'lugToLug'|'bezelOD'|'thickness'|'lugW'|'claspW'>
-export function gmtJubilee(root:T.Group,a:number,b:number){
- buildBracelet(root,{lugToLug:47.56,bezelOD:40,thickness:12,lugW:20,claspW:16},a,b)
-}
-function buildBracelet(root:T.Group,spec:JubileeFit & Pick<DressSpec,'metal'>,a:number,b:number,style:'jubilee'|'oyster'|'president'='jubilee'){
- const jubilee=style==='jubilee',president=style==='president'
- const rows=jubilee?[-2,-1,0,1,2]:[-1,0,1]
- const edge=jubilee?2:1, centerShare=jubilee?.166:.434
- const satin=spec.metal?.linkSatin??MAT.linkSatin
- const polish=spec.metal?.linkPolish??MAT.linkPolish
- const halfL=spec.lugToLug/2
- const bOut=spec.bezelOD/2
- const capZ=spec.thickness-2.85
- for(const sign of [-1,1]){
-  const p=groupAt(root); p.rotation.z=sign<0?pi:0
-  const curve=wristCurve(a,b,halfL-2.25,3.75,1.65)
-  const len=curve.getLength()
-  const at=(s:number)=>curve.getPointAt(T.MathUtils.clamp(s/len,0,1))
-
-  // Match the end piece to the number of rows and their individual widths.
-  const elStartY=bOut-3.5
-  const elEndY=halfL-1.92
-  const totalW0=spec.lugW
-  const cw0=totalW0*centerShare, ow0=(totalW0-(rows.length-2)*cw0-.04)/2
-  for(const row of rows){
-   const isOuter=abs(row)===edge
-   const xPos=isOuter?(Math.sign(row)*(cw0*(edge-.5)+ow0*.5+.02)):(row*(cw0+.02))
-   const w=isOuter?ow0:cw0
-   // Smoothly curved top surface from lug deck height down to first articulating link
-   const topSurf=grid(8,24,(u,v)=>{
-    const y=T.MathUtils.lerp(elStartY,elEndY,v)
-    const z=T.MathUtils.lerp(capZ-.68,4.62,pow(v,1.5))+(isOuter?0:.12)-.22*pow(abs(u*2-1),4)-.20*pow(v,9)
-    return [xPos+(u-.5)*w,y,z]
-   })
-   put(p,topSurf,isOuter?satin:polish)
-   // Solid 3D end-link core filling completely down to wrist clearance (zero see-through gaps!)
-   box(p,isOuter?satin:polish,xPos,(elStartY+elEndY)*.5,2.68,w,elEndY-elStartY,3.15,isOuter?.35:.55)
-  }
-
-  const pitch=jubilee?3.45:president?4.28:6.28
-  const n=Math.max(10,Math.round(len/pitch)), step=len/n
-  for(const row of rows){
-   const isOuter=abs(row)===edge
-   const stagger=isOuter||jubilee&&row===0?0:.50
-   for(let i=-1;i<n;i++){
-    const s0=Math.max(0,(i+stagger)*step), s1=min(len,(i+1+stagger)*step)
-    if(s1-s0<.25)continue
-    const from=at(s0), to=at(s1)
-    const mid=from.clone().lerp(to,.5)
-    const h=from.distanceTo(to)
-    const taper=min(1,s0/42)
-    const totalW=T.MathUtils.lerp(spec.lugW,spec.claspW,taper)
-    const centerW=totalW*centerShare, outerW=(totalW-(rows.length-2)*centerW-.08)/2
-    const xPos=isOuter?(Math.sign(row)*(centerW*(edge-.5)+outerW*.5+.04)):(row*(centerW+.03))
-    const w=isOuter?outerW:centerW
-    const o=groupAt(p,xPos,mid.y,mid.z+(isOuter?0:.14))
-    o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    if(jubilee)braceletLink(o,isOuter?satin:polish,w,h-(isOuter?.06:.04),isOuter?2.76:2.92,isOuter?.82:.96,isOuter?.34:.2)
-    else braceletLink(o,isOuter?satin:polish,w,h-.06,president?3.03:3.18,president?.94:.26,president?.24:.28)
-   }
-  }
+ const ring=(row:number,i:number):Point=>{
+  const t=i/(count*2)*tau,peak=i%2
+  const r=[outer,outer-.11,fluteIn+.1,fluteIn][row]
+  return [sin(t)*r,cos(t)*r,[base+.39,base+.53+peak*.36,top-.24+peak*.22,top-.06][row]]
  }
+ const cuts:Point[][]=[]
+ for(let i=0;i<count*2;i++)for(let row=0;row<3;row++)
+  cuts.push([ring(row,i),ring(row,i+1),ring(row+1,i+1),ring(row+1,i)])
+ facets(parent,cuts,metal(spec.gold??'whiteGold','polish'))
 }
 
-function appliedCoronet(cr:T.Group,sc:number,mat:T.Material=MAT.flatMirror){
- for(let j=-2;j<=2;j++){
-  const tipY=(1.02-j*j*.11)*sc
-  const tipX=(j*.40)*sc
-  const baseL=(j*.145-.082)*sc, baseR=(j*.145+.082)*sc, baseY=-.62*sc
-  const ray=new T.Shape()
-  ray.moveTo(baseL,baseY); ray.lineTo(tipX,tipY); ray.lineTo(baseR,baseY); ray.closePath()
-  put(cr,new T.ExtrudeGeometry(ray,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),mat)
-  coin(cr,mat,.115*sc,.02,.32,tipX,tipY)
- }
- // Solid sculpted oval crown base with dark recessed inner oval
- const baseOval=new T.Shape()
- baseOval.absellipse(0,-.68*sc,.44*sc,.26*sc,0,tau,false,0)
- const innerHole=new T.Path()
- innerHole.absellipse(0,-.72*sc,.27*sc,.10*sc,0,tau,true,0)
- baseOval.holes.push(innerHole)
- put(cr,new T.ExtrudeGeometry(baseOval,{depth:.26,bevelEnabled:true,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),mat)
-}
+const finishOf=({gold='steel'}:DatejustSpec)=>({
+ polish:metal(gold,'polish'),
+ hand:metal(gold,'hand'),
+ rehaut:gold==='steel'?rolexRehaut():rolexRehaut(ALLOYS[gold])
+})
 
 export function datejust(a:number,b:number,size:'36'|'41',smooth=false){
- return buildDress(a,b,DATEJUST_SPECS[size],smooth)
+ return buildDress(a,b,DATEJUST[size],smooth)
 }
 export function dayDate(a:number,b:number,size:'36'|'40'){
- return buildDress(a,b,dayDates[size],false)
+ return buildDress(a,b,DAY_DATE[size],false)
 }
-function buildDress(a:number,b:number,spec:DressSpec,smooth:boolean){
- const dial=spec.metal?(spec.size===36?dials.champagne:dials.olive)
+function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
+ const dial=spec.gold?(spec.size===36?dials.champagne:dials.olive)
   :smooth?(spec.size===36?dials.silver:dials.black)
   :spec.size===36?dials.mint:dials.blue
  const root=new T.Group()
- const polish=spec.metal?.polish??MAT.steelMirror
- const rim=spec.metal?.rim??MAT.flatMirror
- const handMetal=spec.metal?.hand??MAT.handMetal
+ const {polish,hand:handMetal,rehaut}=finishOf(spec)
  const R=spec.dialRadius, halfW=spec.width/2, halfL=spec.lugToLug/2
 
- // 1. Slim, solid Oyster case body & slender mirror-polished lugs WITH solid inner walls
+ // Slim, solid Oyster case body & slender mirror-polished lugs WITH solid inner walls
  const capZ=spec.thickness-2.85
  put(root,polar([
   [.01,0],[halfW*.68,0],[halfW*.84,1.2],[halfW*.96,2.4],[halfW,4.9],[halfW*.985,capZ],[.01,capZ]
  ]),polish)
 
- const tipOuter=spec.lugW/2+1.95
- for(const sy of [-1,1])for(const sx of [-1,1]){
-  const lug=groupAt(root)
-  const xIn=spec.lugW/2
-  const edge=(y:number)=>T.MathUtils.lerp(halfW-.12,tipOuter,pow(min(1,y/halfL),1.94))
-  const top=(y:number)=>{
-   const t=min(1,y/halfL)
-   return capZ-3.3*pow(t,2.38)-.62*pow(t,16)
-  }
-  const bot=(y:number)=>{
-   const t=min(1,y/halfL)
-   return 2.4-1.2*pow(t,2.0)
-  }
-  // Top lug surface clipped cleanly outside bezel
-  put(lug,grid(14,48,(u,v)=>{
-   const y=halfL*v
-   const rClip=spec.bezelOD/2-.3
-   const xMin=y<rClip?Math.max(xIn,Math.sqrt(rClip*rClip-y*y)):xIn
-   const xOut=Math.max(xMin,edge(y))
-   return [sx*T.MathUtils.lerp(xMin,xOut,u),sy*y,top(y)-.18*u*u-.26*pow(u,9)]
-  }),polish)
-  // Outer lug flank
-  put(lug,grid(10,48,(u,v)=>{
-   const y=halfL*v
-   return [sx*(edge(y)+.12*sin(pi*u)),sy*y,T.MathUtils.lerp(top(y)-.44,bot(y),u)]
-  }),polish)
-  // SOLID inner lug wall at x = ±lugW/2 (eliminates all see-through gaps beside the end-link!)
-  put(lug,grid(4,48,(u,v)=>{
-   const y=halfL*v
-   return [sx*xIn,sy*y,T.MathUtils.lerp(bot(y),top(y),u)]
-  }),polish)
-  // Underside of lug
-  put(lug,grid(8,48,(u,v)=>{
-   const y=halfL*v
-   return [sx*T.MathUtils.lerp(xIn,edge(y),u),sy*y,bot(y)]
-  }),polish)
-  // Lug tip cap
-  put(lug,grid(8,6,(u,v)=>[sx*T.MathUtils.lerp(xIn,tipOuter,u),sy*halfL,T.MathUtils.lerp(top(halfL)-.18*u*u-.26*pow(u,9),bot(halfL),v)]),polish)
+ const lugTop=(y:number)=>{
+  const t=min(1,y/halfL)
+  return capZ-3.3*pow(t,2.38)-.62*pow(t,16)
  }
+ buildLugs(root,{
+  inner:spec.lugW/2,length:halfL,clip:spec.bezelOD/2-.3,
+  edge:y=>T.MathUtils.lerp(halfW-.12,spec.lugW/2+1.95,pow(min(1,y/halfL),1.94)),
+  top:lugTop,bottom:y=>2.4-1.2*(y/halfL)**2,
+  bevel:.2,fall:.24,face:polish,flank:polish
+ })
 
  // Twinlock fluted crown at 3 o'clock
  const crown=groupAt(root,halfW-.25,0,spec.thickness*.48); crown.rotation.y=pi/2
  put(crown,polar([[.01,0],[2.15,0],[2.45,.45],[2.45,2.2],[2.18,2.49]],28,.15),polish)
- put(crown,polar([[2.18,2.45],[2.09,2.54],[1.94,2.59],[0,2.59]]),rim)
+ put(crown,polar([[2.18,2.45],[2.09,2.54],[1.94,2.59],[0,2.59]]),polish)
  const stamp=groupAt(crown,0,.28,2.6)
  stamp.scale.z=.44
- appliedCoronet(stamp,1.19,rim)
+ appliedCoronet(stamp,1.19,polish)
  box(crown,polish,0,-1.34,2.66,1.32,.18,.13,.055)
 
  if(smooth)polishedBezel(root,spec)
@@ -319,21 +222,21 @@ function buildDress(a:number,b:number,spec:DressSpec,smooth:boolean){
  // Keep the calendar disc behind a physical opening.
  const dialZ=spec.thickness-2.50
  const p=groupAt(root,0,0,dialZ)
- if(spec.metal)calendar(p,R,getDjDial(spec,dial),rim)
+ if(spec.gold)calendar(p,R,getDjDial(spec,dial),polish)
  else put(p,new T.CircleGeometry(R*1.03,256),getDjDial(spec,dial)).receiveShadow=true
- put(p,polar([[R*.985,.01],[R*1.012,2.05]]),spec.metal?.rehaut??rolexRehaut())
+ put(p,polar([[R*.985,.01],[R*1.012,2.05]]),rehaut)
 
  for(let i=0;i<12;i++){
   if(i===3)continue
   const holder=groupAt(p,0,0,0,-i*pi/6)
   if(i===0){
    // Sculpted 3D applied white-gold Rolex Coronet at 12 o'clock (solid tapered rays + pearls + oval base)
-   const cr=groupAt(holder,0,R*(spec.metal?.57:.751),.06)
+   const cr=groupAt(holder,0,R*(spec.gold?.57:.751),.06)
    const sc=R*.109
-   appliedCoronet(cr,sc,rim)
+   appliedCoronet(cr,sc,polish)
    continue
   }
-  if(spec.metal){
+  if(spec.gold){
    dayDateMarker(holder,i,R,handMetal,spec.size===36)
    continue
   }
@@ -344,9 +247,9 @@ function buildDress(a:number,b:number,spec:DressSpec,smooth:boolean){
  }
 
  // The precious-metal references have solid, pitched hands without lume.
- const hour=groupAt(p,0,0,.74,(spec.metal||smooth?55.5:58)*pi/180)
- const minute=groupAt(p,0,0,spec.metal?1.20:1.16,-(spec.metal||smooth?54:60)*pi/180)
- if(spec.metal){
+ const hour=groupAt(p,0,0,.74,(spec.gold||smooth?55.5:58)*pi/180)
+ const minute=groupAt(p,0,0,spec.gold?1.20:1.16,-(spec.gold||smooth?54:60)*pi/180)
+ if(spec.gold){
   ridgedStroke(hour,polish,0,R*.224,R*.775,R*.076)
   ridgedStroke(minute,polish,0,R*.377,R*1.02,R*.056)
  }else{
@@ -356,36 +259,25 @@ function buildDress(a:number,b:number,spec:DressSpec,smooth:boolean){
   box(minute,MAT.lumeBlue,0,R*.43,.16,R*.034,R*.66,.045,.012)
  }
 
- const seconds=groupAt(p,0,0,spec.metal?1.71:1.56,2.45)
+ const seconds=groupAt(p,0,0,spec.gold?1.71:1.56,2.45)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
  box(seconds,handMetal,0,R*.295,.05,R*.018,R*1.29,.08,.015)
  coin(p,handMetal,R*.050,.46,1.22)
 
- coin(p,handMetal,R*.033,spec.metal?1.81:1.68,.075)
- coin(p,MAT.darkVoid,R*.013,spec.metal?1.885:1.755,.025)
+ coin(p,handMetal,R*.033,spec.gold?1.81:1.68,.075)
+ coin(p,MAT.darkVoid,R*.013,spec.gold?1.885:1.755,.025)
 
  // Flat sapphire crystal
  put(p,polar([[R*1.012,2],[R*1.012,2.34],[R*1.004,2.49],[R,2.50],[0,2.50]]),MAT.crystal).renderOrder=1
 
  // 2.5x parallax Cyclops lens dome at 3 o'clock with subtle bright optical rim
- const dateX=R*(spec.metal?.683:.665)
- const lens=groupAt(p,dateX,0,2.51)
- const lw=R*.198, lh=R*.153
- const dome=grid(96,28,(u,v)=>{
-  const t=u*tau, k=sin(v*pi/2)
-  return [lw*k*Math.sign(cos(t))*pow(abs(cos(t)),.64),lh*k*Math.sign(sin(t))*pow(abs(sin(t)),.64),1.05*cos(v*pi/2)]
- })
- const ap=new T.Shape()
- for(let i=0;i<96;i++){
-  const j=28*97+i
-  const x=dome.attributes.position.getX(j), y=dome.attributes.position.getY(j)
-  if(i===0)ap.moveTo(x,y); else ap.lineTo(x,y)
- }
- put(lens,new T.ShapeGeometry(ap),dial.lens)
- put(lens,dome,MAT.crystal).renderOrder=2
+ const dateX=R*(spec.gold?.683:.665)
+ cyclops(p,dateX,2.51,[R*.198,R*.153,1.05],dial.lens)
 
- buildBracelet(root,spec,a,b,spec.metal?'president':smooth?'oyster':'jubilee')
-
+ const fit={top:lugTop,startY:halfL-1.1,startZ:2.7,width:spec.lugW,claspWidth:spec.claspW,from:R*.9,alloy:spec.gold}
+ fitBand(root,a,b,(band,a,b)=>spec.gold
+  ? president(band,a,b,fit)
+  : smooth?oyster(band,a,b,fit,oysterclasp,true):jubilee(band,a,b,fit,oysterclasp))
  return root
 }

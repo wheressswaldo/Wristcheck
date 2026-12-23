@@ -1,115 +1,36 @@
-import {inscription} from './dial-print.ts'
 import * as T from 'three'
 import {SVGLoader} from 'three/addons/loaders/SVGLoader.js'
-import {ALLOYS,MAT,box,canvasTex as map,coin,grid,groupAt,lightColor,locationMix,metalShader,polar as basePolar,put,reflection,slab,snow,studioAngle,studioBands,tau} from './watch-kit.ts'
-import type {Pair,Point} from './watch-kit.ts'
-import {coronet,cyclopsLens,oysterBracelet as oyster,rolexRehaut,wordmark} from './parts.ts'
+import {jubilee,oyster} from './bracelet-styles.ts'
+import {oysterlock} from './clasp.ts'
+import type {Fit} from './bracelet-styles.ts'
+import {buildLugs,crownGuard} from './case.ts'
+import {inscription} from './dial-print.ts'
+import {box,coin,grid,groupAt,polar as basePolar,put,slab,tau,wire as baseWire} from './geometry.ts'
+import type {Pair} from './geometry.ts'
+import {MAT,canvasTex as map,sharedStd} from './materials.ts'
+import {ceramic,metal} from './metal.ts'
+import {coronet,cyclops,cyclopsLens,rolexRehaut,wordmark} from './rolex.ts'
+import {fitBand} from './wrist.ts'
 
-const {sin,cos,PI:pi,sqrt,pow,abs}=Math
+const {sin,cos,PI:pi,sqrt,abs}=Math
 const polar=(profile:Pair[],flutes=0,depth=0)=>basePolar(profile,flutes,depth,flutes?flutes*24:512,.86)
 
-// Rectangular strip lights and dark flags reflected in camera space.
-// The camera is fixed. Rotating the forearm changes the reflected direction.
-function finish(kind:number,day=0,night=0,metal=0xffffff){
- return new T.ShaderMaterial({
-  uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix,
-   day:{value:new T.Color(day)},night:{value:new T.Color(night)},metal:{value:new T.Color(metal)}},
-  defines:{FINISH:kind},
-  side:T.DoubleSide, transparent:kind===3,depthWrite:kind!==3,
-  vertexShader:`
-  centroid varying vec3 N;
-  varying vec3 P,L;
-  void main(){
-    #if FINISH == 6
-      N=normalMatrix*normalize(normal+vec3(position.x*.18,position.y*.032,0.));
-    #else
-      N=normalMatrix*normal;
-    #endif
-    L=position;
-    P=(modelViewMatrix*vec4(position,1.)).xyz;
-    gl_Position=projectionMatrix*vec4(P,1.);
-  }`,
-  fragmentShader:`
-  centroid varying vec3 N;
-  varying vec3 P,L;
-  uniform float angle;
-  uniform vec3 tint,day,night,metal;
-  uniform sampler2D photo;
-  uniform float locationMix;
-  ${studioBands}
-  void main(){
-    vec3 v=normalize(-P), n=normalize(N);
-    vec3 r=reflect(-v,n);
-    r.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*r.xz;
-    float x=r.x+.18*r.y;
-    float y=r.y-.51*r.x;
-    float a=1.;
-    float l=.006+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
-      +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
-      +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
-    float back=.045+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
-    l=mix(back,l+.045+.07*r.y,smoothstep(-.16,.16,r.z));
-    #if FINISH == 1
-      float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
-      // Broad satin reflections on the link faces, sharper at the shoulders.
-      float b=.058+.62*band(y,.42,.33,.32)+.34*band(y,-.56,.27,.26)
-        +.16*band(x,-.38,.48,.45)+.085*smoothstep(-.9,.4,r.z);
-      float face=abs(normalize(cross(dFdx(L),dFdy(L))).z);
-      l=mix(l,b*(1.+.34*(g-.5)/(1.+18.*fwidth(L.x))),.94*smoothstep(.05,.64,face));
-    #elif FINISH == 2 || FINISH == 5
-      l=.004+.15*band(x,-.71,.21,.088)+.045*band(y,.84,.22,.11)+.004*band(y,-.3,.35,.26);
-    #elif FINISH == 3
-      float glare=band(y+.32*x,.625,.235,.082)*smoothstep(-.2,.55,r.z);
-      a=.009+.088*glare+.24*pow(max(0.,1.-abs(dot(n,v))),3.);
-      l=.83;
-    #elif FINISH == 4
-      l=.06+.69*band(y,.34,.30,.24)+.31*band(x,-.62,.22,.18)+.47*band(y,-.59,.23,.19)+.16*l;
-    #elif FINISH == 6
-      l=min(l,1.25);
-    #endif
-    vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
-    vec3 env=textureLod(photo,uv,FINISH==1?6.:3.7).rgb;
-    env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.38);
-    vec3 color=vec3(.96,.98,1.)*l;
-    #if FINISH == 2 || FINISH == 5
-      color=mix(color,color*.26+.002+env*.057,locationMix);
-      #if FINISH == 5
-        // The ceramic colour boundary passes through 6 and 18 in bezel space.
-        float split=smoothstep(-fwidth(L.y),fwidth(L.y),L.y);
-        color+=mix(day,night,split)*(.74+1.8*l);
-      #endif
-    #elif FINISH == 3
-      color=mix(color,.08+env*.7,locationMix);
-      a+=locationMix*.021;
-    #else
-      color=vec3(.014)+color*.68;
-      color=mix(color,color*(FINISH==1?.72:.53)+env*.34,locationMix);
-    #endif
-    gl_FragColor=vec4(color*metal*tint,a);
-    #include <colorspace_fragment>
-  }`
- })
-}
-const mirror=finish(0), satin=finish(1), ceramic=finish(2), crystal=finish(3)
-crystal.userData.noShadow=true
-const machined=finish(4), steelHand=finish(6)
-const roseMirror=metalShader(0,ALLOYS.ROLEX_EVEROSE),roseEdge=metalShader(11,ALLOYS.ROLEX_EVEROSE)
-const roseHand=metalShader(13,ALLOYS.ROLEX_EVEROSE)
-const rosePrint=new T.MeshStandardMaterial({color:0xffd1b8,metalness:.31,roughness:.42,emissive:0x6b3825})
+const {steel:mirror,steelHand,crystal,chromalight:snow,darkVoid:dark}=MAT
+const machined=metal('steel','soft'),black=ceramic(0x030304)
+const rose=metal('everose','polish'),roseHand=metal('everose','hand')
+const rosePrint=sharedStd({color:0xffd1b8,metalness:.31,roughness:.42,emissive:0x6b3825})
 function arrow(color:number,emissive:number){
- return new T.MeshStandardMaterial({color,metalness:.38,roughness:.23,emissive})
+ return sharedStd({color,metalness:.38,roughness:.23,emissive})
 }
 // The lower half of the 24-hour insert covers daylight hours, 06 to 18.
 const gmtFinishes={
- blnr:{insert:finish(5,0x11419e),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
- blro:{insert:finish(5,0xac2036,0x242b65),arrow:arrow(0xe31228,0x630409),text:'#f6f6f6'},
- chnr:{insert:finish(5,0x884822),arrow:rosePrint,text:'#f2b793'},
- grnr:{insert:finish(5,0x78797a),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
+ blnr:{insert:ceramic(0x11419e,0x050506),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
+ blro:{insert:ceramic(0xac2036,0x242b65),arrow:arrow(0xe31228,0x630409),text:'#f6f6f6'},
+ chnr:{insert:ceramic(0x884822,0x050506),arrow:rosePrint,text:'#f2b793'},
+ grnr:{insert:ceramic(0x78797a,0x050506),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
 }
 type GMT=keyof typeof gmtFinishes
-const dark=MAT.darkVoid
-const print=new T.MeshStandardMaterial({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})
-for(const m of [mirror,satin,ceramic,crystal,machined,steelHand,rosePrint,print,gmtFinishes.blnr.insert,gmtFinishes.blnr.arrow,gmtFinishes.blro.insert,gmtFinishes.blro.arrow,gmtFinishes.chnr.insert,gmtFinishes.grnr.insert,gmtFinishes.grnr.arrow])m.userData.shared=true
+const print=sharedStd({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})
 // Keep specular reflections on the sapphire. The print only receives diffuse light.
 type Dial='date'|'noDate'|GMT
 function makeDial(kind:Dial){
@@ -159,8 +80,8 @@ function getLensMaterial(){
  return cachedLensMat
 }
 
-function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0,mat:T.Material=mirror){
- return put(p,new T.TorusGeometry(r,w,16,r>10?512:96),mat,x,y,z)
+function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0,material:T.Material=mirror){
+ return baseWire(p,material,r,w,z,x,y)
 }
 
 function dialAssembly(parent:T.Object3D,kind:Dial){
@@ -226,20 +147,7 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  put(p,polar([[14.91,2.56],[14.91,3.19],[14.90,3.24],[14.78,3.37],[14.73,3.39],[14.65,3.39],[0,3.39]]),crystal).renderOrder=1
  if(!hasDate)return
  // Enlarged date under a domed sapphire surface. Optical distortion is approximate.
- const lens=groupAt(p,10.23,0,3.41)
- const dome=grid(192,48,(u,v)=>{
-  const t=u*tau,k=sin(v*pi/2)
-  return [3.06*k*Math.sign(cos(t))*pow(abs(cos(t)),.64),2.48*k*Math.sign(sin(t))*pow(abs(sin(t)),.64),1.22*cos(v*pi/2)]
- })
- const aperture=new T.Shape()
- for(let i=0;i<192;i++){
-  const j=48*193+i
-  const x=dome.attributes.position.getX(j),y=dome.attributes.position.getY(j)
-  if(i===0)aperture.moveTo(x,y)
-  else aperture.lineTo(x,y)
- }
- put(lens,new T.ShapeGeometry(aperture),getLensMaterial())
- put(lens,dome,crystal).renderOrder=2
+ cyclops(p,10.23,3.41,[3.06,2.48,1.22],getLensMaterial())
 }
 
 function scallopedRim(p:T.Object3D,edge:T.Material){
@@ -248,7 +156,7 @@ function scallopedRim(p:T.Object3D,edge:T.Material){
  const profile:Pair[]=[[19.28,8.49],[20.19,8.76],[20.24,8.85],[20.24,9.86],[20.20,9.98],[19.46,10.73],[19.31,10.78]]
  for(let j=1;j<profile.length;j++){
   const [r0,z0]=profile[j-1],[r1,z1]=profile[j]
-  put(p,grid(60*72,Math.abs(r0-r1)>.2?28:2,(u,v)=>{
+  put(p,grid(60*24,Math.abs(r0-r1)>.2?10:1,(u,v)=>{
    const t=tau*u,phi=(u*60-Math.round(u*60))*tau/60
    const outer=r0+(r1-r0)*v
    const z=z0+(z1-z0)*v
@@ -260,12 +168,12 @@ function scallopedRim(p:T.Object3D,edge:T.Material){
  }
 }
 function bezel(p:T.Object3D,gmt?:GMT){
- const rose=gmt==='chnr'
- const engraving=rose?rosePrint:print
+ const gold=gmt==='chnr'
+ const engraving=gold?rosePrint:print
  put(p,polar([[18.3,8.13],[19.67,8.15],[19.67,8.55],[18.9,8.62]]),dark)
- scallopedRim(p,rose?roseEdge:machined)
- put(p,polar([[19.37,10.04],[19.45,10.71],[19.34,10.84],[19.21,10.86]]),rose?roseMirror:mirror)
- put(p,polar([[19.29,10.8],[19.28,10.87],[15.47,11.66],[15.39,11.56]]),gmt?gmtFinishes[gmt].insert:ceramic)
+ scallopedRim(p,gold?rose:machined)
+ put(p,polar([[19.37,10.04],[19.45,10.71],[19.34,10.84],[19.21,10.86]]),gold?rose:mirror)
+ put(p,polar([[19.29,10.8],[19.28,10.87],[15.47,11.66],[15.39,11.56]]),gmt?gmtFinishes[gmt].insert:black)
  put(p,polar([[15.44,11.62],[15.36,11.70],[15.31,11.71],[15.14,11.71],[15.09,11.70],[14.96,11.57],[14.96,11.32],[14.89,11.30]]),machined)
  // Stamped numerals with radiused outer corners and smaller counters.
  const glyphs:Record<string,string>={
@@ -321,88 +229,53 @@ function bezel(p:T.Object3D,gmt?:GMT){
  }
 }
 
-// Broad, convex lug tops taper to the spring bar. Separate polished flanks.
-function housing(p:T.Group,lugInner=10.55,rose=false){
- put(p,polar([[.01,0],[13,0],[15.4,1.25],[16,2.1],[18.7,2.7],[19.55,3.1],[19.8,5.3],[19.68,7.89],[19.4,8.18],[.01,8.18]]),mirror)
- for(const sy of [-1,1])for(const sx of [-1,1]){
-  const lug=groupAt(p)
-  lug.scale.set(sx,sy,1)
-  const edge=(y:number)=>19.82-.0141*y*y+.000115*y*y*y-.18*Math.max(0,y-23.55)
-  const top=(y:number)=>8.02-.0083*Math.max(0,y-4)**2-.66*pow(y/24,30)+.085*sin((y-14)*.63)
-  const bottom=(y:number)=>2.92-.009*Math.max(0,y-3)**2
-  put(lug,grid(40,96,(u,v)=>{
-   const y=24*v,x=lugInner+(edge(y)-lugInner)*u
-   return [x,y,top(y)-.27*u*u-.08*pow(u,17)]
-  }),satin)
-  put(lug,grid(36,96,(u,v)=>{
-   const y=v*24
-   return [edge(y)+.22*sin(pi*u),y,T.MathUtils.lerp(top(y)-.35,bottom(y),u)]
-  }),mirror)
-  for(const z of [0,1])put(lug,grid(2,64,(u,v)=>{
-   const y=24*v
-   return z?[lugInner,y,T.MathUtils.lerp(bottom(y),top(y),u)]:[lugInner+(edge(y)-lugInner)*u,y,bottom(y)]
-  }),mirror)
-  put(lug,grid(24,8,(u,v)=>[lugInner+(edge(24)-lugInner)*u,24+.065*sin(pi*v),T.MathUtils.lerp(top(24)-.27*u*u-.08*pow(u,17),bottom(24),v)]),mirror)
- }
- for(const sign of [-1,1]){
-  const guard=groupAt(p);guard.scale.y=sign
-  const shape=new T.Shape()
-  shape.moveTo(17.4,3.65);shape.lineTo(21.45,3.65)
-  shape.quadraticCurveTo(21.82,3.65,21.82,4.05)
-  shape.lineTo(21.82,5.35)
-  shape.quadraticCurveTo(21.82,5.95,21.32,6.32)
-  shape.bezierCurveTo(20.1,7.25,19.1,9.0,17.45,12.6)
-  shape.lineTo(16.2,11.2);shape.closePath()
-  const g=new T.ExtrudeGeometry(shape,{depth:4.4,bevelSegments:8,bevelSize:.22,bevelThickness:.24,curveSegments:60})
-  const pos=g.attributes.position
-  const edge=(y:number)=>19.82-.0141*y*y+.000115*y*y*y
-  const top=(y:number)=>8.02-.0083*Math.max(0,y-4)**2
-  const bottom=(y:number)=>2.92-.009*Math.max(0,y-3)**2
-  for(let i=0;i<pos.count;i++){
-   const px=pos.getX(i), py=pos.getY(i), pz=pos.getZ(i)
-   const u=T.MathUtils.clamp((pz+.24)/4.88,0,1)
-   const f=Math.max(0,px-(edge(py)-.4))
-   const zHi=top(py)-.26-.22*f-.06*f*f
-   const zLo=bottom(py)+.12+.14*f+.03*f*f
-   pos.setZ(i,T.MathUtils.lerp(zLo,zHi,u))
-  }
-  g.computeVertexNormals()
-  put(guard,g,[satin,mirror])
- }
- const crownMetal=rose?roseMirror:mirror
+// Broad, convex lugs taper to the spring bar. The guards grow out of the case
+// line beside the crown and sweep back into it, as one surface with the lug.
+const lugTop=(y:number)=>8.02-.0083*Math.max(0,y-4)**2
+function housing(p:T.Group,lugInner:number,gold:boolean){
+ put(p,polar([[.01,0],[13,0],[15.4,1.25],[16,2.1],[18.7,2.7],[19.3,3.1],[19.5,5.3],[19.45,7.6],[19.2,8.18],[.01,8.18]]),mirror)
+ buildLugs(p,{
+  inner:lugInner,length:24,clip:19.1,
+  edge:y=>19.82-.0141*y*y+.000115*y**3-.18*Math.max(0,y-23.55),
+  top:lugTop,bottom:y=>2.92-.009*Math.max(0,y-3)**2,
+  guard:crownGuard(3.62,2.15,5.2,12.4),
+  fall:.27,belly:.22,face:MAT.steelSatin,flank:mirror
+ })
+ const metalFinish=gold?rose:mirror
  const crown=groupAt(p,19.1,0,5.48)
  crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[3.13,0],[3.13,1.6],[3.46,1.9],[3.46,4.05],[3,4.47],[.01,4.55]],24,.32),rose?roseEdge:machined)
- coin(crown,crownMetal,2.94,4.45,.16)
+ put(crown,polar([[.01,0],[3.13,0],[3.13,1.6],[3.46,1.9],[3.46,4.05],[3,4.47],[.01,4.55]],24,.32),gold?rose:machined)
+ coin(crown,metalFinish,2.94,4.45,.16)
  for(let i=-2;i<=2;i++){
   const a=-i*.29
-  box(crown,crownMetal,i*.38,0,4.7,.17,1.87,.17).rotation.z=a
-  coin(crown,crownMetal,.157,4.62,.19,i*.64,1.04-abs(i)*.1)
-  if(abs(i)<2)coin(crown,crownMetal,.155,4.62,.18,i*.64,-1.55)
+  box(crown,metalFinish,i*.38,0,4.7,.17,1.87,.17).rotation.z=a
+  coin(crown,metalFinish,.157,4.62,.19,i*.64,1.04-abs(i)*.1)
+  if(abs(i)<2)coin(crown,metalFinish,.155,4.62,.18,i*.64,-1.55)
  }
- wire(crown,.57,.12,4.73,0,-.81,crownMetal).scale.y=.46
+ wire(crown,.57,.12,4.73,0,-.81,metalFinish).scale.y=.46
 }
 
+const fit:Fit={top:lugTop,startY:23.2,startZ:2.1,width:20.9,claspWidth:16}
 export function submariner(a:number,b:number,hasDate:boolean){
- const p=new T.Group()
- housing(p);oyster(p,a,b);bezel(p);dialAssembly(p,hasDate?'date':'noDate')
- return p
+ const root=new T.Group()
+ housing(root,10.5,false)
+ fitBand(root,a,b,(band,a,b)=>oyster(band,a,b,fit,oysterlock(false)))
+ bezel(root)
+ dialAssembly(root,hasDate?'date':'noDate')
+ return root
 }
 
 // Keep the 40 mm head independent of the bracelet and its wrist curve.
-export function gmtMaster(a:number,b:number,kind:GMT,jubilee?:(root:T.Group,a:number,b:number)=>void){
- const root=new T.Group()
- const head=groupAt(root)
- const scale=40/40.48
- head.scale.set(scale,scale,12/12.33)
- housing(head,10.05/scale,kind==='chnr')
+export function gmtMaster(a:number,b:number,kind:GMT){
+ const root=new T.Group(),head=groupAt(root)
+ const scale=40/40.48,height=12/12.33,gold=kind==='chnr'
+ head.scale.set(scale,scale,height)
+ housing(head,10.05/scale,gold)
  bezel(head,kind)
  dialAssembly(head,kind)
- if(jubilee)jubilee(root,a,b)
- else{
-  const band=groupAt(root)
-  band.scale.x=20/20.91
-  oyster(band,a,b,true,23.4,1.73,kind==='chnr')
- }
+ const gmtFit:Fit={...fit,top:y=>lugTop(y/scale)*height,startY:22.95,startZ:2,width:20,centre:gold?'everose':'steel'}
+ fitBand(root,a,b,(band,a,b)=>kind==='blro'||kind==='grnr'
+  ? jubilee(band,a,b,gmtFit,oysterlock(true))
+  : oyster(band,a,b,gmtFit,oysterlock(true),true))
  return root
 }

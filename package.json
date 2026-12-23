@@ -1,11 +1,4 @@
 {
-  "dependencies": {
-    "@types/three": "^0.187.0",
-    "lucide": "^1.94.0",
-    "three": "^0.187.0",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.4"
-  },
   "name": "wristcheck",
   "type": "module",
   "scripts": {
@@ -14,7 +7,14 @@
     "test": "node --test tests/fit.test.mjs",
     "deploy": "npm test && npm run build && node scripts/publish.mjs"
   },
+  "dependencies": {
+    "lucide": "^1.94.0",
+    "three": "^0.187.0"
+  },
   "devDependencies": {
-    "playwright": "^1.66.1"
+    "@types/three": "^0.187.0",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
   }
 }

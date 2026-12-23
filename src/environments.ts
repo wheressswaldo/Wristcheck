@@ -1,15 +1,8 @@
 import * as T from 'three'
-import {reflection,locationMix} from './watches/watch-kit'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-
-const loader=new GLTFLoader()
-export const poses=await Promise.all(['curl','grip','relaxed'].map(async name=>{
- const gltf=await loader.loadAsync('./'+name+'.glb')
- return (gltf.scene.children[0] as T.Mesh).geometry.scale(1000,1000,1000)
-}))
 
 export interface ScenePreset {
  title: string
+ /** Resting hand: 0 a loose fist, 1 closed on a steering wheel, 2 a little more open. */
  pose: number
  height: number
  width: number
@@ -45,19 +38,19 @@ export const presets:ScenePreset[]=[
  },
  {
   title:'Bright daylight',pose:2,height:134,width:132,angle:.36,roll:-.1,tilt:.22,
-  sun:1.08,power:3.35,color:0xfff3de,fill:1.38,softness:1.5,
-  hemiSky:0xdceeff,hemiGround:0x7c6f5d,hemiPower:.56,metalExposure:1.06,lume:0,
+  sun:1.08,power:2.7,color:0xfff3de,fill:.7,softness:1.5,
+  hemiSky:0xdceeff,hemiGround:0x7c6f5d,hemiPower:.5,metalExposure:1.25,lume:0,
   image:'park.jpg',blur:.0065,brightness:.94
  },
  {
   title:'Golden hour',pose:2,height:136,width:132,angle:.28,roll:-.14,tilt:.16,
-  sun:-1.15,power:2.95,color:0xffbe76,fill:1.22,softness:2.8,
+  sun:-1.15,power:2.95,color:0xffca90,fill:1.22,softness:2.8,
   hemiSky:0xffd5a0,hemiGround:0x5c3e26,hemiPower:.48,metalExposure:1.02,lume:0,
   image:'golden.jpg',blur:.0032,brightness:.92
  },
  {
   title:'Evening lounge',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
-  sun:.65,power:1.32,color:0xffc482,fill:.70,softness:8.5,
+  sun:.65,power:1.32,color:0xffcc94,fill:.70,softness:8.5,
   hemiSky:0x8a5b32,hemiGround:0x1a120d,hemiPower:.28,metalExposure:.50,lume:.30,
   image:'lounge.jpg',blur:.0034,brightness:.82
  },
@@ -86,7 +79,7 @@ function loadBackdrop(name:string){
 // Moves smoothly with wrist roll/tilt/zoom so environments feel grounded in 3D space.
 const backdropMat=new T.ShaderMaterial({
  uniforms:{
-  photo:reflection,
+  photo:{value:null as T.Texture|null},
   screenAspect:{value:16/9},
   imageAspect:{value:16/9},
   parallax:{value:new T.Vector2()},
@@ -149,27 +142,20 @@ export function updateBackdrop(aspect:number,roll:number,tilt:number,zoom:number
  u.zoomScale.value=zoom
 }
 
-export async function surroundings(scene:T.Scene,id:number,studio:T.Texture,beforeSwap?:()=>void){
- scene.userData.setting=id
- const preset=presets[id]
- if(!preset?.image){
-  beforeSwap?.()
+/** Load the photo of a scene. The studio has none. */
+export async function loadPhoto({image}:ScenePreset){
+ return image?loadBackdrop(image):null
+}
+
+export function showBackdrop(scene:T.Scene,preset:ScenePreset,photo:T.Texture|null){
+ if(!photo){
   backdrop.removeFromParent()
-  scene.environment=studio
-  locationMix.value=0
-  return true
+  return
  }
- const tex=await loadBackdrop(preset.image)
- if(scene.userData.setting!==id)return false
- beforeSwap?.()
- scene.environment=tex
- reflection.value=tex
- locationMix.value=1
- const img=tex.image as {width?:number;height?:number}|undefined
- const u=backdropMat.uniforms
- u.imageAspect.value=img?.width&&img?.height?img.width/img.height:16/9
+ const {width=16,height=9}=photo.image as {width?:number;height?:number},u=backdropMat.uniforms
+ u.photo.value=photo
+ u.imageAspect.value=width/height
  u.blur.value=preset.blur??.003
  u.brightness.value=preset.brightness??1
- if(!backdrop.parent)scene.add(backdrop)
- return true
+ scene.add(backdrop)
 }

@@ -19,7 +19,7 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 
 ### Step 3 — Build silhouette first, then details
 - Check recognisability with the brand name mentally hidden: verify case outline, bezel-to-dial ratio, lug sweep, crown/pusher profile, total height, and underside tuck before polishing micro-details.
-- Wire the watch into [catalog.ts](../src/catalog.ts) and [model.ts](../src/model.ts) with accurate `pinionHeight` and `beatRate` (`28800`, `21600`, `'continuous'`, or `null`).
+- Add the watch to [catalog.ts](../src/catalog.ts) with an accurate `pinionHeight` and `beatRate` (`28800`, `21600`, `'continuous'` or `null`), the `case` width, length and height, a `title` (the everyday name, brand first, on one line), the `metal` in plain words, and a `caption` of two short lines for the picker (about 13 letters each, and different from every other watch). Then add it to the `watches` table in [index.ts](../src/watches/index.ts). A catalogue entry without a builder is a type error.
 
 ### Step 4 — Generate a per-watch review pack and compare against photos
 Run the single-watch review command:
@@ -30,7 +30,7 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 
 This creates a local folder under `reviews.local/<id>-*/` containing:
 - `dial.png` — 2160 × 2160 px at a 38.4 mm span (10× the pixel density of overview tiles).
-- `fit.png` — Front, Three-quarter Angle, Side Profile, and Strap End across the minimum, default (17 cm), and maximum wrist sizes.
+- `fit.png` — Front, Angle, Profile, Lugs, Strap end and Clasp at the minimum, default (17 cm) and maximum wrist sizes.
 - `review.md` — copied from [WATCH-REVIEW.md](WATCH-REVIEW.md) with `Status **Pending comparison**`.
 
 Distinguish three separate states: **render generated**, **visual/runtime check**, and **photo comparison completed**. A passing test or clean contact sheet cannot establish visual accuracy. Leave `Status` as **Pending comparison** until the exact variant's renders have been compared side-by-side against verified photos.
@@ -79,32 +79,68 @@ Distinguish three separate states: **render generated**, **visual/runtime check*
   - Never mirror organic or procedural geometry with negative scale (`scale.set(-1, 1, 1)`), which flips winding and creates Rorschach symmetry on organic textures. Emit signed vertex coordinates directly.
 
 ### Bracelets, Straps & End-Links
-- **Zero-gap solid end-links.** Start curved solid end-links deep under the bezel (`y < bezelR`) with solid backing blocks extending below the lowest visible part of each end-link down to wrist clearance, and pair with solid inner lug walls at `x = ±lugW/2` so no wrist skin shows through from any angle (including crown-end and strap-end views).
-- **Zero-gap staggered link loops.** Never start a staggered row at `i = 0` with `s = (i + stagger) * step` or special-case `i === 0` to `s = 0` (either leaves a gap). Always iterate `for (let i = -1; i < n; i++)` with clamped spans `s0 = max(0, (i + stagger) * step)` and `s1 = min(len, (i + 1 + stagger) * step)` so a half-link fills the end-link seam cleanly. Subtract cumulative inter-row gaps from outer row widths, and measure protruding rivets or hardware separately.
-- **Link cross-sections and surfaces.** Start with `braceletLink` in [watch-kit.ts](../src/watches/watch-kit.ts) for rounded cross-sections and closed ends. Avoid placing a flat plate over a rounded core (it hides the radius or creates repeating bright intersection lines); use one continuous smooth surface with rolled edges.
+- **Solid end links.** The end link starts hidden under the bezel (`start`) and follows the lugs (`top`) before it bends down to the first link. It has to fill the space between the lugs at every wrist size, with no skin showing from the strap end.
+- **Staggered rows.** `buildBracelet` clips each row to the band, so a row that trails by half a link starts and ends with a half link. Set `lag` on the column instead of writing another loop.
+- **Start from the shared band builders** (section 4). Each link is one continuous surface with rolled ends, so its highlight moves the way it does on the real bracelet. A flat plate over a rounded core shows a bright line where the two meet.
 - **Integrated bracelets and straps.** Trace the visible outer surface around the wrist with `integratedCurve`, place each hinge along that curve, and offset the link centre inward along its local normal. A tilted link's top shifts horizontally by `0.5 * thickness * sin(tilt)` — align tongues and notches at that visible surface. Inspect the first three seams at minimum, default (17 cm), and maximum wrist sizes.
 - **Multi-size wrap checks.** Inspect the full wrap at minimum, default, and maximum wrists for skin showing through hinges, links clipping into the wrist, detached straps, or rigid overhang. Preserve measured case dimensions even when lugs extend beyond a small wrist.
 
 ---
 
-## 4. Materials, Lighting, Lume & Anti-Aliasing
+## 4. Shared Builders
 
-- **Curved cases vs. flat dial furniture.** Keep studio light strips high-contrast on cases, lugs, bezels, and bracelets. Flat planar hands and applied indices share a single normal and will strobe between dark grey and flat white; give them dedicated crowned-normal shaders (`MAT.handMetal`, `MAT.goldHand`, `MAT.bluedHand` in [watch-kit.ts](../src/watches/watch-kit.ts)) that add subtle 3D vertex-normal curvature and cap peak luminance so highlights sweep smoothly.
-- **Brushing and large polished faces.** Use broad lights on satin faces so narrow strips do not repeat on every curved link, and attenuate grain across the brushing direction as it becomes too fine to resolve. Use broad-reflection polish on large curved bezels, flat mirror on small flat seats, and narrow high-contrast mirror strips on flanks and chamfers.
-- **Precious metals and colour.** Judge metal tint on brushed faces and rotate until a bright highlight crosses polished areas (highlights should approach white while midtones retain the target cast). Compare across both studio and daylight presets before changing a finish. Always reuse the brand's canonical alloy below so solid-gold and two-tone references match:
+One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 o'clock and Z away from the wrist. The caseback rests at Z = 0. `a` and `b` are the half axes of the wrist.
 
-| Brand & alloy / finish | Code reference | Values & notes |
+| File | What it gives you |
+| --- | --- |
+| [geometry.ts](../src/watches/geometry.ts) | `grid`, `polar`, `slab`, `facets`, `coin`, `wire` and `put` for cases, bezels, hands and markers |
+| [case.ts](../src/watches/case.ts) | `buildLugs` and `crownGuard`. They cover round cases with separate lugs |
+| [links.ts](../src/watches/links.ts) | `Links` collects link geometry into one mesh per material. `BandPath` places links around the wrist |
+| [bracelet.ts](../src/watches/bracelet.ts) | `buildBracelet` for rows of links, `buildPlates` for links that span the full width |
+| [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets: Oyster, Jubilee, President, riveted, Moonwatch, Grand Seiko, PRX, Royal Oak, Santos |
+| [strap.ts](../src/watches/strap.ts) | Leather and rubber straps with buckle, pin, keepers, holes and tail |
+| [clasp.ts](../src/watches/clasp.ts) | `ClaspSpace` and `Piece` for clasps with hinged parts, and every finished clasp |
+| [metal.ts](../src/watches/metal.ts), [materials.ts](../src/watches/materials.ts) | Metals, ceramic, crystal, lume and leather |
+| [reflections.ts](../src/reflections.ts) | The studio that metals reflect. A change here affects every watch |
+
+**Wrist size.** Build the band inside `fitBand(root, a, b, build)`. The app then calls `refit` for a new wrist size and rebuilds the band alone. Nothing outside that callback may depend on `a` or `b`.
+
+**Band layout.** The swap animation bends bands and opens clasps, so every band has the same structure:
+
+- Groups `band-12` and `band-6`, each with its `BandPath` in `userData.path`. `band-6` is modelled like `band-12` and turned 180° about Z.
+- A `station` attribute on every vertex: millimetres along the path, constant within a link, by row on a strap and 0 on an end link. The builders write it.
+- A group `clasp` whose moving children are named `clasp-cover`, `clasp-lock`, `clasp-link`, `clasp-base` or `buckle-pin`. Each has its origin on its hinge and turns about X. `userData.open` is the open angle and `userData.half` is the side it stays on.
+- Release buttons are meshes named `pusher`, with `userData.side` as -1 or 1. They push in along X.
+- `clasp.userData.fold` lists the pins of the folding blades from the 12 o'clock side to the 6 o'clock side, in the closed position. Two blades fold under a cover. A clasp that parts in the middle has a centre plate, which also carries `clasp-base`, and a blade at each end. The animation draws the blades.
+- A strap has no `fold`. Its buckle, pin and keepers sit on the 12 o'clock half and the holes on the 6 o'clock half.
+
+**Clasps.** Use macro photos of the closed clasp from outside for its length, steps, engraving and buttons. A clasp hides part of the band on each side, which its `half` states. Links under it are left out, because their edges would show through the cover.
+
+---
+
+## 5. Materials, Lighting, Lume & Anti-Aliasing
+
+- **Flat dial furniture.** Flat hands and markers share one normal, so they flip between dark grey and white as a whole. Give them the `hand` finish, which tilts the normals slightly outward and lets a highlight sweep across.
+- **Brushing.** `satin` brushes along the bracelet and `satinAcross` along X. The shader spreads the reflection across the grain and fades the lines once they are finer than a pixel. Do not add a brushed texture on top.
+- **Alloys.** Pick the alloy and finish with `metal(alloy, finish)` from [metal.ts](../src/watches/metal.ts). Reuse an existing alloy, so solid gold and two-tone models match. Judge colour on a brushed face, in the default wearing pose as well as at an angle, and in the Studio and Bright daylight scenes.
+
+| Material | Code | Used for |
 | --- | --- | --- |
-| **Rolex 18k Yellow Gold** | `metalShader(kind, 0xffd58b)` in [watch-kit.ts](../src/watches/watch-kit.ts) | Warm honey-gold. Use for solid yellow gold (Day-Date) and two-tone yellow Rolesor. |
-| **Rolex 18k Everose Gold** | `metalShader(kind, 0xffc6a4)` in [watch-kit.ts](../src/watches/watch-kit.ts) | Luminous blush-rose gold. Use for solid Everose (Day-Date) and two-tone Everose Rolesor. |
-| **Patek Philippe 18k Rose Gold** | `metalShader(17)` in [watch-kit.ts](../src/watches/watch-kit.ts) | Linear `vec3(1.0, 0.565, 0.31)` warm rose gold with broad warm bounce (Calatrava 6119R). |
-| **Gilt / vintage gold accents** | `MAT.goldMirror`, `MAT.goldHand` | Linear `vec3(1.0, 0.84, 0.48)` for gilt markers, hands, and bezels (e.g. Black Bay 58). |
-| **Heat-blued steel** | `MAT.bluedSteel`, `MAT.bluedHand` | Linear `vec3(0.04, 0.15, 0.54)` for blued dress hands (Tank, Santos, Grand Seiko seconds). |
-| **Rolex Chromalight (icy blue)** | `MAT.lumeBlue` (and legacy `snow`) | Day `0xeaf2f0` → Night `0x94f3ff` / emissive `0x1cd4ff`. |
+| Stainless steel | `metal('steel', …)` | Every steel model |
+| White gold | `metal('whiteGold', …)` | Fluted bezels on steel Rolex models |
+| High-intensity titanium | `metal('titanium', …)` | Grand Seiko, PRX 38 |
+| Rolex 18k yellow gold | `metal('yellowGold', …)` | Day-Date 36 and yellow Rolesor |
+| Rolex 18k Everose gold | `metal('everose', …)` | Day-Date 40, Root Beer |
+| Patek Philippe 18k rose gold | `metal('roseGold', …)` | Calatrava 6119R |
+| Gilt | `metal('gilt', …)`, `MAT.giltHand` | Black Bay markers and hands |
+| Heat-blued steel | `MAT.bluedHand` | Tank, Santos, Snowflake seconds hand |
+| Black PVD | `MAT.pvd` | PRX Carbon |
+| Ceramic or anodised aluminium | `ceramic(color, upper)` | Bezel inserts. The second colour covers the upper half |
+| **Rolex Chromalight (icy blue)** | `MAT.chromalight`, `MAT.lumeBlue` | Day `0xeaf2f0` → Night `0x94f3ff` / emissive `0x1cd4ff`. |
 | **BGW9 Super-LumiNova (cyan)** | `MAT.lumeCyan` | Day `0xeaf1ed` → Night `0x9cf8ff` / emissive `0x2ce6f0` (Tissot PRX). |
 | **C3 / green Super-LumiNova** | `MAT.lumeGreen`, `MAT.creamLume` | Bright white/vintage cream day → green night glow (`0x46ff52` / `0x48ff62`). |
 
-- **Lighting-reactive discs and 3D lume.** Make all date/day discs lighting-reactive (`MeshStandardMaterial` or multiplied by `lightColor`) so they dim naturally in Evening lounge and Night scenes instead of glowing in the dark. Match lume colour and placement to the reference (zero lume on non-lumed dress watches), and model every luminous feature (dots, tips, pips) as 3D geometry with a lume material, not 2D dial paint alone.
+- **Lighting-reactive discs and 3D lume.** Make all date/day discs lighting-reactive (`MeshStandardMaterial`) so they dim naturally in Evening lounge and Night scenes instead of glowing in the dark. Match lume colour and placement to the reference (zero lume on non-lumed dress watches), and model every luminous feature (dots, tips, pips) as 3D geometry with a lume material, not 2D dial paint alone.
 - **Diagnosing moving highlights.** The viewer uses multisampling with 4-sample subpixel SSAA during idle mechanical ticks and 8-sample subpixel SSAA on settled views, captures, and review sheets. Compare moving and settled frames at identical zoom while rotating a few degrees each way:
   - A persistent polygon points to the outline geometry.
   - A single vertical pinch points to unwelded seam normals.
@@ -112,7 +148,7 @@ Distinguish three separate states: **render generated**, **visual/runtime check*
 
 ---
 
-## 5. Automated Checks & Commands
+## 6. Automated Checks & Commands
 
 Run from the project root with Chrome installed and a Node version that imports TypeScript directly:
 
@@ -129,8 +165,9 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | `npm run build` | TypeScript compilation (`tsc --noEmit`) and production Vite bundle (`dist/`). |
 | `node tests/preview.mjs` | Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. |
 | `node scripts/review-watches.mjs --watch <id>` | Generates `reviews.local/<id>-*/dial.png`, `fit.png`, and `review.md` (**Pending comparison**) and checks the built 3D mesh for a live `seconds-hand` (when `beatRate !== null`), finite vertex positions (no `NaN`), and non-negative scales. |
-| `node scripts/review-watches.mjs [cm]` / `--dials` | Full-catalogue comparison sheets (`review-<cm>-<view>.local.png` and `review-<cm>-dial-<id>.local.png`) for cross-model and regression checks. |
-| `node scripts/review-watches.mjs --thumbnails` | Regenerates picker WebP thumbnails under `public/watches/`. |
+| `node scripts/review-watches.mjs [cm]` | Full-catalogue comparison sheets (`review-<cm>-<view>.local.png`) for cross-model and regression checks. |
+| `node scripts/review-watches.mjs --check [id …]` | Bands, clasp and seconds hand present, finite vertices, no negative scales, and nothing sinking into a 13, 17 or 22 cm wrist. |
+| `node scripts/review-watches.mjs --thumbnails [id …]` | Regenerates picker WebP thumbnails under `public/watches/`. |
 
 Inspect every view in `fit.png` and `dial.png` before marking a review complete:
 

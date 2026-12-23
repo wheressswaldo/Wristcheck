@@ -1,27 +1,26 @@
 import * as T from 'three'
 import {inscription} from './dial-print.ts'
-import {ALLOYS,MAT,buildLeatherStrap,canvasTex,coin,grid,groupAt,metalShader,polar,put,sharedStd,slab,tau,wire} from './watch-kit.ts'
+import {coin,facets,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
+import type {Point} from './geometry.ts'
+import {MAT,canvasTex,sharedStd} from './materials.ts'
+import {metal} from './metal.ts'
+import {BandPath} from './links.ts'
+import {buildStrap} from './strap.ts'
+import {fitBand,wristCurve} from './wrist.ts'
 
 const {sin,cos,PI:pi}=Math
-const gold=metalShader(ALLOYS.PATEK_ROSE_GOLD)
+const gold=metal('roseGold','polish')
 const radius=16.62, secondsY=7.62, secondsR=4.99
-type Point=[number,number,number]
 
-// Independent face normals keep the polished ridges sharp under a moving light.
-function facets(parent:T.Group,draw:(face:(...points:Point[])=>void)=>void){
- const positions:number[]=[]
- draw((...points)=>{
-  for(let i=2;i<points.length;i++)positions.push(...points[0],...points[i-1],...points[i])
- })
- const geometry=new T.BufferGeometry()
- geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
- geometry.computeVertexNormals()
- put(parent,geometry,gold)
+function cut(parent:T.Object3D,draw:(face:(...points:Point[])=>void)=>void){
+ const faces:Point[][]=[]
+ draw((...points)=>faces.push(points))
+ facets(parent,faces,gold)
 }
 
 function hobnails(root:T.Group){
  // Two concentric cuts on the sloping bezel. Each tooth spans one angular pitch.
- facets(root,face=>{
+ cut(root,face=>{
   const count=144
   for(let row=0;row<2;row++){
    const r=17.78+row*.777,z=6.72-row*.18
@@ -148,7 +147,7 @@ function strapFinish(){
 
 // Obus markers have a diamond facet towards the pinion and a flat outer end.
 function markers(dial:T.Group){
- facets(dial,face=>{
+ cut(dial,face=>{
   for(let i=0;i<12;i++){
    const a=i*tau/12
    const dot=put(dial,new T.SphereGeometry(.51,32,16),gold,15.39*sin(a),15.39*cos(a),.035)
@@ -170,7 +169,7 @@ function markers(dial:T.Group){
 function hands(dial:T.Group){
  for(const [angle,length,w,z] of [[55.5,9.94,.71,.69],[-54,15.37,.56,1.09]]){
   const hand=groupAt(dial,0,0,z,angle*pi/180)
-  facets(hand,face=>{
+  cut(hand,face=>{
    for(const sign of [-1,1]){
     const tail:Point=[sign*.17,-2.93,0],shoulder:Point=[sign*w,0,0],tip:Point=[sign*.16,length-.32,0]
     const ridge:Point=[0,0,.29]
@@ -181,7 +180,7 @@ function hands(dial:T.Group){
  }
  coin(dial,gold,1.01,.59,.55)
  coin(dial,gold,.36,1.12,.29)
- coin(dial,MAT.flatMirror,.195,1.41,.04)
+ coin(dial,MAT.steel,.195,1.41,.04)
 }
 
 let dialMat:T.Material,registerMat:T.Material,strapMat:T.Material
@@ -189,7 +188,11 @@ export function calatrava(a:number,b:number){
  const root=new T.Group()
  casework(root)
  strapMat??=strapFinish()
- buildLeatherStrap(root,a,b,20.79,2.18,21,16,2.52,strapMat,true)
+ fitBand(root,a,b,(band,a,b)=>buildStrap(band,{
+  path:new BandPath(wristCurve(a,b,20.79,2.18,1.38)),width:21,buckleWidth:16,thick:2.52,padding:.52,rolled:true,material:strapMat,
+  // Patek's prong buckle comes to a shallow point like a roof.
+  buckle:{metal:gold,bow:x=>2.6*(1-x),bar:2.1,depth:1.8}
+ }))
  const dial=groupAt(root,0,0,5.64)
  const plate=new T.Shape()
  plate.absarc(0,0,radius,0,tau,false)

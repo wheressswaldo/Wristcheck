@@ -1,15 +1,20 @@
-import {signature,inscription} from './dial-print.ts'
 import * as T from 'three'
-import {MAT,grid,cartierRomans,canvasTex,put,groupAt,box,coin,polar,slab,buildLeatherStrap} from './watch-kit.ts'
+import {cartierRomans} from './cartier.ts'
+import {inscription,signature} from './dial-print.ts'
+import {box,coin,grid,groupAt,polar,put,slab} from './geometry.ts'
+import {MAT,canvasTex,sharedStd} from './materials.ts'
+import {BandPath} from './links.ts'
+import {blackCalf,buildStrap} from './strap.ts'
+import {fitBand,wristCurve} from './wrist.ts'
 
 const {PI:pi}=Math
 
-export interface TankSpec {
+interface TankSpec {
  variant: 'small'|'large'
- length: number   // lug-to-lug (brancard length)
- width: number    // total case width
+ length: number   // Lug-to-lug (brancard length)
+ width: number    // Total case width
  thickness: number
- lugW: number     // strap width between brancards
+ lugW: number     // Strap width between brancards
  strapEndW: number
  dialW: number
  dialH: number
@@ -18,7 +23,7 @@ export interface TankSpec {
 // Official Cartier Tank Must specs:
 // Small WSTA0042: 29.5 x 22.0 x 6.6 mm, 16 mm strap
 // Large WSTA0041: 33.7 x 25.5 x 6.6 mm, 19 mm strap
-export const TANK_SPECS:Record<'small'|'large',TankSpec>={
+const TANK_SPECS:Record<'small'|'large',TankSpec>={
  small:{variant:'small',length:29.5,width:22.0,thickness:6.6,lugW:16.0,strapEndW:14.0,dialW:15.3,dialH:18.9},
  large:{variant:'large',length:33.7,width:25.5,thickness:6.6,lugW:19.0,strapEndW:16.0,dialW:18.1,dialH:21.9}
 }
@@ -64,8 +69,7 @@ function getTankDial(spec:TankSpec){
   signature(c,'CARTIER',cx,H*.281,W*.335,H*.038,3)
   inscription(c,'SWISS MADE',H*.965,W*.196,H*.012,15,cx)
  })
- const m=new T.MeshStandardMaterial({map:tex,roughness:.58,metalness:.06,envMapIntensity:.38})
- m.userData.shared=true
+ const m=sharedStd({map:tex,roughness:.58,metalness:.06,envMapIntensity:.38})
  tankDialCache.set(spec.variant,m)
  return m
 }
@@ -93,7 +97,7 @@ export function tank(a:number,b:number,variant:'small'|'large'){
    const z=3.53-.39*t*t+lift*Math.sign(Math.sin(angle))*Math.pow(Math.abs(Math.sin(angle)),.40)*Math.pow(Math.cos(end),.38)
    return [sx*(inner+x*brancardW*Math.cos(end)),y,z]
   })
-  put(root,rail,MAT.flatMirror)
+  put(root,rail,MAT.steel)
  }
 
  // One recessed frame with a continuous opening and narrow end bridges.
@@ -107,10 +111,10 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  const dx=spec.dialW/2+.23,dy=spec.dialH/2+.23
  hole.moveTo(-dx,-dy);hole.lineTo(-dx,dy);hole.lineTo(dx,dy);hole.lineTo(dx,-dy);hole.closePath()
  frame.holes.push(hole)
- put(root,new T.ExtrudeGeometry(frame,{depth:4.75,bevelSize:.25,bevelThickness:.32,bevelSegments:8}),MAT.cartierPolish,0,0,1.06)
- box(root,MAT.steelBrushedV,0,0,1.1,spec.lugW+1.3,strapY*2-.25,2.2,.35)
+ put(root,new T.ExtrudeGeometry(frame,{depth:4.75,bevelSize:.25,bevelThickness:.32,bevelSegments:8}),MAT.steel,0,0,1.06)
+ box(root,MAT.steelSatin,0,0,1.1,spec.lugW+1.3,strapY*2-.25,2.2,.35)
 
- // 4. Silvered opaline rectangular dial + heat-blued sword hands
+ // Silvered opaline rectangular dial + heat-blued sword hands
  const dialZ=zTop-1.73
  const dGroup=groupAt(root,0,0,dialZ)
  put(dGroup,new T.PlaneGeometry(spec.dialW+.55,spec.dialH+.25),getTankDial(spec)).receiveShadow=true
@@ -130,10 +134,10 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  // Flat rectangular sapphire crystal sitting flush inside brancards
  put(dGroup,new T.PlaneGeometry(spec.dialW+.2,spec.dialH+.2),MAT.crystal,0,0,1.18).renderOrder=1
 
- // 5. Delicate beaded steel crown at 3 o'clock with pointed conical blue synthetic spinel cabochon (matches tank-1.jpg)
+ // Delicate beaded steel crown at 3 o'clock with pointed conical blue synthetic spinel cabochon
  const crown=groupAt(root,halfW-.1,0,zTop*.50)
  crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[1.45,0],[1.75,.40],[1.75,1.25],[1.45,1.55],[.01,1.60]],16,.14),MAT.steelMirror)
+ put(crown,polar([[.01,0],[1.45,0],[1.75,.40],[1.75,1.25],[1.45,1.55],[.01,1.60]],16,.14),MAT.steel)
  // Pointed conical blue spinel cabochon
  put(crown,polar([[0,2.68],[.40,2.55],[.85,2.22],[1.15,1.72],[1.22,1.45]]),MAT.blueCabochon)
 
@@ -141,8 +145,12 @@ export function tank(a:number,b:number,variant:'small'|'large'){
  for(const sign of [-1,1]){
   box(root,MAT.blackLeather,0,sign*(strapY+.36),4.09,spec.lugW,1.82,3.1,.68)
  }
- // 6. Black grained calfskin leather strap fitting cleanly between the brancards
- buildLeatherStrap(root,a,b,strapY-.86,4.38,spec.lugW,spec.strapEndW,2.75)
+ // Black grained calfskin leather strap fitting cleanly between the brancards
+ fitBand(root,a,b,(band,a,b)=>buildStrap(band,{
+  path:new BandPath(wristCurve(a,b,strapY-.86,4.38,1.5)),width:spec.lugW,buckleWidth:spec.strapEndW,thick:2.75,padding:.52,material:blackCalf(),
+  // The far bar of Cartier's ardillon buckle swells into an arrowhead.
+  buckle:{metal:MAT.steel,bow:x=>3.1*Math.max(0,1-x*2.2)**1.4+.9*(1-x**3),bar:1.6,depth:1.7}
+ }))
 
  return root
 }

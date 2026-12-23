@@ -1,0 +1,171 @@
+import * as T from 'three'
+import {ClaspSpace} from './clasp.ts'
+import {grid,groupAt,put,tau} from './geometry.ts'
+import type {BandPath} from './links.ts'
+import {MAT,canvasTex,sharedStd} from './materials.ts'
+
+const {sin,cos,PI:pi,pow,abs,max,min,sign,round:nearest}=Math
+const {lerp,clamp,smoothstep}=T.MathUtils
+
+let cachedLeatherMat:T.MeshStandardMaterial|undefined
+/** Black grained calfskin with a stitched edge. */
+export function blackCalf(){
+ if(cachedLeatherMat)return cachedLeatherMat
+ const leatherGrainTex=canvasTex(512,512,c=>{
+  c.fillStyle='#1b1a1a'; c.fillRect(0,0,512,512)
+  let seed=401
+  const rand=()=>(seed=seed*16807%2147483647)/2147483647
+  for(let i=0;i<7800;i++){
+   const x=rand()*512, y=rand()*512, r=1+rand()*4
+   const v=Math.round(10+rand()*35)
+   c.fillStyle=`rgb(${v},${v},${v+1})`
+   c.beginPath(); c.ellipse(x,y,r*1.6,r,rand()*pi,0,tau); c.fill()
+  }
+  for(const x of [29,483]){
+   c.fillStyle='#0e0c0d'; c.fillRect(x-6,0,12,512)
+   for(let y=0;y<512;y+=32){
+    c.fillStyle='#494646'; c.fillRect(x-2,y+3,4,24)
+   }
+  }
+ })
+ leatherGrainTex.wrapT=T.RepeatWrapping
+ leatherGrainTex.repeat.set(1,6)
+ cachedLeatherMat=sharedStd({
+  map:leatherGrainTex,bumpMap:leatherGrainTex,bumpScale:.48,
+  roughness:.49,metalness:0,envMapIntensity:.58
+ })
+ return cachedLeatherMat
+}
+
+export interface StrapSpec {
+ path:BandPath
+ /** Width at the lugs and at the buckle. */
+ width:number
+ buckleWidth:number
+ thick:number
+ material:T.Material
+ /** Height gained in the middle by the padding under the leather. */
+ padding?:number
+ /** Exponent of the cross section. Small values give flat faces and tight edges. */
+ round?:number
+ /** Wraps the end around the spring bar. */
+ rolled?:boolean
+ /** A second, textured face laid over the middle, inset from both edges. */
+ panel?:{material:T.Material;inset:number;repeat:number}
+ buckle:Buckle
+}
+export interface Buckle {
+ metal:T.Material
+ /** Outline of the frame's far bar, as offsets toward 6 o'clock for X from 0 to 1. */
+ bow:(x:number)=>number
+ /** Width of the bar and of the arms. */
+ bar:number
+ depth:number
+ /** Square holes for a flat tongue, or round ones for a pin. */
+ square?:boolean
+ loop?:T.Material
+ mark?:{material:T.Material;w:number;h:number}
+}
+
+/** A strap in two halves. The tail runs through the buckle and lies over the other half. */
+export function buildStrap(root:T.Object3D,spec:StrapSpec){
+ const {path,thick,width,buckleWidth,buckle,round=.42,padding=0,panel}=spec
+ const length=path.length,tail=min(length*.62,40),last=buckleWidth/2
+ const half=(s:number)=>{
+  const w=lerp(width,buckleWidth,smoothstep(s,4,min(52,length*.85)))/2
+  // The tail ends in a blunt point.
+  const tip=clamp((s-length-tail+7)/7,0,1)
+  return w*(1-tip*tip*.62)
+ }
+ // Past the middle of the wrist the band climbs onto the other half.
+ const place=(s:number,h:number)=>{
+  const over=h+thick*.98*smoothstep(s,length-4,length+5)
+  if(s<=length)return path.above(s,over)
+  const p=path.above(max(0,2*length-s),over)
+  return {y:-p.y,z:p.z}
+ }
+ const extra=spec.rolled?18:0
+ const strip=(end:number,ny:number,nx:number,cross:(u:number,s:number,turn:number)=>[number,number,number])=>{
+  const station:number[]=[],grain:number[]=[]
+  const g=grid(nx,ny+extra,(u,v)=>{
+   const step=nearest(v*(ny+extra))-extra,s=max(0,step)/ny*end
+   const turn=step<0?-step*pi/(2*extra):0
+   const [x,h,along]=cross(u,s,turn)
+   const p=place(s,h),t=s<.01?path.above(0,0).slope:null
+   station.push(s)
+   grain.push(step<0?turn*thick/2:s)
+   return [x,p.y+(t?t.y*along:0),p.z+(t?t.z*along:0)]
+  })
+  g.setAttribute('station',new T.Float32BufferAttribute(station,1))
+  const {uv,position}=g.attributes
+  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/(2*half(station[i])),grain[i]/length)
+  return g
+ }
+ for(const twelve of [true,false]){
+  const side=groupAt(root,0,0,0,twelve?0:pi)
+  side.name=twelve?'band-12':'band-6'
+  side.userData.path=path
+  // The buckle half stops at the bar that the pin turns on.
+  const end=twelve?length-5:length+tail
+  put(side,strip(end,twelve?90:150,72,(u,s,turn)=>{
+   const a=-u*tau,c=cos(a),d=sin(a),thin=lerp(1,.82,smoothstep(s,length*.6,length))
+   const x=sign(c)*pow(abs(c),round*.86),flat=sign(d)*pow(abs(d),round*1.14)
+   const pad=d>0?padding*(1-x*x)*smoothstep(s,1,5)*(1-smoothstep(s,length*.45,length*.95)):0
+   return [x*half(s),flat*thick*.5*thin*cos(turn)+pad,-thick*.5*sin(turn)]
+  }),spec.material)
+  if(panel){
+   const g=strip(end-(twelve?0:3.5),twelve?90:150,16,(u,s)=>{
+    const w=max(1,half(s)-panel.inset),thin=lerp(1,.82,smoothstep(s,length*.6,length))
+    return [(2*u-1)*w,thick*.5*thin+.04-.12*(2*u-1)**8,0]
+   })
+   const {uv}=g.attributes
+   for(let i=0;i<uv.count;i++)uv.setXY(i,(i%17)/16,uv.getY(i)*length/panel.repeat)
+   put(side,g,panel.material)
+  }
+  if(twelve)for(const at of [13,20]){
+   // Keepers hold both layers together.
+   const s0=length-at,loop=grid(64,6,(u,v)=>{
+    const a=-u*tau,c=cos(a),d=sin(a),swell=.12*(1-(2*v-1)**2)
+    const x=sign(c)*pow(abs(c),.3)*(last+.55+swell),h=thick*.5+sign(d)*pow(abs(d),.4)*(thick*.98+.35+swell)
+    const p=path.above(s0+(v-.5)*4.4,d<0?max(h,-thick*.5-.1):h)
+    return [x,p.y,p.z]
+   })
+   loop.setAttribute('station',new T.Float32BufferAttribute(new Array(loop.attributes.position.count).fill(s0),1))
+   const {uv,position}=loop.attributes
+   for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/(buckleWidth+1.6),.37+uv.getY(i)*4.4/length)
+   put(side,loop,buckle.loop??spec.material)
+  }
+  if(!twelve)for(const at of [-19.5,-13,6.5]){
+   const s=length+at,p=place(s,thick*.5*.82+.06),q=place(s+.5,thick*.5*.82+.06)
+   const hole=buckle.square?new T.PlaneGeometry(2.6,1.7):new T.CircleGeometry(.8,24)
+   hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
+   hole.setAttribute('station',new T.Float32BufferAttribute(new Array(hole.attributes.position.count).fill(s),1))
+   put(side,hole,MAT.darkVoid,0,p.y,p.z)
+  }
+ }
+ buildBuckle(root,new ClaspSpace(path,buckleWidth,thick/2,-thick/2),buckle)
+}
+
+function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark}:Buckle){
+ root.add(space.group)
+ const inner=space.width/2+.35,outer=inner+bar*.62,near=-5,far=5.2
+ const shape=new T.Shape(),across=Array.from({length:25},(_,i)=>i/12-1)
+ // An open frame: the tail enters under the far bar and hides the hinge.
+ shape.moveTo(-inner,near);shape.lineTo(-outer,near)
+ for(const x of across)shape.lineTo(x*outer,far+bar+bow(abs(x)))
+ shape.lineTo(outer,near);shape.lineTo(inner,near)
+ for(const x of [...across].reverse())shape.lineTo(x*inner,far+bow(abs(x))*.92)
+ shape.closePath()
+ const frame=space.piece('clasp-cover',12,near,0,-.9),base=space.top+.05
+ const rim=.32,seat=frame.mount(0,base-.5)
+ put(seat,new T.ExtrudeGeometry(shape,{depth:depth-2*rim,bevelThickness:rim,bevelSize:rim,bevelOffset:-rim,bevelSegments:6}),metal,0,0,rim)
+ if(mark)put(seat,new T.PlaneGeometry(mark.w,mark.h),mark.material,0,far+bar/2,depth+.02)
+ frame.done()
+ const pin=space.piece('buckle-pin',12,near,0,-1.4),reach=far+(square?.9:bar*.75)
+ const seatPin=pin.mount(0,base)
+ const line=new T.CatmullRomCurve3([[0,-1.2,.7],[0,.2,1.9],[0,2.4,2.25],[0,reach-1,depth-.1],[0,reach,depth-.75]].map(p=>new T.Vector3(...p)))
+ const body=new T.TubeGeometry(line,28,square?.62:.5,square?4:14)
+ if(square)body.scale(1.9,1,.9)
+ put(seatPin,body,metal)
+ pin.done()
+}

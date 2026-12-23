@@ -1,0 +1,310 @@
+import * as T from 'three'
+import {Links} from './links.ts'
+import type {BandPath,Frame} from './links.ts'
+import {MAT,canvasTex,sharedStd} from './materials.ts'
+import {metal} from './metal.ts'
+import type {Alloy} from './metal.ts'
+import {appliedCoronet} from './rolex.ts'
+import {inscription,signature} from './dial-print.ts'
+
+const {abs,ceil,max,min}=Math
+const {lerp}=T.MathUtils
+
+// Clasps sit under the wrist. They are described on the bracelet's own surface:
+// X runs across, S along the bracelet with 0 at the middle of the clasp and
+// positive toward 6 o'clock, and H is the height above the path of the links.
+
+type Edge=number|((x:number)=>number)
+const edgeAt=(e:Edge,x:number)=>typeof e==='number'?e:e(x)
+
+/** Depth, length along the bracelet and height. */
+type Size=[number,number,number]
+
+interface Tile {
+ x:[number,number]
+ s:[Edge,Edge]
+ top:number
+ /** Bottom of the side walls. */
+ low:number
+ face:T.Material
+ edge?:T.Material
+ bevel?:number
+}
+
+export class ClaspSpace {
+ readonly group=new T.Group()
+ readonly path:BandPath
+ /** Width of the last links. */
+ readonly width:number
+ /** Outer and inner face of the links. */
+ readonly top:number
+ readonly low:number
+ constructor(path:BandPath,width:number,top:number,low:number){
+  this.group.name='clasp'
+  this.path=path; this.width=width; this.top=top; this.low=low
+ }
+ surface(s:number,h:number){
+  const p=this.path.above(this.path.length-abs(s),h),side=s>0?-1:1
+  return {y:side*p.y,z:p.z,upY:-side*p.slope.z,upZ:p.slope.y}
+ }
+ /** A part that turns about X on its own hinge. `half` is the side it stays on when open. */
+ piece(name:string,half:12|6,s=0,h=0,open=0){return new Piece(this,name,half,s,h,open)}
+}
+
+export class Piece {
+ readonly links=new Links()
+ private hinge=new T.Group()
+ private body=new T.Group()
+ private space:ClaspSpace
+ constructor(space:ClaspSpace,name:string,half:12|6,s:number,h:number,open:number){
+  const {y,z}=space.surface(s,h)
+  this.space=space
+  this.hinge.name=name
+  this.hinge.position.set(0,y,z)
+  this.body.position.set(0,-y,-z)
+  Object.assign(this.hinge.userData,{half,open})
+  this.hinge.add(this.body)
+  space.group.add(this.hinge)
+ }
+ /** Seat an ornament on the surface. Its Y axis points toward 6 o'clock. */
+ mount(s:number,h:number,x=0){
+  const {y,z,upY,upZ}=this.space.surface(s,h),g=new T.Group()
+  g.position.set(x,y,z)
+  g.rotation.x=Math.atan2(-upY,upZ)
+  this.body.add(g)
+  return g
+ }
+ /** A bevelled plate that follows the curve of the bracelet. Its ends may be curved lines. */
+ tile({x:[x0,x1],s:[from,to],top,low,face,edge=face,bevel=.2}:Tile){
+  const {space,links}=this
+  const curved=typeof from!=='number'||typeof to!=='number'
+  const columns=curved?20:1,length=abs(edgeAt(to,0)-edgeAt(from,0)),rows=max(1,ceil(length/1.1))
+  const at=(u:number,v:number,inset:number,h:number)=>{
+   const x=lerp(x0+inset,x1-inset,u)
+   const p=space.surface(lerp(edgeAt(from,x)+inset,edgeAt(to,x)-inset,v),h)
+   return [x,p.y,p.z,p.upY,p.upZ]
+  }
+  const rim:[number,number][]=[[bevel,top],[0,top-bevel],[0,low]]
+  links.sheet(face,columns,rows,(u,v)=>at(u,v,...rim[0]))
+  links.sheet(edge,columns,rows,(u,v)=>at(u,v,0,low))
+  for(const k of [0,1])for(const side of [0,1]){
+   links.sheet(edge,rows,1,(u,v)=>at(side,u,...rim[k+v]))
+   links.sheet(edge,columns,1,(u,v)=>at(u,side,...rim[k+v]))
+  }
+ }
+ /** Rounded button on each flank, which pushes in along X. */
+ pushers(s:number,h:number,x:number,size:Size,material:T.Material=MAT.steel){
+  for(const side of [-1,1]){
+   const [w,l,d]=size,g=new T.CapsuleGeometry(d/2,max(.01,l-d),8,20).scale(w/d*2,1,1)
+   const mesh=new T.Mesh(g,material)
+   mesh.name='pusher'
+   mesh.userData.side=side
+   mesh.castShadow=mesh.receiveShadow=true
+   this.mount(s,h,side*x).add(mesh)
+  }
+ }
+ decal(material:T.Material,w:number,l:number,s:number,h:number,x=0){
+  const mesh=new T.Mesh(new T.PlaneGeometry(w,l),material)
+  mesh.receiveShadow=true
+  this.mount(s,h+.02,x).add(mesh)
+ }
+ done(){this.links.build(this.body)}
+}
+
+/** Lines cut or etched into metal, painted on a transparent square of the given shape. */
+export function engraving(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void,color=0xffffff){
+ const scale=1024/max(w,h)
+ return sharedStd({
+  color,transparent:true,roughness:.5,metalness:.35,envMapIntensity:.5,polygonOffset:true,polygonOffsetFactor:-2,
+  map:canvasTex(ceil(w*scale),ceil(h*scale),c=>{
+   c.scale(scale,scale)
+   c.translate(w/2,h/2)
+   c.fillStyle=c.strokeStyle='#3b3a39'
+   c.lineWidth=.16
+   paint(c)
+  })
+ })
+}
+const once=<V>(make:()=>V)=>{
+ let value:V|undefined
+ return ()=>value??=make()
+}
+
+export interface ClaspStyle {
+ /** Length of bracelet it hides on each half. */
+ half:number
+ build:(space:ClaspSpace)=>void
+}
+
+/** Where the folding blades turn, as [S, H]. The first pin is on the 12 o'clock side, the last on the 6 o'clock side. */
+function fold(space:ClaspSpace,...pins:[number,number][]){
+ space.group.userData.fold=pins.map(([s,h])=>{
+  const {y,z}=space.surface(s,space.low+h)
+  return new T.Vector3(0,y,z)
+ })
+}
+/** Two blades under a cover. The upper one turns inside the cover, the lower one carries the 6 o'clock links. */
+const foldOver=(space:ClaspSpace,end:number)=>fold(space,[end*.4,1.3],[-end*.88,.9],[end*.88,.5])
+/** A centre plate with a blade at each end. Both fold inward and hold the bracelet where it parts. */
+export const foldTwice=(space:ClaspSpace,half=0)=>fold(space,[-half,0],[-half-12.5,-.4],[half+12.5,-.4],[half,0])
+
+/** Rolex Oysterlock: a long stepped cover, held by a safety catch that carries the coronet. */
+export const oysterlock=(polished:boolean):ClaspStyle=>({half:16.7,build(space){
+ const w=space.width/2+.4,c=w*.52,{top}=space,low=space.low+.5
+ const satin=metal('steel','satin'),polish=metal('steel','polish'),centre=polished?polish:satin
+ const joint=8,end=17.6
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ for(const side of [-1,1])cover.tile({x:side<0?[-w,-c]:[c,w],s:[-end,joint-.06],top:top+.5,low,face:satin,edge:polish})
+ // A fingernail recess lets the catch lift.
+ const recess=(x:number)=>joint-.06-(abs(x)<2.7?1.25*(1-(x/2.7)**2):0)
+ cover.tile({x:[-c,c],s:[-end,recess],top:top+.92,low,face:centre,edge:polish,bevel:.26})
+ cover.done()
+ const lock=space.piece('clasp-lock',6,end,top,1.9),step=13.3
+ for(const side of [-1,1])lock.tile({x:side<0?[-w,-c]:[c,w],s:[joint+.06,end],top:top+.5,low,face:satin,edge:polish})
+ lock.tile({x:[-c,c],s:[joint+.06,step],top:top+.92,low,face:centre,edge:polish,bevel:.26})
+ lock.tile({x:[-c,c],s:[step+.02,end],top:top+.6,low,face:centre,edge:polish,bevel:.2})
+ lock.tile({x:[-2.9,2.9],s:[joint-1.6,joint+.2],top:top+.1,low,face:metal('steel','frosted')})
+ appliedCoronet(lock.mount(10.35,top+.9),1.72,polish)
+ lock.done()
+ foldOver(space,end)
+}})
+
+/** Rolex Oysterclasp: a polished centre whose arched end lifts by the coronet. */
+export const oysterclasp:ClaspStyle={half:14.3,build(space){
+ const w=space.width/2+.4,c=w*.5,{top}=space,low=space.low+.5
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const joint=8,end=15.2,arch=(x:number)=>joint+1.15*(1-(x/c)**2)
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ for(const side of [-1,1])cover.tile({x:side<0?[-w,-c]:[c,w],s:[-end,joint-.06],top:top+.5,low,face:satin,edge:polish})
+ cover.tile({x:[-c,c],s:[-end,x=>arch(x)-.06],top:top+.9,low,face:polish,edge:polish,bevel:.28})
+ appliedCoronet(cover.mount(4.9,top+.88),1.62,polish)
+ cover.done()
+ const lock=space.piece('clasp-lock',6,end,top)
+ for(const side of [-1,1])lock.tile({x:side<0?[-w,-c]:[c,w],s:[joint+.06,end],top:top+.5,low,face:satin,edge:polish})
+ lock.tile({x:[-c,c],s:[x=>arch(x)+.08,end],top:top+.9,low,face:polish,edge:polish,bevel:.28})
+ lock.done()
+ foldOver(space,end)
+}}
+
+/** Rolex Crownclasp: nothing shows but a coronet on one of the centre links. */
+export const crownclasp=(alloy:Alloy):ClaspStyle=>({half:0,build(space){
+ const cover=space.piece('clasp-lock',6,3,space.top,.6)
+ appliedCoronet(cover.mount(.1,space.top+.02),1.72,metal(alloy,'polish'))
+ cover.done()
+ fold(space,[0,0],[-23,-.4],[0,-.8])
+}})
+
+const shield=once(()=>engraving(5,5.6,c=>{
+ c.beginPath();c.moveTo(-1.7,-2.05);c.lineTo(0,-1.75);c.lineTo(1.7,-2.05)
+ c.bezierCurveTo(1.72,.7,1.45,1.3,0,2.15)
+ c.bezierCurveTo(-1.45,1.3,-1.72,.7,-1.7,-2.05)
+ c.closePath();c.lineWidth=.2;c.stroke()
+}))
+/** Tudor: a plain brushed cover and a small catch with the shield across the joint. */
+export const tudorClasp:ClaspStyle={half:14.8,build(space){
+ const w=space.width/2+.4,{top}=space,low=space.low+.5,joint=9,end=15.6
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ cover.tile({x:[-w,w],s:[x=>-end-1.4+1.4*T.MathUtils.smoothstep(abs(x),w*.35,w),joint-.06],top:top+.62,low,face:satin,edge:polish,bevel:.24})
+ cover.done()
+ const lock=space.piece('clasp-lock',6,end,top,1.9)
+ lock.tile({x:[-w,w],s:[joint+.06,end],top:top+.62,low,face:satin,edge:polish,bevel:.24})
+ lock.decal(shield(),5,5.6,joint+.3,top+.62)
+ lock.done()
+ foldOver(space,end)
+}}
+
+/** Omega: a ribbed cover with an applied emblem, released by a button on each side. */
+export const moonwatchClasp=(omega:(c:CanvasRenderingContext2D,x:number,y:number,w:number)=>void):ClaspStyle=>({half:12.4,build(space){
+ const w=space.width/2+.45,{top}=space,low=space.low+.4,end=13.2,ribs=6
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ for(let i=0;i<ribs;i++){
+  const x=lerp(-w,w,i/ribs),next=lerp(-w,w,(i+1)/ribs)
+  cover.tile({x:[x+(i?.035:0),next-(i<ribs-1?.035:0)],s:[-end,end],top:top+.62,low,face:satin,edge:i&&i<ribs-1?satin:polish,bevel:.13})
+ }
+ cover.tile({x:[-2.25,2.25],s:[8.2,12.4],top:top+.92,low:top,face:satin,edge:polish,bevel:.12})
+ cover.decal(emblem(omega),3.9,3.6,10.3,top+.92)
+ cover.pushers(7.4,(top+low)/2+.15,w+.12,[.7,4,1.9])
+ cover.done()
+ foldOver(space,end)
+}})
+let omegaMark:T.Material|undefined
+const emblem=(omega:(c:CanvasRenderingContext2D,x:number,y:number,w:number)=>void)=>omegaMark??=engraving(3.9,3.6,c=>omega(c,0,0,2.7))
+
+/** Grand Seiko: a flat cover with a framed monogram and two push buttons. */
+export const grandSeikoClasp=(monogram:(c:CanvasRenderingContext2D)=>void):ClaspStyle=>({half:10.6,build(space){
+ const w=space.width/2+.4,{top}=space,low=space.low+.4,joint=-5.8,end=11.4
+ const satin=metal('titanium','satin'),polish=metal('titanium','polish')
+ const cover=space.piece('clasp-cover',12,joint,top,-1.5)
+ cover.tile({x:[-w,w],s:[joint+.07,end],top:top+.6,low,face:satin,edge:polish,bevel:.26})
+ cover.tile({x:[-3.5,3.5],s:[.2,5.2],top:top+.86,low:top,face:polish,edge:polish,bevel:.2})
+ cover.decal(gsMark(monogram),6.2,4.2,2.7,top+.86)
+ cover.pushers(2.7,(top+low)/2+.1,w+.12,[.75,4.6,1.6],metal('titanium','polish'))
+ cover.done()
+ const link=space.piece('clasp-link',12,-end,top)
+ link.tile({x:[-w+.25,w-.25],s:[-end,joint-.07],top:top+.3,low,face:satin,edge:polish,bevel:.24})
+ link.done()
+ foldOver(space,end)
+}})
+let gsPlate:T.Material|undefined
+const gsMark=(monogram:(c:CanvasRenderingContext2D)=>void)=>gsPlate??=engraving(6.2,4.2,c=>{
+ c.fillStyle='#4c4b4a';c.beginPath();c.roundRect(-2.85,-1.85,5.7,3.7,.8);c.fill()
+ c.fillStyle='#e4e2dd';monogram(c)
+})
+
+const tissot=once(()=>engraving(9.5,2.4,c=>inscription(c,'TISSOT',0,7.6,1.35,20)))
+const founded=once(()=>engraving(5,2.2,c=>{
+ c.font='1.75px Arial';c.textAlign='center';c.textBaseline='middle'
+ c.fillText('1853',0,.1)
+}))
+/** Tissot: a butterfly clasp. The two last links meet in a plain line over the buttons. */
+export const butterfly=(pitch:number,alloy:Alloy):ClaspStyle=>({half:0,build(space){
+ const w=space.width/2,{top,low}=space,polish=metal(alloy,'polish')
+ const name=space.piece('clasp-lock',6)
+ name.decal(tissot(),w*.96,w*.96*2.4/9.5,pitch*.42,top)
+ name.done()
+ const year=space.piece('clasp-link',12)
+ year.decal(founded(),w*.5,w*.5*2.2/5,-pitch*.4,top)
+ year.done()
+ base(space,(top+low)/2,w+.05,[.8,min(7,pitch*1.5),1.7],polish)
+ foldTwice(space)
+}})
+
+/** Buttons that sit on the centre plate of a clasp that folds twice, and move with it. */
+export function base(space:ClaspSpace,h:number,x:number,size:Size,material:T.Material){
+ const piece=space.piece('clasp-base',6)
+ piece.pushers(0,h,x,size,material)
+ piece.done()
+}
+
+/** Position a link of the clasp itself across the middle. */
+export function middle(space:ClaspSpace,name:string,height:number,build:(piece:Piece,frame:Frame)=>void){
+ const piece=space.piece(name,6)
+ const {y,z}=space.surface(0,height)
+ build(piece,{origin:new T.Vector3(0,y,z),along:new T.Vector3(0,-1,0),up:new T.Vector3(0,0,-1)})
+ piece.done()
+}
+
+/** Etched tile with the interlaced Cs, and the joint that runs out from its sides. */
+export const cartierMark=once(()=>engraving(16,5,c=>{
+ c.fillStyle='rgba(40,38,36,.28)';c.fillRect(-3.4,-2.25,6.8,4.5)
+ c.strokeStyle='#1d1c1b';c.lineWidth=.13;c.strokeRect(-3.4,-2.25,6.8,4.5)
+ c.beginPath()
+ for(const side of [-1,1]){c.moveTo(side*3.4,.35);c.lineTo(side*8,.35)}
+ c.stroke()
+ c.strokeStyle='#e2ded6'
+ for(const side of [-1,1]){
+  c.save();c.scale(1,side)
+  // One C lies on its back. Its pointed middle and flared serifs are Cartier's own.
+  c.lineWidth=.3
+  c.beginPath();c.moveTo(-2.75,.95);c.bezierCurveTo(-2.2,.55,-1.9,-.9,0,-1.4);c.bezierCurveTo(1.9,-.9,2.2,.55,2.75,.95);c.stroke()
+  c.lineWidth=.16
+  c.beginPath();c.moveTo(-2.62,.62);c.lineTo(-2.85,1.42);c.moveTo(2.62,.62);c.lineTo(2.85,1.42);c.stroke()
+  c.restore()
+ }
+}))
+export const apMark=once(()=>engraving(5.4,5.4,c=>{
+ c.lineWidth=.17;c.strokeRect(-2.55,-2.55,5.1,5.1)
+ signature(c,'AP',0,0,3.3,3.1,1)
+}))

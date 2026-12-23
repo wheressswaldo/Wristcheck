@@ -1,150 +1,235 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {preview} from 'vite'
+// Set VIEW_URL to test a running site, SCENES=1 to picture every scene as well, and
+// ONLY=desktop or ONLY=phone to run one half.
 const server=process.env.VIEW_URL?null:await preview({preview:{host:'127.0.0.1',port:4173}})
+const url=process.env.VIEW_URL||server.resolvedUrls.local[0]
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--no-proxy-server']})
-try{
-const page=await browser.newPage({viewport:{width:1280,height:800}})
 const errors=[]
-await page.addInitScript(()=>document.addEventListener('webglcontextlost',()=>console.error('WebGL context lost'),true))
-page.on('pageerror',e=>{errors.push(e);console.log(e.message)})
-page.on('console',m=>{if(m.type()==='error'){console.log(m.location(),m.text());errors.push(m.text())}})
-await page.goto(process.env.VIEW_URL||server.resolvedUrls.local[0])
-await page.waitForSelector('h1:not(:empty)',{timeout:15000})
-await page.screenshot({path:'desktop.local.png'})
-if(process.env.SCENES){
- for(const width of [960,390]){
-  await page.setViewportSize({width,height:width===390?844:620})
-  for(const [i,title] of ['Porsche 911','Bright daylight','Golden hour','Evening lounge','Night (Lume)','Studio'].entries()){
-   await page.locator('nav button').nth(3).click()
-   await page.locator('#Scene button').filter({hasText:title}).click()
-   await page.waitForTimeout(i===0?1400:350)
-   assert.ok((await page.locator('footer').innerText()).includes(title))
-   await page.screenshot({path:'scene'+width+i+'.local.png'})
+/** A window with the app loaded, and shorthands for what the checks ask most. */
+async function open(options,path=''){
+ const context=await browser.newContext(options),page=await context.newPage()
+ page.setDefaultTimeout(30000)
+ // Without a graphics card one frame takes most of a second, and clicks wait behind it.
+ // The checks only need the page, so after loading the watch is drawn for pictures alone.
+ await page.addInitScript(()=>{
+  window.drawing=true
+  for(const name of ['drawElements','drawArrays','drawElementsInstanced']){
+   const draw=WebGL2RenderingContext.prototype[name]
+   WebGL2RenderingContext.prototype[name]=function(...args){if(window.drawing)draw.apply(this,args)}
+  }
+ })
+ await page.addInitScript(()=>document.addEventListener('webglcontextlost',()=>console.error('WebGL context lost'),true))
+ page.on('pageerror',e=>{errors.push(e);console.log(e.message)})
+ page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.location(),m.text())}})
+ await page.goto(url+path,{waitUntil:'commit'})
+ // The loading screen comes first and covers the unfinished page
+ await page.locator('#loader').waitFor()
+ await ready(page)
+ await page.evaluate(()=>{window.drawing=false})
+ const name=()=>page.locator('#name').innerText()
+ const tiles=()=>page.locator('[data-model]').count()
+ const pressed=q=>page.locator(q+'[aria-pressed=true]').innerText()
+ const tab=t=>page.locator('#tab-'+t).click()
+ async function picture(file){
+  await page.evaluate(async()=>{
+   window.drawing=true
+   dispatchEvent(new Event('resize'))
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  })
+  await page.screenshot({path:file+'.local.png'})
+  await page.evaluate(()=>{window.drawing=false})
+ }
+ return {context,page,name,tiles,pressed,tab,picture}
+}
+const ready=async page=>{
+ await page.locator('#loader').waitFor({state:'detached'})
+ await page.locator('#status').waitFor({state:'hidden'})
+}
+
+/** Text that ends in dots because its box is too small. */
+const cut=page=>page.locator('#name,#details,#wears,#fit-text,#models b,#models span').evaluateAll(all=>all.filter(e=>e.scrollWidth>e.clientWidth&&e.clientWidth).map(e=>e.textContent))
+
+async function desktop(){
+ const {context,page,name,tiles,pressed,tab,picture}=await open({viewport:{width:1280,height:800},acceptDownloads:true})
+ await picture('desktop')
+ const inList=()=>page.evaluate(()=>{const t=document.querySelector('[data-model][aria-pressed=true]').getBoundingClientRect(),l=document.querySelector('#models').getBoundingClientRect();return t.top>=l.top&&t.bottom<=l.bottom})
+ assert.ok(await inList())
+
+ for(const id of ['ap-royaloak-41','rolex-gmt-bruce-wayne','rolex-submariner-date']){
+  await page.locator(`[data-model=${id}]`).click()
+  assert.deepEqual(await cut(page),[],id)
+ }
+
+ // Search and brands
+ assert.equal(await tiles(),31)
+ assert.equal(await page.locator('#brands button').count(),9)
+ assert.ok(await page.locator('#brands').evaluate(e=>e.scrollWidth<=e.clientWidth))
+ const query=page.locator('#query')
+ await query.fill('mint 36')
+ assert.equal(await tiles(),1)
+ await query.fill('1263340002')
+ assert.equal(await page.locator('[data-model]').first().getAttribute('data-model'),'rolex-datejust-41')
+ await query.fill('diver')
+ assert.equal(await tiles(),4)
+ await query.fill('no matching model')
+ assert.equal(await tiles(),0)
+ await page.getByRole('button',{name:'Show all watches'}).click()
+ assert.equal(await tiles(),31)
+ for(const [brand,count] of [['Tissot',4],['Patek Philippe',1],['Rolex',15]]){
+  await page.locator('#brands').getByRole('button',{name:brand}).click()
+  assert.equal(await tiles(),count,brand)
+ }
+
+ // Wearing a watch, its other sizes, and the neighbours by key
+ await page.locator('[data-model=rolex-datejust-36]').click()
+ assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
+ assert.equal(await page.locator('#details').innerText(),'36 mm steel and white gold dress watch')
+ assert.equal(await page.locator('[data-model][aria-pressed=true]').count(),1)
+ await page.locator('#sizes').getByRole('button',{name:'41'}).click()
+ assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','41'])
+ assert.match(page.url(),/#rolex-datejust-41$/)
+ await page.locator('#view').focus()
+ await page.keyboard.press('[')
+ assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
+
+ // Wrist size, by key and by dragging the tape
+ await tab('wrist')
+ assert.ok(await page.locator('#tones').isVisible()&&await page.locator('#outfits').isVisible())
+ const reading=page.locator('#reading')
+ assert.equal(await reading.innerText(),'17.0 cm')
+ await page.locator('#circumference').focus()
+ for(let i=0;i<3;i++)await page.keyboard.press('ArrowRight')
+ assert.equal(await reading.innerText(),'17.3 cm')
+ const tape=await page.locator('#tape').boundingBox(),y=tape.y+30,x=tape.x+tape.width/2
+ await page.mouse.move(x,y)
+ await page.mouse.down()
+ await page.mouse.move(x+50,y,{steps:5})
+ await page.mouse.up()
+ assert.equal(await reading.innerText(),'16.8 cm')
+ await page.locator('[data-unit=in]').click()
+ assert.equal(await reading.innerText(),'6.61 in')
+
+ // Sleeves offer only the colours they come in
+ await page.locator('#outfits button').last().click()
+ assert.ok(await page.locator('#cloth').isHidden())
+ await page.locator('#outfits button').first().click()
+ assert.ok(await page.locator('#cloth').isVisible())
+
+ // A drag on the watch leaves the set view, and a double-click returns to it
+ assert.equal(await pressed('#views button'),'Front')
+ await page.mouse.move(400,400)
+ await page.mouse.down()
+ await page.mouse.move(430,300,{steps:4})
+ await page.mouse.up()
+ assert.equal(await page.locator('#views button[aria-pressed=true]').count(),0)
+ await page.mouse.dblclick(400,400)
+ assert.equal(await pressed('#views button'),'Front')
+
+ // The side panel slides away, stays away after a reload, and comes back
+ const middle=()=>page.locator('#views').evaluate(e=>{const {left,width}=e.getBoundingClientRect();return Math.round(left+width/2)})
+ const handle=page.locator('#fold'),dock=page.locator('#dock')
+ assert.ok(await middle()<500)
+ await handle.click()
+ await dock.waitFor({state:'hidden'})
+ await page.waitForTimeout(300)
+ assert.equal(await middle(),640)
+ await page.reload()
+ await ready(page)
+ assert.ok(await dock.isHidden())
+ assert.equal(await handle.getAttribute('aria-label'),'Show panel')
+ await page.evaluate(()=>{window.drawing=false})
+ await handle.click()
+ await dock.waitFor()
+ await tab('wrist')
+
+ // Only the watch, and back
+ await page.keyboard.press('h')
+ assert.ok(await page.locator('#dock').isHidden())
+ await page.keyboard.press('Escape')
+ await page.locator('#dock').waitFor()
+
+ // Saving
+ const download=page.waitForEvent('download')
+ await page.locator('#save').click()
+ assert.equal((await download).suggestedFilename(),'Wristcheck Rolex Datejust Mint green.png')
+
+ // Choices survive a reload
+ await page.locator('#settings-open').click()
+ await page.locator('#animate').uncheck()
+ assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
+ await page.locator('#settings').getByRole('button',{name:'Done'}).click()
+ await page.reload()
+ await ready(page)
+ assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
+ assert.equal(await reading.textContent(),'6.61 in')
+ assert.equal(await page.locator('#animate').isChecked(),false)
+ await context.close()
+}
+
+async function phone(){
+ const {context,page,name,tiles,pressed,tab,picture}=await open({viewport:{width:390,height:844},hasTouch:true,isMobile:true},'#tissot-prx-38')
+ assert.equal(await name(),'Tissot PRX')
+ await picture('mobile')
+ // The strip changes watches without covering the one on the wrist
+ await page.locator('[data-model=tissot-prx-40]').tap()
+ assert.match(await page.locator('#details').innerText(),/40 mm/)
+ // Animation is one tap away
+ await page.locator('#motion').tap()
+ assert.equal(await page.locator('#animate').isChecked(),false)
+ // The full list closes once a watch is picked
+ await page.locator('#browse').tap()
+ assert.equal(await tiles(),31)
+ await picture('picker')
+ await page.locator('#query').fill('olive')
+ await page.locator('[data-model=rolex-day-date-40]').tap()
+ assert.equal(await name(),'Rolex Day-Date')
+ assert.ok(await page.locator('#browse').isVisible())
+ assert.equal(await tiles(),31)
+ // Every tab fits, with nothing cut off or wider than the window
+ for(const width of [390,360,320]){
+  await page.setViewportSize({width,height:width===320?568:844})
+  for(const t of ['wrist','skin','sleeve','scene','watches']){
+   await tab(t)
+   const spill=await page.evaluate(id=>{
+    const panel=document.getElementById(id)
+    return [panel.scrollWidth-panel.clientWidth,panel.scrollHeight-panel.clientHeight,document.documentElement.scrollWidth-innerWidth]
+   },t)
+   assert.ok(spill.every(d=>d<=1),`${t} at ${width}: ${spill}`)
+  }
+  const bar=await page.locator('#tools').boundingBox()
+  const views=await page.locator('#views').boundingBox()
+  assert.ok(views.x>=0&&views.x+views.width<=width,`views at ${width}`)
+  assert.ok(bar.x>=0&&bar.x+bar.width<=width,`top bar at ${width}`)
+  // The longest names, sizes and references all fit
+  for(const id of ['tissot-prx-38','cartier-santos-large','cartier-tank-small','ap-royaloak-41','patek-calatrava-6119r','rolex-gmt-bruce-wayne','omega-speedmaster','rolex-datejust-36']){
+   await page.locator(`[data-model=${id}]`).tap()
+   assert.deepEqual(await cut(page),[],`${id} at ${width}`)
   }
  }
- await page.setViewportSize({width:1280,height:800})
+ // On a tablet the full list runs down, never sideways
+ await page.setViewportSize({width:760,height:1000})
+ await page.locator('#browse').tap()
+ assert.ok(await page.locator('#models').evaluate(e=>e.scrollWidth<=e.clientWidth))
+ await page.locator('#done').tap()
+ // Dark scenes bring dark controls
+ await tab('scene')
+ await page.locator('#scenes button').filter({hasText:'Night'}).tap()
+ await page.locator('html[data-ui=dark]').waitFor()
+ await ready(page)
+ assert.match(await pressed('#scenes button'),/Night/)
+ if(process.env.SCENES)for(const [i,button] of (await page.locator('#scenes button').all()).entries()){
+  await button.tap()
+  await page.waitForTimeout(1500)
+  await ready(page)
+  await picture('scene'+i)
+ }
+ await context.close()
 }
-if(process.env.INSPECT){
- const hideUI='header,nav,aside,article,footer,#hint{visibility:hidden}body:after{display:none}'
- const matched={style:hideUI,clip:{x:292,y:42,width:690,height:640}}
- await page.mouse.move(600,400)
- await page.mouse.wheel(0,-570)
- await page.waitForTimeout(500)
- await page.screenshot({path:'date.local.png',...matched})
- await page.locator('#reset').click()
- await page.mouse.move(620,420)
- await page.mouse.wheel(0,-650)
- await page.mouse.down()
- await page.mouse.move(652,440)
- await page.mouse.up()
- await page.waitForTimeout(400)
- await page.screenshot({path:'front.local.png',style:hideUI,clip:{x:260,y:0,width:760,height:750}})
- await page.mouse.down()
- await page.mouse.move(600,558)
- await page.mouse.up()
- await page.waitForTimeout(400)
- await page.screenshot({path:'angle.local.png',style:hideUI,clip:{x:200,y:0,width:850,height:760}})
- await page.mouse.down()
- await page.mouse.move(721,655)
- await page.mouse.up()
- await page.waitForTimeout(400)
- await page.screenshot({path:'side.local.png',style:hideUI,clip:{x:150,y:0,width:960,height:760}})
- await page.locator('#reset').click()
- await page.locator('nav button').first().click()
- await page.locator('[data-model="rolex-submariner"]').click()
- assert.equal(await page.locator('h1').innerText(),'Submariner')
- await page.mouse.move(600,400)
- await page.mouse.wheel(0,-570)
- await page.waitForTimeout(500)
- await page.screenshot({path:'nodate.local.png',...matched})
- await page.locator('#reset').click()
-}
-assert.equal(await page.locator('#brands option').count(),9)
-await page.getByRole('button',{name:'Watch',exact:true}).click()
-assert.equal(await page.locator('#models button').count(),31)
-await page.locator('#query').fill('mint 36')
-assert.equal(await page.locator('#models button').count(),1)
-await page.locator('#query').fill('1263340002')
-assert.equal(await page.locator('#models button').first().getAttribute('data-model'),'rolex-datejust-41')
-await page.locator('#query').fill('no matching model')
-assert.match(await page.locator('#models').innerText(),/No matches/)
-await page.locator('#clear').click()
-await page.locator('#brands').selectOption('Tissot')
-assert.equal(await page.locator('#types option:last-child').innerText(),'Sport')
-assert.equal(await page.locator('#models button').count(),4)
-await page.locator('[data-model="tissot-prx-carbon"]').click()
-assert.equal(await page.locator('h1').innerText(),'PRX Forged Carbon')
-await page.getByRole('button',{name:'Watch',exact:true}).click()
-await page.locator('#brands').selectOption('Grand Seiko')
-await page.locator('[data-model="gs-snowflake"]').click()
-assert.equal(await page.locator('h1').innerText(),'Heritage "Snowflake"')
-await page.getByRole('button',{name:'Watch',exact:true}).click()
-await page.locator('#brands').selectOption('Patek Philippe')
-await page.locator('[data-model="patek-calatrava-6119r"]').click()
-assert.equal(await page.locator('h1').innerText(),'Calatrava')
-assert.ok((await page.locator('#details').innerText()).includes('6119R-001'))
-await page.getByRole('button',{name:'Watch',exact:true}).click()
-await page.locator('#brands').selectOption('Rolex')
-await page.locator('#types').selectOption('Dress')
-assert.equal(await page.locator('#models button').count(),6)
-for(const [id,ref] of [['datejust-36','126234-0051'],['datejust-41','126334-0002'],['datejust-36-smooth','126200-0002'],['datejust-41-smooth','126300-0011'],['day-date-36','128238'],['day-date-40','228235']]){
- await page.locator('[data-model="rolex-'+id+'"]').click()
- assert.ok((await page.locator('#details').innerText()).includes(ref))
- await page.getByRole('button',{name:'Watch',exact:true}).click()
-}
-await page.locator('#types').selectOption('Chronograph')
-await page.locator('[data-model="rolex-daytona-panda"]').click()
-assert.equal(await page.locator('h1').innerText(),'Cosmograph Daytona')
-for(const [id,name,ref] of [['black','Black','126500LN-0002'],['ice-blue','Ice Blue','126506-0001']]){
- await page.getByRole('button',{name:'Watch',exact:true}).click()
- await page.locator('[data-model="rolex-daytona-'+id+'"]').click()
- assert.equal(await page.locator('h1').innerText(),'Cosmograph Daytona '+name)
- assert.ok((await page.locator('#details').innerText()).includes(ref))
-}
-await page.getByRole('button',{name:'Watch',exact:true}).click()
-await page.locator('#types').selectOption('GMT')
-assert.equal(await page.locator('#models button').count(),4)
-await page.locator('[data-model="rolex-gmt-batman"]').click()
-assert.equal(await page.locator('h1').innerText(),'GMT-Master II "Batman"')
-for(const [id,name] of [['pepsi','Pepsi'],['root-beer','Root Beer'],['bruce-wayne','Bruce Wayne']]){
- await page.getByRole('button',{name:'Watch',exact:true}).click()
- await page.locator('[data-model="rolex-gmt-'+id+'"]').click()
- assert.equal(await page.locator('h1').innerText(),'GMT-Master II "'+name+'"')
-}
-await page.getByRole('button',{name:'Watch',exact:true}).click()
-await page.locator('#types').selectOption('Diver')
-await page.locator('[data-model="rolex-submariner"]').click()
-await page.getByText('Wrist',{exact:true}).click()
-await page.locator('#Wrist input').fill('15')
-await page.keyboard.press('Escape')
-await page.setViewportSize({width:390,height:844})
-await page.waitForTimeout(500)
-await page.screenshot({path:'mobile.local.png'})
-assert.equal(await page.locator('h1').innerText(),'Submariner')
-await page.locator('nav button').first().click()
-await page.locator('#types').selectOption('Dress')
-await page.locator('#models img').evaluateAll(images=>Promise.all(images.filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode())))
-await page.screenshot({path:'picker.local.png'})
-await page.locator('#query').fill('olive')
-await page.locator('[data-model="rolex-day-date-40"]').click()
-await page.locator('nav button').first().click()
-assert.equal(await page.locator('#models [aria-pressed=true]').count(),1)
-await page.locator('#clear').click()
-await page.locator('#models img').evaluateAll(images=>Promise.all(images.filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode())))
-await page.locator('[data-model="rolex-submariner"]').click()
-await page.keyboard.press('Escape')
-await page.locator('nav button').last().click()
-assert.equal(await page.locator('nav button').count(),4)
-assert.equal(await page.locator('#Lighting,#angle').count(),0)
-await page.locator('#Scene button').filter({hasText:'Porsche 911'}).click()
-await page.keyboard.press('Escape')
-await page.mouse.move(180,340)
-await page.mouse.down()
-await page.mouse.move(290,350)
-await page.mouse.up()
-const download=page.waitForEvent('download')
-await page.locator('#save').click()
-assert.equal((await download).suggestedFilename(),'Wristcheck-ROLEX.png')
-assert.equal(errors.length,0)
+
+try{
+ const {ONLY}=process.env
+ await Promise.all([ONLY!=='phone'&&desktop(),ONLY!=='desktop'&&phone()])
+ assert.equal(errors.length,0)
 }finally{await browser.close();await server?.close()}

@@ -2,8 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync} from 'node:fs'
 import {radii} from '../src/fit.ts'
-import {Euler,Vector3,Group,PerspectiveCamera} from 'three'
-import {wristAngle,wristDelta,centerDial} from '../src/rotation.ts'
+import {Euler,Vector3} from 'three'
+import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.ts'
 import {WATCHES,brands,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe'])
@@ -38,26 +38,23 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  const thumbs=readdirSync('public/watches').filter(f=>f.endsWith('.webp')).sort()
  assert.deepEqual(thumbs,WATCHES.map(w=>w.id+'.webp').sort())
 })
-test('dial projects to viewport centre through rotation, aspect and zoom changes',()=>{
- const arm=new Group()
- for(const height of [11.08,9.8,10.05])for(const aspect of [.46,1.6,2.3])for(const z of [100,600,1400]){
-  const camera=new PerspectiveCamera(27,aspect,1,4000)
-  camera.position.z=z
-  camera.updateMatrixWorld()
-  for(const roll of [-1.37,.12,1.37]){
-   arm.rotation.set(roll,.57,.81,'ZXY')
-   centerDial(arm,height)
-   const projected=arm.localToWorld(new Vector3(0,0,height)).project(camera)
-   assert.ok(Math.hypot(projected.x,projected.y)<1e-10)
-  }
- }
+test('a left wrist only turns from the watch to the underside',()=>{
+ const rest=-.16
+ assert.equal(limitRoll(rest+.5,rest),rest)
+ assert.equal(limitRoll(-1,rest),-1)
+ assert.equal(limitRoll(-9,rest),PALM_UP)
+ assert.equal(limitTilt(2),MAX_TILT)
+ assert.equal(limitTilt(-2),-MAX_TILT)
 })
-test('dial follows all four screen directions from the initial pose',()=>{
- const normal=({roll,tilt})=>new Vector3(0,0,1).applyEuler(new Euler(-.16+roll,-.1+tilt,wristAngle,'ZXY'))
+test('the dial follows a drag in all four directions',()=>{
+ const angle=.32,rest={roll:-.16,tilt:.08}
+ const facing=({roll,tilt})=>new Vector3(0,0,1)
+  .applyEuler(new Euler(rest.roll+roll,0,0))
+  .applyEuler(new Euler(0,rest.tilt+tilt,angle,'ZYX'))
  for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){
-  const motion=normal(wristDelta(x*.25,y*.25)).sub(normal(wristDelta(0,0)))
-  assert.ok(motion.x*x-motion.y*y>.22)
-  assert.ok(Math.abs(motion.x*y+motion.y*x)<.02)
+  const motion=facing(wristDelta(x*.25,y*.25,angle)).sub(facing(wristDelta(0,0,angle)))
+  assert.ok(motion.x*x-motion.y*y>.2)
+  assert.ok(Math.abs(motion.x*y+motion.y*x)<.05)
  }
 })
 test('wrist cross section preserves requested circumference',()=>{

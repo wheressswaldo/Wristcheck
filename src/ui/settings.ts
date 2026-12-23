@@ -1,0 +1,48 @@
+import {HAIR,OUTFITS,TONES} from '../arm/outfits.ts'
+import {WATCHES} from '../catalog.ts'
+import {presets} from '../environments.ts'
+
+const KEY='wristcheck'
+export const MIN_CM=13,MAX_CM=22
+
+/** Everything someone has chosen. Kept on their device between visits. */
+export const settings={
+ watch:WATCHES[0].id as string,
+ cm:17,
+ unit:'cm' as 'cm'|'in',
+ tone:2,
+ hair:1,
+ outfit:0,
+ color:0,
+ scene:0,
+ // Off to begin with for people who ask their device for less motion.
+ animateSwap:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+ folded:false
+}
+export type Settings=typeof settings
+
+function restore(){
+ let saved:Partial<Settings>
+ try{saved=JSON.parse(localStorage.getItem(KEY)??'{}')}catch{return}
+ const index=(value:unknown,list:unknown[],usual:number)=>Number.isInteger(value)&&list[value as number]!==undefined?value as number:usual
+ if(WATCHES.some(w=>w.id===saved.watch))settings.watch=saved.watch!
+ if(typeof saved.cm==='number'&&saved.cm>=MIN_CM&&saved.cm<=MAX_CM)settings.cm=saved.cm
+ if(saved.unit==='in')settings.unit='in'
+ settings.tone=index(saved.tone,TONES,settings.tone)
+ settings.hair=index(saved.hair,HAIR,settings.hair)
+ settings.outfit=index(saved.outfit,OUTFITS,settings.outfit)
+ settings.color=index(saved.color,OUTFITS[settings.outfit].cloth,0)
+ settings.scene=index(saved.scene,presets,settings.scene)
+ if(typeof saved.animateSwap==='boolean')settings.animateSwap=saved.animateSwap
+ if(saved.folded===true)settings.folded=true
+}
+restore()
+// A link to one watch wins over the last one worn.
+const linked=location.hash.slice(1)
+if(WATCHES.some(w=>w.id===linked))settings.watch=linked
+
+export function save(changes:Partial<Settings>){
+ Object.assign(settings,changes)
+ try{localStorage.setItem(KEY,JSON.stringify(settings))}catch{/* Private windows may refuse. */}
+ if(changes.watch)history.replaceState(null,'','#'+changes.watch)
+}

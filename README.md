@@ -2,15 +2,17 @@
 
 [Try on a watch](https://wheressswaldo.github.io/Wristcheck/)
 
-Interactive 3D wrist shots of the Submariner and Submariner Date. Choose a wrist size, skin tone, outfit and scene. Drag to rotate the wrist and scroll or pinch to zoom. Each scene controls its own lighting.
+Interactive 3D wrist shots of watches from Rolex, Omega, Tudor, Cartier, Tissot, Audemars Piguet, Grand Seiko and Patek Philippe. Choose a wrist size, skin tone, outfit and scene. Drag to rotate the wrist and scroll or pinch to zoom. Each scene controls its own lighting.
 
-This independent visual study estimates fit. Dimensions and finishes are approximate. No affiliation with Rolex.
+This independent visual study estimates fit. Dimensions and finishes are approximate. No affiliation with any of the brands.
 
 ## Project layout
 
-- [src/](src/) contains the viewer, catalogue, wrist fit and scene code.
+- [src/](src/) contains the viewer, catalogue, wrist rotation and scene code.
+- [src/ui/](src/ui/) contains the interface, its icons and the bundled Archivo font (SIL Open Font License).
+- [src/arm/](src/arm/) contains the arm, skin, outfits and sleeves.
 - [src/watches/](src/watches/) contains the watch models, shared geometry, materials and dial lettering.
-- [public/](public/) holds hand meshes, textures and the hand license.
+- [public/](public/) holds the arm, sleeves, textures and scene photos.
 - [tests/](tests/) contains the unit tests and browser checks.
 - [scripts/](scripts/) contains the catalogue review, Blender and publishing tools.
 - [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md) covers the universal watch modelling workflow, engineering rules, and automated checks; [docs/WATCH-REVIEW.md](docs/WATCH-REVIEW.md) is the per-watch review template; [docs/WATCH-CATALOGUE.md](docs/WATCH-CATALOGUE.md) holds dimensions and notes for existing watches.
@@ -23,6 +25,6 @@ After pushing source changes to main, run `npm run deploy` to test, build and pu
 
 ## Assets
 
-The hand poses are derived from the [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) generic left hand under the [MIT license](public/hand-license.txt). Run `blender -b --factory-startup -P scripts/hand.py` to rebuild the poses.
+The arm is shaped from the realistic male body in the [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) bundle by Blender Studio, released under CC0. Its skin, hair, bones, knit textures and draped sleeves are made by the Python scripts in [scripts/arm/](scripts/arm/), which need Blender's `bpy` module.
 
-The scene and fabric textures use [Yaris Interior Garage](https://polyhaven.com/a/yaris_interior_garage), [Autumn Park](https://polyhaven.com/a/autumn_park), [Brick Pavement 03](https://polyhaven.com/a/brick_pavement_03), [Knitted Fleece](https://polyhaven.com/a/knitted_fleece) and [Rough Linen](https://polyhaven.com/a/rough_linen) from Poly Haven under CC0.
+The daylight scene uses [Autumn Park](https://polyhaven.com/a/autumn_park) and the shirts use [Stretch Poplin](https://polyhaven.com/a/stretch_poplin), both from Poly Haven under CC0.

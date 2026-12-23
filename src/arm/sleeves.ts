@@ -1,0 +1,128 @@
+import * as T from 'three'
+import {beforeElbow,forearmWeights} from './rig.ts'
+import type {Shape} from './rig.ts'
+
+export type Outfit={kind:'knit'|'shirt'|'layered';color:string}|null
+interface Part {geometry:T.BufferGeometry;material:T.Material}
+interface Piece {name:string;rings:number;sides:number;offset:number;flip:boolean}
+interface Button {at:[number,number,number];normal:[number,number,number];x:number}
+
+const WHITE='#f4f3ef'
+/** Bytes per point: position, place along the arm, texture position, normal and shade. */
+const STRIDE=16
+let pieces:Map<string,Piece>,buttons:Button[],points:DataView
+
+/** Load the draped sleeves that scripts/arm makes. */
+export async function loadSleeves(){
+ const data=await (await fetch('./sleeves.bin')).arrayBuffer(),size=new DataView(data).getUint32(0,true)
+ const head=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size))) as {pieces:Piece[];buttons:Button[]}
+ pieces=new Map(head.pieces.map(p=>[p.name,p]))
+ buttons=head.buttons
+ points=new DataView(data,4+size)
+}
+
+/** Where the outermost cuff ends, along the arm. The skin darkens inside it. */
+export const cuffEdge=(outfit:Outfit)=>outfit&&(outfit.kind==='knit'?-28:-25)
+
+const loader=new T.TextureLoader()
+function cloth(name:string){
+ const load=(file:string)=>{
+  const tex=loader.load(`./cloth-${name}-${file}.webp`)
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.anisotropy=8
+  tex.userData.shared=true
+  return tex
+ }
+ return {map:load('shade'),normalMap:load('normal')}
+}
+const CLOTH={knit:cloth('knit'),rib:cloth('rib'),cotton:cloth('cotton')}
+
+function fabric(kind:keyof typeof CLOTH,color:string){
+ const base=new T.Color(color),{r,g,b}=base,light=.2126*r+.7152*g+.0722*b,wool=kind!=='cotton'
+ const material=new T.MeshPhysicalMaterial({
+  color,...CLOTH[kind],vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide,
+  roughness:wool?1:.86,specularIntensity:wool?.35:.6,envMapIntensity:1,
+  normalScale:new T.Vector2(1,1).multiplyScalar(wool?1:.6),
+  // Loose fibres catch light at the edges of a sleeve, most of all on dark wool.
+  sheen:wool?.55:.18,sheenRoughness:wool?.55:.4,sheenColor:base.clone().lerp(new T.Color(0xffffff),light<.05?.10:.25)
+ })
+ return material
+}
+
+const sewn=new Map<string,T.BufferGeometry>()
+function sew(name:string){
+ const ready=sewn.get(name)
+ if(ready)return ready
+ const {rings,sides,offset,flip}=pieces.get(name)!,count=rings*sides
+ const position=new Float32Array(count*3),normal=new Float32Array(count*3),uv=new Float32Array(count*2),color=new Float32Array(count*3),along=new Float32Array(count)
+ for(let i=0;i<count;i++){
+  const at=(offset+i)*STRIDE,open=points.getUint8(at+15)/255
+  for(let k=0;k<3;k++){
+   position[i*3+k]=points.getInt16(at+k*2,true)/40
+   normal[i*3+k]=points.getInt8(at+12+k)/127
+   color[i*3+k]=open
+  }
+  along[i]=points.getInt16(at+6,true)/40
+  uv[i*2]=points.getUint16(at+8,true)/8000
+  uv[i*2+1]=points.getInt16(at+10,true)/1600
+ }
+ const index=new Uint32Array((rings-1)*(sides-1)*6)
+ let n=0
+ for(let i=0;i<rings-1;i++)for(let j=0;j<sides-1;j++){
+  const a=i*sides+j,b=a+sides
+  index.set(flip?[a,b+1,b,a,a+1,b+1]:[a,b,b+1,a,b+1,a+1],n)
+  n+=6
+ }
+ let near=0
+ while(near<rings-1&&beforeElbow(along[near*sides]))near++
+ const g=new T.BufferGeometry()
+ g.userData={forearm:near*(sides-1)*6} satisfies Shape
+ g.setIndex(new T.BufferAttribute(index,1))
+ g.setAttribute('position',new T.BufferAttribute(position,3))
+ g.setAttribute('normal',new T.BufferAttribute(normal,3))
+ g.setAttribute('uv',new T.BufferAttribute(uv,2))
+ g.setAttribute('color',new T.BufferAttribute(color,3))
+ sewn.set(name,forearmWeights(g,i=>along[i]))
+ return g
+}
+
+/** Shell buttons with four holes, sewn on with crossed thread. */
+function sewButtons(shirt:string):Part[]{
+ const disc=new T.LatheGeometry([[0,.55],[2.6,.55],[3.2,1.05],[4.3,1.15],[4.7,.8],[4.6,.1],[0,0]].reverse().map(([x,y])=>new T.Vector2(x,y)),40)
+ const hole=new T.CylinderGeometry(.42,.42,.1,12),thread=new T.CapsuleGeometry(.2,2,4,8).rotateZ(Math.PI/2)
+ const up=new T.Vector3(0,1,0)
+ const place=(shape:T.BufferGeometry,{at,normal,x}:Button,offset:[number,number,number],turn=0)=>{
+  const q=new T.Quaternion().setFromUnitVectors(up,new T.Vector3(...normal)),p=new T.Vector3(...offset).applyQuaternion(q)
+  const g=shape.clone().rotateY(turn).applyQuaternion(q).translate(...p.add(new T.Vector3(...at)).toArray())
+  g.userData={anchor:new T.Vector3(...at)} satisfies Shape
+  return forearmWeights(g,()=>x)
+ }
+ const dark=shirt!==WHITE&&new T.Color(shirt).getHSL({h:0,s:0,l:0}).l<.3
+ const shell=new T.MeshPhysicalMaterial({color:dark?0x2a2b30:0xe9e4d8,roughness:.28,clearcoat:.6,clearcoatRoughness:.2,iridescence:.35,iridescenceIOR:1.5})
+ const dim=new T.MeshStandardMaterial({color:dark?0x08080a:0x6d675c,roughness:1}),cotton=new T.MeshStandardMaterial({color:dark?0x1c1d21:0xddd8cc,roughness:.95})
+ return buttons.flatMap(button=>[
+  {geometry:place(disc,button,[0,.1,0]),material:shell.clone()},
+  ...[[-.85,-.85],[.85,-.85],[-.85,.85],[.85,.85]].map(([x,z])=>({geometry:place(hole,button,[x,.62,z]),material:dim.clone()})),
+  ...[Math.PI/4,-Math.PI/4].map(turn=>({geometry:place(thread,button,[0,.78,0],turn),material:cotton.clone()}))
+ ])
+}
+
+export function buildSleeves(outfit:Outfit):Part[]{
+ if(!outfit)return []
+ const {kind,color}=outfit,parts:Part[]=[]
+ const add=(name:string,material:T.Material)=>parts.push({geometry:sew(name),material})
+ if(kind!=='knit'){
+  const shirt=kind==='shirt'?color:WHITE
+  add('shirt-cuff',fabric('cotton',shirt))
+  if(kind==='shirt'){
+   add('shirt-body',fabric('cotton',shirt))
+   parts.push(...sewButtons(shirt))
+  }
+ }
+ if(kind!=='shirt'){
+  const name=kind==='knit'?'knit':'over'
+  add(name+'-cuff',fabric('rib',color))
+  add(name+'-body',fabric('knit',color))
+ }
+ return parts
+}

@@ -1,16 +1,10 @@
 import * as T from 'three'
-import {rolexRehaut} from './parts.ts'
 import {inscription} from './dial-print.ts'
-import {ALLOYS,box,canvasTex,coin,grid,groupAt,metalShader,put,sharedStd,tau} from './watch-kit.ts'
+import {box,coin,facets,grid,groupAt,put,tau} from './geometry.ts'
+import type {Point} from './geometry.ts'
+import {canvasTex,sharedStd} from './materials.ts'
 
 const {sin,cos,PI:pi}=Math
-function president(alloy:number){
- return {rehaut:rolexRehaut(alloy),polish:metalShader(0,alloy),satin:metalShader(1,alloy),linkSatin:metalShader(16,alloy),linkPolish:metalShader(19,alloy),rim:metalShader(11,alloy),hand:metalShader(13,alloy)}
-}
-export const dayDates={
- '36':{size:36,width:36,lugToLug:43.4,thickness:12,bezelOD:35.6,dialRadius:14.70,lugW:20,claspW:16,hasFiveMinNums:false,metal:president(ALLOYS.ROLEX_YELLOW_GOLD)},
- '40':{size:40,width:40,lugToLug:47.4,thickness:12,bezelOD:39.5,dialRadius:16.30,lugW:21,claspW:16,hasFiveMinNums:false,metal:president(ALLOYS.ROLEX_EVEROSE)}
-} as const
 
 // The static catalogue date is Monday the 28th. Follow the arc of the day wheel.
 let cachedWheel:T.MeshStandardMaterial|undefined
@@ -69,17 +63,9 @@ export function calendar(p:T.Group,R:number,material:T.Material,rim:T.Material){
 // A raised ridge divides each applied Roman stroke into two polished planes.
 export function ridgedStroke(p:T.Group,m:T.Material,x:number,y:number,len:number,w:number,angle=0){
  const holder=groupAt(p,x,y,.025,angle)
- const corners=[[-w/2,0],[-w/2,.23],[0,.43],[w/2,.23],[w/2,0]]
- const body=grid(4,1,(u,v)=>{
-  const [dx,z]=corners[Math.round(u*4)]
-  return [dx,(v-.5)*len,z]
- }).toNonIndexed()
- body.computeVertexNormals()
- put(holder,body,m)
- for(const end of [-1,1])put(holder,grid(4,1,(u,v)=>{
-  const [dx,z]=corners[Math.round(u*4)]
-  return [dx,end*len/2,v*z]
- }),m)
+ const section=(y:number):Point[]=>[[-w/2,y,0],[-w/2,y,.23],[0,y,.43],[w/2,y,.23],[w/2,y,0]]
+ const near=section(-len/2),far=section(len/2)
+ facets(holder,[near,far,...[0,1,2,3].map(i=>[near[i],near[i+1],far[i+1],far[i]])],m)
 }
 
 function roman(holder:T.Group,hour:number,R:number,m:T.Material){
