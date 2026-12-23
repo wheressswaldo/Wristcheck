@@ -293,9 +293,9 @@ export function polar(profile:Pair[],flutes=0,depth=0,segments?:number,sharpness
  return g
 }
 
-export function put(parent:T.Object3D,g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
+export function put(parent:T.Object3D,g:T.BufferGeometry,m:T.Material|T.Material[],x=0,y=0,z=0){
  const mesh=new T.Mesh(g,m); mesh.position.set(x,y,z); parent.add(mesh)
- mesh.castShadow=!m.userData.noShadow
+ mesh.castShadow=Array.isArray(m)?true:!m.userData.noShadow
  return mesh
 }
 

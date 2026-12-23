@@ -347,19 +347,27 @@ function housing(p:T.Group,lugInner=10.55,rose=false){
  for(const sign of [-1,1]){
   const guard=groupAt(p);guard.scale.y=sign
   const shape=new T.Shape()
-  shape.moveTo(17.6,3.7);shape.lineTo(21.56,3.7)
-  shape.quadraticCurveTo(21.9,3.7,21.9,4.05)
-  shape.lineTo(21.9,5.55)
-  shape.quadraticCurveTo(21.9,6.1,21.45,6.37)
-  shape.bezierCurveTo(19.72,7.42,18.8,9.3,17.1,13.1)
-  shape.lineTo(16,11);shape.closePath()
-  const g=new T.ExtrudeGeometry(shape,{depth:4.7,bevelSegments:9,bevelSize:.26,bevelThickness:.28,curveSegments:60})
+  shape.moveTo(17.4,3.65);shape.lineTo(21.45,3.65)
+  shape.quadraticCurveTo(21.82,3.65,21.82,4.05)
+  shape.lineTo(21.82,5.35)
+  shape.quadraticCurveTo(21.82,5.95,21.32,6.32)
+  shape.bezierCurveTo(20.1,7.25,19.1,9.0,17.45,12.6)
+  shape.lineTo(16.2,11.2);shape.closePath()
+  const g=new T.ExtrudeGeometry(shape,{depth:4.4,bevelSegments:8,bevelSize:.22,bevelThickness:.24,curveSegments:60})
   const pos=g.attributes.position
+  const edge=(y:number)=>19.82-.0141*y*y+.000115*y*y*y
+  const top=(y:number)=>8.02-.0083*Math.max(0,y-4)**2
+  const bottom=(y:number)=>2.92-.009*Math.max(0,y-3)**2
   for(let i=0;i<pos.count;i++){
-   const f=Math.max(0,pos.getX(i)-19)
-   pos.setZ(i,5.55+(pos.getZ(i)-2.35)*(1-.032*f*f))
+   const px=pos.getX(i), py=pos.getY(i), pz=pos.getZ(i)
+   const u=T.MathUtils.clamp((pz+.24)/4.88,0,1)
+   const f=Math.max(0,px-(edge(py)-.4))
+   const zHi=top(py)-.26-.22*f-.06*f*f
+   const zLo=bottom(py)+.12+.14*f+.03*f*f
+   pos.setZ(i,T.MathUtils.lerp(zLo,zHi,u))
   }
-  g.computeVertexNormals();put(guard,g,mirror)
+  g.computeVertexNormals()
+  put(guard,g,[satin,mirror])
  }
  const crownMetal=rose?roseMirror:mirror
  const crown=groupAt(p,19.1,0,5.48)
