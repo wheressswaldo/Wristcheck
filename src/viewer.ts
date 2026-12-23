@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {loadPhoto,presets,showBackdrop,updateBackdrop} from './environments.ts'
+import {Pace} from './pace.ts'
 import {keyDirection,lightMetals} from './reflections.ts'
 import {PALM_UP,limitRoll,limitTilt,turned,wristDelta} from './rotation.ts'
 import {sceneLight,setLumePower} from './watches/materials.ts'
@@ -39,6 +40,10 @@ const PLAY_SECONDS=11
 // Keep the shadow map on the part of the arm that can be on screen. Links are
 // only a few millimetres long, so each texel has to stay near a tenth of one.
 const SHADOW_REACH=190
+/** Milliseconds without a change before the picture counts as still, and while a finger holds it. */
+const STILL=180,HELD=400
+/** A sweeping hand moves a fraction of a pixel per picture, so a still needs it less often. In ms. */
+const SWEEP=50
 
 // MSAA covers silhouettes, but a narrow polished bevel can still sample a
 // different light strip in every pixel. Average several subpixel views.
@@ -75,6 +80,8 @@ export class Viewer {
  private playFrom=0
 
  drive:Drive|null=null
+ /** Counts the pictures drawn while something moves. */
+ pictures=0
 
  private key=new T.DirectionalLight()
  private hemi=new T.HemisphereLight()
@@ -88,13 +95,24 @@ export class Viewer {
  private watch:T.Object3D|null=null
  private entry:WatchEntry|null=null
  private seconds:T.Object3D|null=null
+ private retired:T.Object3D[]=[]
  private canvas:HTMLCanvasElement
  private fade=document.createElement('canvas')
  private software:boolean
  private frame=0
- private settle=0
  private dirty=true
  private touched=0
+ private moving=false
+ private pace:Pace|null
+ /** Drawn pixels per page pixel for a still. */
+ private ratio=1
+ private share=1
+ /** How many pictures the still on screen is made of so far. */
+ private passes=0
+ /** The seconds hand: its box in its own space, and where it was last drawn. */
+ private hand=new T.Box3()
+ private handAt:T.Box2|null=null
+ private swept=0
  private beat=-1
  private started=performance.now()
  private sceneRequest=0
@@ -111,9 +129,11 @@ export class Viewer {
 
  constructor(canvas:HTMLCanvasElement){
   this.canvas=canvas
-  this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+  this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
   const gl=this.renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
   this.software=/SwiftShader|llvmpipe|Software/i.test(info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):'')
+  // Without a graphics card there is nothing to gain.
+  this.pace=this.software?null:new Pace(gl as WebGL2RenderingContext)
   const {renderer,key,scene}=this
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
@@ -134,17 +154,32 @@ export class Viewer {
  /** Show an arm, a watch, or both. Whatever is left out stays. */
  show({arm,watch,entry}:{arm?:Arm;watch?:T.Object3D;entry?:WatchEntry}){
   if(arm){
-   if(this.arm)discard(this.arm)
+   this.retire(this.arm)
    this.pivot.add(this.arm=arm)
    this.mount.position.z=arm.depth
   }
   if(watch&&entry){
-   if(this.watch)discard(this.watch)
+   this.retire(this.watch)
    this.mount.add(this.watch=watch)
    this.entry=entry
    this.seconds=watch.getObjectByName('seconds-hand')??null
    this.beat=-1
+   this.hand.makeEmpty()
   }
+  this.queue()
+ }
+
+ /** Take something away, but keep its shaders until the next picture. What replaces it often needs the same ones, and compiling them takes long. */
+ private retire(old:T.Object3D|null){
+  if(!old)return
+  old.removeFromParent()
+  this.retired.push(old)
+ }
+ /** Fit the arm to another wrist, in centimetres. Quick enough to follow the tape. */
+ resizeArm(cm:number){
+  if(!this.arm)return
+  this.arm.resize(cm)
+  this.mount.position.z=this.arm.depth
   this.queue()
  }
 
@@ -154,8 +189,10 @@ export class Viewer {
   const photo=await loadPhoto(next)
   if(request!==this.sceneRequest)return false
   this.preset=next
-  showBackdrop(this.scene,next,photo)
+  showBackdrop(this.renderer,this.scene,next,photo)
   this.light(photo)
+  // Its blurred copy and the reflections are all that is drawn. Large photos would fill a phone.
+  photo?.dispose()
   this.reset()
   return true
  }
@@ -201,21 +238,61 @@ export class Viewer {
   this.fade.style.opacity='0'
  }
 
+ /** Something changed. The picture follows, and is refined once nothing moves. */
  queue(){
-  clearTimeout(this.settle)
+  this.touched=performance.now()
   this.dirty=true
   if(!this.frame)this.frame=requestAnimationFrame(this.tick)
  }
  /** Stop the render loop, so a script can step through single frames. */
  pause(){
   cancelAnimationFrame(this.frame)
-  clearTimeout(this.settle)
   this.frame=-1
  }
  private tick=(now:number)=>{
   this.frame=requestAnimationFrame(this.tick)
-  const moved=this.moveSeconds(now)
-  if(this.drive||this.playing||this.dirty||moved)this.draw()
+  const {pace}=this,ready=pace?.ready(now)??true
+  if(!this.drive&&!this.playing&&performance.now()-this.touched>(this.held?HELD:STILL)){
+   if(this.moving)pace?.idle()
+   this.moving=false
+   if(ready)this.rest(now)
+   return
+  }
+  if(!this.moving)pace?.start(now)
+  this.moving=true
+  if(!ready)return
+  const ticked=this.moveSeconds(now)
+  if(!this.drive&&!this.playing&&!this.dirty&&!ticked){
+   pace?.idle()
+   return
+  }
+  this.draw()
+  this.pictures++
+  pace?.drew(now)
+ }
+ /** Nothing moves but the seconds hand. Refine the picture a little each time, so the controls stay quick. */
+ private rest(now:number){
+  const {still}=this
+  if(this.passes>=still.length){
+   if(this.entry?.beatRate==='continuous'&&now-this.swept<SWEEP)return
+   this.swept=now
+   if(this.moveSeconds(now))this.drawSeconds()
+   return
+  }
+  if(!this.passes){
+   this.dirty=false
+   this.size(1)
+   this.moveSeconds(now)
+   this.arrange()
+  }
+  this.sample(still,this.passes++)
+  this.aim()
+  if(this.passes===still.length)this.handAt=this.handBox()
+ }
+ /** The shifts of the pictures that make up a still. */
+ private get still(){
+  if(!this.entry?.beatRate)return EIGHT
+  return this.software?FOUR.slice(0,1):FOUR
  }
  private moveSeconds(now:number){
   const rate=this.entry?.beatRate
@@ -232,6 +309,8 @@ export class Viewer {
   return true
  }
 
+ /** Share of the full width and height that moving pictures are drawn with. */
+ get movingShare(){return this.pace?.share??1}
  get armModel(){return this.arm}
  get watchModel(){return this.watch}
  /** Height of the hands above the caseback. */
@@ -250,8 +329,20 @@ export class Viewer {
  }
 
  draw(still=false){
-  const {camera,preset}=this
   this.dirty=false
+  this.passes=0
+  this.size(still?1:this.pace?.share??1)
+  this.arrange()
+  if(still){
+   this.clearFade()
+   EIGHT.forEach((_,i)=>this.sample(EIGHT,i))
+   this.aim()
+  }else this.renderer.render(this.scene,this.camera)
+  this.retired.splice(0).forEach(discard)
+ }
+ /** Put the camera, the arm and the watch in place for a picture. */
+ private arrange(){
+  const {camera}=this
   this.aim()
   const {roll,tilt,zoom,pinion}=this.drive?.pose(performance.now())
    ??{roll:this.playing?this.playRoll():this.roll,tilt:this.tilt,zoom:this.zoom,pinion:this.pinion}
@@ -263,19 +354,6 @@ export class Viewer {
   this.scene.updateMatrixWorld()
   this.arm?.frame(camera)
   this.drive?.settle()
-  if(still){
-   this.clearFade()
-   this.drawStill(EIGHT)
-   return
-  }
-  const beats=this.entry?.beatRate
-  const resting=!this.drive&&!this.playing&&!this.held&&performance.now()-this.touched>180
-  if(resting&&!this.software&&beats&&beats!=='continuous'){
-   this.drawStill(FOUR)
-   return
-  }
-  this.renderer.render(this.scene,camera)
-  if(!this.drive&&!this.playing&&!beats&&preset)this.settle=window.setTimeout(()=>this.drawStill(EIGHT),150)
  }
  /** Pose the arm. The dial is centred at rest, and the middle of the wrist once it has turned. */
  place(roll:number,tilt:number,pinion:number){
@@ -291,52 +369,116 @@ export class Viewer {
   const phase=(performance.now()-this.playFrom)/1000/PLAY_SECONDS*2*Math.PI
   return T.MathUtils.lerp(this.preset.roll,PALM_UP,(1-Math.cos(phase))/2)
  }
- private drawStill(offsets:Offsets){
-  const {renderer,camera,scene,blend,canvas:{width,height}}=this
-  const history=blend.uniforms.previous,shadows=renderer.shadowMap.autoUpdate
-  if(history.value?.image.width!==width||history.value.image.height!==height){
-   history.value?.dispose()
-   history.value=new T.FramebufferTexture(width,height)
-  }
+ /** Draw picture `i` of a still, average it with the ones before, and keep the result. Only `part` of the picture, if given. */
+ private sample(offsets:Offsets,i:number,part?:T.Box2){
+  const {renderer,camera,scene}=this,[x,y]=offsets[i],shadows=renderer.shadowMap.autoUpdate
   try{
-   for(const [i,[x,y]] of offsets.entries()){
-    this.aim(x,y)
-    renderer.render(scene,camera)
-    renderer.shadowMap.autoUpdate=false
-    if(i){
-     renderer.autoClear=false
-     blend.blendAlpha=i/(i+1)
-     this.quad.render(renderer)
-     renderer.autoClear=true
-    }
-    if(i<offsets.length-1)renderer.copyFramebufferToTexture(history.value)
-   }
+   // The first one draws the shadows for all of them.
+   renderer.shadowMap.autoUpdate=!i&&shadows
+   this.aim(x,y)
+   renderer.render(scene,camera)
+   if(i)this.showKept(i/(i+1))
+   this.keep(part)
   }finally{
-   renderer.autoClear=true
    renderer.shadowMap.autoUpdate=shadows
+  }
+ }
+ /** Lay the kept picture over the canvas. */
+ private showKept(alpha:number){
+  const {renderer,blend}=this
+  renderer.autoClear=false
+  blend.blendAlpha=alpha
+  this.quad.render(renderer)
+  renderer.autoClear=true
+ }
+ /** Copy the canvas, or a part of it, to the kept picture. */
+ private keep(part?:T.Box2){
+  const {renderer,canvas:{width,height}}=this,kept=this.blend.uniforms.previous
+  if(kept.value?.image.width!==width||kept.value.image.height!==height){
+   kept.value?.dispose()
+   kept.value=new T.FramebufferTexture(width,height)
+  }
+  if(!part){
+   renderer.copyFramebufferToTexture(kept.value)
+   return
+  }
+  const gl=renderer.getContext(),{min:{x,y},max}=part
+  const {__webglTexture:texture}=renderer.properties.get(kept.value) as {__webglTexture:WebGLTexture}
+  renderer.state.bindTexture(gl.TEXTURE_2D,texture)
+  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,x,y,x,y,max.x-x,max.y-y)
+  renderer.state.unbindTexture()
+ }
+ /** Where the seconds hand and its shadow are on the canvas, in drawn pixels from the bottom left. */
+ private handBox(){
+  const {seconds,hand,canvas:{width,height}}=this
+  if(!seconds)return null
+  seconds.updateWorldMatrix(true,true)
+  if(hand.isEmpty()){
+   const into=seconds.matrixWorld.clone().invert(),part=new T.Box3()
+   seconds.traverse(o=>{
+    if(!(o instanceof T.Mesh))return
+    o.geometry.computeBoundingBox()
+    hand.union(part.copy(o.geometry.boundingBox!).applyMatrix4(into.clone().multiply(o.matrixWorld)))
+   })
+   // The shadow falls a little to the side and below.
+   hand.min.addScalar(-3)
+   hand.max.x+=3
+   hand.max.y+=3
+  }
+  const box=new T.Box2(),{min,max}=hand
+  for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+   const p=new T.Vector3(x,y,z).applyMatrix4(seconds.matrixWorld).project(this.camera)
+   box.expandByPoint(new T.Vector2((p.x+1)/2*width,(p.y+1)/2*height))
+  }
+  box.min.floor().subScalar(1).clampScalar(0,Infinity)
+  box.max.ceil().addScalar(1).min(new T.Vector2(width,height))
+  return box
+ }
+ /** Draw only the part of a still that the seconds hand leaves and the part it enters. */
+ private drawSeconds(){
+  const {renderer,still}=this,to=this.handBox()
+  if(!to)return
+  const box=to.clone().union(this.handAt??to),size=box.getSize(new T.Vector2())
+  this.handAt=to
+  if(size.x>0&&size.y>0){
+   const ratio=renderer.getPixelRatio()
+   renderer.setScissor(box.min.x/ratio,box.min.y/ratio,size.x/ratio,size.y/ratio)
+   renderer.setScissorTest(true)
+   still.forEach((_,i)=>this.sample(still,i,box))
+   renderer.setScissorTest(false)
    this.aim()
   }
+  // The browser empties the canvas after showing it, so all of it has to be laid down again.
+  this.showKept(1)
  }
  private resize(){
   // Draw more pixels than the screen shows where the graphics card can afford it.
   // A little more only blurs the picture when it is scaled down, so then match the screen exactly.
   const budget=this.software?5.2e6:10.5e6,screen=innerWidth*innerHeight*devicePixelRatio**2
   const extra=Math.min(2,3/devicePixelRatio,Math.sqrt(budget/screen))
-  this.renderer.setPixelRatio(devicePixelRatio*(extra<1.5?1:extra))
-  this.renderer.setSize(innerWidth,innerHeight,false)
+  this.ratio=devicePixelRatio*(extra<1.5?1:extra)
+  this.share=1
+  this.renderer.setDrawingBufferSize(innerWidth,innerHeight,this.ratio)
   viewHeight.value=this.canvas.height
+  // Moving pictures may be softer, but never coarser than this.
+  this.pace?.limit(Math.max(.75,devicePixelRatio/2)/this.ratio)
   this.queue()
+ }
+ /** Draw with a share of the full number of pixels each way. */
+ private size(share:number){
+  if(share===this.share)return
+  this.share=share
+  this.renderer.setPixelRatio(this.ratio*share)
+  viewHeight.value=this.canvas.height
  }
 
  turn(x:number,y:number){
-  this.touched=performance.now()
   const delta=wristDelta(x,y,this.angle)
   this.roll=limitRoll(this.roll+delta.roll,this.preset.roll)
   this.tilt=limitTilt(this.tilt+delta.tilt)
   this.queue()
  }
  scale(factor:number){
-  this.touched=performance.now()
   this.zoom=T.MathUtils.clamp(this.zoom*factor,.7,this.frameHeight/46)
   this.queue()
  }
@@ -373,7 +515,6 @@ export class Viewer {
 
 // Shared materials and their textures outlive the watch that used them.
 function discard(root:T.Object3D){
- root.removeFromParent()
  root.traverse(o=>{
   if(!(o instanceof T.Mesh||o instanceof T.LineSegments))return
   o.geometry.dispose()

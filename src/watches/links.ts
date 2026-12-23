@@ -9,28 +9,74 @@ const {lerp,smoothstep,clamp}=T.MathUtils
 
 export interface Vertex {y:number;z:number;occlusion?:number;t?:number}
 type Edge={y:number;z:number;ny:number;nz:number;occlusion:number;t:number}
-type Skin={position:number[];normal:number[];outward:number[];occlusion:number[];station:number[];index:number[]}
+
+/** Points and triangles of one material. Bands are rebuilt while a finger moves the tape, and plain arrays of this size take too long. */
+class Skin {
+ count=0
+ private room=1024
+ private position=new Float32Array(this.room*3)
+ private normal=new Float32Array(this.room*3)
+ private outward=new Float32Array(this.room*3)
+ private occlusion=new Float32Array(this.room)
+ private station=new Float32Array(this.room)
+ private corners=0
+ private index=new Uint32Array(this.room*6)
+ private grow(){
+  this.room*=2
+  for(const name of ['position','normal','outward','occlusion','station'] as const){
+   const larger=new Float32Array(this[name].length*2)
+   larger.set(this[name])
+   this[name]=larger
+  }
+ }
+ add(x:number,y:number,z:number,nx:number,ny:number,nz:number,oy:number,oz:number,occlusion:number,station:number){
+  if(this.count===this.room)this.grow()
+  const {position,normal,outward}=this,at=this.count*3
+  position[at]=x;position[at+1]=y;position[at+2]=z
+  normal[at]=nx;normal[at+1]=ny;normal[at+2]=nz
+  outward[at+1]=oy;outward[at+2]=oz
+  this.occlusion[this.count]=occlusion
+  this.station[this.count]=station
+  return this.count++
+ }
+ triangle(a:number,b:number,c:number){
+  if(this.corners+3>this.index.length){
+   const larger=new Uint32Array(this.index.length*2)
+   larger.set(this.index)
+   this.index=larger
+  }
+  this.index[this.corners++]=a
+  this.index[this.corners++]=b
+  this.index[this.corners++]=c
+ }
+ get geometry(){return this.made??=this.make()}
+ private made:T.BufferGeometry|null=null
+ private make(){
+  const g=new T.BufferGeometry(),{count}=this
+  for(const name of ['position','normal','outward','occlusion','station'] as const){
+   const size=this[name].length/this.room
+   g.setAttribute(name,new T.BufferAttribute(this[name].slice(0,count*size),size))
+  }
+  const index=this.index.subarray(0,this.corners)
+  return g.setIndex(new T.BufferAttribute(count<65535?new Uint16Array(index):index.slice(),1))
+ }
+}
 
 /** Collects geometry by material and turns it into one mesh each. */
 export class Links {
  private skins=new Map<T.Material,Skin>()
  private skin(material:T.Material){
   let skin=this.skins.get(material)
-  if(!skin){
-   skin={position:[],normal:[],outward:[],occlusion:[],station:[],index:[]}
-   this.skins.set(material,skin)
-  }
+  if(!skin)this.skins.set(material,skin=new Skin())
   return skin
  }
  private vertex(skin:Skin,x:number,y:number,z:number,nx:number,ny:number,nz:number,out:Frame,occlusion:number){
-  const {along,up,origin,station=0}=out
-  skin.position.push(x,origin.y+along.y*y+up.y*z,origin.z+along.z*y+up.z*z)
-  const len=hypot(nx,ny,nz)||1
-  skin.normal.push(nx/len,(along.y*ny+up.y*nz)/len,(along.z*ny+up.z*nz)/len)
-  skin.outward.push(0,up.y,up.z)
-  skin.occlusion.push(occlusion)
-  skin.station.push(station)
-  return skin.position.length/3-1
+  const {along,up,origin,station=0}=out,len=hypot(nx,ny,nz)||1
+  return skin.add(
+   x,origin.y+along.y*y+up.y*z,origin.z+along.z*y+up.z*z,
+   nx/len,(along.y*ny+up.y*nz)/len,(along.z*ny+up.z*nz)/len,
+   up.y,up.z,occlusion,station
+  )
  }
  /** Sweep a side profile across the bracelet and close both flanks. */
  bar(frame:Frame,profile:Vertex[],bar:Bar){
@@ -44,7 +90,7 @@ export class Links {
   const mid=(abs(right[0]-left[0])+abs(right[1]-left[1]))/2
   const inset=min(bevel,mid*.24)
   const strip=(material:T.Material,stations:{u:number;dx:number;drop:number;slope:number;flank:number}[])=>{
-   const skin=this.skin(material),first=skin.position.length/3
+   const skin=this.skin(material),first=skin.count
    for(const s of stations)for(const p of ring){
     const keep=1-abs(s.flank)
     this.vertex(skin,span(p.t,s.u)+s.dx,p.y-p.ny*s.drop,p.z-p.nz*s.drop,
@@ -53,7 +99,8 @@ export class Links {
    for(let j=0;j<stations.length-1;j++)for(let i=0;i<n;i++){
     const k=(i+1)%n,a=first+j*n
     if(hypot(ring[i].y-ring[k].y,ring[i].z-ring[k].z)<1e-6)continue
-    skin.index.push(a+i,a+n+i,a+n+k,a+i,a+n+k,a+k)
+    skin.triangle(a+i,a+n+i,a+n+k)
+    skin.triangle(a+i,a+n+k,a+k)
    }
   }
   const steps=crown?8:1
@@ -72,7 +119,7 @@ export class Links {
    const ids=ring.map(p=>this.vertex(skin,span(p.t,u),p.y-p.ny*(crown+inset),p.z-p.nz*(crown+inset),flank,0,0,frame,max(p.occlusion*.6,shut)))
    const shape=ring.map(p=>new T.Vector2(p.y-p.ny*(crown+inset),p.z-p.nz*(crown+inset)))
    for(const [a,b,c] of T.ShapeUtils.triangulateShape(shape,[]))
-    skin.index.push(...flank<0?[ids[a],ids[b],ids[c]]:[ids[a],ids[c],ids[b]])
+    skin.triangle(ids[a],ids[flank<0?b:c],ids[flank<0?c:b])
   }
  }
  /** Place any other geometry, such as a screw or a notched plate, on the path. */
@@ -82,8 +129,8 @@ export class Links {
   const groups=Array.isArray(materials)?g.groups:[{start:0,count:p.count,materialIndex:0}]
   for(const {start,count,materialIndex=0} of groups){
    const skin=this.skin(Array.isArray(materials)?materials[materialIndex]:materials)
-   for(let i=start;i<start+count;i++)
-    skin.index.push(this.vertex(skin,p.getX(i)+x,p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),frame,occlusion(p.getZ(i))))
+   const corner=(i:number)=>this.vertex(skin,p.getX(i)+x,p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),frame,occlusion(p.getZ(i)))
+   for(let i=start;i<start+count;i+=3)skin.triangle(corner(i),corner(i+1),corner(i+2))
   }
   geometry.dispose()
   if(g!==geometry)g.dispose()
@@ -96,24 +143,16 @@ export class Links {
    up.push(uy,uz)
    return [x,y,z]
   })
-  const skin=this.skin(material),p=g.attributes.position,n=g.attributes.normal,first=skin.position.length/3
-  for(let i=0;i<p.count;i++){
-   skin.position.push(p.getX(i),p.getY(i),p.getZ(i))
-   skin.normal.push(n.getX(i),n.getY(i),n.getZ(i))
-   skin.outward.push(0,up[2*i],up[2*i+1])
-   skin.occlusion.push(0)
-   skin.station.push(0)
-  }
-  for(const i of g.index!.array)skin.index.push(first+i)
+  const skin=this.skin(material),p=g.attributes.position,n=g.attributes.normal,first=skin.count
+  for(let i=0;i<p.count;i++)skin.add(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),up[2*i],up[2*i+1],0,0)
+  const corners=g.index!.array
+  for(let i=0;i<corners.length;i+=3)skin.triangle(first+corners[i],first+corners[i+1],first+corners[i+2])
   g.dispose()
  }
+ /** Add the meshes to a parent. Both halves of a band share their geometry. */
  build(parent:T.Object3D){
   for(const [material,skin] of this.skins){
-   const g=new T.BufferGeometry()
-   for(const [name,size] of [['position',3],['normal',3],['outward',3],['occlusion',1],['station',1]] as const)
-    g.setAttribute(name,new T.Float32BufferAttribute(skin[name],size))
-   g.setIndex(skin.index)
-   const mesh=new T.Mesh(g,material)
+   const mesh=new T.Mesh(skin.geometry,material)
    mesh.castShadow=mesh.receiveShadow=true
    parent.add(mesh)
   }

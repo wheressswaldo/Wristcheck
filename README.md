@@ -19,7 +19,9 @@ This independent visual study estimates fit. Dimensions and finishes are approxi
 
 ## Local development
 
-Use Node.js 24. Run `npm ci` and `npm run dev`. Run `npm test` for fit and camera checks. Run `npm run build` to create the static site in `dist/`. With Chrome installed, run `node tests/preview.mjs` after building for a browser smoke test.
+Use Node.js 24. Run `npm ci` and `npm run dev`. Run `npm test` for fit, camera and frame rate checks. Run `npm run build` to create the static site in `dist/`. With Chrome installed, run `node tests/preview.mjs` after building for a browser smoke test.
+
+Add `?fps` to the address, before any `#`, to see the frame rate on a device. Its Test button turns the wrist, steps through the views and changes the watch, then lists the frame rate of each. [src/pace.ts](src/pace.ts) lowers the resolution of moving pictures when a device falls behind. A wrist at rest is always drawn in full.
 
 After pushing source changes to main, run `npm run deploy` to test, build and publish the static files to the gh-pages branch.
 

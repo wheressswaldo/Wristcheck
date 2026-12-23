@@ -48,20 +48,23 @@ function outfit():Outfit{
  const {kind,cloth}=OUTFITS[settings.outfit]
  return kind&&{kind,color:cloth[settings.color].color}
 }
-const armKey=()=>[settings.cm,settings.tone,settings.hair,settings.outfit,settings.color,viewer.preset.pose].join()
+const armKey=()=>[settings.tone,settings.hair,settings.outfit,settings.color,viewer.preset.pose].join()
 type Built=Awaited<ReturnType<typeof buildWatch>>
-let shownArm='',worn:{id:string;cm:number;watch:Built}|null=null,request=0
+let shownArm='',armCm=0,worn:{id:string;cm:number;watch:Built}|null=null,request=0
 async function loadWatch(){
  const entry=currentWatch(),{cm}=settings,{a,b}=radii(cm)
  const watch=await buildWatch(entry.id,a,b)
  return {entry,watch,cm}
 }
 function showArm(){
- const key=armKey()
- if(key===shownArm)return
- const {cm,tone,hair}=settings
+ const key=armKey(),{cm,tone,hair}=settings
+ if(key===shownArm){
+  if(cm!==armCm)viewer.resizeArm(armCm=cm)
+  return
+ }
  viewer.show({arm:buildArm({cm,tone:TONES[tone].color,hair,outfit:outfit(),pose:viewer.preset.pose})})
  shownArm=key
+ armCm=cm
 }
 /** Rebuild only what changed. The last call wins when several overlap. */
 async function update(){
@@ -273,6 +276,25 @@ try{
  loader.remove()
  say('Couldn’t load the watch. Check your connection and reload the page.')
  throw error
+}
+
+// Frame rates on this device, for an address that ends in ?fps.
+if(new URLSearchParams(location.search).has('fps')){
+ const {showRate}=await import('./ui/rate.ts'),wait=(ms:number)=>new Promise(done=>setTimeout(done,ms))
+ showRate(viewer,{
+  async Turning(){
+   viewer.play(true)
+   await wait(5000)
+   viewer.play(false)
+  },
+  async Views(){
+   for(const name of ['close','side','clasp','front']){
+    await views.show(name)
+    await wait(720)
+   }
+  },
+  'Watch change':()=>wear(neighbour(1))
+ })
 }
 
 // The review script drives the real application through this handle.

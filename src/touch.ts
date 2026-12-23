@@ -32,7 +32,12 @@ export class Skin implements Surface {
  /** Places and directions in the space of `space`, three numbers each. */
  readonly points:Float32Array
  readonly normals:Float32Array
- private cells=new Map<number,number[]>()
+ /** Points of one cell form a chain: the first by the hash of the cell, then the next of each. */
+ private first=new Int32Array(BUCKETS)
+ private next:Int32Array
+ private cells:Int32Array
+ /** The cells that hold any points at all, lowest and highest along each axis. */
+ private span=new Int32Array(6)
 
  constructor(arm:Arm,space:T.Object3D){
   this.space=space
@@ -41,6 +46,8 @@ export class Skin implements Surface {
   this.count=this.parts.reduce((sum,p)=>sum+p.count,0)
   this.points=new Float32Array(this.count*3)
   this.normals=new Float32Array(this.count*3)
+  this.next=new Int32Array(this.count)
+  this.cells=new Int32Array(this.count)
  }
  private add(mesh:T.SkinnedMesh){
   const {position,normal,skinIndex,skinWeight}=mesh.geometry.attributes,taken=new Set<string>(),picked:number[]=[]
@@ -68,62 +75,83 @@ export class Skin implements Surface {
  }
  /** Follow the joints. Needs up to date world matrices. */
  refresh(){
-  const {points,normals,cells}=this,toSpace=this.space.matrixWorld.clone().invert(),m=new Float32Array(12)
+  const {points,normals,cells,first,next,span,count:total}=this,toSpace=this.space.matrixWorld.clone().invert(),matrix=new T.Matrix4()
   let at=0
   for(const {bones,inverses,count,rest,facing,joint,weight} of this.parts){
-   const all=bones.map((b,i)=>new T.Matrix4().multiplyMatrices(toSpace,b.matrixWorld).multiply(inverses[i]).elements)
+   const all=new Float64Array(bones.length*16)
+   bones.forEach((b,i)=>matrix.multiplyMatrices(toSpace,b.matrixWorld).multiply(inverses[i]).toArray(all,i*16))
    for(let i=0;i<count;i++,at+=3){
-    m.fill(0)
-    for(let k=0;k<4;k++){
-     const w=weight[i*4+k]
+    let xx=0,xy=0,xz=0,yx=0,yy=0,yz=0,zx=0,zy=0,zz=0,px=0,py=0,pz=0
+    for(let k=i*4;k<i*4+4;k++){
+     const w=weight[k]
      if(!w)continue
-     const e=all[joint[i*4+k]]
-     for(let c=0;c<4;c++)for(let r=0;r<3;r++)m[c*3+r]+=e[c*4+r]*w
+     const e=joint[k]*16
+     xx+=all[e]*w;xy+=all[e+1]*w;xz+=all[e+2]*w
+     yx+=all[e+4]*w;yy+=all[e+5]*w;yz+=all[e+6]*w
+     zx+=all[e+8]*w;zy+=all[e+9]*w;zz+=all[e+10]*w
+     px+=all[e+12]*w;py+=all[e+13]*w;pz+=all[e+14]*w
     }
     const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2],a=facing[i*3],b=facing[i*3+1],c=facing[i*3+2]
-    const nx=m[0]*a+m[3]*b+m[6]*c,ny=m[1]*a+m[4]*b+m[7]*c,nz=m[2]*a+m[5]*b+m[8]*c,l=hypot(nx,ny,nz)||1
-    for(let r=0;r<3;r++)points[at+r]=m[r]*x+m[3+r]*y+m[6+r]*z+m[9+r]
+    const nx=xx*a+yx*b+zx*c,ny=xy*a+yy*b+zy*c,nz=xz*a+yz*b+zz*c,l=sqrt(nx*nx+ny*ny+nz*nz)||1
+    points[at]=xx*x+yx*y+zx*z+px
+    points[at+1]=xy*x+yy*y+zy*z+py
+    points[at+2]=xz*x+yz*y+zz*z+pz
     normals[at]=nx/l;normals[at+1]=ny/l;normals[at+2]=nz/l
    }
   }
-  cells.clear()
-  for(let i=0;i<this.count;i++){
-   const key=cell(floor(points[i*3]/CELL),floor(points[i*3+1]/CELL),floor(points[i*3+2]/CELL)),list=cells.get(key)
-   if(list)list.push(i)
-   else cells.set(key,[i])
+  first.fill(-1)
+  span.fill(511,0,3).fill(-512,3)
+  for(let i=total-1;i>=0;i--){
+   const cx=floor(points[i*3]/CELL),cy=floor(points[i*3+1]/CELL),cz=floor(points[i*3+2]/CELL),key=cells[i]=cell(cx,cy,cz),b=bucket(key)
+   if(cx<span[0])span[0]=cx
+   if(cy<span[1])span[1]=cy
+   if(cz<span[2])span[2]=cz
+   if(cx>span[3])span[3]=cx
+   if(cy>span[4])span[4]=cy
+   if(cz>span[5])span[5]=cz
+   next[i]=first[b]
+   first[b]=i
   }
  }
  near({x,y,z}:T.Vector3,within:number):Near|null{
-  const {points,normals,cells}=this,found:number[]=[],far:number[]=[]
-  let best=within*within,first=-1
-  const [x0,x1,y0,y1,z0,z1]=[x,y,z].flatMap(v=>[floor((v-within)/CELL),floor((v+within)/CELL)])
+  const {points,normals,cells,first,next,span}=this,reach=within*within
+  let best=reach,closest=-1,found=0
+  const x0=max(span[0],floor((x-within)/CELL)),x1=min(span[3],floor((x+within)/CELL))
+  const y0=max(span[1],floor((y-within)/CELL)),y1=min(span[4],floor((y+within)/CELL))
+  const z0=max(span[2],floor((z-within)/CELL)),z1=min(span[5],floor((z+within)/CELL))
   for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)for(let k=z0;k<=z1;k++){
-   const list=cells.get(cell(i,j,k))
-   if(list)for(const p of list){
-    const d=(points[p*3]-x)**2+(points[p*3+1]-y)**2+(points[p*3+2]-z)**2
-    if(d>within*within)continue
-    found.push(p);far.push(d)
-    if(d<best){best=d;first=p}
+   const key=cell(i,j,k)
+   for(let p=first[bucket(key)];p>=0;p=next[p]){
+    if(cells[p]!==key)continue
+    const dx=points[p*3]-x,dy=points[p*3+1]-y,dz=points[p*3+2]-z,d=dx*dx+dy*dy+dz*dz
+    if(d>reach)continue
+    nearby[found]=p;far[found++]=d
+    if(d<best){best=d;closest=p}
    }
   }
-  if(first<0)return null
+  if(closest<0)return null
   // Average the planes of the closest points, which rounds off the grain. The other side of a thin part has no say.
   const limit=(sqrt(best)+GRAIN*1.2)**2,normal=new T.Vector3()
-  const ax=normals[first*3],ay=normals[first*3+1],az=normals[first*3+2]
+  const ax=normals[closest*3],ay=normals[closest*3+1],az=normals[closest*3+2]
   let distance=0,sum=0
-  found.forEach((p,i)=>{
-   if(far[i]>limit)return
-   const nx=normals[p*3],ny=normals[p*3+1],nz=normals[p*3+2]
-   if(nx*ax+ny*ay+nz*az<.3)return
+  for(let i=0;i<found;i++){
+   if(far[i]>limit)continue
+   const p=nearby[i],nx=normals[p*3],ny=normals[p*3+1],nz=normals[p*3+2]
+   if(nx*ax+ny*ay+nz*az<.3)continue
    const w=1-far[i]/limit+.02
    distance+=w*((x-points[p*3])*nx+(y-points[p*3+1])*ny+(z-points[p*3+2])*nz)
    normal.x+=w*nx;normal.y+=w*ny;normal.z+=w*nz
    sum+=w
-  })
+  }
   distance/=sum
   return distance>within?null:{distance,normal:normal.normalize()}
  }
 }
+/** What `near` found, kept between calls so that it makes no garbage. */
+const nearby:number[]=[],far:number[]=[]
+/** As many as the 12 bits that `bucket` keeps. */
+const BUCKETS=4096
+const bucket=(key:number)=>Math.imul(key,0x9e3779b1)>>>20
 const cell=(i:number,j:number,k:number)=>((i+512)*1024+j+512)*1024+k+512
 
 /** A plate with a convex outline, standing for a case, a link or a blade. */

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 
 export interface ScenePreset {
  title: string
@@ -135,16 +136,47 @@ function loadBackdrop(name:string){
  return backdrops.get(name)!
 }
 
-// Screen-space parallax backdrop with natural lens bokeh and aspect-preserving cover fit.
+// The blur of the lens, laid over a photo once when its scene opens.
+// A smooth 24-tap Vogel spiral with mip-matched sampling (no ghosting or pixelation).
+const lens=new T.ShaderMaterial({
+ uniforms:{photo:{value:null as T.Texture|null},blur:{value:.003},imageAspect:{value:16/9}},
+ depthTest:false,depthWrite:false,
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`
+  varying vec2 vUv;
+  uniform sampler2D photo;
+  uniform float blur,imageAspect;
+  void main(){
+   const float GOLDEN=2.39996323;
+   vec2 radius=vec2(blur,blur*imageAspect);
+   float lod=clamp(blur*260.,0.,2.2);
+   vec3 acc=vec3(0.);
+   float wSum=0.;
+   for(int i=0;i<24;i++){
+    float fi=float(i)+.5;
+    float r=sqrt(fi/24.);
+    float a=fi*GOLDEN;
+    vec2 off=vec2(cos(a),sin(a))*r*radius;
+    float w=1.-.35*r*r;
+    acc+=textureLod(photo,clamp(vUv+off,vec2(.003),vec2(.997)),lod).rgb*w;
+    wSum+=w;
+   }
+   gl_FragColor=vec4(acc/wSum,1.);
+  }`
+})
+const lensQuad=new FullScreenQuad(lens)
+// Half floats, so that dark gradients stay free of bands.
+const blurred=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
+
+// Screen-space parallax backdrop with an aspect-preserving cover fit.
 // Moves smoothly with wrist roll/tilt/zoom so environments feel grounded in 3D space.
 const backdropMat=new T.ShaderMaterial({
  uniforms:{
-  photo:{value:null as T.Texture|null},
+  photo:{value:blurred.texture},
   screenAspect:{value:16/9},
   imageAspect:{value:16/9},
   parallax:{value:new T.Vector2()},
   zoomScale:{value:.78},
-  blur:{value:.003},
   brightness:{value:1}
  },
  depthTest:false,
@@ -158,7 +190,7 @@ const backdropMat=new T.ShaderMaterial({
  fragmentShader:`
   varying vec2 vUv;
   uniform sampler2D photo;
-  uniform float screenAspect,imageAspect,zoomScale,blur,brightness;
+  uniform float screenAspect,imageAspect,zoomScale,brightness;
   uniform vec2 parallax;
   void main(){
    vec2 p=vUv-.5;
@@ -167,24 +199,8 @@ const backdropMat=new T.ShaderMaterial({
    else p.x*=ratio;
    float scale=clamp(.85-(zoomScale-.78)*.06,.75,.90);
    vec2 uv=clamp(p*scale+.5+parallax,vec2(.003),vec2(.997));
-   // Smooth 24-tap Vogel-spiral optical disc bokeh with mip-matched sampling (no ghosting or pixelation).
-   const float GOLDEN=2.39996323;
-   vec2 radius=vec2(blur,blur*imageAspect);
-   float lod=clamp(blur*260.,0.,2.2);
-   vec3 acc=vec3(0.);
-   float wSum=0.;
-   for(int i=0;i<24;i++){
-    float fi=float(i)+.5;
-    float r=sqrt(fi/24.);
-    float a=fi*GOLDEN;
-    vec2 off=vec2(cos(a),sin(a))*r*radius;
-    float w=1.-.35*r*r;
-    acc+=textureLod(photo,clamp(uv+off,vec2(.003),vec2(.997)),lod).rgb*w;
-    wSum+=w;
-   }
-   vec3 rgb=acc/wSum;
    float vig=1.-.26*dot(vUv-.5,vUv-.5);
-   gl_FragColor=vec4(rgb*brightness*vig,1.);
+   gl_FragColor=vec4(texture2D(photo,uv).rgb*brightness*vig,1.);
    #include <colorspace_fragment>
   }`
 })
@@ -207,15 +223,20 @@ export async function loadPhoto({image}:ScenePreset){
  return image?loadBackdrop(image):null
 }
 
-export function showBackdrop(scene:T.Scene,preset:ScenePreset,photo:T.Texture|null){
+export function showBackdrop(renderer:T.WebGLRenderer,scene:T.Scene,preset:ScenePreset,photo:T.Texture|null){
  if(!photo){
   backdrop.removeFromParent()
   return
  }
  const {width=16,height=9}=photo.image as {width?:number;height?:number},u=backdropMat.uniforms
- u.photo.value=photo
- u.imageAspect.value=width/height
- u.blur.value=preset.blur??.003
+ lens.uniforms.photo.value=photo
+ lens.uniforms.blur.value=preset.blur??.003
+ lens.uniforms.imageAspect.value=u.imageAspect.value=width/height
+ const size=Math.min(1,2048/width)
+ blurred.setSize(Math.round(width*size),Math.round(height*size))
+ renderer.setRenderTarget(blurred)
+ lensQuad.render(renderer)
+ renderer.setRenderTarget(null)
  u.brightness.value=preset.brightness??1
  scene.add(backdrop)
 }
