@@ -1,7 +1,8 @@
-import {WATCHES,brands,byId,findWatches,sizesOf} from '../catalog.ts'
-import {$,centerInStrip,el,press,wheelSideways} from './dom.ts'
+import {WATCHES,WIDTHS,brands,byId,findWatches,sizesOf} from '../catalog.ts'
+import {$,centerInStrip,el,press} from './dom.ts'
 import {choices} from './choices.ts'
 import {fitText} from './fit.ts'
+import {setupRange} from './range.ts'
 import {settings} from './settings.ts'
 import type {WatchEntry} from '../catalog.ts'
 
@@ -32,11 +33,11 @@ export function describe(choose:(watch:WatchEntry)=>void){
 /** How far outside the visible part of the list tiles are filled, in pixels. */
 const AHEAD=600
 
-/** The strip and grid of watches, search and brand filter. Returns a function that marks the current watch. */
+/** The strip and grid of watches, search, and filters by brand and size. Returns a function that marks the current watch. */
 export function setupWatches(choose:(watch:WatchEntry)=>void){
  const list=$('#models'),query=$<HTMLInputElement>('#query'),notes=$('#models footer')
- const names=['All',...brands()],tiles=new Map<string,HTMLButtonElement>()
- let brand='',marked:HTMLButtonElement|undefined
+ const brand=$<HTMLSelectElement>('#brand'),reset=$('#clear'),tiles=new Map<string,HTMLButtonElement>()
+ let marked:HTMLButtonElement|undefined
 
  // Thousands of pictures and captions would slow every scroll. Only tiles near the visible part have any.
  const near=new IntersectionObserver(entries=>{
@@ -70,7 +71,7 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
   if(marked)press(marked,true)
  }
  function refresh(){
-  const found=findWatches(query.value,brand,''),groups=new Map<string,HTMLElement>()
+  const found=findWatches(query.value,brand.value,size.value()),groups=new Map<string,HTMLElement>()
   for(const watch of found){
    let group=groups.get(watch.brand)
    if(!group){
@@ -82,26 +83,34 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
   }
   list.replaceChildren(...groups.values())
   if(!found.length){
-   const none=el('p','No watch matches that search. ','none'),all=el('button','Show all watches')
+   const none=el('p','No watches match. ','none'),all=el('button','Show all watches')
    all.onclick=clear
    none.append(el('br'),all)
    list.append(none)
   }
   list.append(notes)
+  reset.hidden=!brand.value&&!size.narrowed()
   list.scrollTop=0
   mark()
  }
- const showBrand=choices('#brands',names.map(name=>({name})),0,i=>{
-  brand=i?names[i]:''
+ brand.append(new Option('All brands',''),...brands().map(name=>new Option(name)))
+ brand.onchange=refresh
+ let waiting=0
+ // One refresh a frame, however fast the ends move.
+ const size=setupRange(WIDTHS,()=>{waiting||=requestAnimationFrame(()=>{waiting=0;refresh()})})
+ function clearFilters(){
+  brand.value=''
+  size.reset()
   refresh()
- })
- // A few rows of brands at most. More of them run sideways in one.
- $('#brands').classList.toggle('many',names.length>12)
- wheelSideways($('#brands'))
+ }
  function clear(){
-  query.value=brand=''
-  showBrand(0)
-  refresh()
+  query.value=''
+  clearFilters()
+ }
+ reset.onclick=()=>{
+  clearFilters()
+  // The button is gone now, so keep the keyboard close by.
+  brand.focus({preventScroll:true})
  }
  query.oninput=refresh
  $('#browse span').textContent=`All ${WATCHES.length}`

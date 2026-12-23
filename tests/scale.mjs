@@ -12,7 +12,7 @@ import {WATCHES} from '../src/catalog.ts'
 const COUNT=Number(process.env.COUNT??3000)
 /** Most the larger catalogue may add to the first load, per watch and compressed. */
 const BYTES=100
-/** Most time that one key in the search box, or opening the full list, may block the page, in ms. */
+/** Most time that one key in the search box, a step of the size range, or opening the full list, may block the page, in ms. */
 const BLOCK=150
 
 let seed=1
@@ -63,6 +63,16 @@ async function measure(entries){
    const type=text=>cost(()=>{query.value=text;query.dispatchEvent(new Event('input'))})
    const keys=[]
    for(const text of ['s','su','sub','','m','ma','']){keys.push(type(text));await frame()}
+   const largest=document.querySelector('#largest')
+   for(const mm of [40,38,34,45]){
+    // The list follows in the next frame.
+    largest.value=mm
+    largest.dispatchEvent(new Event('input'))
+    const next=await new Promise(done=>requestAnimationFrame(done))
+    void list.scrollHeight
+    keys.push(performance.now()-next)
+    await frame()
+   }
    let most=filled(),scroll=0
    for(let i=1;i<=20;i++){
     scroll=Math.max(scroll,cost(()=>{list.scrollTop=list.scrollHeight*i/20}))
@@ -86,7 +96,7 @@ try{
   console.log(`${total} watches: first load ${(loaded/1e6).toFixed(2)} MB, on screen after ${Math.round(ready)} ms, slowest key ${Math.round(keys)} ms, slowest scroll ${Math.round(scroll)} ms, at most ${most} tiles filled`)
  assert.ok(large.loaded-small.loaded<COUNT*BYTES,'The catalogue adds too much to the first load')
  assert.ok(large.keys<BLOCK,'Search is slow')
- assert.ok(large.share>.4,'The brands leave too little room for the watches')
+ assert.ok(large.share>.4,'The filters leave too little room for the watches')
  assert.ok(large.most<200,'Too many tiles are filled at once')
  assert.ok(Math.abs(large.filledHeight-large.emptyHeight)<1,'Empty tiles have another height than filled ones')
 }finally{await browser.close()}

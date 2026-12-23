@@ -5,7 +5,7 @@ import {radii} from '../src/fit.ts'
 import {Euler,Vector3} from 'three'
 import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.ts'
 import {presets} from '../src/environments.ts'
-import {WATCHES,brands,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
+import {WATCHES,WIDTHS,brands,findWatches,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe','Vacheron Constantin'])
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
@@ -54,6 +54,16 @@ test('sizes lead to each other',()=>{
  const white=WATCHES.find(w=>w.id==='tissot-prx-40-white'),titanium=WATCHES.find(w=>w.id==='tissot-prx-38')
  assert.deepEqual(ids(sizesOf(white)),['tissot-prx-35-ice-blue','tissot-prx-38','tissot-prx-40-white'])
  assert.deepEqual(ids(sizesOf(titanium)),['tissot-prx-35-ice-blue','tissot-prx-38','tissot-prx-40-white'])
+})
+test('the size filter goes by the size in the name, ends included, and works with brand and search',()=>{
+ const ids=(...filters)=>findWatches(...filters).map(w=>w.id)
+ assert.equal(findWatches('').length,WATCHES.length)
+ // Sold as 41 mm, measured at 39.6 mm.
+ assert.ok(ids('','Rolex',[41,41]).includes('rolex-datejust-41'))
+ assert.ok(!ids('','Rolex',[40,40]).includes('rolex-datejust-41'))
+ // A rectangular case counts by its width.
+ assert.ok(ids('','',[WIDTHS[0],22]).includes('cartier-tank-small'))
+ assert.deepEqual(ids('datejust','Rolex',[36,36]),['rolex-datejust-36','rolex-datejust-36-smooth'])
 })
 test('a saved watch that left the catalogue leads to its replacement',()=>{
  assert.equal(knownWatch('tissot-prx-38'),'tissot-prx-38')

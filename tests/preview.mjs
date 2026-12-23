@@ -73,8 +73,9 @@ async function desktop(){
 
  // Search and brands
  assert.equal(await tiles(),33)
- assert.equal(await page.locator('#brands button').count(),10)
- assert.ok(await page.locator('#brands').evaluate(e=>e.scrollWidth<=e.clientWidth))
+ const brand=page.locator('#brand'),size=page.locator('#span'),clear=page.locator('#clear')
+ assert.equal(await brand.locator('option').count(),10)
+ assert.ok(await clear.isHidden())
  const query=page.locator('#query')
  await query.fill('mint 36')
  assert.equal(await tiles(),1)
@@ -86,10 +87,46 @@ async function desktop(){
  assert.equal(await tiles(),0)
  await page.getByRole('button',{name:'Show all watches'}).click()
  assert.equal(await tiles(),33)
- for(const [brand,count] of [['Tissot',4],['Patek Philippe',2],['Rolex',15]]){
-  await page.locator('#brands').getByRole('button',{name:brand}).click()
-  assert.equal(await tiles(),count,brand)
+ for(const [name,count] of [['Tissot',4],['Patek Philippe',2],['Rolex',15]]){
+  await brand.selectOption(name)
+  assert.equal(await tiles(),count,name)
  }
+
+ // A range of sizes, together with the brand, by dragging and by key
+ const settled=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+ /** Drag from one place on the line to another, as shares of its length between the ends. */
+ async function slide(from,to){
+  const box=await page.locator('#range').boundingBox(),at=share=>box.x+11+(box.width-22)*share,y=box.y+box.height/2
+  await page.mouse.move(at(from),y)
+  await page.mouse.down()
+  await page.mouse.move(at(to),y,{steps:6})
+  await page.mouse.up()
+  await settled()
+ }
+ assert.equal(await size.innerText(),'22–42 mm')
+ await slide(1,.7)
+ assert.equal(await size.innerText(),'22–36 mm')
+ assert.equal(await tiles(),3)
+ await brand.selectOption('')
+ assert.equal(await tiles(),7)
+ await picture('desktop-filters')
+ // The ends meet, and come apart again the way they are pulled
+ await slide(0,1)
+ assert.equal(await size.innerText(),'36 mm')
+ await slide(.7,.9)
+ assert.equal(await size.innerText(),'36–40 mm')
+ await page.keyboard.press('ArrowLeft')
+ await settled()
+ assert.equal(await size.innerText(),'36–39 mm')
+ // Letters in the brand menu are not shortcuts
+ await brand.focus()
+ await page.keyboard.press('h')
+ assert.ok(await brand.isVisible())
+ await brand.selectOption('Omega')
+ assert.equal(await tiles(),0)
+ await clear.click()
+ assert.deepEqual([await tiles(),await size.innerText(),await brand.inputValue()],[33,'22–42 mm',''])
+ assert.ok(await clear.isHidden())
 
  // Wearing a watch, its other sizes, and the neighbours by key
  await page.locator('[data-model=rolex-datejust-36]').click()
@@ -104,7 +141,6 @@ async function desktop(){
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
 
  // Each PRX size comes in one color
- await page.locator('#brands').getByRole('button',{name:'All',exact:true}).click()
  await page.locator('[data-model=tissot-prx-40-white]').click()
  await page.locator('#sizes').getByRole('button',{name:'35'}).click()
  assert.match(page.url(),/#tissot-prx-35-ice-blue$/)
@@ -227,6 +263,12 @@ async function phone(){
  await page.locator('#browse').tap()
  assert.equal(await tiles(),33)
  await picture('picker')
+ await page.locator('#brand').selectOption('Rolex')
+ const line=await page.locator('#range').boundingBox()
+ await page.touchscreen.tap(line.x+line.width*.8,line.y+line.height/2)
+ assert.equal(await page.locator('#span').innerText(),'22–38 mm')
+ await picture('picker-filters')
+ await page.locator('#clear').tap()
  await page.locator('#query').fill('olive')
  await page.locator('[data-model=rolex-day-date-40]').tap()
  assert.equal(await name(),'Rolex Day-Date')
@@ -257,6 +299,17 @@ async function phone(){
     return !sizes.width||tip.right+4<=sizes.left||tip.bottom<=sizes.top
    },null,{timeout:3000})
   }
+ }
+ // Search and filters fit the narrowest phone, and a phone on its side
+ for(const [width,height] of [[320,568],[844,390]]){
+  await page.setViewportSize({width,height})
+  if(width<height)await page.locator('#browse').tap()
+  await page.locator('#brand').selectOption('Patek Philippe')
+  const out=await page.evaluate(()=>[...document.querySelectorAll('#watches .find *')].filter(e=>e.getBoundingClientRect().right>innerWidth).map(e=>e.id||e.tagName))
+  assert.deepEqual(out,[],`filters at ${width}`)
+  assert.ok((await page.locator('#range').boundingBox()).width>100,`size line at ${width}`)
+  await page.locator('#clear').tap()
+  if(width<height)await page.locator('#watches .done').tap()
  }
  // On a tablet the full list runs down, never sideways
  await page.setViewportSize({width:760,height:1000})
