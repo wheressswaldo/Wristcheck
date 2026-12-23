@@ -22,8 +22,9 @@ const edgeAt=(e:Edge,x:number)=>typeof e==='number'?e:e(x)
 /** Depth, length along the bracelet and height. */
 type Size=[number,number,number]
 
-interface Tile {
- x:[number,number]
+export interface Tile {
+ /** Flanks. Curved ones are given for each S, and then the ends have to be straight. */
+ x:[Edge,Edge]
  s:[Edge,Edge]
  top:number
  /** Bottom of the side walls. */
@@ -76,14 +77,15 @@ export class Piece {
   this.body.add(g)
   return g
  }
- /** A bevelled plate that follows the curve of the bracelet. Its ends may be curved lines. */
+ /** A bevelled plate that follows the curve of the bracelet. Its ends or its flanks may be curved lines. */
  tile({x:[x0,x1],s:[from,to],top,low,face,edge=face,bevel=.2}:Tile){
   const {space,links}=this
-  const curved=typeof from!=='number'||typeof to!=='number'
-  const columns=curved?20:1,length=abs(edgeAt(to,0)-edgeAt(from,0)),rows=max(1,ceil(length/1.1))
+  const curved=typeof from!=='number'||typeof to!=='number',waisted=typeof x0!=='number'||typeof x1!=='number'
+  const columns=curved?20:1,length=abs(edgeAt(to,0)-edgeAt(from,0)),rows=max(1,ceil(length/(waisted?.4:1.1)))
   const at=(u:number,v:number,inset:number,h:number)=>{
-   const x=lerp(x0+inset,x1-inset,u)
-   const p=space.surface(lerp(edgeAt(from,x)+inset,edgeAt(to,x)-inset,v),h)
+   const along=(x:number)=>lerp(edgeAt(from,x)+inset,edgeAt(to,x)-inset,v),middle=along(0)
+   const x=lerp(edgeAt(x0,middle)+inset,edgeAt(x1,middle)-inset,u)
+   const p=space.surface(along(x),h)
    return [x,p.y,p.z,p.upY,p.upZ]
   }
   const rim:[number,number][]=[[bevel,top],[0,top-bevel],[0,low]]

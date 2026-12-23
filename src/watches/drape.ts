@@ -58,7 +58,7 @@ export interface Hold {point:number;at:Point;firm:number}
 
 /** `bow` is how far the middle curves away from the skin. */
 interface Rod {a:number;b:number;length:number;bow:number}
-interface Joint {a:number;b:number;c:number;low:number;high:number;rest:number;stiff:number}
+export interface Joint {a:number;b:number;c:number;low:number;high:number;rest:number;stiff:number}
 
 const STEP=1/420,ITERATIONS=14
 /** Speed lost to the air and to rubbing joints, per second. */
@@ -102,7 +102,11 @@ export class Drape {
  }
  rod(a:number,b:number,bow=0){this.rods.push({a,b,bow,length:hypot(this.y[b]-this.y[a],this.z[b]-this.z[a])})}
  /** The turn at b, counted from Y toward Z, stays between low and high. Leather also springs back to `rest`. */
- joint(a:number,b:number,c:number,low:number,high:number,rest=0,stiff=0){this.joints.push({a,b,c,low,high,rest,stiff})}
+ joint(a:number,b:number,c:number,low:number,high:number,rest=0,stiff=0){
+  const joint={a,b,c,low,high,rest,stiff}
+  this.joints.push(joint)
+  return joint
+ }
  angle(a:number,b:number){return atan2(this.z[b]-this.z[a],this.y[b]-this.y[a])}
 
  move(push:Push){
