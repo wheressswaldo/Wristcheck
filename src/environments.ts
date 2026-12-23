@@ -185,15 +185,24 @@ export const presets:ScenePreset[]=[
 
 const textures=new T.TextureLoader()
 const backdrops=new Map<string,Promise<T.Texture>>()
+/** A dropped request is tried once more, past any copy of the failure that the browser kept. */
+async function fetchBackdrop(name:string){
+ const tex=await textures.loadAsync('./'+name).catch(()=>textures.loadAsync(`./${name}?${Date.now()}`))
+ tex.colorSpace=T.SRGBColorSpace
+ tex.mapping=T.EquirectangularReflectionMapping
+ tex.minFilter=T.LinearMipmapLinearFilter
+ tex.magFilter=T.LinearFilter
+ return tex
+}
 function loadBackdrop(name:string){
- if(!backdrops.has(name))backdrops.set(name,textures.loadAsync('./'+name).then(tex=>{
-  tex.colorSpace=T.SRGBColorSpace
-  tex.mapping=T.EquirectangularReflectionMapping
-  tex.minFilter=T.LinearMipmapLinearFilter
-  tex.magFilter=T.LinearFilter
-  return tex
- }))
- return backdrops.get(name)!
+ let photo=backdrops.get(name)
+ if(!photo){
+  photo=fetchBackdrop(name)
+  backdrops.set(name,photo)
+  // Only photos that arrived are kept, so choosing the scene again starts afresh.
+  photo.catch(()=>backdrops.delete(name))
+ }
+ return photo
 }
 
 // The blur of the lens, laid over a photo once when its scene opens.
