@@ -4,8 +4,7 @@ import * as T from 'three'
 import {createIcons,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,Search,X} from 'lucide'
 import {build,studio} from './model'
 import {WATCHES,brands,typesForBrand,findWatches} from './catalog'
-import {studioAngle,lightColor} from './watches/submariner'
-import {setLumePower} from './watches/watch-kit'
+import {studioAngle,lightColor,setLumePower} from './watches/watch-kit'
 import {wristDelta,centerDial} from './rotation'
 import {poses,presets,surroundings,updateBackdrop} from './environments'
 import {Mountain} from 'lucide'
@@ -139,29 +138,52 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight,false);queue()
 }
 window.onresize=resize;resize()
-let lastWatch=''
-function update(){
- const signature=current.id+'-'+size.value
- const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
- reused?.removeFromParent()
- lastWatch=signature
- arm.traverse(o=>{
+function disposeObject(root:T.Object3D){
+ root.traverse(o=>{
   if(!(o instanceof T.Mesh||o instanceof T.LineSegments))return
   o.geometry.dispose()
   const materials=Array.isArray(o.material)?o.material:[o.material]
-  for(const m of materials)if(!m.userData.shared)m.dispose()
+  for(const m of materials){
+   if(m.userData.shared)continue
+   for(const key of ['map','bumpMap','alphaMap','roughnessMap','metalnessMap','emissiveMap'] as const){
+    const tex=(m as unknown as Record<string,unknown>)[key]
+    if(tex instanceof T.Texture&&!tex.userData?.shared)tex.dispose()
+   }
+   if(m instanceof T.ShaderMaterial){
+    for(const u of Object.values(m.uniforms)){
+     if(u?.value instanceof T.Texture&&!u.value.userData?.shared)u.value.dispose()
+    }
+   }
+   m.dispose()
+  }
  })
+}
+let lastWatch='', buildSeq=0
+async function update(){
+ const seq=++buildSeq
+ const entry=current, wristCm=+size.value
+ const signature=entry.id+'-'+size.value
+ $('output').textContent=wristCm.toFixed(1)+' cm · '+(wristCm/2.54).toFixed(2)+' in'
+ $('#make').textContent=entry.brand.toUpperCase()
+ $('#name').textContent=entry.name
+ $('#details').textContent=entry.reference+'   ·   '+entry.size+'   ·   '+entry.material
+ const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
+ const built=await build(wristCm,tones[tone],['#242426','#243752','#eee3ca',''][cloth],entry,poses[view.pose],reused)
+ if(seq!==buildSeq){
+  if(reused&&reused.parent===built)arm.add(reused)
+  disposeObject(built)
+  return
+ }
+ lastWatch=signature
+ disposeObject(arm)
  arm.clear()
- arm.add(build(+size.value,tones[tone],['#242426','#243752','#eee3ca',''][cloth],current,poses[view.pose],reused))
+ arm.add(built)
  secondsHand=arm.getObjectByName('seconds-hand')??null
  lastBeat=-1
- $('output').textContent=Number(size.value).toFixed(1)+' cm · '+(+size.value/2.54).toFixed(2)+' in'
- $('#make').textContent=current.brand.toUpperCase()
- $('#name').textContent=current.name
- $('#details').textContent=current.reference+'   ·   '+current.size+'   ·   '+current.material
  queue()
 }
-size.oninput=()=>update()
+let sliderRaf=0
+size.oninput=()=>{if(!sliderRaf)sliderRaf=requestAnimationFrame(()=>{sliderRaf=0;update()})}
 tones.forEach((color,i)=>{
  const btn=document.createElement('button');btn.style.background=color;btn.title='Skin tone '+(i+1);$('#tones').append(btn)
 })
@@ -195,6 +217,8 @@ function renderWatchPicker(){
   btn.setAttribute('aria-pressed',String(w.id===current.id))
   const image=new Image()
   image.alt=''
+  image.loading='lazy'
+  image.decoding='async'
   image.src='./watches/'+w.id+'.webp'
   const [name,...details]=w.label.split(' · ')
   const copy=document.createElement('span')
@@ -246,7 +270,7 @@ function applyLighting(){
  setLumePower(view.lume)
 }
 applyLighting()
-update()
+await update()
 draw()
 const loader=document.getElementById('loader')
 if(loader){loader.classList.add('ready');loader.ontransitionend=()=>loader.remove()}

@@ -1,8 +1,8 @@
 import {inscription} from './dial-print.ts'
 import {calendar,dayDateMarker,dayDates,ridgedStroke} from './day-date.ts'
-import {wordmark,coronet,inner,studioAngle,lightColor} from './submariner.ts'
+import {wordmark,coronet,rolexRehaut,cyclopsLens} from './parts.ts'
 import * as T from 'three'
-import {MAT,braceletLink,tau,canvasTex,grid,polar,put,groupAt,box,coin,wristCurve} from './watch-kit.ts'
+import {MAT,braceletLink,tau,canvasTex,grid,polar,put,groupAt,box,coin,wristCurve,studioAngle,lightColor} from './watch-kit.ts'
 
 const {sin,cos,PI:pi,pow,abs,min,atan2}=Math
 
@@ -27,9 +27,6 @@ export const DATEJUST_SPECS:Record<'36'|'41',DatejustSpec>={
 
 type DressSpec=DatejustSpec & {metal?:typeof dayDates['36']['metal']}
 // Linear sunray endpoints, print colour and matching Cyclops surround for each dial.
-function finish(low:number[],high:number[],ink:number,surround:number){
- return {shade:new T.Vector3(...low),highlight:new T.Vector3(...high),lettering:new T.Color(ink),lens:cyclops(surround)}
-}
 const djDialCache=new Map<ReturnType<typeof finish>,T.Material>()
 function getDjDial(spec:DressSpec,dial:ReturnType<typeof finish>){
  const day=!!spec.metal
@@ -107,41 +104,20 @@ function getDjDial(spec:DressSpec,dial:ReturnType<typeof finish>){
 }
 
 // Parallax 2.5x magnifying Cyclops date lens with Rolex wide open-aperture '28' and recessed aperture border
-const djDateTex=canvasTex(512,384,c=>{
- const g=c.createLinearGradient(0,0,0,384)
- g.addColorStop(0,'#7e828e'); g.addColorStop(.16,'#e8eaee'); g.addColorStop(1,'#ffffff')
- c.fillStyle=g; c.fillRect(0,0,512,384)
- c.strokeStyle='#1b2e4c'; c.lineWidth=14; c.strokeRect(7,7,498,370)
- c.fillStyle='#0b0c0f'
- inscription(c,'28',199,355,188,11,256)
-})
-function cyclops(surround:number){
- const material=new T.ShaderMaterial({
- uniforms:{stamp:{value:djDateTex},tint:lightColor,surround:{value:new T.Color(surround)}},
- vertexShader:`
-  varying vec2 coord;
-  varying vec3 eye;
-  void main(){
-   coord=position.xy;
-   eye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);
-   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-  }`,
- fragmentShader:`
-  varying vec2 coord;
-  varying vec3 eye;
-  uniform sampler2D stamp;
-  uniform vec3 tint,surround;
-  void main(){
-   vec2 p=coord*(1.+.009*dot(coord,coord))-eye.xy/max(.23*length(eye),eye.z)*1.15;
-   vec2 q=p/vec2(4.8,3.36)+.5;
-   float edge=max(abs(q.x-.5),abs(q.y-.5));
-   vec3 col=mix(texture2D(stamp,q).rgb,surround*(.74+.44*smoothstep(-1.,1.,p.y)),smoothstep(.482,.50,edge));
-   gl_FragColor=vec4(col*tint,1.);
-   #include <colorspace_fragment>
-  }`
-})
- material.userData.shared=true
- return material
+let djDateTex:T.CanvasTexture|undefined
+function getDjDateTex(){
+ return djDateTex??=canvasTex(512,384,c=>{
+  const g=c.createLinearGradient(0,0,0,384)
+  g.addColorStop(0,'#7e828e'); g.addColorStop(.16,'#e8eaee'); g.addColorStop(1,'#ffffff')
+  c.fillStyle=g; c.fillRect(0,0,512,384)
+  c.strokeStyle='#1b2e4c'; c.lineWidth=14; c.strokeRect(7,7,498,370)
+  c.fillStyle='#0b0c0f'
+  inscription(c,'28',199,355,188,11,256)
+ })
+}
+function finish(low:number[],high:number[],ink:number,surround:number){
+ let lens:T.ShaderMaterial|undefined
+ return {shade:new T.Vector3(...low),highlight:new T.Vector3(...high),lettering:new T.Color(ink),get lens(){return lens??=cyclopsLens(getDjDateTex(),surround)}}
 }
 const dials={
  mint:finish([.009,.064,.042],[.195,.341,.265],0xffffff,0x235342),
@@ -345,7 +321,7 @@ function buildDress(a:number,b:number,spec:DressSpec,smooth:boolean){
  const p=groupAt(root,0,0,dialZ)
  if(spec.metal)calendar(p,R,getDjDial(spec,dial),rim)
  else put(p,new T.CircleGeometry(R*1.03,256),getDjDial(spec,dial)).receiveShadow=true
- put(p,polar([[R*.985,.01],[R*1.012,2.05]]),spec.metal?.rehaut??inner)
+ put(p,polar([[R*.985,.01],[R*1.012,2.05]]),spec.metal?.rehaut??rolexRehaut())
 
  for(let i=0;i<12;i++){
   if(i===3)continue

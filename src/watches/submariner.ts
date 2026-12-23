@@ -1,26 +1,12 @@
-import {inscription,signature} from './dial-print.ts'
+import {inscription} from './dial-print.ts'
 import * as T from 'three'
 import {SVGLoader} from 'three/addons/loaders/SVGLoader.js'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {ALLOYS,MAT,box,canvasTex as map,coin,grid,groupAt,lightColor,locationMix,metalShader,polar as basePolar,put,reflection,slab,snow,studioAngle,studioBands,tau} from './watch-kit.ts'
+import type {Pair,Point} from './watch-kit.ts'
+import {coronet,cyclopsLens,oysterBracelet as oyster,rolexRehaut,wordmark} from './parts.ts'
 
 const {sin,cos,PI:pi,sqrt,pow,abs}=Math
-const tau=pi*2
-type Pair=[number,number]
-type Point=[number,number,number]
-export const studioAngle={value:0}
-export const reflection={value:null as T.Texture|null}
-export const locationMix={value:0}
-export const lightColor={value:new T.Color()}
-
-// Integrate narrow highlights across the pixel footprint on curved metal.
-export const studioBands=`
- float band(float x,float center,float width,float blur){
-   float footprint=min(fwidth(x),2.);
-   float soft=sqrt(blur*blur+.36*footprint*footprint);
-   float d=x-center;
-   return smoothstep(-width-soft,-width+soft,d)-smoothstep(width-soft,width+soft,d);
- }
-`
+const polar=(profile:Pair[],flutes=0,depth=0)=>basePolar(profile,flutes,depth,flutes?flutes*24:512,.86)
 
 // Rectangular strip lights and dark flags reflected in camera space.
 // The camera is fixed. Rotating the forearm changes the reflected direction.
@@ -105,9 +91,10 @@ function finish(kind:number,day=0,night=0,metal=0xffffff){
  })
 }
 const mirror=finish(0), satin=finish(1), ceramic=finish(2), crystal=finish(3)
+crystal.userData.noShadow=true
 const machined=finish(4), steelHand=finish(6)
-const roseMirror=finish(0,0,0,0xffc1a2),roseEdge=finish(4,0,0,0xffbf9d)
-const roseHand=finish(6,0,0,0xffbb91)
+const roseMirror=metalShader(0,ALLOYS.ROLEX_EVEROSE),roseEdge=metalShader(11,ALLOYS.ROLEX_EVEROSE)
+const roseHand=metalShader(13,ALLOYS.ROLEX_EVEROSE)
 const rosePrint=new T.MeshStandardMaterial({color:0xffd1b8,metalness:.31,roughness:.42,emissive:0x6b3825})
 function arrow(color:number,emissive:number){
  return new T.MeshStandardMaterial({color,metalness:.38,roughness:.23,emissive})
@@ -120,42 +107,9 @@ const gmtFinishes={
  grnr:{insert:finish(5,0x78797a),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
 }
 type GMT=keyof typeof gmtFinishes
-const dark=new T.MeshBasicMaterial({color:0x08090c})
-export const snow=new T.MeshStandardMaterial({color:0xcbd3d3,emissive:0x474c4d,roughness:.68,envMapIntensity:.35})
+const dark=MAT.darkVoid
 const print=new T.MeshStandardMaterial({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})
-
-function map(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
- const sheet=document.createElement('canvas')
- sheet.width=w;sheet.height=h
- paint(sheet.getContext('2d')!)
- const tex=new T.CanvasTexture(sheet)
- tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=16
- return tex
-}
-export function coronet(c:CanvasRenderingContext2D,x:number,y:number,s:number){
- c.save();c.translate(x,y);c.scale(s,s)
- for(let j=-2;j<=2;j++){
-  const h=-.96+j*j*.11
-  c.beginPath();c.moveTo(j*.147-.085,.71);c.lineTo(j*.4,h);c.lineTo(j*.147+.085,.71);c.fill()
-  c.beginPath();c.arc(j*.4,h,.104,0,tau);c.fill()
- }
- c.beginPath();c.ellipse(0,.71,.411,.263,0,0,tau);c.fill()
- c.fillStyle='#060609';c.beginPath();c.ellipse(0,.77,.30,.092,0,0,tau);c.fill()
- c.restore()
-}
-export function wordmark(c:CanvasRenderingContext2D){
- c.save()
- c.translate(-3.48,-4.99);c.scale(.0109,.01065)
- const letters=[
- 'M0 0H77C126 0 126 48 88 52L108 84H120V98H85L60 57H37V84H51V98H0V84H13V14H0Z M37 14V43H72C95 43 95 14 72 14Z',
- 'M192 -2C268 -2 268 100 192 100C116 100 116 -2 192 -2Z M192 12C151 12 151 86 192 86C233 86 233 12 192 12Z',
- 'M273 0H325V14H311V84H350Q360 84 363 64H374L371 98H273V84H287V14H273Z',
- 'M394 0H498L501 26H490Q488 14 479 14H431V42H460V34H471V64H460V56H431V84H479Q490 84 492 70H503L500 98H394V84H407V14H394Z',
- 'M519 0H568V14H559L580 37L602 14H593V0H636V14H624L591 48L625 84H638V98H587V84H597L574 59L551 84H561V98H517V84H528L563 48L530 14H519Z'
- ]
- for(const letter of letters)c.fill(new Path2D(letter),'evenodd')
- c.restore()
-}
+for(const m of [mirror,satin,ceramic,crystal,machined,steelHand,rosePrint,print,gmtFinishes.blnr.insert,gmtFinishes.blnr.arrow,gmtFinishes.blro.insert,gmtFinishes.blro.arrow,gmtFinishes.chnr.insert,gmtFinishes.grnr.insert,gmtFinishes.grnr.arrow])m.userData.shared=true
 // Keep specular reflections on the sapphire. The print only receives diffuse light.
 type Dial='date'|'noDate'|GMT
 function makeDial(kind:Dial){
@@ -192,102 +146,19 @@ function makeDial(kind:Dial){
  }
 })})}
 const dials=new Map<Dial,T.MeshLambertMaterial>()
-const dateMap=map(512,384,c=>{
- const grad=c.createLinearGradient(0,0,0,384)
- grad.addColorStop(0,'#767783');grad.addColorStop(.22,'#dddfe2');grad.addColorStop(1,'white')
- c.fillStyle=grad;c.fillRect(0,0,512,384);c.fillStyle='black'
- inscription(c,'6',194,245,221,11,256)
-})
-// Project the window up to the lens. As the viewer moves the date
-// slides behind the aperture and disappears at grazing angles.
-const lensMaterial=new T.ShaderMaterial({
- uniforms:{stamp:{value:dateMap},tint:lightColor},
- vertexShader:`
- varying vec2 coord;
- varying vec3 eye;
- void main(){
-  coord=position.xy;
-  eye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
- }`,
- fragmentShader:`
- varying vec2 coord;
- varying vec3 eye;
- uniform sampler2D stamp;
- uniform vec3 tint;
- void main(){
-  vec2 p=coord*(1.+.009*dot(coord,coord))-eye.xy/max(.23*length(eye),eye.z)*1.55;
-  vec2 q=p/vec2(4.65,3.16)+.5;
-  float edge=max(abs(q.x-.5),abs(q.y-.5));
-  vec3 col=mix(texture2D(stamp,q).rgb,vec3(.002,.004,.008),smoothstep(.482,.5,edge));
-  gl_FragColor=vec4(col*tint,1.);
-  #include <colorspace_fragment>
- }`
-})
-export const inner=new T.MeshStandardMaterial({side:T.DoubleSide,metalness:.72,roughness:.28,envMapIntensity:.85,map:map(8192,192,c=>{
- const g=c.createLinearGradient(0,0,0,192)
- g.addColorStop(0,'#d8dadc');g.addColorStop(.25,'#a6a8ac');g.addColorStop(.9,'#46484e');g.addColorStop(1,'#1c1d20')
- c.fillStyle=g;c.fillRect(0,0,8192,192)
- c.fillStyle='#bfc2c6'
- for(let i=0;i<60;i++){
-  if(!i){coronet(c,0,92,48);coronet(c,8192,92,48)}
-  else signature(c,'ROLEX'[(i+4)%5],8192*i/60,94,53,62)
- }
-})})
-
-inner.userData.shared=true
-
-// Parametric surfaces. Dimensions in millimetres, dial normal along +Z.
-function grid(nx:number,ny:number,point:(u:number,v:number)=>Point){
- const p=[],uv=[],idx=[]
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-  const u=i/nx,v=j/ny
-  p.push(...point(u,v));uv.push(u,v)
-  const k=j*(nx+1)+i
-  if(i*j)idx.push(k-nx-2,k-nx-1,k,k-nx-2,k,k-1)
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(p,3))
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- g.setIndex(idx);g.computeVertexNormals()
- return g
-}
-function polar(profile:Pair[],flutes=0,depth=0){
- const segments=flutes?flutes*24:512
- const g=grid(segments,profile.length-1,(u,v)=>{
-  const [radius,z]=profile[Math.round(v*(profile.length-1))]
-  const t=u*tau
-  const scallop=1-T.MathUtils.smoothstep(Math.acos(cos(flutes*t))/pi,0,.86)
-  const r=radius-Math.min(depth,radius)*scallop
-  return [sin(t)*r,cos(t)*r,z]
+let cachedLensMat:T.ShaderMaterial|undefined
+function getLensMaterial(){
+ if(cachedLensMat)return cachedLensMat
+ const dateMap=map(512,384,c=>{
+  const grad=c.createLinearGradient(0,0,0,384)
+  grad.addColorStop(0,'#767783');grad.addColorStop(.22,'#dddfe2');grad.addColorStop(1,'white')
+  c.fillStyle=grad;c.fillRect(0,0,512,384);c.fillStyle='black'
+  inscription(c,'6',194,245,221,11,256)
  })
- const n=g.attributes.normal
- for(let j=0;j<profile.length;j++){
-  const a=j*(segments+1), b=a+segments
-  const avg=new T.Vector3().fromBufferAttribute(n,a).add(new T.Vector3().fromBufferAttribute(n,b)).normalize()
-  n.setXYZ(a,avg.x,avg.y,avg.z); n.setXYZ(b,avg.x,avg.y,avg.z)
- }
- return g
+ cachedLensMat=cyclopsLens(dateMap,0x050a14,[4.65,3.16],1.55,false)
+ return cachedLensMat
 }
-function put(group:T.Object3D,g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
- const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);group.add(mesh)
- mesh.castShadow=m!==crystal && m!==inner
- return mesh
-}
-function groupAt(parent:T.Object3D,x=0,y=0,z=0,angle=0){
- const obj=new T.Group();obj.position.set(x,y,z);obj.rotation.z=angle;parent.add(obj);return obj
-}
-function slab(parent:T.Object3D,points:Pair[],mat:T.Material,z:number,h:number,bevel=.025){
- const path=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
- return put(parent,new T.ExtrudeGeometry(path,{depth:h,bevelThickness:bevel,bevelSize:bevel,bevelSegments:5}),mat,0,0,z)
-}
-function box(p:T.Object3D,m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,b=.04){
- return put(p,new RoundedBoxGeometry(w,h,d,5,b),m,x,y,z)
-}
-function coin(p:T.Object3D,mat:T.Material,r:number,z:number,h:number,x=0,y=0){
- const g=new T.CylinderGeometry(r,r,h,96).rotateX(pi/2)
- return put(p,g,mat,x,y,z+h/2)
-}
+
 function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0,mat:T.Material=mirror){
  return put(p,new T.TorusGeometry(r,w,16,r>10?512:96),mat,x,y,z)
 }
@@ -299,7 +170,7 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  const dial=dials.get(kind)??makeDial(kind)
  dials.set(kind,dial)
  put(p,new T.CircleGeometry(15.36,384),dial).receiveShadow=true
- put(p,polar([[13.82,.01],[14.44,2.34]]),inner)
+ put(p,polar([[13.82,.01],[14.44,2.34]]),rolexRehaut())
  wire(p,13.8,.07,.06)
  put(p,polar([[14.44,2.34],[14.54,2.42],[14.94,2.44],[14.94,2.73]]),machined)
  for(let i=0;i<12;i++){
@@ -367,7 +238,7 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
   if(i===0)aperture.moveTo(x,y)
   else aperture.lineTo(x,y)
  }
- put(lens,new T.ShapeGeometry(aperture),lensMaterial)
+ put(lens,new T.ShapeGeometry(aperture),getLensMaterial())
  put(lens,dome,crystal).renderOrder=2
 }
 
@@ -504,73 +375,6 @@ function housing(p:T.Group,lugInner=10.55,rose=false){
  wire(crown,.57,.12,4.73,0,-.81,crownMetal).scale.y=.46
 }
 
-// The offset centre row overlaps two outer rows. Shape each link in its
-// own tangent plane, preserving the rounded roll-off into the hinge.
-export function oyster(root:T.Group,a:number,b:number,polishedCenter=false,startY=23.4,startZ=1.73,rose=false){
- for(const sign of [-1,1]){
-  const p=groupAt(root);p.rotation.z=sign<0?pi:0
-  const end=new T.Vector3(0,startY,startZ)
-  const ry=a+1.95,rz=b+1.95
-  const start=Math.atan2(end.y/ry,(end.z+b)/rz)
-  const join=start+Math.acos(Math.min(1,1/Math.hypot(end.y/ry,(end.z+b)/rz)))
-  const points=[end]
-  for(let j=0;j<=100;j++){
-   const t=join+(pi-join)*j/100
-   points.push(new T.Vector3(0,ry*sin(t),rz*cos(t)-b))
-  }
-  const path=new T.CatmullRomCurve3(points)
-  const len=path.getLength()
-  const at=(s:number)=>path.getPointAt(T.MathUtils.clamp(s/len,0,1))
-  for(const row of [-1,0,1]){
-   const sideMetal=rose&&!row?roseMirror:mirror
-   const face=polishedCenter&&!row?sideMetal:satin
-   const x=row*7.45
-   const width=row?5.92:8.85
-   const endY=startY+(row?.05:2.25)
-   // Solid end link follows the case curvature.
-   function endLink(u:number,v:number):Point{
-    const y=14+(endY-14)*v
-    const d=Math.max(0,y-startY+5.4)
-    const z=startZ+5.19-.12*d-.054*d*d-.68*pow(v,14)-.23*pow(2*u-1,4)
-    return [x+width*(u-.5),y,z]
-   }
-   put(p,grid(24,84,endLink),face)
-   for(const side of [0,1])put(p,grid(4,84,(u,v)=>{
-    const [px,y,z]=endLink(side,v)
-    return [px,y,z-u*3.7]
-   }),sideMetal)
-   put(p,grid(24,32,(u,v)=>{
-    const [px,y,z]=endLink(u,1)
-    return [px,y+.84*sin(v*pi),z-3.7*v]
-   }),rose&&!row?roseEdge:machined)
-   const n=Math.max(4,Math.round(len/6.35)),pitch=len/n
-   for(let i=0;i<n;i++){
-    const s=i*pitch+(row?0:pitch*.49)
-    if(s>=len-.1)break
-    const from=at(s),to=at(s+pitch)
-    const mid=from.clone().lerp(to,.5)
-    const taper=Math.min(1,s/33)
-    const w=row?width-1.18*taper:width-1.64*taper
-    const h=from.distanceTo(to)
-    const g=grid(28,88,(u,v)=>{
-     const t=v*tau, y=Math.sign(sin(t))*pow(abs(sin(t)),.68)
-     const z=Math.sign(cos(t))*pow(abs(cos(t)),.68)
-     const d=1-.055*pow(2*u-1,2)-.072*pow(2*u-1,10)
-     return [(u-.5)*(w-.18*y*(1-taper)),y*(h-.05)*.5*d,1.66*z*d]
-    })
-    const o=put(p,g,face,row*(7.45-1.41*taper),mid.y,mid.z+(row?0:.09))
-    o.rotation.x=Math.atan2(to.z-from.z,to.y-from.y)
-    for(const side of [-1,1]){
-     const plate=grid(1,88,(u,v)=>{
-      const q=g.attributes.position,j=Math.round(v*88)*29+(side===1?28:0)
-      return [q.getX(j),q.getY(j)*u,q.getZ(j)*u]
-     })
-     put(o,plate,sideMetal)
-    }
-   }
-  }
- }
-}
 export function submariner(a:number,b:number,hasDate:boolean){
  const p=new T.Group()
  housing(p);oyster(p,a,b);bezel(p);dialAssembly(p,hasDate?'date':'noDate')

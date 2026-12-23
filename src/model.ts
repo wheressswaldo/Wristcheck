@@ -1,51 +1,46 @@
 import * as T from 'three'
 import {radii} from './fit.ts'
-import {submariner,gmtMaster} from './watches/submariner.ts'
-import {daytona} from './watches/daytona.ts'
-import {prx} from './watches/prx.ts'
-import {tank} from './watches/tank.ts'
-import {datejust,dayDate,gmtJubilee} from './watches/datejust.ts'
-import {speedmaster} from './watches/speedmaster.ts'
-import {blackbay} from './watches/blackbay.ts'
-import {santos} from './watches/santos.ts'
-import {royaloak} from './watches/royaloak.ts'
-import {calatrava} from './watches/calatrava.ts'
-import {grandseiko} from './watches/grandseiko.ts'
 import type {WatchEntry} from './catalog.ts'
 
-function buildWatch(entry:WatchEntry,a:number,b:number){
+async function buildWatch(entry:WatchEntry,a:number,b:number):Promise<T.Group>{
  switch(entry.id){
-  case 'rolex-submariner-date': return submariner(a,b,true)
-  case 'rolex-submariner': return submariner(a,b,false)
-  case 'rolex-datejust-36': return datejust(a,b,'36')
-  case 'rolex-datejust-41': return datejust(a,b,'41')
-  case 'rolex-datejust-36-smooth': return datejust(a,b,'36',true)
-  case 'rolex-datejust-41-smooth': return datejust(a,b,'41',true)
-  case 'rolex-day-date-36': return dayDate(a,b,'36')
-  case 'rolex-day-date-40': return dayDate(a,b,'40')
-  case 'rolex-gmt-batman': return gmtMaster(a,b,'blnr')
-  case 'rolex-gmt-pepsi': return gmtMaster(a,b,'blro',gmtJubilee)
-  case 'rolex-gmt-root-beer': return gmtMaster(a,b,'chnr')
-  case 'rolex-gmt-bruce-wayne': return gmtMaster(a,b,'grnr',gmtJubilee)
-  case 'rolex-daytona-panda': return daytona(a,b,'panda')
-  case 'rolex-daytona-black': return daytona(a,b,'black')
-  case 'rolex-daytona-ice-blue': return daytona(a,b,'iceBlue')
-  case 'tissot-prx-35': return prx(a,b,'35')
-  case 'tissot-prx-38': return prx(a,b,'38')
-  case 'tissot-prx-40': return prx(a,b,'40')
-  case 'tissot-prx-carbon': return prx(a,b,'carbon')
-  case 'cartier-tank-small': return tank(a,b,'small')
-  case 'cartier-tank-large': return tank(a,b,'large')
-  case 'cartier-santos-medium': return santos(a,b,'medium')
-  case 'cartier-santos-large': return santos(a,b,'large')
-  case 'omega-speedmaster': return speedmaster(a,b)
-  case 'tudor-bb58': return blackbay(a,b,'58')
-  case 'tudor-bb54': return blackbay(a,b,'54')
-  case 'ap-royaloak-37': return royaloak(a,b,'37')
-  case 'ap-royaloak-41': return royaloak(a,b,'41')
-  case 'gs-snowflake': return grandseiko(a,b,'snowflake')
-  case 'patek-calatrava-6119r': return calatrava(a,b)
-  case 'gs-shunbun': return grandseiko(a,b,'shunbun')
+  case 'rolex-submariner-date': return (await import('./watches/submariner.ts')).submariner(a,b,true)
+  case 'rolex-submariner': return (await import('./watches/submariner.ts')).submariner(a,b,false)
+  case 'rolex-datejust-36': return (await import('./watches/datejust.ts')).datejust(a,b,'36')
+  case 'rolex-datejust-41': return (await import('./watches/datejust.ts')).datejust(a,b,'41')
+  case 'rolex-datejust-36-smooth': return (await import('./watches/datejust.ts')).datejust(a,b,'36',true)
+  case 'rolex-datejust-41-smooth': return (await import('./watches/datejust.ts')).datejust(a,b,'41',true)
+  case 'rolex-day-date-36': return (await import('./watches/datejust.ts')).dayDate(a,b,'36')
+  case 'rolex-day-date-40': return (await import('./watches/datejust.ts')).dayDate(a,b,'40')
+  case 'rolex-gmt-batman': return (await import('./watches/submariner.ts')).gmtMaster(a,b,'blnr')
+  case 'rolex-gmt-pepsi': {
+   const [{gmtMaster},{gmtJubilee}]=await Promise.all([import('./watches/submariner.ts'),import('./watches/datejust.ts')])
+   return gmtMaster(a,b,'blro',gmtJubilee)
+  }
+  case 'rolex-gmt-root-beer': return (await import('./watches/submariner.ts')).gmtMaster(a,b,'chnr')
+  case 'rolex-gmt-bruce-wayne': {
+   const [{gmtMaster},{gmtJubilee}]=await Promise.all([import('./watches/submariner.ts'),import('./watches/datejust.ts')])
+   return gmtMaster(a,b,'grnr',gmtJubilee)
+  }
+  case 'rolex-daytona-panda': return (await import('./watches/daytona.ts')).daytona(a,b,'panda')
+  case 'rolex-daytona-black': return (await import('./watches/daytona.ts')).daytona(a,b,'black')
+  case 'rolex-daytona-ice-blue': return (await import('./watches/daytona.ts')).daytona(a,b,'iceBlue')
+  case 'tissot-prx-35': return (await import('./watches/prx.ts')).prx(a,b,'35')
+  case 'tissot-prx-38': return (await import('./watches/prx.ts')).prx(a,b,'38')
+  case 'tissot-prx-40': return (await import('./watches/prx.ts')).prx(a,b,'40')
+  case 'tissot-prx-carbon': return (await import('./watches/prx.ts')).prx(a,b,'carbon')
+  case 'cartier-tank-small': return (await import('./watches/tank.ts')).tank(a,b,'small')
+  case 'cartier-tank-large': return (await import('./watches/tank.ts')).tank(a,b,'large')
+  case 'cartier-santos-medium': return (await import('./watches/santos.ts')).santos(a,b,'medium')
+  case 'cartier-santos-large': return (await import('./watches/santos.ts')).santos(a,b,'large')
+  case 'omega-speedmaster': return (await import('./watches/speedmaster.ts')).speedmaster(a,b)
+  case 'tudor-bb58': return (await import('./watches/blackbay.ts')).blackbay(a,b,'58')
+  case 'tudor-bb54': return (await import('./watches/blackbay.ts')).blackbay(a,b,'54')
+  case 'ap-royaloak-37': return (await import('./watches/royaloak.ts')).royaloak(a,b,'37')
+  case 'ap-royaloak-41': return (await import('./watches/royaloak.ts')).royaloak(a,b,'41')
+  case 'gs-snowflake': return (await import('./watches/grandseiko.ts')).grandseiko(a,b,'snowflake')
+  case 'patek-calatrava-6119r': return (await import('./watches/calatrava.ts')).calatrava(a,b)
+  case 'gs-shunbun': return (await import('./watches/grandseiko.ts')).grandseiko(a,b,'shunbun')
  }
 }
 
@@ -91,7 +86,8 @@ function surface(knit:boolean){
  return map
 }
 const skin=surface(false),knit=surface(true)
-export function build(cm:number,tone:string,sleeve:string,entry:WatchEntry,pose:T.BufferGeometry,reused?:T.Group){
+skin.userData.shared=knit.userData.shared=true
+export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry,pose:T.BufferGeometry,reused?:T.Group){
  const root=new T.Group(),{a,b}=radii(cm)
  function mesh(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
  const o=new T.Mesh(g,m);o.position.set(x,y,z);root.add(o);o.castShadow=true;return o
@@ -171,7 +167,7 @@ export function build(cm:number,tone:string,sleeve:string,entry:WatchEntry,pose:
  mesh(g,new T.MeshStandardMaterial({color:sleeve,map:knit,bumpMap:knit,bumpScale:.7,roughness:.88,envMapIntensity:.35,side:T.DoubleSide})).receiveShadow=true
  }
  root.position.z=-b
- const watch=reused??buildWatch(entry,a,b)
+ const watch=reused??await buildWatch(entry,a,b)
  watch.name='watch'
  root.add(watch)
  watch.position.z=b

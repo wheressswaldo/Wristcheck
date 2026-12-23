@@ -1,33 +1,34 @@
 import * as T from 'three'
-import {inner} from './submariner.ts'
+import {rolexRehaut} from './parts.ts'
 import {inscription} from './dial-print.ts'
-import {box,canvasTex,coin,grid,groupAt,metalShader,put,sharedStd,tau} from './watch-kit.ts'
+import {ALLOYS,box,canvasTex,coin,grid,groupAt,metalShader,put,sharedStd,tau} from './watch-kit.ts'
 
 const {sin,cos,PI:pi}=Math
 function president(alloy:number){
- const rehaut=inner.clone()
- rehaut.color.setHex(alloy)
- return {rehaut,polish:metalShader(0,alloy),satin:metalShader(1,alloy),rim:metalShader(11,alloy),hand:metalShader(13,alloy)}
+ return {rehaut:rolexRehaut(alloy),polish:metalShader(0,alloy),satin:metalShader(1,alloy),rim:metalShader(11,alloy),hand:metalShader(13,alloy)}
 }
 export const dayDates={
- '36':{size:36,width:36,lugToLug:43.4,thickness:12,bezelOD:35.6,dialRadius:14.35,lugW:20,claspW:16,hasFiveMinNums:false,metal:president(0xffd58b)},
- '40':{size:40,width:40,lugToLug:47.4,thickness:12,bezelOD:39.5,dialRadius:15.75,lugW:21,claspW:16,hasFiveMinNums:false,metal:president(0xffc6a4)}
+ '36':{size:36,width:36,lugToLug:43.4,thickness:12,bezelOD:35.6,dialRadius:14.35,lugW:20,claspW:16,hasFiveMinNums:false,metal:president(ALLOYS.ROLEX_YELLOW_GOLD)},
+ '40':{size:40,width:40,lugToLug:47.4,thickness:12,bezelOD:39.5,dialRadius:15.75,lugW:21,claspW:16,hasFiveMinNums:false,metal:president(ALLOYS.ROLEX_EVEROSE)}
 } as const
 
 // The static catalogue date is Monday the 28th. Follow the arc of the day wheel.
-const wheel=sharedStd({map:canvasTex(1536,384,c=>{
- c.translate(768,1515)
- const paper=c.createRadialGradient(0,0,1120,0,0,1515)
- paper.addColorStop(0,'#b6b3ab');paper.addColorStop(.34,'#fafafa')
- paper.addColorStop(.72,'#ffffff');paper.addColorStop(1,'#989691')
- c.fillStyle=paper;c.fillRect(-768,-1515,1536,384)
- c.fillStyle='#121114'
- for(const [i,ch] of [...'MONDAY'].entries()){
-  c.save();c.rotate((i-2.5)*.105)
-  inscription(c,ch,-1310,105,92,14)
-  c.restore()
- }
-}),metalness:0,roughness:.8,side:T.DoubleSide})
+let cachedWheel:T.MeshStandardMaterial|undefined
+function getWheel(){
+ return cachedWheel??=sharedStd({map:canvasTex(1536,384,c=>{
+  c.translate(768,1515)
+  const paper=c.createRadialGradient(0,0,1120,0,0,1515)
+  paper.addColorStop(0,'#b6b3ab');paper.addColorStop(.34,'#fafafa')
+  paper.addColorStop(.72,'#ffffff');paper.addColorStop(1,'#989691')
+  c.fillStyle=paper;c.fillRect(-768,-1515,1536,384)
+  c.fillStyle='#121114'
+  for(const [i,ch] of [...'MONDAY'].entries()){
+   c.save();c.rotate((i-2.5)*.105)
+   inscription(c,ch,-1310,105,92,14)
+   c.restore()
+  }
+ }),metalness:0,roughness:.8,side:T.DoubleSide})
+}
 
 export function calendar(p:T.Group,R:number,material:T.Material,rim:T.Material){
  const dial=new T.Shape()
@@ -62,7 +63,7 @@ export function calendar(p:T.Group,R:number,material:T.Material,rim:T.Material){
   return [d*sin(a),d*cos(a),.005-.19*v]
  }),rim)
  const height=R*384/1570
- put(p,new T.PlaneGeometry(height*4,height),wheel,0,R*1316/1570,-.19)
+ put(p,new T.PlaneGeometry(height*4,height),getWheel(),0,R*1316/1570,-.19)
 }
 
 // A raised ridge divides each applied Roman stroke into two polished planes.

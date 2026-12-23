@@ -1,13 +1,9 @@
 import {inscription} from './dial-print.ts'
 import * as T from 'three'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {MAT,integratedCurve} from './watch-kit.ts'
-import {studioBands,studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
+import {MAT,box,canvasTex,coin,grid,groupAt,integratedCurve,lightColor,locationMix,polar,put,reflection,sharedStd,studioAngle,studioBands,tau} from './watch-kit.ts'
+import type {Pair,Point} from './watch-kit.ts'
 
 const {sin,cos,PI:pi,pow,abs,max,min,atan2,hypot}=Math
-const tau=pi*2
-type Pair=[number,number]
-type Point=[number,number,number]
 
 export type PrxMaterialKind='steel'|'titanium'|'carbon'
 export interface PrxSpec {
@@ -66,17 +62,14 @@ export const PRX_SPECS:Record<'35'|'38'|'40'|'carbon',PrxSpec>={
 // kind: 0 = mirror steel, 1 = vertical brushed steel (case), 2 = mirror titanium,
 //       3 = vertical brushed titanium (case), 4 = sapphire crystal,
 //       5 = forged carbon, 6 = black PVD,
-//       7 = horizontal brushed steel (bracelet links), 8 = horizontal brushed titanium (bracelet links)
-function prxFinish(kind:number){
+// Procedural 3D forged carbon marble shader (unique to PRX Forged Carbon).
+function forgedCarbonShader(){
  const m=new T.ShaderMaterial({
   uniforms:{angle:studioAngle,tint:lightColor,photo:reflection,locationMix},
-  defines:{KIND:kind},
   side:T.DoubleSide,
-  transparent:kind===4,
-  depthWrite:kind!==4,
   vertexShader:`
    centroid varying vec3 N;
-  varying vec3 P,L;
+   varying vec3 P,L;
    void main(){
     N=normalMatrix*normal;
     L=position;
@@ -85,7 +78,7 @@ function prxFinish(kind:number){
    }`,
   fragmentShader:`
    centroid varying vec3 N;
-  varying vec3 P,L;
+   varying vec3 P,L;
    uniform float angle;
    uniform vec3 tint;
    uniform sampler2D photo;
@@ -125,83 +118,27 @@ function prxFinish(kind:number){
     vec3 v=normalize(-P), n=normalize(N);
     vec3 r=reflect(-v,n);
     r.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*r.xz;
-    float x=r.x+.18*r.y;
     float y=r.y-.51*r.x;
-    float a=1.;
-    float l=.116+.82*band(x,-.54,.23,.035)+.9*band(y,.66,.16,.024)
-      +.68*band(y,-.55,.085,.025)+.96*band(x,.27,.046,.012)
-      +.32*band(x,.62,.19,.08)+.9*band(y,.38,.065,.02);
-    if(r.z<0.) l=.026+.58*band(y,.1,.25,.12)+.64*band(x,.73,.12,.04)+.29*band(x,-.32,.2,.17);
     vec2 uv=vec2(atan(r.z,r.x)/6.283185+.5,asin(clamp(r.y,-1.,1.))/3.141593+.5);
-
-    #if KIND == 1 || KIND == 3 || KIND == 7 || KIND == 8
-     #if KIND == 7 || KIND == 8
-      // Horizontal satin brushing along X (bracelet links)
-      float grain=fract(sin(dot(floor(L.xy*vec2(1.8,140.)),vec2(51.13,.357)))*4321.);
-      float br=.045+.74*band(x,.30,.20,.18)+.70*band(x,-.45,.24,.21)
-        +.58*band(y,.42,.22,.19)+.48*band(y,-.38,.18,.16)+.28*band(x,.85,.15,.13);
-     #else
-      // Vertical satin brushing along Y (tonneau case top & flanks)
-      float grain=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
-      float br=.045+.74*band(y,.34,.18,.17)+.70*band(y,-.48,.24,.21)
-        +.62*band(y,.92,.16,.14)+.10*band(x,-.35,.48,.45)
-        +.46*band(y,-.05,.09,.085)+.30*band(y,-.88,.06,.055);
-     #endif
-     l=br*(.80+.34*grain);
-     vec3 env=textureLod(photo,uv,5.8).rgb;
-     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.35);
-     #if KIND == 3 || KIND == 8
-      // Grade 2 Titanium: warmer, subtly darker satin grey
-      vec3 baseTint=vec3(.82,.80,.77);
-      vec3 color=vec3(.022,.021,.020)+baseTint*l*.58;
-     #else
-      vec3 baseTint=vec3(.96,.98,1.);
-      vec3 color=vec3(.018)+baseTint*l*.69;
-     #endif
-     color=mix(color,color*.72+env*((KIND==3||KIND==8)?.28:.34),locationMix);
-    #elif KIND == 2
-     vec3 env=textureLod(photo,uv,3.6).rgb;
-     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.35);
-     vec3 color=vec3(.018,.017,.016)+vec3(.86,.84,.81)*l*.62;
-     color=mix(color,color*.55+env*.30,locationMix);
-    #elif KIND == 4
-     float glare=band(y+.30*x,.60,.22,.085)*smoothstep(-.2,.55,r.z);
-     float fres=pow(max(0.,1.-abs(dot(n,v))),3.2);
-     a=.002+.082*glare+.25*fres;
-     vec3 env=textureLod(photo,uv,3.5).rgb;
-     vec3 color=mix(vec3(.80,.85,.94),vec3(.08,.10,.13)+env*.68,locationMix);
-     a+=locationMix*.018;
-    #elif KIND == 5
-     vec3 sp=L+vec3(17.3,-9.1,4.7);
-     vec3 warp=vec3(noise3(sp*.28),noise3(sp*.28+vec3(7.1,2.3,5.9)),noise3(sp*.28+vec3(3.4,9.2,1.7)))*2.4-1.2;
-     vec3 wp=sp+warp;
-     vec2 c1=voronoiCarbon(wp*vec3(.36,.58,.45));
-     vec2 c2=voronoiCarbon(wp*vec3(.74,.42,.55)+vec3(4.2,8.1,1.9));
-     float wMix=smoothstep(.30,.70,noise3(wp*.48+vec3(2.1,6.4,3.3)));
-     float tone=mix(c1.x,c2.y,wMix);
-     float phi=mix(c1.y,c2.x,wMix)*6.28318;
-     vec2 fDir=vec2(cos(phi),sin(phi));
-     float fiber=sin(dot(wp.xy,fDir)*14.+tone*10.)*.5+.5;
-     float aniso=abs(dot(fDir,normalize(r.xy+vec2(.001))));
-     float sheen=pow(aniso,2.8)*(.03+.08*band(y,.28,.45,.40));
-     float edgeRim=pow(max(0.,1.-abs(dot(n,v))),2.6)*.048;
-     float baseLum=mix(.013,.039,tone)*(.86+.24*fiber)+sheen*(.35+.65*tone)+edgeRim;
-     vec3 env=textureLod(photo,uv,6.2).rgb;
-     float envL=dot(env,vec3(.2126,.7152,.0722));
-     vec3 color=vec3(baseLum,baseLum*1.01,baseLum*1.04);
-     color=mix(color,color*.84+vec3(envL*.05),locationMix);
-    #elif KIND == 6
-     vec3 env=textureLod(photo,uv,4.4).rgb;
-     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.25);
-     vec3 color=vec3(.010,.011,.013)+vec3(.16,.17,.19)*l*.58;
-     color=mix(color,color*.6+env*.10,locationMix);
-    #else
-     vec3 env=textureLod(photo,uv,3.7).rgb;
-     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.38);
-     vec3 color=vec3(.014)+vec3(.96,.98,1.)*l*.68;
-     color=mix(color,color*.53+env*.34,locationMix);
-    #endif
-    gl_FragColor=vec4(color*tint,a);
+    vec3 sp=L+vec3(17.3,-9.1,4.7);
+    vec3 warp=vec3(noise3(sp*.28),noise3(sp*.28+vec3(7.1,2.3,5.9)),noise3(sp*.28+vec3(3.4,9.2,1.7)))*2.4-1.2;
+    vec3 wp=sp+warp;
+    vec2 c1=voronoiCarbon(wp*vec3(.36,.58,.45));
+    vec2 c2=voronoiCarbon(wp*vec3(.74,.42,.55)+vec3(4.2,8.1,1.9));
+    float wMix=smoothstep(.30,.70,noise3(wp*.48+vec3(2.1,6.4,3.3)));
+    float tone=mix(c1.x,c2.y,wMix);
+    float phi=mix(c1.y,c2.x,wMix)*6.28318;
+    vec2 fDir=vec2(cos(phi),sin(phi));
+    float fiber=sin(dot(wp.xy,fDir)*14.+tone*10.)*.5+.5;
+    float aniso=abs(dot(fDir,normalize(r.xy+vec2(.001))));
+    float sheen=pow(aniso,2.8)*(.03+.08*band(y,.28,.45,.40));
+    float edgeRim=pow(max(0.,1.-abs(dot(n,v))),2.6)*.048;
+    float baseLum=mix(.013,.039,tone)*(.86+.24*fiber)+sheen*(.35+.65*tone)+edgeRim;
+    vec3 env=textureLod(photo,uv,6.2).rgb;
+    float envL=dot(env,vec3(.2126,.7152,.0722));
+    vec3 color=vec3(baseLum,baseLum*1.01,baseLum*1.04);
+    color=mix(color,color*.84+vec3(envL*.05),locationMix);
+    gl_FragColor=vec4(color*tint,1.);
     #include <colorspace_fragment>
    }`
  })
@@ -209,87 +146,20 @@ function prxFinish(kind:number){
  return m
 }
 
-const steelMirror=prxFinish(0)
-const steelBrushedV=prxFinish(1)
-const tiMirror=prxFinish(2)
-const tiBrushedV=prxFinish(3)
-const sapphire=prxFinish(4)
-const forgedCarbon=prxFinish(5)
-const blackPvd=prxFinish(6)
-const steelBrushedH=prxFinish(7)
-const tiBrushedH=prxFinish(8)
+const steelMirror=MAT.steelMirror
+const steelBrushedV=MAT.steelBrushedV
+const tiMirror=MAT.tiMirror
+const tiBrushedV=MAT.tiBrushedV
+const sapphire=MAT.crystal
+const forgedCarbon=forgedCarbonShader()
+const blackPvd=MAT.darkPvd
+const steelBrushedH=MAT.steelBrushedH
+const tiBrushedH=MAT.tiBrushedH
 
-function sharedStd(opts:T.MeshStandardMaterialParameters){
- const m=new T.MeshStandardMaterial(opts)
- m.userData.shared=true
- return m
-}
 const lumeMat=MAT.lumeCyan
 const rubberMat=sharedStd({color:0x191a1e,roughness:.84,metalness:.04,envMapIntensity:.28})
 const rubberSpineMat=sharedStd({color:0x22242a,roughness:.76,metalness:.06,envMapIntensity:.34})
-const seamDark=new T.MeshBasicMaterial({color:0x0b0c0e}); seamDark.userData.shared=true
-
-function canvasTex(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
- const el=document.createElement('canvas')
- el.width=w; el.height=h
- paint(el.getContext('2d')!)
- const tex=new T.CanvasTexture(el)
- tex.colorSpace=T.SRGBColorSpace
- tex.anisotropy=16
- return tex
-}
-
-function grid(nx:number,ny:number,point:(u:number,v:number)=>Point){
- const p:number[]=[],uv:number[]=[],idx:number[]=[]
- for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-  const u=i/nx,v=j/ny
-  p.push(...point(u,v)); uv.push(u,v)
-  const k=j*(nx+1)+i
-  if(i*j)idx.push(k-nx-2,k-nx-1,k,k-nx-2,k,k-1)
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(p,3))
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- g.setIndex(idx); g.computeVertexNormals()
- return g
-}
-
-function polar(profile:Pair[],flutes=0,depth=0){
- const nx=flutes?flutes*20:256, ny=profile.length-1
- const g=grid(nx,ny,(u,v)=>{
-  const [radius,z]=profile[Math.round(v*ny)]
-  const t=u*tau
-  const cut=flutes?(1-T.MathUtils.smoothstep(Math.acos(cos(flutes*t))/pi,0,.82)):0
-  const r=radius-min(radius,depth)*cut
-  return [sin(t)*r,cos(t)*r,z]
- })
- const n=g.attributes.normal
- for(let j=0;j<=ny;j++){
-  const a=j*(nx+1), b=a+nx
-  const x=n.getX(a)+n.getX(b), y=n.getY(a)+n.getY(b), z=n.getZ(a)+n.getZ(b)
-  const len=hypot(x,y,z)||1
-  n.setXYZ(a,x/len,y/len,z/len); n.setXYZ(b,x/len,y/len,z/len)
- }
- return g
-}
-
-function put(parent:T.Object3D,g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
- const mesh=new T.Mesh(g,m); mesh.position.set(x,y,z); parent.add(mesh)
- mesh.castShadow=m!==sapphire
- return mesh
-}
-
-function groupAt(parent:T.Object3D,x=0,y=0,z=0,angle=0){
- const g=new T.Group(); g.position.set(x,y,z); g.rotation.z=angle; parent.add(g); return g
-}
-
-function box(p:T.Object3D,m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,b=.04){
- return put(p,new RoundedBoxGeometry(w,h,d,4,b),m,x,y,z)
-}
-
-function coin(p:T.Object3D,m:T.Material,r:number,z:number,h:number,x=0,y=0){
- return put(p,new T.CylinderGeometry(r,r,h,96).rotateX(pi/2),m,x,y,z+h/2)
-}
+const seamDark=MAT.darkVoid
 
 // Photo-fitted angular PRX tonneau silhouette:
 // Smooth tangent curve only near 3/9 o'clock (|t| < 0.22), then straight linear angled flanks

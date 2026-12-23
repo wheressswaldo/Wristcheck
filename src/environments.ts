@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {reflection,locationMix} from './watches/submariner'
+import {reflection,locationMix} from './watches/watch-kit'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 const loader=new GLTFLoader()

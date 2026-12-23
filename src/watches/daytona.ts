@@ -1,7 +1,7 @@
 import {inscription} from './dial-print.ts'
-import {oyster,wordmark,coronet,inner,studioBands,studioAngle,reflection,locationMix,lightColor} from './submariner.ts'
+import {oysterBracelet as oyster,wordmark,coronet,rolexRehaut} from './parts.ts'
 import * as T from 'three'
-import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,slab,sharedStd} from './watch-kit.ts'
+import {MAT,tau,canvasTex,grid,polar,put,groupAt,box,coin,slab,sharedStd,studioBands,studioAngle,reflection,locationMix,lightColor} from './watch-kit.ts'
 
 const {sin,cos,PI:pi,pow,min,max,sqrt}=Math
 
@@ -406,7 +406,7 @@ export function daytona(a:number,b:number,finish:Finish){
   printed(polar([[0,-.18],[subR*.75,-.18],[subR*.78,-.07],[subR-.08,-.07],[subR,0]]),x,y)
  }
  printed(new T.ShapeGeometry(plate,128))
- put(p,polar([[R*.985,.01],[15.24,2.14]]),inner)
+ put(p,polar([[R*.985,.01],[15.24,2.14]]),rolexRehaut())
 
  // Applied 126500LN white-gold hour indices:
  // - 3D sculpted Rolex Coronet at 12

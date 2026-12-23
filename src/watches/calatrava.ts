@@ -1,9 +1,9 @@
 import * as T from 'three'
 import {inscription} from './dial-print.ts'
-import {MAT,buildLeatherStrap,canvasTex,coin,grid,groupAt,metalShader,polar,put,sharedStd,slab,tau,wire} from './watch-kit.ts'
+import {ALLOYS,MAT,buildLeatherStrap,canvasTex,coin,grid,groupAt,metalShader,polar,put,sharedStd,slab,tau,wire} from './watch-kit.ts'
 
 const {sin,cos,PI:pi}=Math
-const gold=metalShader(17)
+const gold=metalShader(ALLOYS.PATEK_ROSE_GOLD)
 const radius=16.62, secondsY=7.62, secondsR=4.99
 type Point=[number,number,number]
 
