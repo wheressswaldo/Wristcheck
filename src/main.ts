@@ -260,7 +260,8 @@ const KEYS:Record<string,()=>void>={
 }
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return
- const typing=e.target instanceof HTMLInputElement&&e.target.type==='search'
+ // Letters in the brand menu jump to a brand.
+ const typing=e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement&&e.target.type==='search'
  if(!typing||e.key==='Escape')KEYS[e.key.length===1?e.key.toLowerCase():e.key]?.()
 })
 

@@ -72,11 +72,17 @@ export function sizesOf({family}:WatchEntry){
  return family?WATCHES.filter(w=>w.family===family):[]
 }
 
+/** The width that a watch is sold as, in whole mm. The measured case can be a millimeter off the size in its name. */
+const widths=WATCHES.map(w=>Math.round(Math.min(...w.size.match(/[\d.]+/g)!.map(Number))))
+/** The smallest and largest width in the catalogue. */
+export const WIDTHS:readonly [number,number]=[widths.reduce((a,b)=>Math.min(a,b)),widths.reduce((a,b)=>Math.max(a,b))]
+
 const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'')
 /** What a search looks through, for each watch. Made at the first search, since thousands take a moment. */
 let texts:string[]|undefined
-export function findWatches(query:string,brand:string,type:string){
+/** Watches that match a search, a brand (or any, when empty) and a range of widths, ends included. */
+export function findWatches(query:string,brand='',[from,to]=WIDTHS){
  const terms=query.trim().split(/\s+/).map(normalize)
  texts??=WATCHES.map(w=>[w.brand,w.title,w.name,w.label,w.reference,w.size,w.material,w.type].map(normalize).join('\n'))
- return WATCHES.filter((w,i)=>(!brand||w.brand===brand)&&(!type||w.type===type)&&terms.every(term=>texts![i].includes(term)))
+ return WATCHES.filter((w,i)=>(!brand||w.brand===brand)&&widths[i]>=from&&widths[i]<=to&&terms.every(term=>texts![i].includes(term)))
 }

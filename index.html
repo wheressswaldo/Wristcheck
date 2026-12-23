@@ -78,7 +78,15 @@
    <div class="find">
     <label class="search"><i data-lucide="search"></i><input id="query" type="search" aria-label="Search watches" placeholder="Search watches" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
     <button class="done">Done</button>
-    <div id="brands" role="group" aria-label="Brand"></div>
+    <label class="select"><select id="brand" aria-label="Brand"></select><i data-lucide="chevron-down"></i></label>
+    <div id="size" role="group" aria-label="Case size">
+     <p><span>Size</span> <output id="span"></output></p>
+     <button id="clear" hidden>Clear<span> filters</span></button>
+     <div id="range">
+      <input id="smallest" type="range" aria-label="Smallest size"><input id="largest" type="range" aria-label="Largest size">
+      <i></i><b></b><b></b>
+     </div>
+    </div>
    </div>
    <button id="browse" class="browse"><i data-lucide="search"></i><span></span></button>
    <div id="models">
