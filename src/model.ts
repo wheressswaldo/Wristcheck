@@ -128,7 +128,7 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
  const pos=geometry.attributes.position,uv=[],colors=[]
  // MCP joints in the baked hand, pinky through index, in millimetres.
  const joints=[[106,31,22],[117,16,13],[124,-2,-3],[124,-23,-12]]
-  const wristShift=12
+  const wristShift=-5
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
    const mix=T.MathUtils.smoothstep(x,18,95)
@@ -149,7 +149,7 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
    pos.setXYZ(i,sx,scale*y,scale*z+relief)
    uv.push(sx/320,T.MathUtils.lerp(u/(2*pi),.25-y/161,mix))
    const width=10.5+8.7*(1-T.MathUtils.smoothstep(Math.abs(y),6,24))*T.MathUtils.smoothstep(z,0,12)
-   const shade=.96-.78*(1-T.MathUtils.smoothstep(Math.abs(sx),width-3,width+6))-(outfit?.42:0)*Math.exp(-(((sx+40)/5.5)**2))
+   const shade=.96-.78*(1-T.MathUtils.smoothstep(Math.abs(sx),width-3,width+6))-(outfit?.42:0)*Math.exp(-(((sx+29)/5.5)**2))
    const blush=.86*flush+.22*mix
    colors.push(shade+.09*blush,shade-.083*blush,shade-.062*blush)
   }
@@ -171,7 +171,7 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
   const V=(i:number)=>new T.Vector3().fromBufferAttribute(pos,idx.getX(i))
   for(let i=0;i<idx.count;i+=3){
    const v=V(i)
-   if(v.x<(outfit?-46:-340)||v.x>116||v.z<-6)continue
+   if(v.x<(outfit?-35:-340)||v.x>100||v.z<-6)continue
    // Keep hairs from poking straight through the watch caseback/bracelet seat.
    if(Math.abs(v.x)<10&&v.z>b*.4)continue
    const tri=new T.Triangle(v,V(i+1),V(i+2))
@@ -253,7 +253,7 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
    const nx=cuffOnly?44:180, nt=180
    const p:number[]=[],uv:number[]=[],cols:number[]=[],index:number[]=[]
    const isWhite=color==='#f6f5f1'
-   const startX=cuffOnly?-37:-38
+   const startX=cuffOnly?-26:-27
    const cuffEnd=-startX+64
    for(let i=0;i<=nx;i++)for(let j=0;j<=nt;j++){
     const t=j*tau/nt
@@ -383,12 +383,12 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
    }
   }
 
-  if(outfit.kind==='knit')addKnitSleeve(outfit.color,-39,3.4)
+  if(outfit.kind==='knit')addKnitSleeve(outfit.color,-28,3.4)
   else if(outfit.kind==='shirt')addShirtSleeve(outfit.color,false)
   else{
-   // Layered: crisp white shirt cuff peeking 21 mm out from under a ribbed knit sweater!
+   // Layered: crisp white shirt cuff peeking 20 mm out from under a ribbed knit sweater!
    addShirtSleeve(outfit.shirt??'#f6f5f1',true)
-   addKnitSleeve(outfit.color,-58,6.8)
+   addKnitSleeve(outfit.color,-46,6.8)
   }
  }
  root.position.z=-b
