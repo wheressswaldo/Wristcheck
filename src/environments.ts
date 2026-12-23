@@ -149,24 +149,27 @@ export function updateBackdrop(aspect:number,roll:number,tilt:number,zoom:number
  u.zoomScale.value=zoom
 }
 
-export function surroundings(scene:T.Scene,id:number,studio:T.Texture,draw:()=>void){
- backdrop.removeFromParent()
- scene.environment=studio
+export async function surroundings(scene:T.Scene,id:number,studio:T.Texture,beforeSwap?:()=>void){
  scene.userData.setting=id
- locationMix.value=0
  const preset=presets[id]
- if(!preset?.image)return
- loadBackdrop(preset.image).then(tex=>{
-  if(scene.userData.setting!==id)return
-  scene.environment=tex
-  reflection.value=tex
-  locationMix.value=1
-  const img=tex.image as {width?:number;height?:number}|undefined
-  const u=backdropMat.uniforms
-  u.imageAspect.value=img?.width&&img?.height?img.width/img.height:16/9
-  u.blur.value=preset.blur??.003
-  u.brightness.value=preset.brightness??1
-  scene.add(backdrop)
-  draw()
- })
+ if(!preset?.image){
+  beforeSwap?.()
+  backdrop.removeFromParent()
+  scene.environment=studio
+  locationMix.value=0
+  return true
+ }
+ const tex=await loadBackdrop(preset.image)
+ if(scene.userData.setting!==id)return false
+ beforeSwap?.()
+ scene.environment=tex
+ reflection.value=tex
+ locationMix.value=1
+ const img=tex.image as {width?:number;height?:number}|undefined
+ const u=backdropMat.uniforms
+ u.imageAspect.value=img?.width&&img?.height?img.width/img.height:16/9
+ u.blur.value=preset.blur??.003
+ u.brightness.value=preset.brightness??1
+ if(!backdrop.parent)scene.add(backdrop)
+ return true
 }

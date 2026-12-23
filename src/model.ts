@@ -105,7 +105,27 @@ const knitDiff=loadKnit('./knit-diff.jpg',true)
 const knitNor=loadKnit('./knit-nor.jpg',false)
 const knitRough=loadKnit('./knit-rough.jpg',false)
 const knitNorScale=new T.Vector2(1.85,1.85)
-export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry,pose:T.BufferGeometry,reused?:T.Group,hairType=1){
+let cachedPoplin:T.CanvasTexture|undefined
+function getPoplin(){
+ if(cachedPoplin)return cachedPoplin
+ cachedPoplin=texture(512,512,c=>{
+  const data=c.createImageData(512,512)
+  for(let i=0;i<data.data.length;i+=4){
+   const x=i/4%512, y=Math.floor(i/2048)
+   // Crisp fine-thread cotton poplin cross-weave.
+   const weave=((x&1)?6:-6)+((y&1)?4:-4)
+   const v=242+weave+Math.sin(x*.4)*2
+   data.data.set([v,v,v,255],i)
+  }
+  c.putImageData(data,0,0)
+ })
+ cachedPoplin.wrapS=cachedPoplin.wrapT=T.RepeatWrapping
+ cachedPoplin.repeat.set(6,6)
+ cachedPoplin.userData.shared=true
+ return cachedPoplin
+}
+export type OutfitSpec={kind:'knit'|'shirt';color:string}|null
+export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchEntry,pose:T.BufferGeometry,reused?:T.Group,hairType=1){
  const root=new T.Group(),{a,b}=radii(cm)
  function mesh(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
  const o=new T.Mesh(g,m);o.position.set(x,y,z);root.add(o);o.castShadow=true;return o
@@ -133,7 +153,7 @@ export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry
   pos.setXYZ(i,x,scale*y,scale*z+relief)
   uv.push(x/320,T.MathUtils.lerp(u/(2*pi),.25-y/161,mix))
   const width=10.5+8.7*(1-T.MathUtils.smoothstep(Math.abs(y),6,24))*T.MathUtils.smoothstep(z,0,12)
-  const shade=.96-.78*(1-T.MathUtils.smoothstep(Math.abs(x),width-3,width+6))-(sleeve?.42:0)*Math.exp(-(((x+23)/5)**2))
+  const shade=.96-.78*(1-T.MathUtils.smoothstep(Math.abs(x),width-3,width+6))-(outfit?.42:0)*Math.exp(-(((x+23)/5)**2))
   const blush=.86*flush+.22*mix
   colors.push(shade+.09*blush,shade-.083*blush,shade-.062*blush)
  }
@@ -155,7 +175,7 @@ export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry
   const V=(i:number)=>new T.Vector3().fromBufferAttribute(pos,idx.getX(i))
   for(let i=0;i<idx.count;i+=3){
    const v=V(i)
-   if(v.x<(sleeve?-29:-340)||v.x>104||v.z<-6)continue
+   if(v.x<(outfit?-29:-340)||v.x>104||v.z<-6)continue
    // Keep hairs from poking straight through the watch caseback/bracelet seat.
    if(Math.abs(v.x)<10&&v.z>b*.4)continue
    const tri=new T.Triangle(v,V(i+1),V(i+2))
@@ -178,31 +198,56 @@ export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry
   strands.setAttribute('position',new T.Float32BufferAttribute(hair,3))
   root.add(new T.LineSegments(strands,new T.LineBasicMaterial({color:hairColor,transparent:true,opacity:hairOpacity,depthWrite:false})))
  }
- if(sleeve){
+ if(outfit){
   const p=[],uv=[],index=[]
+  const isShirt=outfit.kind==='shirt'
   for(let i=0;i<=170;i++)for(let j=0;j<=144;j++){
    const t=j*pi/72
-   const x=-22-(170-i)*2.1-Math.pow(Math.max(0,60-i),1.35)*1.1+.9*Math.cos(2*t+.6)
-   const expand=1+Math.min(220,-x-10)*.0032
-   // Defined 30 mm ribbed knit cuff transitioning into natural pushed-back sweater folds.
-   const pastCuff=T.MathUtils.smoothstep(-x,48,66)
-   const cuffRib=(1-pastCuff)*.42*Math.cos(t*40)
-   const hem=Math.max(0,i-166)
-   const turnIn=hem*hem*.42
-   // Soft asymmetric bunching behind the cuff + gentle organic elbow/gravity drape.
-   const bunch=2.6*Math.exp(-(((-x-72)/18)**2))+1.9*Math.exp(-(((-x-112)/24)**2))*(1+.35*Math.cos(t-.5))+1.4*Math.exp(-(((-x-162)/30)**2))*(1+.3*Math.sin(2*t+.4))
-   const crease=pastCuff*(1.5*Math.cos(3*t+x*.032)+1.1*Math.sin(2*t-x*.024)+1.8*Math.max(0,-Math.sin(t)))
-   const extra=3.4+cuffRib+pastCuff*3.0+bunch+crease-turnIn
+   const x=-22-(170-i)*2.1-Math.pow(Math.max(0,60-i),1.35)*1.1+(isShirt?.25:.9)*Math.cos(2*t+.6)
+   const expand=1+Math.min(220,-x-10)*(isShirt?.0024:.0032)
+   let extra:number
+   if(isShirt){
+    // Crisp 62 mm tailored barrel cuff with stitched seam, subtle outer overlap, and soft poplin gathers behind cuff.
+    const pastCuff=T.MathUtils.smoothstep(-x,82,92)
+    const hem=Math.max(0,i-167)
+    const turnIn=hem*hem*.45
+    const stitch=-(1-pastCuff)*(.18*Math.exp(-(((-x-27)/1.2)**2))+.22*Math.exp(-(((-x-80)/1.4)**2)))
+    const overlap=(1-pastCuff)*.85*T.MathUtils.smoothstep(Math.sin(t+.35),.35,.85)
+    const gather=pastCuff*(3.8+1.6*Math.cos(4*t+x*.025)+1.3*Math.sin(2*t-x*.02)+2.2*Math.max(0,-Math.sin(t)))
+    extra=4.4+stitch+overlap+gather-turnIn
+   }else{
+    // Defined 30 mm ribbed knit cuff transitioning into natural pushed-back sweater folds.
+    const pastCuff=T.MathUtils.smoothstep(-x,48,66)
+    const cuffRib=(1-pastCuff)*.42*Math.cos(t*40)
+    const hem=Math.max(0,i-166)
+    const turnIn=hem*hem*.42
+    const bunch=2.6*Math.exp(-(((-x-72)/18)**2))+1.9*Math.exp(-(((-x-112)/24)**2))*(1+.35*Math.cos(t-.5))+1.4*Math.exp(-(((-x-162)/30)**2))*(1+.3*Math.sin(2*t+.4))
+    const crease=pastCuff*(1.5*Math.cos(3*t+x*.032)+1.1*Math.sin(2*t-x*.024)+1.8*Math.max(0,-Math.sin(t)))
+    extra=3.4+cuffRib+pastCuff*3.0+bunch+crease-turnIn
+   }
    p.push(x,(a*expand+extra)*Math.cos(t),(b*expand+extra)*Math.sin(t))
    uv.push(j/144,-x/155)
    const k=i*145+j
    if(i*j)index.push(k-146,k-145,k,k-146,k,k-1)
   }
   const g=new T.BufferGeometry();g.setIndex(index);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
-  const clothSheen=new T.Color(sleeve).lerp(new T.Color(0xffffff),.28)
-  const sleeveMesh=mesh(g,new T.MeshPhysicalMaterial({color:sleeve,map:knitDiff,normalMap:knitNor,normalScale:knitNorScale,roughnessMap:knitRough,roughness:.94,sheen:.52,sheenRoughness:.82,sheenColor:clothSheen,envMapIntensity:.34,side:T.DoubleSide}))
+  const clothSheen=new T.Color(outfit.color).lerp(new T.Color(0xffffff),isShirt?.18:.28)
+  const sleeveMat=isShirt
+   ? new T.MeshPhysicalMaterial({color:outfit.color,map:getPoplin(),bumpMap:getPoplin(),bumpScale:.08,roughness:.76,sheen:.34,sheenRoughness:.68,sheenColor:clothSheen,envMapIntensity:.32,side:T.DoubleSide})
+   : new T.MeshPhysicalMaterial({color:outfit.color,map:knitDiff,normalMap:knitNor,normalScale:knitNorScale,roughnessMap:knitRough,roughness:.94,sheen:.52,sheenRoughness:.82,sheenColor:clothSheen,envMapIntensity:.34,side:T.DoubleSide})
+  const sleeveMesh=mesh(g,sleeveMat)
   sleeveMesh.castShadow=false
   sleeveMesh.receiveShadow=true
+  if(isShirt){
+   // 3D mother-of-pearl cuff button on the outer wrist edge of the barrel cuff.
+   const btnColor=outfit.color==='#f7f6f2'?0xf6f1e6:0x2b2d34
+   const btnMat=new T.MeshPhysicalMaterial({color:btnColor,roughness:.22,metalness:.06,clearcoat:.75,clearcoatRoughness:.18,envMapIntensity:.9})
+   const btn=new T.Mesh(new T.CylinderGeometry(4.6,4.8,1.5,32),btnMat)
+   const bx=-52, by=-(a*1.04+3.6), bz=1.5
+   btn.position.set(bx,by,bz)
+   btn.receiveShadow=true
+   root.add(btn)
+  }
  }
  root.position.z=-b
  const watch=reused??await buildWatch(entry,a,b)

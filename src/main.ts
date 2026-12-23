@@ -3,6 +3,7 @@ import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import * as T from 'three'
 import {createIcons,Camera,Maximize,Move,RotateCcw,Plus,Minus,Play,Pause,Watch,Ruler,Shirt,Search,X} from 'lucide'
 import {build,studio} from './model'
+import type {OutfitSpec} from './model'
 import {WATCHES,brands,typesForBrand,findWatches} from './catalog'
 import {studioAngle,lightColor,setLumePower} from './watches/watch-kit'
 import {wristDelta,centerDial} from './rotation'
@@ -32,6 +33,17 @@ const DEFAULT_ZOOM=.78
 let view=presets[0]
 let current=WATCHES[0],cloth=0,tone=2,hairType=1,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view.tilt,auto=false
 const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
+const outfits:OutfitSpec[]=[
+ {kind:'knit',color:'#2e3034'},
+ {kind:'knit',color:'#2d4668'},
+ {kind:'knit',color:'#fff6e6'},
+ {kind:'knit',color:'#9a9b9e'},
+ {kind:'knit',color:'#2a4438'},
+ {kind:'knit',color:'#c69c6d'},
+ {kind:'shirt',color:'#f7f6f2'},
+ {kind:'shirt',color:'#1f2024'},
+ null
+]
 const size=$('#Wrist input') as HTMLInputElement
 // MSAA covers silhouettes, but a narrow polished bevel can still sample a
 // different light strip in every pixel. Average four subpixel views on the GPU.
@@ -186,7 +198,7 @@ async function update(animateSwap=false){
   card.classList.add('swap')
  }
  const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
- const built=await build(wristCm,tones[tone],['#2e3034','#2d4668','#fff6e6',''][cloth],entry,poses[view.pose],reused,hairType)
+ const built=await build(wristCm,tones[tone],outfits[cloth],entry,poses[view.pose],reused,hairType)
  if(seq!==buildSeq){
   if(reused&&reused.parent===built)arm.add(reused)
   disposeObject(built)
@@ -273,12 +285,37 @@ updateTypes()
 options('#tones',tone,i=>{tone=i;update()})
 options('#hair',hairType,i=>{hairType=i;update()})
 options('#Outfit',0,i=>{cloth=i;update()})
-options('#Scene',0,i=>{
- view=presets[i]
- surroundings(scene,i,softbox,queue)
+const sceneLoad=$('#scene-load')
+options('#Scene',0,async i=>{
+ closePanel()
+ const next=presets[i]
+ const useFade=!reducedMotion
+ if(next.image){
+  sceneLoad.querySelector('span')!.textContent='Loading '+next.title+'…'
+  sceneLoad.hidden=false
+ }
+ const ok=await surroundings(scene,i,softbox,()=>{
+  if(!useFade)return
+  renderer.render(scene,camera)
+  fade.width=canvas.width; fade.height=canvas.height
+  fade.getContext('2d')?.drawImage(canvas,0,0)
+  fade.classList.remove('active')
+  fade.style.opacity='1'
+ })
+ if(!ok)return
+ sceneLoad.hidden=true
+ view=next
  $('footer').textContent=view.title+'   /   Estimated fit'
  applyLighting()
- update();closePanel();reset()
+ reset()
+ await update()
+ if(useFade){
+  draw()
+  requestAnimationFrame(()=>{
+   fade.classList.add('active')
+   fade.style.opacity='0'
+  })
+ }
 })
 function applyLighting(){
  const a=view.sun
