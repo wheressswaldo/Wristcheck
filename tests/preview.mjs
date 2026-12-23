@@ -62,6 +62,10 @@ async function desktop(){
   assert.deepEqual(await cut(page),[],id)
  }
 
+ // The price is the last caption line, and says when it is an old one
+ const price=id=>page.locator(`[data-model=${id}] span`).last().innerText()
+ assert.deepEqual([await price('rolex-submariner-date'),await price('patek-nautilus-5711')],['$11,350','Was $34,890'])
+
  // Search and brands
  assert.equal(await tiles(),32)
  assert.equal(await page.locator('#brands button').count(),9)

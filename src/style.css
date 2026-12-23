@@ -77,7 +77,7 @@ h1{font-size:20px;font-weight:650;font-stretch:104%;line-height:1.2;letter-spaci
 #details,#wears{color:var(--soft);font-size:14px;margin-top:2px}
 #details{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wears{display:none}
-#panels{position:relative;height:150px}
+#panels{position:relative;height:166px}
 #tabs{order:1;display:flex;border-top:1px solid var(--line)}
 #tabs button{flex:1;height:50px;font-size:14px;font-weight:550;color:var(--soft);position:relative}
 #tabs button[aria-selected=true]{color:var(--ink)}
@@ -120,7 +120,7 @@ body:not(.browsing) #models h3{display:none}
 body:not(.browsing) #models button{flex:0 0 88px}
 /* The button at the start of a strip that opens all of it */
 .browse{
- position:absolute;z-index:1;left:0;top:0;width:84px;height:100%;padding:0 0 46px var(--gap);
+ position:absolute;z-index:1;left:0;top:0;width:84px;height:100%;padding:0 0 62px var(--gap);
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
  background:var(--surface);font-size:13px;font-weight:600;line-height:1.2
 }
@@ -190,7 +190,7 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
  #sleeve h2{display:none}
  #sleeve{grid-template-columns:1fr!important}
  #sleeve .segments button{padding:0 6px}
- #views{left:50%;transform:translateX(-50%);bottom:calc(var(--dock,280px) + 12px);transition:translate var(--slide)}
+ #views{left:50%;transform:translateX(-50%);bottom:calc(var(--dock,296px) + 12px);transition:translate var(--slide)}
  .browsing #dock{top:calc(var(--top) + 56px)}
  .browsing #panels{flex:1;height:auto;min-height:0}
  .browsing :is(#watch,#tabs){display:none}
@@ -214,12 +214,12 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
  #save span{display:none}
  /* The arrow sits in the top margin of the sheet. */
  .folded #dock{transform:translateY(100%)}
- #fold{z-index:2;left:50%;bottom:calc(var(--dock,280px) - 24px);width:48px;height:24px;margin-left:-24px;transition:translate var(--slide)}
+ #fold{z-index:2;left:50%;bottom:calc(var(--dock,296px) - 24px);width:48px;height:24px;margin-left:-24px;transition:translate var(--slide)}
  #fold:before{inset:-10px -4px 0}
  #fold svg{rotate:90deg}
- .folded #fold{translate:0 calc(var(--dock,280px) - 24px);box-sizing:content-box;padding-bottom:var(--bottom);border-radius:12px 12px 0 0}
+ .folded #fold{translate:0 calc(var(--dock,296px) - 24px);box-sizing:content-box;padding-bottom:var(--bottom);border-radius:12px 12px 0 0}
  .folded #fold svg{rotate:-90deg}
- .folded #views{translate:0 calc(var(--dock,280px) - 24px - var(--bottom))}
+ .folded #views{translate:0 calc(var(--dock,296px) - 24px - var(--bottom))}
  .browsing #fold{display:none}
 }
 

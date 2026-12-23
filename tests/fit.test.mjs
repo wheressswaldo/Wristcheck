@@ -34,6 +34,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
   for(const field of ['brand','type','name','label','reference','size','material']){
    assert.ok(typeof w[field]==='string'&&w[field].trim().length>0,w.id+' missing '+field)
   }
+  assert.ok(Number.isInteger(w.price)&&w.price>0,w.id+' missing price')
   assert.ok(w.pinionHeight>5 && w.pinionHeight<14)
   assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===21600 || w.beatRate===28800)
  }

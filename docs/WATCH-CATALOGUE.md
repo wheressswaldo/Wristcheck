@@ -47,7 +47,25 @@ Band widths run from the case toward the clasp; the second value is the target w
 
 ---
 
-## 2. Model-Specific Notes & Photo References
+## 2. Retail Prices
+
+US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in [catalog.ts](../src/catalog.ts); after changing them, update the date here and in the footer of `index.html`. `retired` marks a watch that is no longer made, with its last US list price. Never use market or resale prices.
+
+| Watches | Source |
+| --- | --- |
+| Rolex, except the Pepsi | The page of each exact reference on rolex.com/en-us. Price depends on the bracelet: a Jubilee costs $200 more. |
+| GMT-Master II Pepsi (retired April 2026) | [Last list price on Jubilee](https://originalpricing.com/original-rolex-prices/) |
+| Tissot, Grand Seiko, Speedmaster, Black Bay 54 | The brands' own US pages |
+| Black Bay 58 `79030N` (retired 2026) | Last price, [WatchCharts](https://watchcharts.com/watch_model/326-tudor-black-bay-58-79030n/overview) and [The Watchology](https://thewatchology.com/articles/tudor/tudor-black-bay-58-price-history/) |
+| Tank Must (retired) | Last prices, [small](https://watchcharts.com/watch_model/33567-cartier-tank-must-small-wsta0042/overview) (June 2024) and [large](https://watchcharts.com/watches/brand/cartier/tank) |
+| Santos | WatchCharts, September 2026: [medium](https://watchcharts.com/watch_model/35440-cartier-santos-medium-wssa0029/overview), [large](https://watchcharts.com/watch_model/35441-cartier-santos-large-wssa0018/overview). Cartier's own page could not be opened. |
+| Royal Oak | WatchCharts, September 2026: [37](https://watchcharts.com/watch_model/35577-audemars-piguet-royal-oak-selfwinding-37-stainless-steel-15550st/overview), [41](https://watchcharts.com/watch_model/41727-audemars-piguet-royal-oak-self-15510st/overview). AP's page does not load its price. |
+| Calatrava 6119R | Dealer [list price](https://www.the1916company.com/patek-philippe/), after the [US price cut of February 2026](https://www.luxurybazaar.com/grey-market/patek-philippe-price-decrease-2026/). Patek publishes none. |
+| Nautilus 5711 (retired 2021) | [Last US list price](https://www.thewatchgoat.com/models/patek-philippe/nautilus/5711-1a/) |
+
+---
+
+## 3. Model-Specific Notes & Photo References
 
 ### Rolex
 
