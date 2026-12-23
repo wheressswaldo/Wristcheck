@@ -18,6 +18,8 @@ export type Load=()=>Promise<Loaded>
 
 const {smootherstep,lerp,clamp}=T.MathUtils
 const ZOOM=.74
+/** The hands stay out of the picture for at least this many seconds, as they would to put one watch down and pick up the next. */
+const BEAT=.4
 /** The longest stretch, in seconds, that the watch and the hands may move in one go. */
 const STEP=.025
 
@@ -40,6 +42,13 @@ class Swap implements Drive {
  private loading=false
  private finish!:()=>void
  private pinionFrom:number
+ /** When the watch on its way in started, on the clock of its moves, and how far its wrist was off then. */
+ private top=1
+ private drift=0
+ /** The view while the next watch loads. */
+ private still:ReturnType<Drive['pose']>|null=null
+ /** The watch that came off has left the picture. */
+ private gone=false
  private stopped=false
  private other:OtherHand|null=null
  /** Time that the last step of the frame being drawn has to catch up on. */
@@ -107,42 +116,53 @@ class Swap implements Drive {
   const {wearing}=this
   if(!wearing||this.loading)return
   this.time=clamp(this.time+seconds*wearing.pace*this.direction,0,wearing.length)
-  if(this.direction>0&&this.time>=wearing.length)void this.change()
+  if(this.direction>0&&(this.gone||this.time>=wearing.length))void this.change()
   if(this.arriving&&this.time<=0)this.end()
  }
- private view(){
+ private view():ReturnType<Drive['pose']>{
+  if(this.loading)return this.still!
   const {from,wearing,viewer,time}=this
   if(!wearing)return {...from,pinion:viewer.pinion}
-  const away=smootherstep(time,0,.7)
+  const away=smootherstep(time,0,.7),{top}=this
   return {
-   roll:wearing.roll(time,from.roll,this.arriving),
+   roll:wearing.roll(time,from.roll,this.arriving)+(this.arriving?this.drift*smootherstep(time,top-.6,top):0),
    tilt:lerp(from.tilt,viewer.preset.tilt,away),
    zoom:lerp(from.zoom,ZOOM,away),
    // The frame settles on the height of the next dial while the hand is away.
-   pinion:lerp(viewer.pinion,this.arriving||this.loading?this.pinionFrom:viewer.pinion,smootherstep(time,wearing.length*.55,wearing.length))
+   pinion:this.arriving?lerp(viewer.pinion,this.pinionFrom,smootherstep(time,top*.55,top)):viewer.pinion
   }
  }
- settle(){if(!this.loading)this.wearing?.act(this.time,this.passed,this.arriving)}
+ settle(){
+  const {wearing}=this
+  if(!wearing||this.loading)return
+  wearing.act(this.time,this.passed,this.arriving)
+  // Nobody has to wait for the rest of the way out.
+  this.gone=!this.arriving&&wearing.carrying(this.time)&&wearing.hidden()
+ }
  private async change(){
-  const {viewer}=this
+  const {viewer}=this,{roll,pinion}=this.still=this.view()
   this.loading=true
+  this.gone=false
+  this.pinionFrom=pinion
+  const beat=new Promise(done=>setTimeout(done,BEAT*1000/Math.max(this.hurry,speed)))
   let load:Load,next:Loaded
   do next=await (load=this.load)()
   while(load!==this.load&&!this.stopped)
   if(this.stopped)return
   this.wearing!.dispose()
-  this.pinionFrom=viewer.pinion
   // It stays out of sight until the hand has it. Pictures are drawn all the while.
   next.watch.visible=false
   viewer.show(next)
   // Compile the finished watch as well as the bending one, so nothing stalls when the clasp closes.
   await viewer.renderer.compileAsync(next.watch,viewer.camera,viewer.scene)
   if(this.stopped)return
-  this.wearing=new Wearing(viewer,next.watch,hands!.posable,this.other!)
-  this.time=this.wearing.length
-  // The band hangs still by the time it comes into view.
-  this.wearing.prepare()
-  await viewer.renderer.compileAsync(next.watch,viewer.camera,viewer.scene)
+  this.other!.aside(()=>{
+   const wearing=this.wearing=new Wearing(viewer,next.watch,hands!.posable,this.other!)
+   // The band hangs still by the time it comes into view.
+   this.time=this.top=wearing.prepare()
+   this.drift=roll-wearing.roll(this.time,this.from.roll,true)
+  })
+  await Promise.all([viewer.renderer.compileAsync(next.watch,viewer.camera,viewer.scene),beat])
   if(this.stopped)return
   next.watch.visible=true
   this.last=performance.now()

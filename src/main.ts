@@ -18,7 +18,7 @@ import {setupViews} from './ui/views.ts'
 import {currentWatch,describe,fitName,neighbour,setupWatches} from './ui/watches.ts'
 import {Viewer} from './viewer.ts'
 import {setSwapSpeed,skipSwap,swapWatch} from './swap.ts'
-import {buildWatch,refit} from './watches/index.ts'
+import {buildWatch,fetchWatch,refit} from './watches/index.ts'
 
 // The largest downloads start before anything is built.
 const dress=()=>loadArm({hair:settings.hair,outfit:outfit()})
@@ -120,6 +120,8 @@ async function wear(watch:WatchEntry){
  await painted()
  if(watch.id!==settings.watch)return
  if(!settings.animateSwap)return viewer.crossfade(update)
+ // It downloads while the old one comes off.
+ fetchWatch(watch.id)
  const {tone,hair,cm}=settings
  await swapWatch(viewer,async()=>{
   const next=await loadWatch()

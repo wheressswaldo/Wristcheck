@@ -52,6 +52,10 @@ const OPEN=20
 const HANG=-28
 /** How fast a hand pushes the band aside, in mm/s. */
 const ASIDE=400
+/** How far the skin and the sleeve reach around a joint of the hand and of the forearm, in mm. */
+const FLESH=14,SLEEVE=50
+/** How fast the hand that wears the watch may fold or open, per second. */
+const FOLDING=2.5
 /** Fingers yield before the hand does. */
 const FREE={move:.5,turn:1,bend:1}
 
@@ -64,6 +68,8 @@ const seat=(hand:PosableHand,forward:T.Vector3,back:T.Vector3,palm:T.Vector3)=>{
 interface Slice {top:number;middle:number;side:number}
 interface Edges {top:number;under:number;left:number;right:number}
 const STEP=4
+/** Steps in time to look for the moment a watch comes into the picture, in seconds. */
+const STRIDE=.025
 /** The last bones of the fingers point away from the rest, over this length. */
 const BENT=32
 
@@ -77,6 +83,7 @@ export class OtherHand {
  private space:T.Object3D
  private own:T.Quaternion[]
  private eased:Bends=NARROW
+ private narrow=0
  private palm:{bone:T.Bone;open:T.Quaternion;folded:T.Quaternion}[]=[]
 
  constructor(arm:Arm,space:T.Object3D){
@@ -137,8 +144,8 @@ export class OtherHand {
   * folded until the band is over the knuckles. The fingers dip one after the other as
   * it slides along them, and all of them press together in a `snug` band.
   */
- pose(narrow:number,x:number,snug:number,seconds:number){
-  const {hand,own}=this
+ pose(wanted:number,x:number,snug:number,seconds:number){
+  const {hand,own}=this,most=FOLDING*seconds,narrow=this.narrow=clamp(wanted,this.narrow-most,this.narrow+most)
   if(narrow>0){
    const want={} as Bends,past=span(x,115,150)
    FINGERS.forEach((f,i)=>{
@@ -152,9 +159,24 @@ export class OtherHand {
   this.fold(narrow)
   this.refresh()
  }
- restore(){
+ /** Work with the hand at rest, and put it back the way it was. */
+ aside(work:()=>void){
+  const {eased,narrow}=this,bones=[...this.arm.joints.values()],kept=bones.map(b=>b.quaternion.clone())
+  this.rest()
+  this.refresh()
+  work()
+  bones.forEach((b,i)=>b.quaternion.copy(kept[i]))
+  this.eased=eased
+  this.narrow=narrow
+  this.refresh()
+ }
+ private rest(){
   this.hand.blend(this.own,this.own,0)
   this.fold(0)
+  this.narrow=0
+ }
+ restore(){
+  this.rest()
   this.arm.shade(1)
  }
 }
@@ -269,9 +291,41 @@ export class Wearing {
    closed:1-span(t,from,from+.32)
   }
  }
- /** Get the next watch ready out of sight: clasp unfolded, and the band hanging still. */
+ /** Get the next watch ready out of sight: clasp unfolded, and the band hanging still. Returns the last moment before it comes into the picture. */
  prepare(){
-  for(let i=0;i<48;i++)this.act(this.length,.025,true,i<20)
+  const {length,viewer:{mount}}=this
+  for(let i=0;i<48;i++)this.act(length,.025,true,i<20)
+  mount.updateWorldMatrix(true,false)
+  const far=this.aim(length,true).position,turned=mount.getWorldQuaternion(new T.Quaternion())
+  let t=length
+  while(t>this.score.slide[0]&&this.hidden(this.aim(t-STRIDE,true).position.sub(far).applyQuaternion(turned)))t-=STRIDE
+  // Carry it there without a swing.
+  this.frame=this.wall=null
+  for(let i=0;i<8;i++)this.act(t,.025,true)
+  return t
+ }
+ /** Whether the hand has the watch at a moment. */
+ carrying(t:number){return t>this.score.slide[0]}
+ /** Whether the watch and the hand that carries it are out of the picture, also when moved by a `shift` in the room. */
+ hidden(shift=V(0,0,0)){
+  const {viewer:{camera,mount},rig,hand}=this,ball=new T.Sphere()
+  const picture=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  const seen=()=>{
+   ball.center.add(shift)
+   return picture.intersectsSphere(ball)
+  }
+  for(const {middle,radius} of rig.plates){
+   ball.center.copy(middle).applyMatrix4(mount.matrixWorld)
+   ball.radius=radius
+   if(seen())return false
+  }
+  hand.arm.updateWorldMatrix(true,true)
+  for(const [name,joint] of hand.arm.joints){
+   ball.center.setFromMatrixPosition(joint.matrixWorld)
+   ball.radius=name.startsWith('forearm')?SLEEVE:FLESH
+   if(seen())return false
+  }
+  return true
  }
  /** Move everything on by some time. The wrist has its place already. */
  act(t:number,seconds:number,arriving:boolean,opening=false){

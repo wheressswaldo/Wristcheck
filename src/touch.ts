@@ -159,9 +159,9 @@ export class Plate implements Surface {
  /** From the space of the plate to the space things are measured in. Never scales. */
  readonly matrix=new T.Matrix4()
  private inverse=new T.Matrix4()
- private middle=new T.Vector3()
+ readonly middle=new T.Vector3()
  private center:T.Vector3
- private radius:number
+ readonly radius:number
  private edges:{x:number;y:number;nx:number;ny:number;length:number}[]
  readonly outline:T.Vector2[]
  readonly low:number

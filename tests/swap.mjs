@@ -3,10 +3,12 @@ import {createServer} from 'vite'
 // Takes every watch off and puts it on again, and fails when a band flies up: when it
 // rises faster than hands and gravity can move it, both in the room and against its case.
 // It also fails when a watch gets stuck and is left behind by the hand that carries it. ONLY=rolex-day-date-40 checks one watch,
-// SPEED=3 runs the animation three times as fast and CM=14 sets the wrist.
+// SPEED=3 runs the animation three times as fast, CM=14 sets the wrist and VIEW=390x844 the window.
+// A narrow window turns the hands around sooner, since the watch is out of it sooner.
 const MOST=700,BEHIND=40,PAGES=4
-const {ONLY,SPEED=1,CM=17.145}=process.env
-const server=await createServer({server:{host:'127.0.0.1',port:4174},logLevel:'error'})
+const {ONLY,SPEED=1,CM=17.145,VIEW='320x200'}=process.env
+const [width,height]=VIEW.split('x').map(Number)
+const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'})
 await server.listen()
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--no-proxy-server']})
 
@@ -54,9 +56,9 @@ async function measure([id,speed,cm]){
 let failed=0
 try{
  const open=async()=>{
-  const page=await browser.newPage({viewport:{width:320,height:200}})
+  const page=await browser.newPage({viewport:{width,height}})
   page.on('pageerror',e=>{failed++;console.log(e.message)})
-  await page.goto('http://127.0.0.1:4174/')
+  await page.goto(server.resolvedUrls.local[0])
   await page.waitForFunction(()=>window.wristcheck?.viewer.watchModel,null,{timeout:120000})
   return page
  }

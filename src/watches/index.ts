@@ -15,11 +15,17 @@ export function refit(watch:Group,a:number,b:number){
  (watch.userData.refit as (a:number,b:number)=>void)(a,b)
 }
 
+const fetched=async(id:string)=>{
+ const {models,prepare}=await files[`./models/${byId(id)!.model}.ts`]()
+ await prepare?.(id)
+ return models[id]
+}
+/** Download what a watch needs ahead of time. Building it reports what goes wrong. */
+export const fetchWatch=(id:string)=>void fetched(id).catch(()=>{})
+
 /** Build a watch for a wrist whose cross section has half axes a and b. */
 export async function buildWatch(id:string,a:number,b:number){
- const {model}=byId(id)!,{models,prepare}=await files[`./models/${model}.ts`]()
- await prepare?.(id)
- const watch=models[id](a,b)
+ const watch=(await fetched(id))(a,b)
  watch.name='watch'
  mergeParts(watch)
  return watch

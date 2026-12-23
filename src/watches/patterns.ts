@@ -6,10 +6,17 @@ type Order=readonly [name:PatternName,a:number,b:number]
 /** Patterns that are made but not on a canvas yet. */
 const ready=new Map<string,Partial<Pattern>>()
 
+/** Patterns on their way. */
+const making=new Map<string,Promise<void>>()
+
 /** Make a pattern in the background, so the page keeps moving. Await it before the watch is built. */
 export async function preparePattern(order:Order){
  const key=order.join()
  if(ready.has(key)||typeof Worker==='undefined')return
+ if(!making.has(key))making.set(key,make(order,key).finally(()=>making.delete(key)))
+ await making.get(key)
+}
+async function make(order:Order,key:string){
  const worker=new Worker(new URL('./pattern-worker.ts',import.meta.url),{type:'module'})
  try{
   const pattern=await new Promise<Pattern>((done,fail)=>{
