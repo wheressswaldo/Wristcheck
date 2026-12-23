@@ -4,7 +4,7 @@ import type {Fit} from '../bracelet-styles.ts'
 import {buildLugs,traced} from '../case.ts'
 import {inscription} from '../dial-print.ts'
 import {pathRecess} from '../engraving.ts'
-import {coin,facets,facing,flutes,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {box,coin,facets,facing,flutes,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,needsPaint,sharedStd} from '../materials.ts'
 import {fitBand} from '../wrist.ts'
@@ -56,8 +56,12 @@ function emblem(parent:T.Object3D,w:number,h:number,depth:number,material:T.Mate
 }
 
 const R={snowflake:16.15,shunbun:15.45}
-/** Pivot, reach and grooved band of the power reserve. */
-const RESERVE={x:-3.2,y:-5.7,r:4.85,band:3.4}
+/**
+ * Power reserve, measured on the maker's front pictures: pivot, reach, inner edge of the
+ * grooves, distance from the pivot to both straight walls, and the hand of a full watch.
+ * The scale runs from 12 o'clock to the hand, and its lower wall lies below the hand.
+ */
+const RESERVE={x:-3.2,y:-5.7,r:4.9,band:3.38,wall:.57,full:99.5*pi/180}
 
 const S=2048
 const pattern=(variant:Variant)=>[variant==='shunbun'?'blossom':'snow',S,S/2/(R[variant]*1.03)] as const
@@ -115,36 +119,40 @@ function dialFace(variant:Variant){
  return material
 }
 
-/** A sunken fan with a grooved rim, turned rings around the pivot and a slot at both ends. */
+/** A sunken fan with a grooved rim and turned rings around the pivot. */
 function drawReserve(ctx:CanvasRenderingContext2D,relief:boolean,pink:boolean){
- const {x,y,r,band}=RESERVE,first=pi*1.055,last=pi*1.5
+ const {x,y,r,band,wall,full}=RESERVE,hub=.87
+ // Angles run from 12 o'clock toward 9, like the rotation of the hand.
+ const turn=(a:number)=>-pi/2-a
+ const at=(a:number,along:number,below=0):Pair=>[-sin(a)*along-cos(a)*below,-cos(a)*along+sin(a)*below]
+ const reach=Math.sqrt(r*r-wall*wall),foot=Math.sqrt(hub*hub-wall*wall),slant=Math.asin(wall/r)
+ const top=at(0,reach,-wall),low=at(full,reach,wall),heel=at(full,foot,wall),neck=at(0,foot,-wall)
+ const fan=new Path2D()
+ fan.moveTo(...neck)
+ fan.arcTo(...top,...at(.12,r),.3)
+ fan.arc(0,0,r,turn(.03),turn(full+slant-.05),true)
+ fan.arcTo(...low,...heel,.15)
+ fan.lineTo(...heel)
+ fan.arc(0,0,hub,Math.atan2(heel[1],heel[0]),Math.atan2(neck[1],neck[0]),true)
+ fan.closePath()
+
  ctx.save(); ctx.translate(x,-y)
- ctx.beginPath()
- ctx.arc(0,0,r,-(tau-first)-tau*0,last-tau)
- ctx.arc(.55,-r+.35,.35,-pi/2,0); ctx.lineTo(.9,0); ctx.arc(0,0,.9,0,pi*.75)
- ctx.closePath()
- ctx.save(); ctx.clip()
+ ctx.save(); ctx.clip(fan)
  ctx.fillStyle=relief?'#5c5c5c':pink?'#ecd0cd':'#e8e9e9'; ctx.fillRect(-6,-6,12,12)
  ctx.lineWidth=.05
  for(let q=1;q<band;q+=.12){
   ctx.strokeStyle=relief?'rgba(200,200,200,.35)':'rgba(255,255,255,.4)'
   ctx.beginPath(); ctx.arc(0,0,q,0,tau); ctx.stroke()
  }
- const n=30
- for(let i=0;i<n;i++){
-  const a=lerp(pi*1.02,last-.02,i/n)-tau,step=(last-pi*1.02)/n
-  for(const [from,to,tone] of [[0,.42,relief?'#383838':pink?'rgba(158,112,112,.62)':'rgba(120,124,128,.55)'],[.42,1,relief?'#c8c8c8':'rgba(255,255,255,.6)']] as const){
-   ctx.fillStyle=tone
-   ctx.beginPath(); ctx.arc(0,0,r-.1,a+from*step,a+to*step); ctx.arc(0,0,band,a+to*step,a+from*step,true); ctx.fill()
-  }
+ const n=19,start=8*pi/180,step=4.85*pi/180
+ for(let i=0;i<n;i++)for(const [from,to,tone] of [[0,.42,relief?'#383838':pink?'rgba(158,112,112,.45)':'rgba(120,124,128,.45)'],[.42,1,relief?'#c8c8c8':'rgba(255,255,255,.6)']] as const){
+  const a=turn(start+(i+from)*step),b=turn(start+(i+to)*step)
+  ctx.fillStyle=tone
+  ctx.beginPath(); ctx.arc(0,0,r-.1,a,b,true); ctx.arc(0,0,band,b,a); ctx.fill()
  }
  ctx.restore()
  if(!relief){
-  ctx.strokeStyle=pink?'rgba(120,78,82,.9)':'rgba(84,88,94,.85)'; ctx.lineWidth=.09; ctx.stroke()
-  ctx.fillStyle='#2a2b2d'
-  for(const [a,l] of [[pi*1.035,.95],[last-.03,.75]]){
-   ctx.save(); ctx.rotate(a-tau); ctx.fillRect(r-.35-l,-.12,l,.24); ctx.restore()
-  }
+  ctx.strokeStyle=pink?'rgba(140,96,98,.6)':'rgba(84,88,94,.5)'; ctx.lineWidth=.07; ctx.stroke(fan)
  }
  ctx.restore()
 }
@@ -298,9 +306,11 @@ export function grandseiko(a:number,b:number,variant:Variant){
  const rings=[ring(0,.04),ring(.3,.34),ring(.52,.34),ring(.57,.01)]
  for(let k=1;k<4;k++)facets(date,[0,1,2,3].map(i=>[rings[k-1][i],rings[k-1][(i+1)%4],rings[k][(i+1)%4],rings[k][i]]),k===2?MAT.steelSatin:MAT.steel)
 
- const reserve=groupAt(p,RESERVE.x,RESERVE.y,.16,98*pi/180)
- slab(reserve,[[-.17,-.2],[.17,-.2],[.05,4.5],[-.05,4.5]],MAT.steel,.02,.08,.015)
- coin(reserve,MAT.steel,.6,0,.16)
+ // Raised marks at both ends of the scale. The hand of a full watch covers the lower one.
+ for(const angle of [0,RESERVE.full])box(groupAt(p,RESERVE.x,RESERVE.y,0,angle),MAT.steel,0,4.03,.03,.4,1.05,.14)
+ const reserve=groupAt(p,RESERVE.x,RESERVE.y,.16,RESERVE.full)
+ slab(reserve,[[-.22,0],[.22,0],[.1,4.55],[-.1,4.55]],MAT.steel,.02,.08,.015)
+ coin(reserve,MAT.steel,.56,0,.16)
  coin(reserve,MAT.steelSatin,.42,.16,.05)
 
  const hour=groupAt(p,0,0,.72,58*pi/180)
