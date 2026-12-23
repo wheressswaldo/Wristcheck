@@ -180,6 +180,66 @@ export const presets:ScenePreset[]=[
   sun:.65,power:2.28,color:0xffecc8,fill:.95,softness:4.5,
   hemiSky:0xd8e8cc,hemiGround:0x3d482a,hemiPower:.44,metalExposure:.96,lume:0,
   image:'forest.jpg',blur:.0030,brightness:.92
+ },
+ {
+  title:'Botanical house',pose:2,height:138,width:132,angle:.28,roll:-.14,tilt:.12,
+  sun:.10,power:2.34,color:0xfffdf4,fill:1.15,softness:6.0,
+  hemiSky:0xf6f8f2,hemiGround:0x4a5642,hemiPower:.48,metalExposure:1.04,lume:0,
+  image:'greenhouse.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Golf fairway',pose:2,height:134,width:132,angle:.32,roll:-.12,tilt:.16,
+  sun:-.38,power:2.68,color:0xffe8c4,fill:.95,softness:2.4,
+  hemiSky:0xdceeff,hemiGround:0x4e6634,hemiPower:.50,metalExposure:1.12,lume:0,
+  image:'golf.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Manhattan dusk',pose:0,height:142,width:130,angle:.26,roll:-.11,tilt:.08,
+  sun:-.35,power:1.05,color:0xa4bce8,fill:.46,softness:9.0,
+  hemiSky:0x486699,hemiGround:0x161c28,hemiPower:.28,metalExposure:.46,lume:.65,
+  image:'manhattan-dusk.jpg',blur:.0028,brightness:.85
+ },
+ {
+  title:'Candlelit dinner',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:-.38,power:1.08,color:0xffba70,fill:.52,softness:8.5,
+  hemiSky:0x704620,hemiGround:0x181412,hemiPower:.22,metalExposure:.44,lume:.48,
+  image:'dinner.jpg',blur:.0028,brightness:.84
+ },
+ {
+  title:'Autumn cabin',pose:0,height:138,width:130,angle:.28,roll:-.13,tilt:.14,
+  sun:-.38,power:2.62,color:0xfff0d8,fill:.92,softness:2.4,
+  hemiSky:0xd4e8ff,hemiGround:0x6b553b,hemiPower:.48,metalExposure:1.12,lume:0,
+  image:'cabin.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Milan arcade',pose:2,height:138,width:132,angle:.28,roll:-.13,tilt:.12,
+  sun:.75,power:2.65,color:0xfff2dc,fill:1.08,softness:2.6,
+  hemiSky:0xe4f0ff,hemiGround:0x99866e,hemiPower:.50,metalExposure:1.10,lume:0,
+  image:'milan.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Café racer',pose:1,height:133,width:125,angle:.08,roll:-.085,tilt:.06,
+  sun:.70,power:2.72,color:0xfff3de,fill:.94,softness:2.2,
+  hemiSky:0xd8ecff,hemiGround:0x455046,hemiPower:.48,metalExposure:1.14,lume:0,
+  image:'motorcycle.jpg',blur:.0024,brightness:.94
+ },
+ {
+  title:'Jazz cellar',pose:0,height:142,width:128,angle:.24,roll:-.12,tilt:.08,
+  sun:.35,power:.88,color:0xffc694,fill:.44,softness:9.0,
+  hemiSky:0x3b4d7c,hemiGround:0x1c120b,hemiPower:.24,metalExposure:.42,lume:.75,
+  image:'jazz-club.jpg',blur:.0030,brightness:.84
+ },
+ {
+  title:'Starlit camp',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:-.35,power:.36,color:0x8cb4ec,fill:.24,softness:10,
+  hemiSky:0x243b68,hemiGround:0x090b12,hemiPower:.15,metalExposure:.19,lume:1.0,
+  image:'starlit-camp.jpg',blur:.0022,brightness:.82
+ },
+ {
+  title:'Tuscan vineyard',pose:2,height:136,width:132,angle:.28,roll:-.14,tilt:.16,
+  sun:-.38,power:2.78,color:0xffd8a4,fill:1.04,softness:2.5,
+  hemiSky:0xffe4bc,hemiGround:0x6b5b38,hemiPower:.48,metalExposure:1.06,lume:0,
+  image:'vineyard.jpg',blur:.0030,brightness:.93
  }
 ]
 
