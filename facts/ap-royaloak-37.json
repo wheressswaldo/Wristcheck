@@ -16,5 +16,13 @@
   "x": 541.3,
   "y": 439.9,
   "scale": 15.83
- }
+ },
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "toward 3 o'clock",
+   "upTo": 7,
+   "why": "the photo shows another date"
+  }
+ ]
 }

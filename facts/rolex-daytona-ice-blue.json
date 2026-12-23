@@ -33,5 +33,13 @@
    "from": 0,
    "to": 360
   }
+ ],
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "x 17.5, y 13.9",
+   "upTo": 2,
+   "why": "the view between a pusher and the case, which is open on the real watch too"
+  }
  ]
 }

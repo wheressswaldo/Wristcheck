@@ -44,13 +44,13 @@ const dialPrint=canvasTex(2048,2048,c=>{
  ground.addColorStop(0,'#1a1b1e');ground.addColorStop(1,'#0e0f11')
  c.fillStyle=ground;c.fillRect(-DIAL,-DIAL,DIAL*2,DIAL*2)
 
- // Four divisions to a second, as the movement beats.
+ // Three divisions to a second, as the movement beats.
  c.fillStyle='#eef1f5'
- for(let i=0;i<240;i++){
-  if(i%20===0)c.fillRect(-.09,-15,.18,.55)
-  else if(i%4===0)c.fillRect(-.036,-14.95,.072,2.37)
+ for(let i=0;i<180;i++){
+  if(i%15===0)c.fillRect(-.09,-15,.18,.55)
+  else if(i%3===0)c.fillRect(-.036,-14.95,.072,2.37)
   else c.fillRect(-.035,-14.95,.07,.54)
-  c.rotate(tau/240)
+  c.rotate(tau/180)
  }
 
  const print='#e9ecef'
@@ -114,14 +114,14 @@ const tachymeter=canvasTex(2048,2048,c=>{
  const angle=(rate:number)=>60/rate*tau
  for(let rate=61;rate<=135;rate++){
   if(rate<100?rate%5===0&&rate<=90:rate%10!==5)continue
-  c.save();c.rotate(angle(rate));c.fillRect(-.04,-18.28,.08,.62);c.restore()
+  c.save();c.rotate(angle(rate));{const length=rate%10===5&&rate>90?.95:.61;c.fillRect(-.04,-17.52-length,.08,length)};c.restore()
  }
  for(const rate of [...RATES.map(([rate])=>rate),450]){
-  c.beginPath();c.arc(sin(angle(rate))*17.95,-cos(angle(rate))*17.95,.15,0,tau);c.fill()
+  c.beginPath();c.arc(sin(angle(rate))*17.82,-cos(angle(rate))*17.82,.15,0,tau);c.fill()
  }
  for(const [rate,x,y] of RATES){
-  // The one is a plain bar.
-  const text=String(rate).replace('1','I'),w=text.length===2?1.23:text[0]==='I'?1.52:1.72
+  // The ones are plain bars.
+  const text=String(rate).replaceAll('1','I'),w=text.length===2?1.23:text[0]==='I'?1.52:1.72
   inscription(c,text,-y,w-.12,.88,13.5,x)
  }
  ;[...'TACHYMÈTRE'].forEach((letter,i)=>{
@@ -229,7 +229,7 @@ export function speedmaster(a:number,b:number){
   box(hand,lume,0,(2.3+lume1)/2,.21,half*.9,lume1-2.3,.05,.01)
   coin(hand,whiteLacquer,1.4,0,.17)
  }
- const chrono=groupAt(p,0,0,1.58,136.5*pi/180)
+ const chrono=groupAt(p,0,0,1.58)
  slab(chrono,outline([[.17,0],[.42,-3.5],[0,-4.2]]),whiteLacquer,.02,.09,.015)
  slab(chrono,outline([[.13,0],[.1,8.35],[.63,9.05],[.08,11],[.045,14.6]]),whiteLacquer,.02,.09,.015)
  slab(chrono,[[-.42,9.12],[0,8.72],[.42,9.12],[0,10.55]],lume,.1,.035,.01)

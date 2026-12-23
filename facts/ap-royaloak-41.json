@@ -16,5 +16,19 @@
   "y": 439.4,
   "scale": 14.77,
   "seconds": 22
- }
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "x -6.7, y -26.3",
+   "upTo": 2.5,
+   "why": "the open space beside a stud between two links, which the real bracelet has too"
+  },
+  {
+   "check": "detail",
+   "near": "toward 5 o'clock",
+   "upTo": 18,
+   "why": "the edges of the raised squares catch the light on other sides"
+  }
+ ]
 }

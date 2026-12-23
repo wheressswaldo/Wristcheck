@@ -4,7 +4,6 @@ export interface Finding {check:string;level:Level;text:string;value?:number}
 /** Collects what the checks find. A doubt needs a look, a failure needs a fix. */
 export class Report {
  readonly findings:Finding[]=[]
- get failed(){return this.findings.some(f=>f.level==='fail')}
  add(check:string,level:Level,text:string,value?:number){this.findings.push({check,level,text,value})}
  fail(check:string,text:string){this.add(check,'fail',text)}
  doubt(check:string,text:string){this.add(check,'doubt',text)}

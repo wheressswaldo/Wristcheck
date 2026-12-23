@@ -12,7 +12,8 @@
   "seconds": 118,
   "x": 534.3,
   "y": 427.5,
-  "scale": 13.571
+  "scale": 13.571,
+  "hands": [50.3, 60]
  },
  "dials": [
   {
@@ -29,6 +30,20 @@
    "at": [0, -6.9],
    "from": 0,
    "to": 360
+  }
+ ],
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "17 mm from the centre toward 7 o'clock",
+   "upTo": 8,
+   "why": "the thick crystal of the real watch bends the light at its edge"
+  },
+  {
+   "check": "print",
+   "near": "toward 8 o'clock",
+   "upTo": 12,
+   "why": "the photo has a reflection in the wall of the seconds register"
   }
  ]
 }

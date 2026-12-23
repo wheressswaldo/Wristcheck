@@ -441,7 +441,8 @@ export interface Facts {
 
 export function checkMesh(watch:T.Object3D,ticking:boolean,facts:Facts|null,report:Report){
  structure(watch,ticking,report)
- if(report.failed)return
+ // A photo that differs does not stop these checks, but a watch without its parts does.
+ if(report.findings.some(f=>f.check==='structure'&&f.level==='fail'))return
  const {a,b}=radii(17)
  watch.userData.refit(a,b)
  const parts=read(watch)

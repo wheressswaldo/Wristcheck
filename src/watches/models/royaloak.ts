@@ -7,18 +7,45 @@ import {box,coin,facets,facing,grid,groupAt,polar,put,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
-import {monogram,paintMonogram} from '../monogram.ts'
+import {paintMonogram} from '../monogram.ts'
 import {eachSquare,squareRelief} from '../tapisserie.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
 
-const {sin,cos,sqrt,hypot,abs,min,max,PI:pi}=Math
+const {sin,cos,sqrt,hypot,abs,min,max,round,PI:pi}=Math
 const {lerp,clamp}=T.MathUtils
 
 // Royal Oak 41 (15510ST) and 37 (15550ST). Cases, bezels and bracelets are
-// measured from straight photos of each size, the dial from a 15500ST with the
-// short 3 o'clock baton of the 15400ST. All sizes in millimetres.
+// measured from straight photos of each size, and so are the dials: black on the
+// 41 and grey on the 37. All sizes in millimetres.
 
+interface Dial {
+ /** Where the wall around the dial meets it. */
+ edge:number
+ /** Brightness at the light spot and at the rim, and of the grooves. */
+ tone:[number,number]
+ pit:number
+ /** Inner and outer end of the minute marks. */
+ minutes:Pair
+ /** Middle and length of the markers, their width, and how far the pair at 12 stands apart. */
+ markers:[number,number,number,number]
+ /** Smooth plate for the name: left, right, top and bottom. */
+ plate:[number,number,number,number]
+ /** The name: left end, right end and foot, and the height of its capitals and of the other letters. */
+ name:[number,number,number,number,number]
+ /** SWISS MADE: distance from the pinion and angle to 6 o'clock. */
+ swiss:Pair
+ /** Date: middle, and half sizes of the frame and the window. */
+ date:[number,Pair,Pair]
+ /** The mark between date and rim, which only the 37 has room for. */
+ three?:Pair
+ /** Hour and minute hand: direction and reach. Then the radius of the hub. */
+ hour:Pair
+ minute:Pair
+ hub:number
+ /** Seconds hand: direction, reach and tail. */
+ seconds:[number,number,number]
+}
 interface Spec {
  /** Edge of the polished lip around the glass. */
  opening:number
@@ -40,8 +67,7 @@ interface Spec {
  /** Outline of the flank beyond the flat side. */
  flank:Pair[]
  middle:number
- /** The dial of the 37 is this much smaller. */
- dial:number
+ dial:Dial
  crown:number
  band:number
  clasp:number
@@ -49,13 +75,21 @@ interface Spec {
 const SPECS:Record<'37'|'41',Spec>={
  '41':{
   opening:16.15,face:19.08,foot:20.55,screws:18,screw:1.05,top:10.15,bevel:8.9,seat:7.25,low:2,
-  side:8.15,crease:20.85,joint:25,middle:20.4,dial:1,crown:20.4,band:26.1,clasp:16.5,
-  flank:[[8.15,19.6],[10.18,18.57],[13.44,17.04],[16.7,15.72],[19.96,14.56],[23.2,13.54],[25,13.05]]
+  side:8.15,crease:20.85,joint:25,middle:20.4,crown:20.4,band:26.1,clasp:16.5,
+  flank:[[8.15,19.6],[10.18,18.57],[13.44,17.04],[16.7,15.72],[19.96,14.56],[23.2,13.54],[25,13.05]],
+  dial:{
+   edge:15.15,tone:[46,22],pit:.5,minutes:[13.53,14.6],markers:[12.24,5.25,1.18,.655],plate:[-6.4,6.6,7.5,5.33],name:[-6.18,6.27,5.58,1.65,1.39],
+   swiss:[12.83,.172],date:[12.95,[1.78,1.5],[1.41,1.2]],hour:[55.4,9.1],minute:[-55.7,13.67],hub:.96,seconds:[-22,14.2,6.33]
+  }
  },
  '37':{
   opening:14.55,face:17.25,foot:18.6,screws:16.42,screw:1.03,top:8.65,bevel:7.5,seat:6.1,low:1.6,
-  side:7.4,crease:19,joint:23.05,middle:18.5,dial:.9,crown:18.55,band:23.4,clasp:15.2,
-  flank:[[7.4,17.85],[9.4,16.8],[12.4,15.39],[15.4,14.17],[18.43,13.13],[21.4,12.13],[23.05,11.7]]
+  side:7.4,crease:19,joint:23.05,middle:18.5,crown:18.55,band:23.4,clasp:15.2,
+  flank:[[7.4,17.85],[9.4,16.8],[12.4,15.39],[15.4,14.17],[18.43,13.13],[21.4,12.13],[23.05,11.7]],
+  dial:{
+   edge:13.42,tone:[172,128],pit:.3,minutes:[11.96,12.93],markers:[11.13,4.08,1.03,.565],plate:[-5.6,5.67,6.8,5],name:[-5.38,5.35,5.21,1.36,1.08],
+   swiss:[11.06,.196],date:[10.5,[1.48,1.25],[1.26,1.02]],three:[12.2,12.7],hour:[56.6,8.55],minute:[-51.4,12.2],hub:.85,seconds:[-206,12.3,5.25]
+  }
  }
 }
 /** Fall from the crease to the first link, and depth of the polished chamfer. */
@@ -68,69 +102,75 @@ function octagon(t:number,r:number,foot:number){
  return sqrt((r+far)**2-(far*sin(a))**2)-far*cos(a)
 }
 
-let dial:T.Material|undefined
-const STEP=1.268,SQUARE=.89,RING=14.85,RIM=15.8
-function dialFace(){
- if(dial)return dial
- const S=2048
+const STEP=1.292,SQUARE=.88,faces=new Map<Dial,T.Material>()
+function dialFace(d:Dial){
+ const known=faces.get(d)
+ if(known)return known
+ const S=2048,R=d.edge,span=R*1.03,[left,right,top,bottom]=d.plate
  const map=canvasTex(S,S,c=>{
-  c.translate(S/2,S/2); c.scale(S/2/(RIM*1.03),S/2/(RIM*1.03))
-  const tone=(x:number,y:number)=>Math.round(130-78*min(1,hypot(x+2.4,y+9)/18.5))
+  c.translate(S/2,S/2); c.scale(S/2/span,S/2/span)
+  const [bright,dim]=d.tone,grey=(v:number)=>`rgb(${v*.985},${v*.99},${v*1.03})`
+  const tone=(x:number,y:number)=>lerp(bright,dim,min(1,hypot(x+2.4,y+9)/18.5))
   const shade=c.createRadialGradient(-2.4,-9,0,-2.4,-9,18.5)
-  shade.addColorStop(0,'rgb(112,112,111)'); shade.addColorStop(1,'rgb(44,45,46)')
-  c.save()
-  c.beginPath(); c.arc(0,0,RING,0,tau); c.clip()
-  c.fillStyle=shade; c.fillRect(-RIM,-RIM,2*RIM,2*RIM)
+  shade.addColorStop(0,grey(bright*.86)); shade.addColorStop(1,grey(dim*.86))
+  c.fillStyle=shade; c.fillRect(-span,-span,2*span,2*span)
   // The tool leaves rows of tiny pits in the wide grooves.
-  for(let k=0;k*.158<2*RING;k++)for(let j=0;j*.158<2*RING;j++){
-   const x=k*.158-RING,y=j*.158-RING,away=(v:number)=>abs((v/STEP%1+1.5)%1-.5)*STEP
-   if(max(away(x-STEP/2),away(y-STEP/2))<SQUARE/2||(k+j)%2)continue
-   c.fillStyle='rgba(10,10,10,.34)'; c.fillRect(x-.05,y-.05,.1,.1)
+  c.fillStyle=`rgba(8,8,10,${d.pit})`
+  for(let k=0;k*.158<2*span;k++)for(let j=0;j*.158<2*span;j++){
+   const x=k*.158-span,y=j*.158-span,away=(v:number)=>abs((v/STEP%1+1.5)%1-.5)*STEP
+   if((k+j)%2||max(away(x-STEP/2),away(y-STEP/2))<SQUARE/2)continue
+   c.fillRect(x-.05,y-.05,.1,.1)
   }
   const h=SQUARE/2,edge=.075
-  eachSquare(STEP,RING+1,(x,y)=>{
-   const v=tone(x,y)
-   c.fillStyle=`rgb(${v},${v},${v})`; c.fillRect(x-h,y-h,SQUARE,SQUARE)
-   c.fillStyle='rgba(248,247,243,.42)'
+  eachSquare(STEP,R+1,(x,y)=>{
+   c.fillStyle=grey(tone(x,y)); c.fillRect(x-h,y-h,SQUARE,SQUARE)
+   c.fillStyle='rgba(248,247,243,.3)'
    c.fillRect(x-h,y-h,SQUARE,edge); c.fillRect(x-h,y-h,edge,SQUARE)
-   c.fillStyle='rgba(6,6,7,.6)'
+   c.fillStyle='rgba(6,6,7,.42)'
    c.fillRect(x-h,y+h-edge,SQUARE,edge*1.4); c.fillRect(x+h-edge,y-h,edge*1.4,SQUARE)
   },.5)
   // A smooth plate carries the name.
-  c.fillStyle=shade; c.fillRect(-5.8,-6.56,11.6,1.96)
-  c.strokeStyle='rgba(240,240,236,.35)'; c.lineWidth=.06; c.strokeRect(-5.8,-6.56,11.6,1.96)
-  c.restore()
+  c.fillStyle=shade; c.fillRect(left,-top,right-left,top-bottom)
+  c.strokeStyle='rgba(240,240,236,.22)'; c.lineWidth=.06; c.strokeRect(left,-top,right-left,top-bottom)
 
-  // Plain ring for the minutes.
-  c.beginPath(); c.arc(0,0,RIM*1.04,0,tau); c.arc(0,0,RING,0,tau,true)
-  c.fillStyle='#373838'; c.fill('evenodd')
-  c.strokeStyle='rgba(225,225,220,.6)'; c.lineWidth=.05
-  c.beginPath(); c.arc(0,0,RING,0,tau); c.stroke()
   c.fillStyle='#f1f2f0'
-  for(let i=0;i<60;i++){
-   c.save(); c.rotate(i*pi/30)
-   const w=i%5?.075:.12
-   c.fillRect(-w/2,-15.72,w,.44)
-   c.restore()
+  const mark=(i:number,inner:number,outer:number,w:number)=>{c.save();c.rotate(i*pi/30);c.fillRect(-w/2,-outer,w,outer-inner);c.restore()}
+  for(let i=0;i<60;i++)if(i%5)mark(i,...d.minutes,.095)
+  if(d.three)mark(15,...d.three,.13)
+  // Both words start with a taller capital. The letters are applied, so they throw a thin shadow.
+  const [x0,x1,foot,tall,low]=d.name,at=(x:number)=>lerp(x0,x1,(x+5.38)/10.88)
+  for(const [ink,down] of [['rgba(4,5,8,.8)',.06],['#eceeed',0]] as const){
+   c.fillStyle=ink
+   for(const [text,a,b,h] of [['A',-5.38,-4.5,tall],['UDEMARS',-4.4,1,low],['P',1.49,2.2,tall],['IGUET',2.3,5.5,low]] as const)
+    signature(c,text,(at(a)+at(b))/2+down,down-foot-h/2,at(b)-at(a),h,3)
   }
-  // Both words start with a taller capital.
   c.fillStyle='#f4f4f1'
-  for(const [text,x0,x1,h] of [['A',-5.38,-4.5,1.43],['UDEMARS',-4.4,1,1.21],['P',1.49,2.2,1.43],['IGUET',2.3,5.5,1.21]] as const)
-   signature(c,text,(x0+x1)/2,-4.82-h/2,x1-x0,h,3)
-  for(const [text,angle] of [['SWISS',.155],['MADE',-.155]] as const){
-   c.save(); c.rotate(angle); inscription(c,text,13.72,2.05,.5,17); c.restore()
+  for(const [text,side] of [['SWISS',1],['MADE',-1]] as const){
+   c.save(); c.rotate(side*d.swiss[1]); inscription(c,text,d.swiss[0],2.02,.5,19); c.restore()
   }
  })
- dial=sharedStd({map,bumpMap:squareRelief(RIM,STEP,(STEP-SQUARE)/2,RING+1,.5,RING),bumpScale:.34,roughness:.5,metalness:.26,envMapIntensity:.6})
- return dial
+ const relief=squareRelief(R,STEP,(STEP-SQUARE)/2,R+1,.5,[left,bottom,right,top])
+ const face=sharedStd({map,bumpMap:relief,bumpScale:.34,roughness:.5,metalness:.26,envMapIntensity:.6})
+ faces.set(d,face)
+ return face
 }
+const wall=(d:Dial)=>sharedStd({color:new T.Color().setRGB(...([.985,.99,1.03].map(k=>k*d.tone[1]/255) as [number,number,number]),T.SRGBColorSpace),roughness:.22,metalness:.45})
 
-const appliedSilver=sharedStd({color:0xf3f3ef,roughness:.29,metalness:.48,envMapIntensity:1.1})
-const dateDisc=sharedStd({map:canvasTex(256,256,c=>{
- c.fillStyle='#262727'; c.fillRect(0,0,256,256)
- c.fillStyle='#f2f4f6'
- inscription(c,'8',128,100,150,13,128)
-}),roughness:.75,metalness:0,envMapIntensity:.25})
+const discs=new Map<Dial,T.Material>()
+/** Date on a disc in the colour of the dial. */
+function dateDisc(d:Dial){
+ let disc=discs.get(d)
+ if(!disc){
+  const v=round(d.tone[1]*.8)
+  disc=sharedStd({map:canvasTex(256,256,c=>{
+   c.fillStyle=`rgb(${v},${v},${v+2})`; c.fillRect(0,0,256,256)
+   c.fillStyle='#f2f4f6'
+   inscription(c,'8',128,118,198,13,128)
+  }),roughness:.75,metalness:0,envMapIntensity:.25})
+  discs.set(d,disc)
+ }
+ return disc
+}
 
 /** Applied baton with cut corners, broad polished chamfers and a channel of lume. */
 function baton(parent:T.Object3D,y:number,w:number,length:number,h:number,z=0,x=0){
@@ -328,42 +368,38 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
  const depth=2.15,p=groupAt(root,0,0,s.top-.14-depth)
  const rehaut=s.opening-.27
  put(p,new T.CircleGeometry(rehaut,160),MAT.darkVoid,0,0,-.05)
- put(p,polar([[rehaut-.25,0],[rehaut-.12,depth-.35],[rehaut,depth]]),MAT.steel)
- const d=groupAt(p)
- d.scale.set(s.dial,s.dial,1)
- put(d,new T.CircleGeometry(RIM*1.03,192),dialFace()).receiveShadow=true
+ const d=s.dial,[radius,length,width,apart]=d.markers
+ // The polished wall shows the colour of the dial.
+ put(p,polar([[d.edge,0],[rehaut-.12,depth-.35],[rehaut,depth]]),wall(d))
+ put(p,new T.CircleGeometry(d.edge*1.03,192),dialFace(d)).receiveShadow=true
 
- // The monogram is one piece of white gold on two feet.
- put(d,new T.ExtrudeGeometry(monogram(),{depth:.16,bevelThickness:.04,bevelSize:.02,bevelOffset:-.02,bevelSegments:2}),appliedSilver,0,8.25,.02)
-
- for(let i=0;i<12;i++){
-  const holder=groupAt(d,0,0,0,-i*pi/6)
-  if(i===3)baton(holder,13.3,.9,2.6,.42)
-  else if(i)baton(holder,12.85,1.2,4.5,.42)
-  else for(const side of [-1,1])baton(holder,12.93,1.19,4.34,.42,0,side*.635)
+ for(let i=0;i<12;i++)if(i!==3){
+  const holder=groupAt(p,0,0,0,-i*pi/6)
+  if(i)baton(holder,radius,width,length,.42)
+  else for(const side of [-1,1])baton(holder,radius,width,length,.42,0,side*apart)
  }
- // Date in a bevelled frame.
- const date=groupAt(d,10.28,0,.02)
+ // Date in a bevelled frame of the dial's colour.
+ const [middle,[fw,fh],[ww,wh]]=d.date,date=groupAt(p,middle,0,.02)
  facets(date,[[1,1],[-1,1],[-1,-1],[1,-1]].map(([x,y],i,all)=>{
   const [u,v]=all[(i+1)%4]
-  return [[x*1.42,y*1.2,.06],[u*1.42,v*1.2,.06],[u*1.2,v*.98,.01],[x*1.2,y*.98,.01]] as Point[]
- }),MAT.steelHand)
- put(date,new T.PlaneGeometry(2.42,1.98),dateDisc,0,0,.008)
+  return [[x*fw,y*fh,.06],[u*fw,v*fh,.06],[u*ww,v*wh,.01],[x*ww,y*wh,.01]] as Point[]
+ }),wall(d))
+ put(date,new T.PlaneGeometry(2*ww,2*wh),dateDisc(d),0,0,.008)
 
- hand(d,.62,55*pi/180,9.2,1.1)
- hand(d,1.04,-49*pi/180,13.85,1.02)
- const seconds=groupAt(d,0,0,1.46,2.45)
+ hand(p,.62,d.hour[0]*pi/180,d.hour[1],d.hub+.08)
+ hand(p,1.04,d.minute[0]*pi/180,d.minute[1],d.hub)
+ const [direction,reach,tail]=d.seconds,seconds=groupAt(p,0,0,1.46,direction*pi/180)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,MAT.steelHand,0,6.6,.05,.15,14.8,.09,.02)
+ box(seconds,MAT.steelHand,0,(reach-.8)/2,.05,.15,reach+.8,.09,.02)
  // The counterweight is an open loop.
- const loop=new T.Shape(),bore=new T.Path()
- loop.moveTo(-.26,-1.3); loop.lineTo(-.39,-1.75); loop.lineTo(-.39,-5.86); loop.absarc(0,-5.86,.39,pi,tau); loop.lineTo(.39,-1.75); loop.lineTo(.26,-1.3)
- bore.moveTo(-.19,-1.9); bore.lineTo(.19,-1.9); bore.lineTo(.19,-5.86); bore.absarc(0,-5.86,.19,0,pi,true); bore.lineTo(-.19,-1.9)
+ const loop=new T.Shape(),bore=new T.Path(),end=-tail+.39
+ loop.moveTo(-.2,-.5); loop.lineTo(-.2,-1.75); loop.lineTo(-.37,-2.05); loop.lineTo(-.39,end); loop.absarc(0,end,.39,pi,tau); loop.lineTo(.37,-2.05); loop.lineTo(.2,-1.75); loop.lineTo(.2,-.5)
+ bore.moveTo(-.17,-2.2); bore.lineTo(.17,-2.2); bore.lineTo(.17,end); bore.absarc(0,end,.17,0,pi,true); bore.lineTo(-.17,-2.2)
  loop.holes.push(bore)
  put(seconds,new T.ExtrudeGeometry(loop,{depth:.06,bevelThickness:.02,bevelSize:.02,bevelOffset:-.02,bevelSegments:1}),MAT.steelHand,0,0,.02)
- coin(seconds,MAT.steelHand,.72,0,.14)
- coin(seconds,MAT.steelSatin,.3,.14,.06)
+ coin(seconds,MAT.steelHand,.66,0,.14)
+ coin(seconds,MAT.steelSatin,.27,.14,.06)
 
  put(p,new T.CircleGeometry(rehaut,192),MAT.crystal,0,0,depth+.02).renderOrder=1
 

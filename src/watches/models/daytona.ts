@@ -133,6 +133,8 @@ function dialMaterial(finish:Finish){
 // Tachymeter of the 126500LN, measured on the maker's picture. A rate stands
 // where the seconds hand is after 3600 / rate seconds.
 const RATES=[400,300,240,200,180,160,140,130,120,110,100,95,90,85,80,75,70,65,60]
+// Neighbours that would touch make room for each other. Degrees from the triangle.
+const ASIDE:Record<number,number>={400:-.56,200:-.87,180:1.25,160:1.24,140:-.5,130:.65,120:1.1}
 const TRACK=15.82
 const at=(rate:number)=>60/rate*tau
 function tachymeter():Recess[]{
@@ -142,7 +144,7 @@ function tachymeter():Recess[]{
  write('UNITSPER',18.34,[4.42,5.4,6.42,6.93,7.88,9.67,10.62,11.68])
  write('HOUR',16.89,[5.9,6.88,7.8,8.9])
  for(const rate of RATES){
-  if(rate!==95)cut(17.8,at(rate),wideNumber(String(rate),30,.436))
+  if(rate!==95)cut(17.8,at(rate)+(ASIDE[rate]??0)*pi/180,wideNumber(String(rate),30,.436))
   if(rate>100)cut(TRACK,at(rate),[plainRecess([[-.6,0],[.6,0],[0,.97]])])
  }
  for(const rate of [190,170,150,135,125,115,105])cut(TRACK,at(rate),[plainRecess([[-.17,-.04],[.17,-.04],[.17,1.13],[-.17,1.13]])])
