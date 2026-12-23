@@ -91,7 +91,19 @@ Distinguish three separate states: **render generated**, **visual/runtime check*
 
 - **Curved cases vs. flat dial furniture.** Keep studio light strips high-contrast on cases, lugs, bezels, and bracelets. Flat planar hands and applied indices share a single normal and will strobe between dark grey and flat white; give them dedicated crowned-normal shaders (`MAT.handMetal`, `MAT.goldHand`, `MAT.bluedHand` in [watch-kit.ts](../src/watches/watch-kit.ts)) that add subtle 3D vertex-normal curvature and cap peak luminance so highlights sweep smoothly.
 - **Brushing and large polished faces.** Use broad lights on satin faces so narrow strips do not repeat on every curved link, and attenuate grain across the brushing direction as it becomes too fine to resolve. Use broad-reflection polish on large curved bezels, flat mirror on small flat seats, and narrow high-contrast mirror strips on flanks and chamfers.
-- **Precious metals and colour.** Judge metal tint on brushed faces and rotate until a bright highlight crosses polished areas (highlights should approach white while midtones retain the target cast). Compare across both studio and daylight presets before changing a finish.
+- **Precious metals and colour.** Judge metal tint on brushed faces and rotate until a bright highlight crosses polished areas (highlights should approach white while midtones retain the target cast). Compare across both studio and daylight presets before changing a finish. Always reuse the brand's canonical alloy below so solid-gold and two-tone references match:
+
+| Brand & alloy / finish | Code reference | Values & notes |
+| --- | --- | --- |
+| **Rolex 18k Yellow Gold** | `metalShader(kind, 0xffd58b)` in [watch-kit.ts](../src/watches/watch-kit.ts) | Warm honey-gold. Use for solid yellow gold (Day-Date) and two-tone yellow Rolesor. |
+| **Rolex 18k Everose Gold** | `metalShader(kind, 0xffc6a4)` in [watch-kit.ts](../src/watches/watch-kit.ts) | Luminous blush-rose gold. Use for solid Everose (Day-Date) and two-tone Everose Rolesor. |
+| **Patek Philippe 18k Rose Gold** | `metalShader(17)` in [watch-kit.ts](../src/watches/watch-kit.ts) | Linear `vec3(1.0, 0.565, 0.31)` warm rose gold with broad warm bounce (Calatrava 6119R). |
+| **Gilt / vintage gold accents** | `MAT.goldMirror`, `MAT.goldHand` | Linear `vec3(1.0, 0.84, 0.48)` for gilt markers, hands, and bezels (e.g. Black Bay 58). |
+| **Heat-blued steel** | `MAT.bluedSteel`, `MAT.bluedHand` | Linear `vec3(0.04, 0.15, 0.54)` for blued dress hands (Tank, Santos, Grand Seiko seconds). |
+| **Rolex Chromalight (icy blue)** | `MAT.lumeBlue` (and legacy `snow`) | Day `0xeaf2f0` → Night `0x94f3ff` / emissive `0x1cd4ff`. |
+| **BGW9 Super-LumiNova (cyan)** | `MAT.lumeCyan` | Day `0xeaf1ed` → Night `0x9cf8ff` / emissive `0x2ce6f0` (Tissot PRX). |
+| **C3 / green Super-LumiNova** | `MAT.lumeGreen`, `MAT.creamLume` | Bright white/vintage cream day → green night glow (`0x46ff52` / `0x48ff62`). |
+
 - **Lighting-reactive discs and 3D lume.** Make all date/day discs lighting-reactive (`MeshStandardMaterial` or multiplied by `lightColor`) so they dim naturally in Evening lounge and Night scenes instead of glowing in the dark. Match lume colour and placement to the reference (zero lume on non-lumed dress watches), and model every luminous feature (dots, tips, pips) as 3D geometry with a lume material, not 2D dial paint alone.
 - **Diagnosing moving highlights.** The viewer uses multisampling with 4-sample subpixel SSAA during idle mechanical ticks and 8-sample subpixel SSAA on settled views, captures, and review sheets. Compare moving and settled frames at identical zoom while rotating a few degrees each way:
   - A persistent polygon points to the outline geometry.
