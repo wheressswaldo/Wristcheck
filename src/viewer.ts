@@ -138,14 +138,22 @@ export class Viewer {
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   key.castShadow=true
-  key.shadow.mapSize.setScalar(this.software?2048:Math.min(4096,renderer.capabilities.maxTextureSize))
+  const size=this.software?2048:Math.min(4096,renderer.capabilities.maxTextureSize)
+  key.shadow.mapSize.setScalar(size)
+  // Only the depth is read. Left to itself, three.js adds a full-colour picture of the same size, 67 MB of nothing.
+  key.shadow.map=new T.WebGLRenderTarget(size,size,{format:T.RedFormat})
+  const depth=key.shadow.map.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
+  depth.compareFunction=T.LessEqualCompare
+  depth.minFilter=depth.magFilter=T.LinearFilter
   Object.assign(key.shadow.camera,{left:-SHADOW_REACH,right:SHADOW_REACH,bottom:-SHADOW_REACH,top:SHADOW_REACH,near:60,far:560})
+  key.shadow.camera.updateProjectionMatrix()
   key.shadow.normalBias=.28
   this.wrist.add(this.mount)
   this.pivot.add(this.wrist)
   scene.add(key,this.hemi,this.pivot)
   this.fade.id='fade'
   canvas.after(this.fade)
+  this.fade.ontransitionend=()=>this.clearFade()
   this.light(null)
   addEventListener('resize',()=>this.resize())
   this.resize()
@@ -237,6 +245,8 @@ export class Viewer {
  clearFade(){
   this.fade.classList.remove('active')
   this.fade.style.opacity='0'
+  // An empty canvas gives back up to 40 MB.
+  this.fade.width=this.fade.height=0
  }
 
  /** Something changed. The picture follows, and is refined once nothing moves. */
