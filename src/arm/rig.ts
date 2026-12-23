@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {radii} from '../fit.ts'
+import {once,unpack} from './parts.ts'
 
 /**
  * The arm is one left arm, upper arm to fingertips, in millimetres. The forearm
@@ -9,17 +10,18 @@ import {radii} from '../fit.ts'
  * X along its bone and Z out of the back of the hand, so a positive turn about Y
  * bends a finger into the palm and one about Z moves it toward the little finger.
  */
-interface Model {skin:T.BufferGeometry;hair:T.BufferGeometry;bones:T.Bone[];rest:Map<string,T.Matrix4>}
+interface Model {skin:T.BufferGeometry;bones:T.Bone[];rest:Map<string,T.Matrix4>}
 const MODEL_WRIST=29.5
 // The forearm bones: the first turns the elbow a little, the last carries the wrist.
 const TWIST={bones:9,from:-226,step:25}
 const {smoothstep,degToRad:rad}=T.MathUtils
 
 let model:Model
-export async function loadModel(){
- const {scene}=await new GLTFLoader().loadAsync('./arm.glb')
+const parse=async(name:string)=>(await new GLTFLoader().parseAsync(await unpack(name),'')).scene
+export const loadModel=once(async(name:'arm')=>{
+ const scene=await parse(name)
  scene.updateMatrixWorld(true)
- const skin=scene.getObjectByName('skin') as T.SkinnedMesh,hair=scene.getObjectByName('hair') as T.LineSegments
+ const skin=scene.getObjectByName('skin') as T.SkinnedMesh
  const rest=new Map<string,T.Matrix4>()
  scene.traverse(o=>{rest.set(o.name,o.matrixWorld.clone())})
  // The file packs these tightly. `Fit.apply` wants plain numbers.
@@ -28,8 +30,10 @@ export async function loadModel(){
   for(let i=0;i<packed.count;i++)plain.setXYZ(i,packed.getX(i),packed.getY(i),packed.getZ(i))
   skin.geometry.setAttribute(name,plain)
  }
- model={skin:skin.geometry,hair:hair.geometry,bones:skin.skeleton.bones,rest}
-}
+ model={skin:skin.geometry,bones:skin.skeleton.bones,rest}
+})
+/** Few people choose hair, and it is as large as the rest of the arm. */
+export const loadHair=once(async(name:'hair')=>((await parse(name)).getObjectByName('hair') as T.LineSegments).geometry)
 export const armModel=()=>model
 
 /** Girth of a wrist against the sculpted one. Hands vary far less than forearms do. */

@@ -1,4 +1,4 @@
-"""Write the arm, its hair and its skeleton to public/arm.glb."""
+"""Write the arm, its hair and its skeleton to arm.glb in the work folder."""
 
 import json
 import struct
@@ -7,7 +7,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from common import PUBLIC, WORK
+from common import WORK
 from shape import ARM, THUMB_BACK, bend, seat
 
 R = json.loads((WORK / "rig.json").read_text())
@@ -216,4 +216,4 @@ def write(path, js, b):
     )
 
 
-write(PUBLIC / "arm.glb", *build())
+write(WORK / "arm.glb", *build())

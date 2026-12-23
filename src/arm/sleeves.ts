@@ -1,46 +1,49 @@
 import * as T from 'three'
+import {once,unpack} from './parts.ts'
 import {beforeElbow,forearmWeights} from './rig.ts'
 import type {Shape} from './rig.ts'
 
 export type Outfit={kind:'knit'|'shirt'|'layered';color:string}|null
 interface Part {geometry:T.BufferGeometry;material:T.Material}
-interface Piece {name:string;rings:number;sides:number;offset:number;flip:boolean}
 interface Button {at:[number,number,number];normal:[number,number,number];x:number}
 
 const WHITE='#f4f3ef'
-/** Bytes per point: position, place along the arm, texture position, normal and shade. */
-const STRIDE=16
-let pieces:Map<string,Piece>,buttons:Button[],points:DataView
+interface Piece {rings:number;sides:number;geometry:T.BufferGeometry}
+/** What each sleeve is made of: draped pieces, then fabrics. */
+const PARTS={
+ knit:[['knit-cuff','knit-body'],['rib','knit']],
+ layered:[['shirt-cuff','over-cuff','over-body'],['cotton','rib','knit']],
+ shirt:[['shirt-cuff','shirt-body'],['cotton']]
+} as const
+const pieces=new Map<string,Piece>(),fabrics=new Map<string,{map:T.Texture;normalMap:T.Texture}>()
+let buttons:Button[]=[]
 
-/** Load the draped sleeves that scripts/arm makes. */
-export async function loadSleeves(){
- const data=await (await fetch('./sleeves.bin')).arrayBuffer(),size=new DataView(data).getUint32(0,true)
- const head=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size))) as {pieces:Piece[];buttons:Button[]}
- pieces=new Map(head.pieces.map(p=>[p.name,p]))
- buttons=head.buttons
- points=new DataView(data,4+size)
+/** Load what an outfit needs. The rest stays on the server. */
+export async function loadSleeves(outfit:Outfit){
+ if(!outfit)return
+ const [cut,cloths]=PARTS[outfit.kind]
+ await Promise.all([...cut.map(loadPiece),...cloths.map(loadCloth)])
 }
 
 /** Where the outermost cuff ends, along the arm. The skin darkens inside it. */
 export const cuffEdge=(outfit:Outfit)=>outfit&&(outfit.kind==='knit'?-28:-25)
 
 const loader=new T.TextureLoader()
-function cloth(name:string){
- const load=(file:string)=>{
-  const tex=loader.load(`./cloth-${name}-${file}.webp`)
+const loadCloth=once(async(name:string)=>{
+ const [map,normalMap]=await Promise.all(['shade','normal'].map(async file=>{
+  const tex=await loader.loadAsync(`./cloth-${name}-${file}.webp`)
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.anisotropy=8
   tex.userData.shared=true
   return tex
- }
- return {map:load('shade'),normalMap:load('normal')}
-}
-const CLOTH={knit:cloth('knit'),rib:cloth('rib'),cotton:cloth('cotton')}
+ }))
+ fabrics.set(name,{map,normalMap})
+})
 
-function fabric(kind:keyof typeof CLOTH,color:string){
+function fabric(kind:'knit'|'rib'|'cotton',color:string){
  const base=new T.Color(color),{r,g,b}=base,light=.2126*r+.7152*g+.0722*b,wool=kind!=='cotton'
  const material=new T.MeshPhysicalMaterial({
-  color,...CLOTH[kind],vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide,
+  color,...fabrics.get(kind),vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide,
   roughness:wool?1:.86,specularIntensity:wool?.35:.6,envMapIntensity:1,
   normalScale:new T.Vector2(1,1).multiplyScalar(wool?1:.6),
   // Loose fibres catch light at the edges of a sleeve, most of all on dark wool.
@@ -49,22 +52,32 @@ function fabric(kind:keyof typeof CLOTH,color:string){
  return material
 }
 
-const sewn=new Map<string,T.BufferGeometry>()
-function sew(name:string){
- const ready=sewn.get(name)
- if(ready)return ready
- const {rings,sides,offset,flip}=pieces.get(name)!,count=rings*sides
+const loadPiece=once(async(name:string)=>{
+ const data=await unpack('sleeve-'+name),size=new DataView(data).getUint32(0,true)
+ const head=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,size))) as {rings:number;sides:number;flip:boolean;buttons?:Button[]}
+ const {rings,sides,flip}=head,count=rings*sides,bytes=new Uint8Array(data,4+size)
+ buttons=head.buttons??buttons
+ /** Column `at` of the 16 bytes per point, `wide` bytes each. Every number is stored as its change along both directions of the cloth. */
+ function column(at:number,wide:1|2,signed:boolean){
+  const to=wide===2?signed?new Int16Array(count):new Uint16Array(count):signed?new Int8Array(count):new Uint8Array(count)
+  for(let i=0;i<count;i++){
+   let change=bytes[at*count+i]
+   if(wide===2)change+=bytes[(at+1)*count+i]<<8
+   const j=i%sides
+   to[i]=change+(j?to[i-1]:0)+(i>=sides?to[i-sides]:0)-(j&&i>=sides?to[i-sides-1]:0)
+  }
+  return to
+ }
+ const [x,y,z,place]=[0,2,4,6].map(at=>column(at,2,true)),u=column(8,2,false),v=column(10,2,true)
+ const facing=[12,13,14].map(at=>column(at,1,true)),shade=column(15,1,false)
  const position=new Float32Array(count*3),normal=new Float32Array(count*3),uv=new Float32Array(count*2),color=new Float32Array(count*3),along=new Float32Array(count)
  for(let i=0;i<count;i++){
-  const at=(offset+i)*STRIDE,open=points.getUint8(at+15)/255
-  for(let k=0;k<3;k++){
-   position[i*3+k]=points.getInt16(at+k*2,true)/40
-   normal[i*3+k]=points.getInt8(at+12+k)/127
-   color[i*3+k]=open
-  }
-  along[i]=points.getInt16(at+6,true)/40
-  uv[i*2]=points.getUint16(at+8,true)/8000
-  uv[i*2+1]=points.getInt16(at+10,true)/1600
+  position.set([x[i]/40,y[i]/40,z[i]/40],i*3)
+  normal.set([facing[0][i]/127,facing[1][i]/127,facing[2][i]/127],i*3)
+  color.fill(shade[i]/255,i*3,i*3+3)
+  along[i]=place[i]/40
+  uv[i*2]=u[i]/8000
+  uv[i*2+1]=v[i]/1600
  }
  const index=new Uint32Array((rings-1)*(sides-1)*6)
  let n=0
@@ -82,15 +95,15 @@ function sew(name:string){
  g.setAttribute('normal',new T.BufferAttribute(normal,3))
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
  g.setAttribute('color',new T.BufferAttribute(color,3))
- sewn.set(name,forearmWeights(g,i=>along[i]))
- return g
-}
+ pieces.set(name,{rings,sides,geometry:forearmWeights(g,i=>along[i])})
+})
+const sew=(name:string)=>pieces.get(name)!.geometry
 
 // How far up the arm the shirt runs on under a sweater.
 const TUCKED=-65
 /** The shirt cuff as far as a sweater leaves it in view, so white can't glint through the dark knit. */
 function tuckedCuff(){
- const cuff=sew('shirt-cuff'),{rings,sides}=pieces.get('shirt-cuff')!,{position}=cuff.attributes
+ const {rings,sides,geometry:cuff}=pieces.get('shirt-cuff')!,{position}=cuff.attributes
  let shown=0
  while(shown<rings-1&&position.getX(shown*sides)>TUCKED)shown++
  const g=new T.BufferGeometry()

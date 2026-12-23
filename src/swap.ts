@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {PosableHand} from './grip.ts'
 import type {WatchEntry} from './catalog.ts'
-import {buildArm} from './arm/index.ts'
+import {buildArm,loadArm} from './arm/index.ts'
 import type {Arm,Outfit} from './arm/index.ts'
 import type {Drive,Viewer} from './viewer.ts'
 import {OtherHand,Wearing} from './wearing.ts'
@@ -59,6 +59,8 @@ class Swap implements Drive {
  async start(){
   const key=JSON.stringify(this.look)
   if(hands?.key!==key){
+   await loadArm(this.look)
+   if(this.stopped)return
    const right=buildArm({...this.look,pose:0,side:'right'})
    right.shade(0)
    hands?.right.removeFromParent()

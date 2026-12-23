@@ -1,11 +1,11 @@
-"""Write the finished sleeves to one compact file, public/sleeves.bin."""
+"""Write the finished sleeves to one compact file, sleeves.bin in the work folder."""
 
 import json
 import struct
 
 import numpy as np
 
-from common import PUBLIC, WORK
+from common import WORK
 
 pieces = []
 blob = []
@@ -40,4 +40,4 @@ for name in ("knit", "over", "shirt"):
 head = json.dumps(
     dict(pieces=pieces, buttons=json.loads((WORK / "buttons.json").read_text())), separators=(",", ":")
 ).encode()
-(PUBLIC / "sleeves.bin").write_bytes(struct.pack("<I", len(head)) + head + b"".join(blob))
+(WORK / "sleeves.bin").write_bytes(struct.pack("<I", len(head)) + head + b"".join(blob))

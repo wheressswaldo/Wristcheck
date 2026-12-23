@@ -20,6 +20,12 @@ import {Viewer} from './viewer.ts'
 import {setSwapSpeed,skipSwap,swapWatch} from './swap.ts'
 import {buildWatch,refit} from './watches/index.ts'
 
+// The largest downloads start before anything is built.
+const dress=()=>loadArm({hair:settings.hair,outfit:outfit()})
+const arriving=Promise.all([dress(),loadWatch()])
+// Handled where the first picture waits for it.
+arriving.catch(()=>{})
+
 drawIcons()
 const canvas=$<HTMLCanvasElement>('#view'),status=$('#status')
 let quiet=0
@@ -76,6 +82,8 @@ async function update(){
   viewer.show({watch,entry})
   worn={id:entry.id,cm,watch}
  }
+ await dress()
+ if(id!==request)return
  resize()
  showArm()
 }
@@ -126,6 +134,12 @@ async function redraw(changes:Parameters<typeof save>[0]){
  save(changes)
  await settle()
  await painted()
+ try{
+  await dress()
+ }catch{
+  say('Couldn’t load the sleeve. Check your connection and try again.',5)
+  return
+ }
  await viewer.crossfade(update)
 }
 
@@ -263,7 +277,9 @@ try{
   matchScene(0)
   scenes.mark(0)
  }):null
- await Promise.all([loadArm(),placed])
+ const [[,{watch,entry,cm}]]=await Promise.all([arriving,placed])
+ viewer.show({watch,entry})
+ worn={id:entry.id,cm,watch}
  ready=true
  await update()
  viewer.draw()

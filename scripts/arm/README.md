@@ -1,6 +1,6 @@
 # The arm and its sleeves
 
-These scripts make `public/arm.glb`, `public/sleeves.bin`, `public/skin-*.webp` and the knit textures. You only need them to change the shape, skin, hair or clothes. Poses, colours and sizes are set in [src/arm/](../../src/arm/).
+These scripts make `public/arm.bin`, `public/hair.bin`, `public/sleeve-*.bin`, `public/skin-*.webp` and the knit textures. You only need them to change the shape, skin, hair or clothes. Poses, colours and sizes are set in [src/arm/](../../src/arm/).
 
 ## Run them
 
@@ -24,6 +24,7 @@ The files between the steps go to `scripts/arm/work/`, so you can run a single s
 | `drape.py` | Drapes one sleeve over the arm with Blender's cloth simulation |
 | `tailor.py` | Gives a draped sleeve its cuff, hem, ribs or stitches, and shade |
 | `pack.py` | Writes `sleeves.bin` |
+| `squeeze.py` | Splits `arm.glb` and `sleeves.bin` into the files that the app loads, compressed without loss |
 
 `shape.py` turns the sculpture into the arm of the app, and `common.py` holds paths and helpers. `joints.json` holds the finger joints in the coordinates of the sculpture.
 

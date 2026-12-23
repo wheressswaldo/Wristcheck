@@ -1,16 +1,19 @@
 import * as T from 'three'
-import {armModel} from './rig.ts'
+import {once} from './parts.ts'
 import type {Shape} from './rig.ts'
 
 const loader=new T.TextureLoader()
-function map(file:string){
- const tex=loader.load('./'+file)
+async function map(file:string){
+ const tex=await loader.loadAsync(`./skin-${file}.webp`)
  tex.anisotropy=8
  tex.userData.shared=true
  return tex
 }
 // Tint: blood, melanin and veins. Mask: palm, nail and gloss. scripts/arm paints both.
-const relief=map('skin-normal.webp'),tint=map('skin-tint.webp'),mask=map('skin-mask.webp')
+let relief:T.Texture,tint:T.Texture,mask:T.Texture
+export const loadSkin=once(async(_:'skin')=>{
+ [relief,tint,mask]=await Promise.all(['normal','tint','mask'].map(map))
+})
 
 export interface Shade {value:number}
 
@@ -68,8 +71,8 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null){
 }
 
 /** Tapered hairs over the forearm and the back of the hand, as ribbons that face the camera. */
-export function buildHair(tone:string,full:boolean,contact:{value:number},cuff:number|null){
- const {hair:source}=armModel(),at=source.attributes.position,joints=source.attributes.skinIndex,weights=source.attributes.skinWeight
+export function buildHair(source:T.BufferGeometry,tone:string,full:boolean,contact:{value:number},cuff:number|null){
+ const at=source.attributes.position,joints=source.attributes.skinIndex,weights=source.attributes.skinWeight
  // Hairs are stored in random order, so any share of them is spread evenly.
  const strands=Math.floor(at.count/4*(full?1:.4)),p=new T.Vector3(),q=new T.Vector3()
  const position:number[]=[],along:number[]=[],side:number[]=[],joint:number[]=[],weight:number[]=[],index:number[]=[]

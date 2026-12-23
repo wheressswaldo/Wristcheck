@@ -1,11 +1,16 @@
 import * as T from 'three'
-import {Fit,HAND_POSES,bareSkin,buildSkeleton,fitSkeleton,fittable,loadModel,poseHand} from './rig.ts'
+import {Fit,HAND_POSES,bareSkin,buildSkeleton,fitSkeleton,fittable,loadHair,loadModel,poseHand} from './rig.ts'
 import type {HandPose,Shape} from './rig.ts'
-import {buildHair,skinMaterial} from './skin.ts'
+import {buildHair,loadSkin,skinMaterial} from './skin.ts'
 import {buildSleeves,cuffEdge,loadSleeves} from './sleeves.ts'
 import type {Outfit} from './sleeves.ts'
 
-export const loadArm=()=>Promise.all([loadModel(),loadSleeves()])
+let strands:T.BufferGeometry|undefined
+/** Load what an arm with this hair and outfit needs. Call it before buildArm. */
+export async function loadArm({hair,outfit}:Pick<ArmSpec,'hair'|'outfit'>){
+ const [fibres]=await Promise.all([hair?loadHair('hair'):undefined,loadModel('arm'),loadSkin('skin'),loadSleeves(outfit)])
+ strands=fibres??strands
+}
 export type {HandPose,Outfit}
 export interface ArmSpec {
  /** Wrist circumference in centimetres. */
@@ -52,7 +57,7 @@ export class Arm extends T.Group {
   }
   attach(bareSkin(cuff),skinMaterial(tone,this.contact,cuff))
   if(hair){
-   const {geometry,material}=buildHair(tone,hair===2,this.contact,cuff)
+   const {geometry,material}=buildHair(strands!,tone,hair===2,this.contact,cuff)
    attach(geometry,material,false)
   }
   for(const {geometry,material} of buildSleeves(outfit))attach(geometry,material)
