@@ -9,7 +9,7 @@ import {around,discRecess,engravedInsert,plainRecess} from './engraving.ts'
 import type {Recess} from './engraving.ts'
 import {box,chamfered,coin,flutes,grid,groupAt,polar as basePolar,put,slab,tau,wire as baseWire} from './geometry.ts'
 import type {Pair} from './geometry.ts'
-import {MAT,canvasTex as map,sharedStd} from './materials.ts'
+import {MAT,adaptLight,canvasTex as map,sharedStd} from './materials.ts'
 import {ceramic,metal} from './metal.ts'
 import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from './rolex.ts'
 import {fitBand} from './wrist.ts'
@@ -39,7 +39,7 @@ const print=sharedStd({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensit
 type Dial='date'|'noDate'|GMT
 function makeDial(kind:Dial){
  const hasDate=kind!=='noDate',gmt=kind!=='date'&&kind!=='noDate'
- return new T.MeshLambertMaterial({color:0xf2fbff,map:map(3072,3072,c=>{
+ return adaptLight(new T.MeshLambertMaterial({color:0xf2fbff,map:map(3072,3072,c=>{
  c.translate(1536,1536);c.scale(100,100)
  const gradient=c.createRadialGradient(-6,-8,0,0,0,15)
  gradient.addColorStop(0,'#15161a');gradient.addColorStop(1,'#020305')
@@ -83,7 +83,7 @@ function makeDial(kind:Dial){
   // The marks beside 6 o'clock are cut short above the letters.
   for(const i of [1,2]){c.save();c.rotate(side*i*pi/30);c.fillRect(-.05,12.68,.1,.2);c.restore()}
  }
-})})}
+})}))}
 const dials=new Map<Dial,T.MeshLambertMaterial>()
 let lens:T.ShaderMaterial|undefined
 const getLens=()=>lens??=dateLens(0x15161a)

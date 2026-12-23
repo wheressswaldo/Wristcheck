@@ -200,6 +200,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | **C3 / green Super-LumiNova** | `MAT.lumeGreen`, `MAT.creamLume` | Bright white/vintage cream day → green night glow (`0x46ff52` / `0x48ff62`). |
 
 - **Lighting-reactive discs and 3D lume.** Make all date/day discs lighting-reactive (`MeshStandardMaterial`) so they dim naturally in Evening lounge and Night scenes instead of glowing in the dark. Match lume colour and placement to the reference (zero lume on non-lumed dress watches), and model every luminous feature (dots, tips, pips) as 3D geometry with a lume material, not 2D dial paint alone.
+- **Whites stay white in colored light.** Dials, date discs and rehauts take only a little of a scene's lamp color, like the metals. `sharedStd` sees to it. Wrap any other lit material, and any copy of one, in `adaptLight`, and multiply hand-written shaders by `sceneLight.tint`. Check a white dial in Golden hour and Fireside chalet.
 - **Diagnosing moving highlights.** The viewer uses multisampling with 4-sample subpixel SSAA during idle mechanical ticks and 8-sample subpixel SSAA on settled views, captures, and review sheets. Compare moving and settled frames at identical zoom while rotating a few degrees each way:
   - A persistent polygon points to the outline geometry.
   - A single vertical pinch points to unwelded seam normals.
