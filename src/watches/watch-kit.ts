@@ -153,11 +153,11 @@ export function metalShader(kind:number,alloy=0xffffff){
      vec3 color=vec3(.014)+vec3(.97,.98,1.)*ml*.78;
      color=mix(color,color*.53+env*.38,locationMix);
     #elif MK == 19
-     // Liquid mirror-polished bracelet links (Jubilee center beads, Oyster PCLs): bright silvery lustre without noisy black zebra static.
-     float broad=.16+.54*band(y,.34,.32,.26)+.38*band(x,-.32,.34,.28)+.24*band(y,-.48,.34,.28)+.10*smoothstep(-.5,.9,r.y);
-     float pl=mix(broad,l,.36);
-     vec3 color=vec3(.022)+vec3(.97,.98,1.)*pl*.78;
-     color=mix(color,color*.56+env*.36,locationMix);
+     // Clean studio-reflected mirror polish for Jubilee, President, and PCL links (no razor-thin 'l' diagonal Z-lines).
+     float hi=.06+.86*band(y,.24,.26,.20)+.52*band(y,-.46,.24,.20)+.34*band(x,-.34,.30,.24);
+     float spec=.36*smoothstep(.45,.95,r.z)*band(y,.18,.15,.11);
+     vec3 color=vec3(.018)+vec3(.97,.98,1.)*(hi+spec)*.74;
+     color=mix(color,color*.54+env*.38,locationMix);
     #elif MK == 11
      // Flat mirror-polished steel with subtle room bounce so flat bezels (Santos, Tank) stay metallic silver without turning black or chalky.
      float roomFill=.13+.16*smoothstep(-.4,.8,r.y)+.08*band(x,.0,.65,.45);
@@ -317,21 +317,20 @@ export function slab(parent:T.Object3D,points:Pair[],mat:T.Material,z:number,h:n
  return put(parent,new T.ExtrudeGeometry(path,{depth:h,bevelThickness:bevel,bevelSize:bevel,bevelSegments:4}),mat,0,0,z)
 }
 
-// Builds a smooth wrist-draping curve from a lug attachment point (0, startY, startZ)
-// down around the wrist ellipse (a, b) to the underside clasp, curving naturally on any wrist size.
+// Fits a single pure convex oval from the lug attachment point (0, startY, startZ)
+// smoothly around the wrist (a, b) to the underside clasp, with no straight ramp or inward pinch.
 export function wristCurve(a:number,b:number,startY:number,startZ:number,clearance=1.5){
  const ry=a+clearance, rz=b+clearance
- const ny=startY/ry, nz=(startZ+b)/rz
- const r0=hypot(ny,nz), theta0=atan2(ny,nz)
- const blendArc=T.MathUtils.clamp(.28+.48*abs(r0-1),.28,.58)
- const join=min(pi*.72,theta0+blendArc)
+ const Ry=Math.max(ry,startY+2.5)
+ const c=Math.sqrt(Math.max(.04,1-(startY/Ry)**2))
+ const dz=Math.max(0,(startZ+b-rz*c)/(1+c))
+ const cz=-b+dz, Rz=rz+dz
+ const theta0=atan2(startY/Ry,(startZ-cz)/Rz)
  const pts:T.Vector3[]=[]
  const steps=120
  for(let j=0;j<=steps;j++){
   const t=theta0+(pi-theta0)*j/steps
-  const u=T.MathUtils.clamp((t-theta0)/Math.max(1e-4,join-theta0),0,1)
-  const r=1+(r0-1)*pow(1-u,2.2)
-  pts.push(new T.Vector3(0,r*ry*sin(t),r*rz*cos(t)-b))
+  pts.push(new T.Vector3(0,Ry*sin(t),cz+Rz*cos(t)))
  }
  return new T.CatmullRomCurve3(pts)
 }

@@ -222,7 +222,7 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.04):(centerW*.5+thinW+outerW*.5+.08)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.10:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    braceletLink(o,isThin?MAT.linkPolish:MAT.linkSatin,w,max(.4,h-.06),2.85,.74,isThin?.14:.3)
+    braceletLink(o,isThin?MAT.linkPolish:MAT.linkSatin,w,max(.4,h-.06),2.85,isThin?.72:.34,isThin?.14:.28)
    }
   }
  }
