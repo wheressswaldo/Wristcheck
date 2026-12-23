@@ -11,12 +11,12 @@ import {drawFit} from './ui/fit.ts'
 import {setupGestures} from './ui/gestures.ts'
 import {setupLayout} from './ui/layout.ts'
 import {sharePhoto} from './ui/photo.ts'
-import {save,settings} from './ui/settings.ts'
+import {save,settings,SPEEDS} from './ui/settings.ts'
 import {setupTape} from './ui/tape.ts'
 import {setupViews} from './ui/views.ts'
 import {currentWatch,describe,fitName,neighbour,setupWatches} from './ui/watches.ts'
 import {Viewer} from './viewer.ts'
-import {skipSwap,swapWatch} from './swap.ts'
+import {setSwapSpeed,skipSwap,swapWatch} from './swap.ts'
 import {buildWatch,refit} from './watches/index.ts'
 
 drawIcons()
@@ -209,18 +209,29 @@ $('#save').onclick=async()=>{
   say('Couldn’t save the photo. Try again.',5)
  }
 }
-const animate=$<HTMLInputElement>('#animate'),motion=$('#motion')
+const animate=$<HTMLInputElement>('#animate'),motion=$('#motion'),speed=$<HTMLButtonElement>('#speed')
 /** The switch over the watch and the one in Settings are the same choice. */
 function setAnimation(on:boolean){
  save({animateSwap:on})
  animate.checked=on
  motion.setAttribute('aria-checked',String(on))
+ speed.disabled=!on
  motion.setAttribute('aria-label','Animate watch changes')
  motion.title=on?'Watch changes are animated':'Watch changes are not animated'
 }
 setAnimation(settings.animateSwap)
 animate.onchange=()=>setAnimation(animate.checked)
 motion.onclick=()=>setAnimation(!settings.animateSwap)
+/** A change already under way picks the new speed up as well. */
+function setSpeed(times:number){
+ save({swapSpeed:times})
+ setSwapSpeed(times)
+ speed.textContent=times+'x'
+ speed.title='Animation speed'
+ speed.setAttribute('aria-label',`Animation speed ${times}x`)
+}
+setSpeed(settings.swapSpeed)
+speed.onclick=()=>setSpeed(SPEEDS[(SPEEDS.indexOf(settings.swapSpeed)+1)%SPEEDS.length])
 const KEYS:Record<string,()=>void>={
  '[':()=>void wear(neighbour(-1)),
  ']':()=>void wear(neighbour(1)),

@@ -3,6 +3,8 @@ import {WATCHES} from '../catalog.ts'
 import {presets} from '../environments.ts'
 
 const KEY='wristcheck-choices'
+/** How many times as fast as in life a watch change plays. */
+export const SPEEDS=[1,2,3]
 export const MIN_CM=13,MAX_CM=22
 
 /** Everything someone has chosen. Kept on their device between visits. */
@@ -17,6 +19,7 @@ export const settings={
  scene:0,
  // Off to begin with for people who ask their device for less motion.
  animateSwap:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+ swapSpeed:1,
  folded:false
 }
 export type Settings=typeof settings
@@ -34,6 +37,7 @@ function restore(){
  settings.color=index(saved.color,OUTFITS[settings.outfit].cloth,0)
  settings.scene=index(saved.scene,presets,settings.scene)
  if(typeof saved.animateSwap==='boolean')settings.animateSwap=saved.animateSwap
+ if(SPEEDS.includes(saved.swapSpeed!))settings.swapSpeed=saved.swapSpeed!
  if(saved.folded===true)settings.folded=true
 }
 restore()

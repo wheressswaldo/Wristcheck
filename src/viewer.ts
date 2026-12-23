@@ -258,7 +258,7 @@ export class Viewer {
   if(!this.drive&&!this.playing&&!beats&&preset)this.settle=window.setTimeout(()=>this.drawStill(EIGHT),150)
  }
  /** Pose the arm. The dial is centred at rest, and the middle of the wrist once it has turned. */
- private place(roll:number,tilt:number,pinion:number){
+ place(roll:number,tilt:number,pinion:number){
   const {pivot,wrist,arm}=this,depth=arm?.depth??0,height=depth+pinion
   pivot.rotation.set(0,tilt,this.angle,'ZYX')
   wrist.rotation.x=roll

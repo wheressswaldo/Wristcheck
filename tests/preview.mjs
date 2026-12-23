@@ -158,6 +158,7 @@ async function desktop(){
  // Choices survive a reload
  await page.locator('#settings-open').click()
  await page.locator('#animate').uncheck()
+ assert.ok(await page.locator('#speed').isDisabled())
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
  await page.locator('#settings').getByRole('button',{name:'Done'}).click()
  await page.reload()
@@ -175,7 +176,16 @@ async function phone(){
  // The strip changes watches without covering the one on the wrist
  await page.locator('[data-model=tissot-prx-40]').tap()
  assert.match(await page.locator('#details').innerText(),/40 mm/)
- // Animation is one tap away
+ // Animation and its speed are one tap away
+ const speed=page.locator('#speed')
+ for(const times of ['1x','2x','3x','1x']){
+  assert.equal(await speed.innerText(),times)
+  await speed.tap()
+ }
+ await page.reload()
+ await ready(page)
+ await page.evaluate(()=>{window.drawing=false})
+ assert.equal(await speed.innerText(),'2x')
  await page.locator('#motion').tap()
  assert.equal(await page.locator('#animate').isChecked(),false)
  // The full list closes once a watch is picked

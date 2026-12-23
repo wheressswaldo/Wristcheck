@@ -23,7 +23,7 @@ h2{font-size:15px;font-weight:600}
 button,input{font:inherit;color:inherit}
 button{border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 /* Labels are centred on their capitals, so they line up with the icons next to them. */
-:is(#views,#tabs,#sizes,#brands,.segments) button,#tools span,#done,#settings>div>*,.search{text-box:trim-both cap alphabetic}
+:is(#views,#tabs,#sizes,#brands,.segments) button,#tools span,#speed,#done,#settings>div>*,.search{text-box:trim-both cap alphabetic}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 svg.lucide{width:20px;height:20px;stroke-width:1.75;flex:none;display:block}
 
@@ -34,10 +34,13 @@ svg.lucide{width:20px;height:20px;stroke-width:1.75;flex:none;display:block}
 #fade{pointer-events:none;opacity:0}
 #fade.active{transition:opacity .45s ease-out}
 #tools,#views,#status,#dock,#fold{position:fixed;z-index:1}
-#tools{top:calc(var(--top) + 10px);right:calc(var(--right) + 10px);display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--surface);color:var(--ink)}
+#tools{isolation:isolate;top:calc(var(--top) + 10px);right:calc(var(--right) + 10px);display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--surface);color:var(--ink)}
 #tools button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:42px;border-radius:10px;font-weight:600}
 #tools #save{padding:0 14px 0 13px;background:var(--ink);color:var(--surface)}
 #tools #motion{padding:0 12px}
+#tools #speed{position:relative;min-width:40px;padding-top:1px;margin:0 4px 0 -8px;font-size:14px}
+#speed:before{content:'';position:absolute;z-index:-1;inset:7px 2px;border-radius:8px;background:var(--sunk)}
+#speed:disabled{opacity:.4;cursor:default}
 #motion:after{content:'';width:30px;height:18px;border-radius:9px;background:radial-gradient(circle closest-side,var(--surface) 88%,transparent) 2px/14px 14px no-repeat var(--soft);transition:background-position .15s}
 #motion[aria-checked=true]:after{background-color:var(--ink);background-position-x:14px}
 @media(hover:hover){#tools button:not(#save):hover,#views button:not([aria-pressed=true]):hover{background:var(--sunk);color:var(--ink)}}
@@ -198,6 +201,9 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
  @media(max-width:350px){
   h1{font-size:18px}
   #views button{padding:0 9px}
+  #tools button:not(#speed){min-width:40px}
+  #tools #motion{padding:0 8px}
+  #tools #speed{margin:0 0 0 -4px;min-width:36px}
  }
  #tools #save{padding:0}
  #save span,#fold{display:none}

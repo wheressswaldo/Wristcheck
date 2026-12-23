@@ -18,10 +18,13 @@ export type Load=()=>Promise<Loaded>
 
 const {smootherstep,lerp,clamp}=T.MathUtils
 const ZOOM=.74
+/** The longest stretch, in seconds, that the watch and the hands may move in one go. */
+const STEP=.025
 
 interface Hands {right:Arm;posable:PosableHand;key:string}
 let hands:Hands|null=null
 let running:Swap|null=null
+let speed=1
 
 class Swap implements Drive {
  readonly done:Promise<void>
@@ -39,7 +42,7 @@ class Swap implements Drive {
  private pinionFrom:number
  private stopped=false
  private other:OtherHand|null=null
- /** Time that the frame being drawn has to catch up on. */
+ /** Time that the last step of the frame being drawn has to catch up on. */
  private passed=0
  private wasPlaying:boolean
 
@@ -83,10 +86,18 @@ class Swap implements Drive {
  }
  pose(now:number){
   // A slow frame should not make the hands jump.
-  const seconds=Math.min((now-this.last)/1000,.05)*this.hurry
-  this.advance(seconds)
+  const seconds=Math.min((now-this.last)/1000,.05)*Math.max(this.hurry,speed),steps=Math.ceil(seconds/STEP)||1
   this.last=now
-  this.passed=seconds
+  this.passed=seconds/steps
+  this.advance(this.passed)
+  // At a higher speed everything still takes the small steps it takes at normal speed. Only the last one is drawn.
+  for(let i=1;i<steps&&!this.loading&&!this.stopped;i++){
+   const {roll,tilt,pinion}=this.view()
+   this.viewer.place(roll,tilt,pinion)
+   this.viewer.scene.updateMatrixWorld()
+   this.settle()
+   this.advance(this.passed)
+  }
   return this.view()
  }
  private get arriving(){return this.direction<0}
@@ -161,6 +172,8 @@ class Swap implements Drive {
  }
 }
 
+/** How many times faster than life watches change. A change that is under way follows at once. */
+export const setSwapSpeed=(times:number)=>{speed=times}
 export const swapping=()=>!!running
 export async function skipSwap(){await running?.skip()}
 /** Take the watch off and put the next one on. Resolves when it is worn. */
