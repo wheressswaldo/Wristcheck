@@ -468,8 +468,10 @@ export class Viewer {
   }
   const size=box.getSize(new T.Vector2())
   if(size.x>0&&size.y>0){
-   const ratio=renderer.getPixelRatio()
-   renderer.setScissor(box.min.x/ratio,box.min.y/ratio,size.x/ratio,size.y/ratio)
+   // three.js multiplies by the ratio again and rounds down. A hair less than a whole pixel would lose
+   // the last row or column, and that empty line stays on the watch. A quarter pixel keeps clear of that.
+   const page=(pixels:number)=>(pixels+.25)/renderer.getPixelRatio()
+   renderer.setScissor(page(box.min.x),page(box.min.y),page(size.x),page(size.y))
    renderer.setScissorTest(true)
    still.forEach((_,i)=>this.sample(still,i,box))
    renderer.setScissorTest(false)
