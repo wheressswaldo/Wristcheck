@@ -2,7 +2,7 @@ import * as T from 'three'
 import {inscription,signature} from './dial-print.ts'
 import {grid,groupAt,put,tau} from './geometry.ts'
 import type {Pair} from './geometry.ts'
-import {MAT,canvasTex,sceneLight,sharedStd} from './materials.ts'
+import {MAT,adaptLight,canvasTex,sceneLight,sharedStd} from './materials.ts'
 
 const {sin,cos,PI:pi,pow,abs,min,max}=Math
 
@@ -59,7 +59,7 @@ export function rolexRehaut(alloy=0xffffff){
  if(mat)return mat
  let base=rehautCache.get(0xffffff)
  if(!base){
-  base=new T.MeshStandardMaterial({
+  base=sharedStd({
    side:T.DoubleSide,metalness:.3,roughness:.36,envMapIntensity:.85,
    map:canvasTex(8192,192,c=>{
     const g=c.createLinearGradient(0,0,0,192)
@@ -72,11 +72,10 @@ export function rolexRehaut(alloy=0xffffff){
     }
    })
   })
-  base.userData.shared=true
   rehautCache.set(0xffffff,base)
  }
  if(alloy===0xffffff)return base
- mat=base.clone()
+ mat=adaptLight(base.clone())
  mat.color.setHex(alloy)
  mat.userData.shared=true
  rehautCache.set(alloy,mat)

@@ -4,7 +4,7 @@ import {loadPhoto,presets,showBackdrop,updateBackdrop} from './environments.ts'
 import {Pace} from './pace.ts'
 import {keyDirection,lightMetals} from './reflections.ts'
 import {PALM_UP,limitRoll,limitTilt,turned,wristDelta} from './rotation.ts'
-import {sceneLight,setLumePower} from './watches/materials.ts'
+import {sceneLight,setLumePower,setSceneTint} from './watches/materials.ts'
 import {viewHeight} from './arm/skin.ts'
 import type {Arm} from './arm/index.ts'
 import type {WatchEntry} from './catalog.ts'
@@ -207,7 +207,7 @@ export class Viewer {
   hemi.groundColor.set(preset.hemiGround)
   hemi.intensity=preset.hemiPower
   sceneLight.angle.value=preset.sun
-  sceneLight.tint.value.copy(key.color).lerp(new T.Color(0xffffff),.68).multiplyScalar(preset.metalExposure)
+  setSceneTint(key.color,preset.metalExposure)
   scene.environment=lightMetals(this.renderer,preset,photo)
   // The studio is bright enough for metal. Cloth, skin and dials need less.
   scene.environmentIntensity=preset.fill*AMBIENT

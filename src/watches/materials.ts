@@ -4,8 +4,34 @@ import {crystal,metal} from './metal.ts'
 /** Light of the current scene, for the few hand-written dial shaders. */
 export const sceneLight={angle:{value:0},tint:{value:new T.Color()}}
 
+// The eye adapts to a lamp, so a white dial still looks white by a fire. The metals reflect a nearly
+// neutral studio for the same reason. Dials, date discs and rehauts take as little of the lamp's
+// colour, at the same brightness. Skin, cloth and the scene keep all of it.
+const ADAPTED=.85
+T.ShaderChunk.lights_pars_begin=`
+ #ifdef ADAPTED
+  vec3 adapted(vec3 c){return mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),float(ADAPTED));}
+ #else
+  #define adapted(c) (c)
+ #endif
+`+T.ShaderChunk.lights_pars_begin
+ .replace('light.color = directionalLight.color;','light.color = adapted( directionalLight.color );')
+ .replace('vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight );','vec3 irradiance = adapted( mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight ) );')
+/** Every lit material of a watch that is not made by metal.ts needs this. Copies of a material lose it. */
+export function adaptLight<M extends T.Material>(material:M){
+ material.defines={...material.defines,ADAPTED}
+ return material
+}
+/** The same for the hand-written dial shaders. */
+export function setSceneTint(color:T.Color,exposure:number){
+ const {value}=sceneLight.tint,luma=(c:T.Color)=>.2126*c.r+.7152*c.g+.0722*c.b
+ value.copy(color).lerp(new T.Color(0xffffff),.68)
+ const grey=luma(value)
+ value.lerp(new T.Color(grey,grey,grey),.6).multiplyScalar(exposure)
+}
+
 export function sharedStd(opts:T.MeshStandardMaterialParameters){
- const m=new T.MeshStandardMaterial(opts)
+ const m=adaptLight(new T.MeshStandardMaterial(opts))
  m.userData.shared=true
  return m
 }
