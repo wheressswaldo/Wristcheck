@@ -20,6 +20,7 @@ export const settings={
  // Off to begin with for people who ask their device for less motion.
  animateSwap:!matchMedia('(prefers-reduced-motion: reduce)').matches,
  swapSpeed:1,
+ localTime:false,
  folded:false
 }
 export type Settings=typeof settings
@@ -38,6 +39,7 @@ function restore(){
  settings.scene=index(saved.scene,presets,settings.scene)
  if(typeof saved.animateSwap==='boolean')settings.animateSwap=saved.animateSwap
  if(SPEEDS.includes(saved.swapSpeed!))settings.swapSpeed=saved.swapSpeed!
+ if(saved.localTime===true)settings.localTime=true
  if(saved.folded===true)settings.folded=true
 }
 restore()

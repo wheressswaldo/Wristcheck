@@ -4,7 +4,7 @@ import type {Fit} from '../bracelet-styles.ts'
 import {buildLugs,traced} from '../case.ts'
 import {inscription} from '../dial-print.ts'
 import {pathRecess} from '../engraving.ts'
-import {box,coin,facets,facing,flutes,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {box,coin,facets,facing,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,needsPaint,sharedStd} from '../materials.ts'
 import {fitBand} from '../wrist.ts'
@@ -313,15 +313,13 @@ export function grandseiko(a:number,b:number,variant:Variant){
  coin(reserve,MAT.steel,.56,0,.16)
  coin(reserve,MAT.steelSatin,.42,.16,.05)
 
- const hour=groupAt(p,0,0,.72,58*pi/180)
+ const hour=handAt(p,'hour',.72,58*pi/180)
  buildDauphineHand(hour,pink?9.4:9.9,2.3,3.1,.44)
- const minute=groupAt(p,0,0,1.2,-56*pi/180)
+ const minute=handAt(p,'minute',1.2,-56*pi/180)
  buildDauphineHand(minute,pink?14.05:13.3,1.95,3.4,.4)
 
  const steel=pink?MAT.steelHand:MAT.bluedHand
- const seconds=groupAt(p,0,0,1.68,2.42)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ const seconds=handAt(p,'seconds',1.68,2.42)
  slab(seconds,[[-.32,-5.05],[.32,-5.05],[.22,0],[.05,14.4],[-.05,14.4],[-.22,0]],steel,.02,.065,.009)
  coin(p,MAT.steel,.68,.46,1.34)
  coin(p,steel,.66,1.8,.055)

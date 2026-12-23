@@ -5,7 +5,7 @@ import {cartierDial,seat} from '../cartier.ts'
 import type {CartierDial} from '../cartier.ts'
 import {traced} from '../case.ts'
 import {inscription,signature} from '../dial-print.ts'
-import {box,facets,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {box,facets,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {Links,linkProfile} from '../links.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
@@ -372,13 +372,11 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
  put(p,new T.PlaneGeometry(2*visible[0]+.8,2*visible[0]+.8),getDial(spec),0,0,.4).receiveShadow=true
 
  // Blued sword hands, widest near the point.
- for(const [z,angle,[reach,wide,half,foot]] of [[.5,56.6,hands.hour],[.8,-52.6,hands.minute]] as const){
-  const hand=groupAt(p,0,0,z,angle*pi/180)
+ for(const [name,z,angle,[reach,wide,half,foot]] of [['hour',.5,56.6,hands.hour],['minute',.8,-52.6,hands.minute]] as const){
+  const hand=handAt(p,name,z,angle*pi/180)
   slab(hand,[[-foot,0],[-half,wide],[0,reach],[half,wide],[foot,0]],MAT.bluedHand,0,.11,.025)
  }
- const seconds=groupAt(p,0,0,1.08,2.85)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ const seconds=handAt(p,'seconds',1.08,2.85)
  const [reach,near,far]=hands.seconds,[tail,neck,end]=hands.tail
  slab(seconds,[[near,0],[far,reach],[-far,reach],[-near,0],[-neck,-.4],[-end,-tail],[end,-tail],[neck,-.4]],MAT.bluedHand,.02,.05,.012)
  for(const [r,z,h] of [[hands.hub,.5,.18],[hands.hub*.86,.78,.2],[hands.hub*.66,1.06,.16]]){

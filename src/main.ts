@@ -3,6 +3,7 @@ import {buildArm,loadArm} from './arm/index.ts'
 import {HAIR,OUTFITS,TONES} from './arm/outfits.ts'
 import type {Outfit} from './arm/index.ts'
 import type {WatchEntry} from './catalog.ts'
+import {HANDS} from './clock.ts'
 import {loadPhoto,presets} from './environments.ts'
 import {radii} from './fit.ts'
 import {choices} from './ui/choices.ts'
@@ -18,6 +19,7 @@ import {setupViews} from './ui/views.ts'
 import {currentWatch,describe,fitName,neighbour,setupWatches} from './ui/watches.ts'
 import {Viewer} from './viewer.ts'
 import {setSwapSpeed,skipSwap,swapWatch} from './swap.ts'
+import {findOffset} from './time.ts'
 import {buildWatch,fetchWatch,refit} from './watches/index.ts'
 
 // The largest downloads start before anything is built.
@@ -237,6 +239,29 @@ $('#save').onclick=async()=>{
   say('Couldn’t save the photo. Try again.',5)
  }
 }
+const time=$('#time')
+/** Ten past ten, or the viewer's own time. The hands wind to it, unless animation is off. */
+function setLocalTime(on:boolean,wind:boolean){
+ save({localTime:on})
+ time.setAttribute('aria-checked',String(on))
+ time.setAttribute('aria-label','Show local time')
+ viewer.showLocalTime(on,wind)
+ if(on)void checkTime()
+}
+let checked=-Infinity
+/** Correct the device's clock, at most once in ten minutes. Without a connection it has to do as it is. */
+async function checkTime(){
+ if(performance.now()-checked<6e5)return
+ checked=performance.now()
+ try{
+  await findOffset(offset=>{viewer.clock.offset=offset})
+ }catch{
+  checked=-Infinity
+ }
+}
+setLocalTime(settings.localTime,false)
+time.onclick=()=>setLocalTime(!settings.localTime,settings.animateSwap)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.localTime)void checkTime()})
 const motion=$('#motion'),speed=$<HTMLButtonElement>('#speed')
 function setAnimation(on:boolean){
  save({animateSwap:on})
@@ -328,5 +353,10 @@ if(import.meta.env.DEV)Object.assign(window,{wristcheck:{
   save({watch:id,cm})
   describeWatch()
   await update()
+  // The checks compare it with photos.
+  for(const name of HANDS){
+   const hand=worn!.watch.getObjectByName(name)
+   if(hand)hand.rotation.z=hand.userData.baseAngle
+  }
  }
 }})

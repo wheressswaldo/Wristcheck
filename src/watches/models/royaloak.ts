@@ -3,7 +3,7 @@ import {royalOakLinks,royalOakStud} from '../bracelet-styles.ts'
 import {traced} from '../case.ts'
 import {inscription,signature} from '../dial-print.ts'
 import {engraving} from '../clasp.ts'
-import {box,coin,facets,facing,grid,groupAt,polar,put,tau} from '../geometry.ts'
+import {box,coin,facets,facing,grid,groupAt,handAt,polar,put,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
@@ -188,12 +188,11 @@ function baton(parent:T.Object3D,y:number,w:number,length:number,h:number,z=0,x=
  box(parent,MAT.lumeGreen,x,y,z+h+.01,w-2*side-.16,length-2*side-.16,.05,.02)
 }
 
-function hand(parent:T.Object3D,z:number,angle:number,tip:number,hub:number){
- const g=groupAt(parent,0,0,z,angle)
+function hand(parent:T.Object3D,name:'hour'|'minute',z:number,angle:number,tip:number,hub:number){
+ const g=handAt(parent,name,z,angle)
  box(g,MAT.steelHand,0,1.35,.1,.5,1.5,.2,.05)
  baton(g,(tip+1.85)/2,1.1,tip-1.85,.3)
  coin(g,MAT.steelHand,hub,0,.22)
- return g
 }
 
 function buildBezel(root:T.Object3D,s:Spec){
@@ -386,11 +385,9 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
  }),wall(d))
  put(date,new T.PlaneGeometry(2*ww,2*wh),dateDisc(d),0,0,.008)
 
- hand(p,.62,d.hour[0]*pi/180,d.hour[1],d.hub+.08)
- hand(p,1.04,d.minute[0]*pi/180,d.minute[1],d.hub)
- const [direction,reach,tail]=d.seconds,seconds=groupAt(p,0,0,1.46,direction*pi/180)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ hand(p,'hour',.62,d.hour[0]*pi/180,d.hour[1],d.hub+.08)
+ hand(p,'minute',1.04,d.minute[0]*pi/180,d.minute[1],d.hub)
+ const [direction,reach,tail]=d.seconds,seconds=handAt(p,'seconds',1.46,direction*pi/180)
  box(seconds,MAT.steelHand,0,(reach-.8)/2,.05,.15,reach+.8,.09,.02)
  // The counterweight is an open loop.
  const loop=new T.Shape(),bore=new T.Path(),end=-tail+.39

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {buildPlates} from '../bracelet.ts'
 import {fold} from '../clasp.ts'
 import type {ClaspStyle} from '../clasp.ts'
-import {bore,box,coin,facing,grid,groupAt,patch,pierced,polar,put,tau} from '../geometry.ts'
+import {bore,box,coin,facing,grid,groupAt,handAt,patch,pierced,polar,put,tau} from '../geometry.ts'
 import type {Pair,Point,Surface} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import type {Frame,Links} from '../links.ts'
@@ -517,16 +517,14 @@ function buildDial(root:T.Object3D){
   }),windowFrame)
  put(p,new T.PlaneGeometry(iw,ih),dateDisc,x,0,.01)
 
- const hour=groupAt(p,0,0,.62,52*pi/180)
+ const hour=handAt(p,'hour',.62,52*pi/180)
  baton(hour,{from:1.65,to:8.4,width:1.4,z:0,height:.2,lume:[2.05,7.98],channel:.58,round:true})
  neck(hour,1.95,.66)
- const minute=groupAt(p,0,0,.98,-48*pi/180)
+ const minute=handAt(p,'minute',.98,-48*pi/180)
  baton(minute,{from:1.65,to:12.4,width:1.2,z:0,height:.18,lume:[2.05,12.02],channel:.46,round:true})
  neck(minute,1.95,.6)
  hub(hour,gold,1.2,0,.24); hub(minute,gold,1.06,0,.22)
- const seconds=groupAt(p,0,0,1.36,2.6)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ const seconds=handAt(p,'seconds',1.36,2.6)
  const needle=new T.Shape()
  for(const [i,[px,py]] of ([[-.13,0],[-.045,12.5],[.045,12.5],[.13,0],[.17,-.6],[.37,-4.15],[0,-4.75],[-.37,-4.15],[-.17,-.6]] as Pair[]).entries())
   i?needle.lineTo(px,py):needle.moveTo(px,py)

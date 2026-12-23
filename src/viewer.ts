@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {loadPhoto,presets,showBackdrop,updateBackdrop} from './environments.ts'
+import {Clock,HANDS,type HandName} from './clock.ts'
 import {Pace} from './pace.ts'
 import {keyDirection,lightMetals} from './reflections.ts'
 import {PALM_UP,limitRoll,limitTilt,turned,wristDelta} from './rotation.ts'
@@ -57,6 +58,9 @@ const EIGHT:Offsets=[
 export interface Inset {top:number;right:number;bottom:number;left:number}
 const NO_INSET:Inset={top:0,right:0,bottom:0,left:0}
 
+/** A hand of the watch: its box in its own space, where it was last drawn, and whether it has moved since. */
+interface Hand {name:HandName;part:T.Object3D;size:T.Box3;at:T.Box2|null;moved:boolean}
+
 /** Takes over the wrist for a while, one frame at a time. */
 export interface Drive {
  pose(now:number):{roll:number;tilt:number;zoom:number;pinion:number}
@@ -94,7 +98,7 @@ export class Viewer {
  private arm:Arm|null=null
  private watch:T.Object3D|null=null
  private entry:WatchEntry|null=null
- private seconds:T.Object3D|null=null
+ private hands:Hand[]=[]
  private retired:T.Object3D[]=[]
  private canvas:HTMLCanvasElement
  private fade=document.createElement('canvas')
@@ -109,12 +113,9 @@ export class Viewer {
  private share=1
  /** How many pictures the still on screen is made of so far. */
  private passes=0
- /** The seconds hand: its box in its own space, and where it was last drawn. */
- private hand=new T.Box3()
- private handAt:T.Box2|null=null
  private swept=0
- private beat=-1
- private started=performance.now()
+ /** Turns the hands of every watch, so the next one carries on where the last one was. */
+ readonly clock=new Clock(performance.now())
  private sceneRequest=0
  // Keep the framebuffer's display colours and premultiplied alpha intact.
  private blend=new T.ShaderMaterial({
@@ -171,9 +172,11 @@ export class Viewer {
    this.mount.add(this.watch=watch)
    holdTextures(watch)
    this.entry=entry
-   this.seconds=watch.getObjectByName('seconds-hand')??null
-   this.beat=-1
-   this.hand.makeEmpty()
+   this.hands=HANDS.flatMap(name=>{
+    const part=watch.getObjectByName(name)
+    return part?{name,part,size:new T.Box3(),at:null,moved:false}:[]
+   })
+   this.moveHands(performance.now())
   }
   this.queue()
  }
@@ -265,7 +268,8 @@ export class Viewer {
  private tick=(now:number)=>{
   this.frame=requestAnimationFrame(this.tick)
   const {pace}=this,ready=pace?.ready(now)??true
-  if(!this.drive&&!this.playing&&performance.now()-this.touched>(this.held?HELD:STILL)){
+  const busy=this.drive||this.playing||this.clock.turning(now)
+  if(!busy&&performance.now()-this.touched>(this.held?HELD:STILL)){
    if(this.moving)pace?.idle()
    this.moving=false
    if(ready)this.rest(now)
@@ -274,8 +278,8 @@ export class Viewer {
   if(!this.moving)pace?.start(now)
   this.moving=true
   if(!ready)return
-  const ticked=this.moveSeconds(now)
-  if(!this.drive&&!this.playing&&!this.dirty&&!ticked){
+  const ticked=this.moveHands(now)
+  if(!busy&&!this.dirty&&!ticked){
    pace?.idle()
    return
   }
@@ -283,43 +287,49 @@ export class Viewer {
   this.pictures++
   pace?.drew(now)
  }
- /** Nothing moves but the seconds hand. Refine the picture a little each time, so the controls stay quick. */
+ /** Nothing moves but the hands. Refine the picture a little each time, so the controls stay quick. */
  private rest(now:number){
   const {still}=this
   if(this.passes>=still.length){
    if(this.entry?.beatRate==='continuous'&&now-this.swept<SWEEP)return
    this.swept=now
-   if(this.moveSeconds(now))this.drawSeconds()
+   if(this.moveHands(now))this.drawHands()
    return
   }
   if(!this.passes){
    this.dirty=false
    this.size(1)
-   this.moveSeconds(now)
+   this.moveHands(now)
    this.arrange()
   }
   this.sample(still,this.passes++)
   this.aim()
-  if(this.passes===still.length)this.handAt=this.handBox()
+  if(this.passes===still.length)for(const hand of this.hands){
+   hand.at=this.handBox(hand)
+   hand.moved=false
+  }
  }
  /** The shifts of the pictures that make up a still. */
  private get still(){
   if(!this.entry?.beatRate)return EIGHT
   return this.software?FOUR.slice(0,1):FOUR
  }
- private moveSeconds(now:number){
-  const rate=this.entry?.beatRate
-  if(!this.seconds||!rate)return false
-  const base=(this.seconds.userData.baseAngle as number)??0,elapsed=(now-this.started)/1000
-  if(rate==='continuous'){
-   this.seconds.rotation.z=base-elapsed/60*Math.PI*2
-   return true
+ /** Turn the hands to the time. Returns whether any of them moved. */
+ private moveHands(now:number){
+  const rate=this.entry?.beatRate??null
+  let any=false
+  for(const hand of this.hands){
+   const {name,part}=hand,angle=this.clock.angle(name,part.userData.baseAngle as number,rate,now)
+   if(angle===part.rotation.z)continue
+   part.rotation.z=angle
+   hand.moved=any=true
   }
-  const beat=Math.floor(elapsed*rate/3600)
-  if(beat===this.beat)return false
-  this.beat=beat
-  this.seconds.rotation.z=base-beat*60/rate*Math.PI*2
-  return true
+  return any
+ }
+ /** Show the viewer's own time, or ten past ten. The hands wind there, or jump. */
+ showLocalTime(on:boolean,wind:boolean){
+  this.clock.set(on,performance.now(),wind)
+  this.queue()
  }
 
  /** Share of the full width and height that moving pictures are drawn with. */
@@ -421,38 +431,42 @@ export class Viewer {
   gl.copyTexSubImage2D(gl.TEXTURE_2D,0,x,y,x,y,max.x-x,max.y-y)
   renderer.state.unbindTexture()
  }
- /** Where the seconds hand and its shadow are on the canvas, in drawn pixels from the bottom left. */
- private handBox(){
-  const {seconds,hand,canvas:{width,height}}=this
-  if(!seconds)return null
-  seconds.updateWorldMatrix(true,true)
-  if(hand.isEmpty()){
-   const into=seconds.matrixWorld.clone().invert(),part=new T.Box3()
-   seconds.traverse(o=>{
+ /** Where a hand and its shadow are on the canvas, in drawn pixels from the bottom left. */
+ private handBox({part,size}:Hand){
+  const {canvas:{width,height}}=this
+  part.updateWorldMatrix(true,true)
+  if(size.isEmpty()){
+   const into=part.matrixWorld.clone().invert(),piece=new T.Box3()
+   part.traverse(o=>{
     if(!(o instanceof T.Mesh))return
     o.geometry.computeBoundingBox()
-    hand.union(part.copy(o.geometry.boundingBox!).applyMatrix4(into.clone().multiply(o.matrixWorld)))
+    size.union(piece.copy(o.geometry.boundingBox!).applyMatrix4(into.clone().multiply(o.matrixWorld)))
    })
    // The shadow falls a little to the side and below.
-   hand.min.addScalar(-3)
-   hand.max.x+=3
-   hand.max.y+=3
+   size.min.addScalar(-3)
+   size.max.x+=3
+   size.max.y+=3
   }
-  const box=new T.Box2(),{min,max}=hand
+  const box=new T.Box2(),{min,max}=size
   for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
-   const p=new T.Vector3(x,y,z).applyMatrix4(seconds.matrixWorld).project(this.camera)
+   const p=new T.Vector3(x,y,z).applyMatrix4(part.matrixWorld).project(this.camera)
    box.expandByPoint(new T.Vector2((p.x+1)/2*width,(p.y+1)/2*height))
   }
   box.min.floor().subScalar(1).clampScalar(0,Infinity)
   box.max.ceil().addScalar(1).min(new T.Vector2(width,height))
   return box
  }
- /** Draw only the part of a still that the seconds hand leaves and the part it enters. */
- private drawSeconds(){
-  const {renderer,still}=this,to=this.handBox()
-  if(!to)return
-  const box=to.clone().union(this.handAt??to),size=box.getSize(new T.Vector2())
-  this.handAt=to
+ /** Draw only the parts of a still that the hands leave and the parts they enter. */
+ private drawHands(){
+  const {renderer,still}=this,box=new T.Box2()
+  for(const hand of this.hands){
+   if(!hand.moved)continue
+   const to=this.handBox(hand)
+   box.union(to).union(hand.at??to)
+   hand.at=to
+   hand.moved=false
+  }
+  const size=box.getSize(new T.Vector2())
   if(size.x>0&&size.y>0){
    const ratio=renderer.getPixelRatio()
    renderer.setScissor(box.min.x/ratio,box.min.y/ratio,size.x/ratio,size.y/ratio)

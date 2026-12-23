@@ -2,7 +2,7 @@ import * as T from 'three'
 import {riveted} from '../bracelet-styles.ts'
 import {buildLugs,traced} from '../case.ts'
 import {inscription,signature} from '../dial-print.ts'
-import {box,chamfered,coin,flutes,grid,groupAt,polar,put,slab,tau,wire} from '../geometry.ts'
+import {box,chamfered,coin,flutes,grid,groupAt,handAt,polar,put,slab,tau,wire} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
@@ -135,16 +135,14 @@ function dialAssembly(root:T.Group,size:Size,seat:number){
   }
  }
 
- const hour=groupAt(face,0,0,.72,58.5*pi/180)
+ const hour=handAt(face,'hour',.72,58.5*pi/180)
  slab(hour,outline([[.5,.6],[.5,4.36],[1.98,5.82],[.52,7.3],[.46,8.37]]),hands,0,.14,.04)
  slab(hour,outline([[.3,1.65],[.3,4.45],[1.6,5.82],[.3,7.12],[.25,8.14]]),lume,.13,.05,.01)
- const minute=groupAt(face,0,0,1.16,-61.5*pi/180)
+ const minute=handAt(face,'minute',1.16,-61.5*pi/180)
  slab(minute,outline([[.12,1],[.39,2.2],[.39,11.8],[0,12.4]]),hands,0,.13,.04)
  slab(minute,outline([[.22,2.35],[.22,11.72],[0,12.05]]),lume,.12,.05,.01)
 
- const seconds=groupAt(face,0,0,1.6,gilt?2.3:2.42)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ const seconds=handAt(face,'seconds',1.6,gilt?2.3:2.42)
  slab(seconds,outline([[.13,-4.3],[.05,12.3]]),hands,.02,.08,.02)
  if(gilt){
   slab(seconds,outline([[.26,-4.35],[.18,0]]),hands,.02,.09,.02)

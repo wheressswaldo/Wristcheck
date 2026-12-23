@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {radii} from '../../src/fit.ts'
+import {HANDS,type HandName} from '../../src/clock.ts'
 import type {Report} from './report.ts'
 
 // Checks that need no photo. They read the geometry in the watch's own frame: X toward the crown,
@@ -228,13 +229,14 @@ function layers(parts:Part[],report:Report){
  if(flicker)report.above('flicker',flicker.area,[.3,1],`Two surfaces share one height over ${flicker.area.toFixed(2)} mm² at ${place(flicker.x,flicker.y)}, which flickers`)
 }
 
-/** Turn the seconds hand all the way round and look for something in its way. */
-function sweep(watch:T.Object3D,parts:Part[],report:Report){
- const hand=watch.getObjectByName('seconds-hand')
+/** Turn a hand all the way round and look for something in its way. */
+function sweep(watch:T.Object3D,parts:Part[],name:HandName,report:Report){
+ const hand=watch.getObjectByName(name)
  if(!hand)return
+ const label=name.replace('gmt','24-hour').replace(/-hand$/,' hand')
  const centre=hand.getWorldPosition(new T.Vector3()).applyMatrix4(watch.matrixWorld.clone().invert()),STEP=.1
  const low:number[]=[],high:number[]=[]
- for(const {zone,position:p} of parts)if(zone==='seconds')for(let i=0;i<p.length;i+=3){
+ for(const {line,position:p} of parts)if(line.includes(name))for(let i=0;i<p.length;i+=3){
   const r=round(hypot(p[i]-centre.x,p[i+1]-centre.y)/STEP)
   low[r]=min(low[r]??Infinity,p[i+2]); high[r]=max(high[r]??-Infinity,p[i+2])
  }
@@ -245,7 +247,7 @@ function sweep(watch:T.Object3D,parts:Part[],report:Report){
   from=r
  }
  let worst={depth:0,x:0,y:0,what:''}
- for(const {zone,position:p,index} of parts)if(zone==='case'||zone==='glass')for(let i=0;i<index.length;i+=3){
+ for(const {zone,line,position:p,index} of parts)if((zone==='case'||zone==='glass')&&!line.includes(name))for(let i=0;i<index.length;i+=3){
   const [a,b,c]=[0,1,2].map(k=>index[i+k]*3)
   // Nothing below the hand can touch it.
   if(max(p[a+2],p[b+2],p[c+2])<lowest)continue
@@ -259,7 +261,7 @@ function sweep(watch:T.Object3D,parts:Part[],report:Report){
    if(depth>worst.depth)worst={depth,x,y,what:zone==='glass'?'the crystal':'a part of the dial or another hand'}
   }
  }
- if(worst.depth)report.above('seconds hand',worst.depth,[.02,.06],`The seconds hand runs ${worst.depth.toFixed(2)} mm into ${worst.what} at ${place(worst.x,worst.y)}`)
+ if(worst.depth)report.above(label,worst.depth,[.02,.06],`The ${label} runs ${worst.depth.toFixed(2)} mm into ${worst.what} at ${place(worst.x,worst.y)}`)
 }
 
 /** Still parts are joined into few meshes. This takes them apart again, by the points that they share. */
@@ -498,7 +500,7 @@ export function checkMesh(watch:T.Object3D,ticking:boolean,facts:Facts|null,repo
  }
  litSide(parts,report)
  layers(parts,report)
- sweep(watch,parts,report)
+ for(const name of HANDS)sweep(watch,parts,name,report)
  dials(parts,facts?.dials,report)
  lume(parts,report)
  floating(parts,report)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {HANDS} from '../clock.ts'
 
 const Z=new T.Vector3(0,0,1)
 
@@ -16,9 +17,9 @@ function frameOf(material:T.Material,matrix:T.Matrix4){
 
 /**
  * Join the still parts of a watch that share a material, so that the graphics card gets far fewer draw calls.
- * Named parts, such as the band and the seconds hand, stay as they are, with everything in them.
+ * Named parts, such as the band and the clasp, stay as they are, with everything in them. A hand is joined within itself.
  */
-export function mergeParts(root:T.Object3D){
+function mergeParts(root:T.Object3D){
  root.updateMatrixWorld(true)
  const home=root.matrixWorld.clone().invert(),sets=new Map<string,{turn:T.Quaternion;parts:[T.Mesh,T.Matrix4][]}>()
  const visit=(parent:T.Object3D)=>{
@@ -60,5 +61,14 @@ export function mergeParts(root:T.Object3D){
   mesh.quaternion.copy(turn)
   mesh.castShadow=first.castShadow; mesh.receiveShadow=first.receiveShadow
   root.add(mesh)
+ }
+}
+
+/** Join the parts of a finished watch, and those of each of its hands. */
+export function mergeWatch(watch:T.Object3D){
+ mergeParts(watch)
+ for(const name of HANDS){
+  const hand=watch.getObjectByName(name)
+  if(hand)mergeParts(hand)
  }
 }

@@ -210,6 +210,11 @@ async function desktop(){
  assert.equal((await download).suggestedFilename(),'Wristcheck Rolex Datejust 36 mm.png')
 
  // Choices survive a reload
+ // The watch shows ten past ten until it is asked for the local time
+ const time=page.locator('#time')
+ assert.equal(await time.getAttribute('aria-checked'),'false')
+ await time.click()
+ assert.equal(await time.getAttribute('aria-checked'),'true')
  await page.locator('#motion').click()
  assert.ok(await page.locator('#speed').isDisabled())
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
@@ -246,6 +251,10 @@ async function phone(){
  await ready(page)
  await page.evaluate(()=>{window.drawing=false})
  assert.equal(await speed.innerText(),'2x')
+ // The bar at the top fits, with the time switch in it
+ await page.locator('#time').tap()
+ assert.equal(await page.locator('#time').getAttribute('aria-checked'),'true')
+ assert.ok((await page.locator('#tools').boundingBox()).x>=8)
  await page.locator('#motion').tap()
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
  // The arrow hides the menu, and brings it back

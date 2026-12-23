@@ -5,7 +5,7 @@ import {buildLugs,traced} from '../case.ts'
 import {calendar,dayDateMarker,ridged} from '../day-date.ts'
 import type {DayWindow} from '../day-date.ts'
 import {inscription} from '../dial-print.ts'
-import {box,chamfered,coin,flutes,groupAt,polar,put} from '../geometry.ts'
+import {box,chamfered,coin,flutes,groupAt,handAt,polar,put} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {ALLOYS,metal} from '../metal.ts'
@@ -292,7 +292,7 @@ function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
  const {hands}=dial
  const blade=(parent:T.Object3D,to:number,w:number,edge:number,crest:number)=>
   ridged(parent,polish,[[-w/2,-2.55],[w/2,-2.55],[w/2,to],[-w/2,to]],edge,crest)
- const hour=groupAt(p,0,0,.74,54.8*pi/180),minute=groupAt(p,0,0,1.14,-62.7*pi/180)
+ const hour=handAt(p,'hour',.74,54.8*pi/180),minute=handAt(p,'minute',1.14,-62.7*pi/180)
  blade(hour,hands.hour,.9,.04,.29)
  blade(minute,hands.minute,.76,.04,.26)
  if(!gold){
@@ -302,9 +302,7 @@ function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
  }
  coin(p,polish,1,.6,.2);coin(p,polish,.98,1.05,.17)
 
- const seconds=groupAt(p,0,0,1.56,2.45)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ const seconds=handAt(p,'seconds',1.56,2.45)
  ridged(seconds,polish,[[-.3,-hands.tail],[.3,-hands.tail],[.2,0],[-.2,0]],.03,.19)
  ridged(seconds,polish,[[-.2,0],[.2,0],[.09,hands.seconds],[-.09,hands.seconds]],.03,.14)
  coin(p,polish,.8,1.5,.26)

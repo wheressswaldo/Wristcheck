@@ -50,6 +50,14 @@ export function groupAt(parent:T.Object3D,x=0,y=0,z=0,angle=0){
  const g=new T.Group(); g.position.set(x,y,z); g.rotation.z=angle; parent.add(g); return g
 }
 
+/** A hand that the app turns, about the origin of `parent` or another pivot. `angle` is its pose in photos, which stand near ten past ten. At 0 it points to 12. */
+export function handAt(parent:T.Object3D,name:'hour'|'minute'|'seconds'|'gmt',z:number,angle:number,x=0,y=0){
+ const hand=groupAt(parent,x,y,z,angle)
+ hand.name=name+'-hand'
+ hand.userData.baseAngle=angle
+ return hand
+}
+
 export function box(p:T.Object3D,m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,b=.04){
  return put(p,new RoundedBoxGeometry(w,h,d,4,b),m,x,y,z)
 }

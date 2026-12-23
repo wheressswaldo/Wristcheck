@@ -7,7 +7,7 @@ import {inscription,signature} from '../dial-print.ts'
 import {narrowDigit,wideNumber} from '../bezel-type.ts'
 import {around,discRecess,engravedInsert,plainRecess} from '../engraving.ts'
 import type {Recess} from '../engraving.ts'
-import {box,chamfered,coin,flutes,grid,groupAt,polar as basePolar,put,slab,tau,wire as baseWire} from '../geometry.ts'
+import {box,chamfered,coin,flutes,grid,groupAt,handAt,polar as basePolar,put,slab,tau,wire as baseWire} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,adaptLight,canvasTex as map,sharedStd} from '../materials.ts'
 import {ceramic,metal} from '../metal.ts'
@@ -117,7 +117,7 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
    coin(marker,snow,1.05,.44,.07,0,11.09).receiveShadow=true
   }
  }
- const hour=groupAt(p,0,0,.84,54.8*pi/180)
+ const hour=handAt(p,'hour',.84,54.8*pi/180)
  const eye=4.93
  slab(hour,[[-.55,-.4],[-.6,6.1],[-.72,6.45],[0,7.98],[.72,6.45],[.6,6.1],[.55,-.4]],handMetal,0,.12,.055)
  box(hour,snow,0,2.38,.195,.83,3,.045,.012)
@@ -133,17 +133,15 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  const gmt=kind!=='noDate'&&kind!=='date'
  if(gmt){
   const arrow=gmtFinishes[kind].arrow
-  const hand=groupAt(p,0,0,1.21,-(9+10/60)*tau/24)
+  const hand=handAt(p,'gmt',1.21,-(9+10/60)*tau/24)
   box(hand,arrow,0,5.16,.04,.32,10.42,.08,.02)
   slab(hand,[[-1.4,10.06],[1.4,10.06],[0,12.98]],handMetal,0,.08,.026)
   slab(hand,[[-.98,10.32],[.98,10.32],[0,12.36]],snow,.09,.025,.009)
  }
- const minute=groupAt(p,0,0,gmt?1.49:1.32,-62.7*pi/180)
+ const minute=handAt(p,'minute',gmt?1.49:1.32,-62.7*pi/180)
  slab(minute,[[-.26,-.56],[-.26,1.52],[-.59,1.98],[-.59,10.35],[0,12.42],[.59,10.35],[.59,1.98],[.26,1.52],[.26,-.56]],handMetal,0,.12,.055)
  box(minute,snow,0,5.94,.16,.84,7.95,.055)
- const seconds=groupAt(p,0,0,1.95,gmt?2.30:hasDate?1.39:-1.31)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ const seconds=handAt(p,'seconds',1.95,gmt?2.30:hasDate?1.39:-1.31)
  box(seconds,handMetal,0,4.42,0,.135,17,.12)
  box(seconds,kind==='chnr'?rosePrint:print,0,4.42,.066,.075,17,.019)
  coin(seconds,handMetal,.51,0,.16,0,-4.52)

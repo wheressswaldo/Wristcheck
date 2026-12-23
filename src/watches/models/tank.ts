@@ -2,7 +2,7 @@ import * as T from 'three'
 import {cartierDial,seat} from '../cartier.ts'
 import type {CartierDial} from '../cartier.ts'
 import {inscription,signature} from '../dial-print.ts'
-import {box,grid,groupAt,polar,put,slab} from '../geometry.ts'
+import {box,grid,groupAt,handAt,polar,put,slab} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
@@ -143,8 +143,8 @@ export function tank(a:number,b:number,variant:'small'|'large'){
 
  // Blued sword hands: narrow at the hub, widest near the point.
  const k=(kx+ky)/2
- for(const [z,angle,reach,wide,half] of [[.36,55.6,5.46,4.72,.35],[.62,-51.6,8.3,7.52,.26]] as const){
-  const hand=groupAt(p,0,0,z,angle*pi/180)
+ for(const [name,z,angle,reach,wide,half] of [['hour',.36,55.6,5.46,4.72,.35],['minute',.62,-51.6,8.3,7.52,.26]] as const){
+  const hand=handAt(p,name,z,angle*pi/180)
   slab(hand,([[-.18,0],[-half,wide],[0,reach],[half,wide],[.18,0]] as Pair[]).map(([x,y]):Pair=>[(x-sign(x)*.02)*k,y*k]),MAT.bluedHand,0,.09,.02)
   put(hand,polar([[.93-z*.24,0],[.93-z*.24,.12],[.87-z*.24,.15],[0,.15]].map(([r,z]):Pair=>[r*k+.02,z])),MAT.bluedHand)
  }

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {inscription} from '../dial-print.ts'
-import {coin,facets,facing,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {coin,facets,facing,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Point} from '../geometry.ts'
 import {MAT,canvasTex,needsPaint,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
@@ -192,8 +192,8 @@ function markers(dial:T.Group){
 
 /** Dauphine hands: a ridge along the middle, a blunt end and a cut-off tail. */
 function hands(dial:T.Group){
- for(const [angle,length,w,z,hub] of [[55.5,9.8,.83,.62,1.22],[-54,15.4,.88,1.06,1.02]]){
-  const hand=groupAt(dial,0,0,z,angle*pi/180)
+ for(const [name,angle,length,w,z,hub] of [['hour',55.5,9.8,.83,.62,1.22],['minute',-54,15.4,.88,1.06,1.02]] as const){
+  const hand=handAt(dial,name,z,angle*pi/180)
   cut(hand,face=>{
    for(const sign of [-1,1]){
     const at=(x:number,y:number,h=.06):Point=>[sign*x,y,h]
@@ -234,8 +234,7 @@ export function calatrava(a:number,b:number){
  const sub=groupAt(dial,0,-secondsY)
  put(sub,new T.CircleGeometry(secondsR,192),registerMat??=secondsFinish(),0,0,-.09)
  put(sub,polar([[secondsR+.06,0],[secondsR,.032],[secondsR-.065,0],[secondsR-.065,-.10]]),gold)
- const seconds=groupAt(sub,0,0,.035,2.35)
- seconds.name='seconds-hand';seconds.userData.baseAngle=seconds.rotation.z
+ const seconds=handAt(sub,'seconds',.035,2.35)
  slab(seconds,[[-.072,0],[-.05,4.22],[0,4.51],[.05,4.22],[.072,0]],gold,.01,.06,.012)
  put(sub,polar([[.6,0],[.6,.1],[.54,.17],[.24,.18],[.2,.13],[.12,.13],[0,.2]]),gold)
  markers(dial)

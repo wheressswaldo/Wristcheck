@@ -1,6 +1,6 @@
 import type {Group} from 'three'
 import {byId} from '../catalog.ts'
-import {mergeParts} from './merge.ts'
+import {mergeWatch} from './merge.ts'
 
 /** The watches that one file of `models/` can build, by catalogue id. */
 export type Models=Record<string,(a:number,b:number)=>Group>
@@ -27,6 +27,6 @@ export const fetchWatch=(id:string)=>void fetched(id).catch(()=>{})
 export async function buildWatch(id:string,a:number,b:number){
  const watch=(await fetched(id))(a,b)
  watch.name='watch'
- mergeParts(watch)
+ mergeWatch(watch)
  return watch
 }

@@ -3,7 +3,7 @@ import {moonwatch} from '../bracelet-styles.ts'
 import {printWide} from '../bezel-type.ts'
 import {buildLugs,traced} from '../case.ts'
 import {inscription} from '../dial-print.ts'
-import {box,coin,flutes,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {box,coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {fitBand} from '../wrist.ts'
@@ -211,11 +211,7 @@ export function speedmaster(a:number,b:number){
  }
  for(const [x,y,angle] of registers){
   printed(polar([[0,-.22],[subR-.32,-.22],[subR-.16,-.18],[subR,0]]),x,y)
-  const hand=groupAt(p,x,y,.24,angle)
-  if(x<0){
-   hand.name='seconds-hand'
-   hand.userData.baseAngle=angle
-  }
+  const hand=x<0?handAt(p,'seconds',.24,angle,x,y):groupAt(p,x,y,.24,angle)
   slab(hand,outline([[.15,0],[.15,3.45],[0,3.97]]),whiteLacquer,.02,.1,.015)
   coin(p,whiteLacquer,.67,-.22,.6,x,y)
   coin(p,steel,.24,.38,.05,x,y)
@@ -223,8 +219,8 @@ export function speedmaster(a:number,b:number){
  }
 
  // White hands with a narrow channel of lume and a bare point.
- for(const [z,angle,tip,half,lume1] of [[.68,55.1,9.7,.45,8.5],[1.12,-60,14.5,.38,13.3]] as const){
-  const hand=groupAt(p,0,0,z,angle*pi/180)
+ for(const [name,z,angle,tip,half,lume1] of [['hour',.68,55.1,9.7,.45,8.5],['minute',1.12,-60,14.5,.38,13.3]] as const){
+  const hand=handAt(p,name,z,angle*pi/180)
   slab(hand,outline([[half*.82,0],[half,tip-1.1],[0,tip]]),whiteLacquer,.02,.15,.02)
   box(hand,lume,0,(2.3+lume1)/2,.21,half*.9,lume1-2.3,.05,.01)
   coin(hand,whiteLacquer,1.4,0,.17)

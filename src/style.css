@@ -38,12 +38,12 @@ svg.lucide{width:20px;height:20px;stroke-width:1.75;flex:none;display:block}
 #tools{isolation:isolate;top:calc(var(--top) + 10px);right:calc(var(--right) + 10px);display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--surface);color:var(--ink)}
 #tools button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:42px;border-radius:10px;font-weight:600}
 #tools #save{padding:0 14px 0 13px;background:var(--ink);color:var(--surface)}
-#tools #motion{padding:0 12px}
+#tools :is(#time,#motion){padding:0 12px}
 #tools #speed{position:relative;min-width:40px;padding-top:1px;margin:0 4px 0 -8px;font-size:14px}
 #speed:before{content:'';position:absolute;z-index:-1;inset:7px 2px;border-radius:8px;background:var(--sunk)}
 #speed:disabled{opacity:.4;cursor:default}
-#motion:after{content:'';width:30px;height:18px;border-radius:9px;background:radial-gradient(circle closest-side,var(--surface) 88%,transparent) 2px/14px 14px no-repeat var(--soft);transition:background-position .15s}
-#motion[aria-checked=true]:after{background-color:var(--ink);background-position-x:14px}
+#tools [role=switch]:after{content:'';width:30px;height:18px;border-radius:9px;background:radial-gradient(circle closest-side,var(--surface) 88%,transparent) 2px/14px 14px no-repeat var(--soft);transition:background-position .15s}
+#tools [aria-checked=true]:after{background-color:var(--ink);background-position-x:14px}
 @media(hover:hover){#tools button:not(#save):hover,#views button:not([aria-pressed=true]):hover{background:var(--sunk);color:var(--ink)}}
 
 #views{display:flex;padding:3px;border-radius:12px;background:var(--surface)}
@@ -227,11 +227,16 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
   h1{font-size:18px}
   #views button{padding:0 9px}
   #tools button:not(#speed){min-width:40px}
-  #tools #motion{padding:0 8px}
+  #tools :is(#time,#motion){padding:0 8px}
   #tools #speed{margin:0 0 0 -4px;min-width:36px}
  }
  #tools #save{padding:0}
- #save span{display:none}
+ :is(#time,#save) span{display:none}
+ @media(max-width:374px){
+  #tools #time{padding:0}
+  #tools #time:after{display:none}
+  #tools #time[aria-checked=true]{background:var(--ink);color:var(--surface)}
+ }
  /* The arrow sits in the top margin of the sheet. */
  .folded #dock{transform:translateY(100%)}
  #fold{z-index:2;left:50%;bottom:calc(var(--dock,296px) - 24px);width:48px;height:24px;margin-left:-24px;transition:translate var(--slide)}
@@ -245,6 +250,11 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
 
 /* Wide window: the same controls down the right-hand side */
 @media(min-aspect-ratio:1/1){
+ /* Beside the panel of a small window there is only room for icons. */
+ @media(max-width:920px){
+  #tools #save{padding:0}
+  :is(#time,#save) span{display:none}
+ }
  :root{--gap:20px;--side:clamp(290px,27vw,384px)}
  /* What the panel takes from the window. */
  body{--shown:calc(var(--side) + var(--right))}

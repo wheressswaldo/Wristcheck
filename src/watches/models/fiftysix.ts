@@ -4,7 +4,7 @@ import {engraving} from '../clasp.ts'
 import {malteseFrame} from '../deployant.ts'
 import {spaced} from '../dial-print.ts'
 import {pathRecess} from '../engraving.ts'
-import {coin,facing,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {coin,facing,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import {metal} from '../metal.ts'
@@ -316,14 +316,12 @@ function buildDial(root:T.Object3D){
  }
  put(p,new T.PlaneGeometry(2.76,2.02),dateDisc,x,0,.012)
 
- const hour=groupAt(p,0,0,.6,55.3*pi/180)
+ const hour=handAt(p,'hour',.6,55.3*pi/180)
  lumed(hour,outline([[.42,.5],[.4,2.3],[.66,3.02],[.66,8.98],[.05,10.3]]),.2,[.86,3.02,8.88],.02)
- const minute=groupAt(p,0,0,.92,-57.6*pi/180)
+ const minute=handAt(p,'minute',.92,-57.6*pi/180)
  lumed(minute,outline([[.3,.5],[.42,1.2],[.55,2.42],[.55,12],[.05,14.08]]),.18,[.6,2.42,11.88],.02)
  hub(hour,1.42,0,.13);hub(hour,1.24,.12,.1);hub(minute,1.05,0,.2)
- const seconds=groupAt(p,0,0,1.26,2.24)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ const seconds=handAt(p,'seconds',1.26,2.24)
  put(seconds,new T.ExtrudeGeometry(outline([[.05,-5.85],[.37,-3.65],[.2,-3.05],[.2,-.5],[.13,.6],[.05,14.93]]),{depth:.05,bevelThickness:.02,bevelSize:.02,bevelOffset:-.02,bevelSegments:1}),steel)
  hub(seconds,.71,-.04,.17,.05)
  put(seconds,polar([[.27,.12],[.27,.2],[.2,.25],[.12,.25],[.08,.2],[.001,.2]],0,0,48),steel)

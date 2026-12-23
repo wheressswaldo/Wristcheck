@@ -3,7 +3,7 @@ import {interlocking} from '../bracelet-styles.ts'
 import {forgedCarbon} from '../carbon.ts'
 import {engraving} from '../clasp.ts'
 import {inscription} from '../dial-print.ts'
-import {box,coin,facets,facing,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {box,coin,facets,facing,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {BandPath} from '../links.ts'
@@ -365,11 +365,9 @@ function buildDial(parent:T.Object3D,spec:PrxSpec,dial:PrxDial){
  buildDate(p,isCarbon)
 
  // Hands at 10:08, as in Tissot's photos
- buildHand(groupAt(p,0,0,.74,55.9*pi/180),spec.hour,1.25,2.25)
- buildHand(groupAt(p,0,0,1.14,-48.4*pi/180),spec.minute,1.05,2.2)
- const seconds=groupAt(p,0,0,1.54,2.48)
- seconds.name='seconds-hand'
- seconds.userData.baseAngle=seconds.rotation.z
+ buildHand(handAt(p,'hour',.74,55.9*pi/180),spec.hour,1.25,2.25)
+ buildHand(handAt(p,'minute',1.14,-48.4*pi/180),spec.minute,1.05,2.2)
+ const seconds=handAt(p,'seconds',1.54,2.48)
  slab(seconds,[[-.05,spec.seconds],[.05,spec.seconds],[.1,0],[-.1,0]],MAT.steelHand,0,.05,.01)
  slab(seconds,[[-.12,0],[.12,0],[.2,-2.9],[-.2,-2.9]],MAT.steelHand,0,.06,.015)
  buildHub(seconds,.6,.14)

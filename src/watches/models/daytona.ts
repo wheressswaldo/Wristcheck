@@ -7,7 +7,7 @@ import {bezelLetter,printWide,wideNumber} from '../bezel-type.ts'
 import {around,engravedInsert,plainRecess} from '../engraving.ts'
 import type {Recess} from '../engraving.ts'
 import {ridged} from '../day-date.ts'
-import {box,chamfered,coin,flutes,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {box,chamfered,coin,flutes,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {ceramic,metal} from '../metal.ts'
@@ -204,11 +204,7 @@ function dialAssembly(root:T.Group,finish:Finish,z:number){
 
  // The six o'clock register alone drives running seconds.
  for(const [x,y,angle] of registers){
-  const hand=groupAt(p,x,y,.32,angle)
-  if(!x){
-   hand.name='seconds-hand'
-   hand.userData.baseAngle=angle
-  }
+  const hand=x?groupAt(p,x,y,.32,angle):handAt(p,'seconds',.32,angle,x,y)
   ridged(hand,steel,[[-.09,0],[.09,0],[.17,3.1],[-.17,3.1]],.04,.12)
   ridged(hand,steel,[[-.17,3.1],[.17,3.1],[.01,3.96],[-.01,3.96]],.04,.12)
   coin(p,steel,.62,-.18,.65,x,y)
@@ -218,8 +214,8 @@ function dialAssembly(root:T.Group,finish:Finish,z:number){
 
  // Each hand has two polished edges beside a channel. The lume fills the
  // middle of the channel, its ends stay bare.
- for(const [z,angle,tip,lume] of [[.74,55.4,8.38,[4.53,7.43]],[1.14,-63.6,12.98,[4.5,11]]] as const){
-  const hand=groupAt(p,0,0,z,angle*pi/180),w=.46,c=.17
+ for(const [name,z,angle,tip,lume] of [['hour',.74,55.4,8.38,[4.53,7.43]],['minute',1.14,-63.6,12.98,[4.5,11]]] as const){
+  const hand=handAt(p,name,z,angle*pi/180),w=.46,c=.17
   const bar=(sign:number)=>ridged(hand,steel,[[sign*c,-2.5],[sign*w,-2.5],[sign*w,tip-.22],[sign*c,tip]],.08,.21)
   bar(-1);bar(1)
   slab(hand,[[-c,-2.5],[c,-2.5],[c,tip],[-c,tip]],channel,0,.09)
