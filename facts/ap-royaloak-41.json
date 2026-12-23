@@ -1,0 +1,20 @@
+{
+ "reference": "15510ST",
+ "size": {
+  "width": 41,
+  "height": 10.5
+ },
+ "estimated": [
+  "band start",
+  "band end"
+ ],
+ "band": [27.4, 17.4],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/50/50933-1.jpg",
+  "face": 15,
+  "x": 542.5,
+  "y": 439.4,
+  "scale": 14.77,
+  "seconds": 22
+ }
+}

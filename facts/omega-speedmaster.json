@@ -1,0 +1,34 @@
+{
+ "reference": "310.30.42.50.01.001",
+ "size": {
+  "width": 42,
+  "length": 47.5,
+  "height": 13.58
+ },
+ "band": [20, 15],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/64/64888-1.jpg",
+  "face": 20,
+  "seconds": 118,
+  "x": 534.3,
+  "y": 427.5,
+  "scale": 13.571
+ },
+ "dials": [
+  {
+   "at": [-6.9, 0],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [6.9, 0],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [0, -6.9],
+   "from": 0,
+   "to": 360
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "reference": "SBGA211",
+ "size": {
+  "width": 41,
+  "length": 49,
+  "height": 12.5
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [20, 18],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/71/71188-1.jpg",
+  "face": 15.2,
+  "seconds": 205,
+  "x": 540,
+  "y": 433.2,
+  "scale": 14.013,
+  "grain": 14
+ },
+ "dials": [
+  {
+   "at": [-3.2, -5.7],
+   "from": 260,
+   "to": 360,
+   "photo": 356.5
+  }
+ ]
+}

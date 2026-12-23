@@ -1,0 +1,39 @@
+{
+ "reference": "SBGA413",
+ "size": {
+  "width": 40,
+  "length": 47,
+  "height": 12.8
+ },
+ "band": [21, 18],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/70/70221-1.jpg",
+  "face": 14.8,
+  "seconds": 198,
+  "x": 541.2,
+  "y": 430.8,
+  "scale": 14.298,
+  "grain": 14
+ },
+ "accepted": [
+  {
+   "check": "face",
+   "why": "the fibres of the dial differ from watch to watch",
+   "downTo": 0.65
+  },
+  {
+   "check": "position",
+   "near": "5 o'clock",
+   "upTo": 0.45,
+   "why": "the fibres of the dial differ from watch to watch"
+  }
+ ],
+ "dials": [
+  {
+   "at": [-3.2, -5.7],
+   "from": 260,
+   "to": 360,
+   "photo": 356.5
+  }
+ ]
+}

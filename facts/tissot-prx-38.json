@@ -1,0 +1,20 @@
+{
+ "reference": "T137.807.44.041.00",
+ "size": {
+  "width": 38,
+  "length": 42.4,
+  "height": 10.98
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [25.1, 17],
+ "front": {
+  "url": "https://www.tissotwatches.com/dw/image/v2/BKKD_PRD/on/demandware.static/-/Sites-Tissot-Catalogue/default/dw46721990/product-pictures/bfc139c5-3da5-4a57-849b-4711ef6b0f41_T137-807-44-041-00_Shadow.png?sm=fit&sw=1680&sh=1680",
+  "face": 14,
+  "x": 841.6,
+  "y": 838.4,
+  "scale": 19.472,
+  "seconds": 215
+ }
+}

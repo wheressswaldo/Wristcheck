@@ -1,0 +1,18 @@
+{
+ "reference": "M79030N",
+ "size": {
+  "width": 39,
+  "length": 47.75,
+  "height": 11.9
+ },
+ "band": [20, 16],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/65/65782-1.jpg",
+  "face": 18.5,
+  "x": 540,
+  "y": 434.3,
+  "scale": 14.063,
+  "seconds": 271,
+  "hands": [52, 60]
+ }
+}
