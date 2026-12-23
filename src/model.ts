@@ -211,14 +211,10 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
     const ribWave=Math.pow(.5+.5*Math.cos(t*52),1.45)
     const ribDepth=(1-.72*pastCuff)*1.05
     const rib=(ribWave-.5)*ribDepth
-    // Sculptural pushed-back folds behind the cuff + natural gravity drape.
-    const f1=Math.exp(-(((-xBase-(-startX+66))/16)**2))
-    const f2=Math.exp(-(((-xBase-(-startX+104))/22)**2))
-    const f3=Math.exp(-(((-xBase-(-startX+156))/28)**2))
-    const bunch=3.2*f1+2.3*f2*(1+.35*Math.cos(t-.5))+1.6*f3*(1+.3*Math.sin(2*t+.4))
-    const crease=pastCuff*(1.7*Math.cos(3*t+xBase*.034)+1.2*Math.sin(2*t-xBase*.025)+1.9*Math.max(0,-Math.sin(t)))
+    // Smooth, tailored sleeve contour behind the ribbed cuff (no bumpy waves).
+    const crease=pastCuff*(.48*Math.cos(3*t+xBase*.022)+.38*Math.sin(2*t-xBase*.018)+1.1*Math.max(0,-Math.sin(t)))
     const lipDrop=(1-Math.cos(rollAngle))*2.1
-    const extra=baseLift+rib+pastCuff*2.6+bunch+crease-lipDrop
+    const extra=baseLift+rib+pastCuff*2.2+crease-lipDrop
     p.push(x,(a*expand+extra)*Math.cos(t),(b*expand+extra)*Math.sin(t))
     uv.push(j/nt,-xBase/115)
     // Baked ambient occlusion: deep dark valleys between knit ribs, fold troughs, and turned-in hem.
@@ -322,13 +318,13 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
    shirtMesh.castShadow=false
    shirtMesh.receiveShadow=true
    if(!cuffOnly){
-    // Luxury turned round cufflink (polished bezel rim + fine inner ring + domed onyx cabochon + shank)
+    // Luxury turned round cufflink (polished bezel rim + fine inner ring + white mother-of-pearl / onyx cabochon)
     const frameMat=new T.MeshStandardMaterial({
      color:isWhite?0xe2e6ec:0xedd08a,metalness:.94,roughness:.14,envMapIntensity:1.45
     })
-    const inlayMat=new T.MeshPhysicalMaterial({
-     color:isWhite?0x0f1014:0x17181d,roughness:.08,metalness:.12,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.25
-    })
+    const inlayMat=isWhite
+     ? new T.MeshPhysicalMaterial({color:0xf7f3ea,emissive:0x1b1916,roughness:.14,metalness:.06,clearcoat:1,clearcoatRoughness:.06,iridescence:.85,iridescenceIOR:1.35,envMapIntensity:1.15})
+     : new T.MeshPhysicalMaterial({color:0x17181d,roughness:.08,metalness:.12,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.25})
     const holeMat=new T.MeshStandardMaterial({color:isWhite?0x9a968e:0x0b0c0e,roughness:.95})
     const cx=startX-32, ca=2.26
     const cExp=1+Math.min(220,-cx-10)*.0028

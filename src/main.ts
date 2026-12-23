@@ -31,20 +31,25 @@ const arm=new T.Group()
 scene.add(arm)
 const DEFAULT_ZOOM=.78
 let view=presets[0]
-let current=WATCHES[0],cloth=0,tone=2,hairType=1,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view.tilt,auto=false
+let current=WATCHES[0],outfitStyle=0,outfitColor=0,tone=2,hairType=1,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view.tilt,auto=false
 const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
-const outfits:OutfitSpec[]=[
- {kind:'knit',color:'#141518'},
- {kind:'knit',color:'#182840'},
- {kind:'knit',color:'#8f9296'},
- {kind:'knit',color:'#ebe2d0'},
- {kind:'knit',color:'#b68a5c'},
- {kind:'layered',color:'#15161a',shirt:'#f6f5f1'},
- {kind:'layered',color:'#192a44',shirt:'#f6f5f1'},
- {kind:'shirt',color:'#f6f5f1'},
- {kind:'shirt',color:'#18191d'},
- null
+const knitColors=[
+ {name:'Black',color:'#141518',swatch:'#202226'},
+ {name:'Navy',color:'#182840',swatch:'#1e3252'},
+ {name:'Heather grey',color:'#8f9296',swatch:'#8f9296'},
+ {name:'Ivory',color:'#ebe2d0',swatch:'#ebe2d0'},
+ {name:'Camel',color:'#b68a5c',swatch:'#b68a5c'}
 ]
+const shirtColors=[
+ {name:'White',color:'#f6f5f1',swatch:'#f6f5f1'},
+ {name:'Black',color:'#18191d',swatch:'#202226'}
+]
+function currentOutfit():OutfitSpec{
+ if(outfitStyle===3)return null
+ if(outfitStyle===2)return {kind:'shirt',color:(shirtColors[outfitColor]??shirtColors[0]).color}
+ const c=(knitColors[outfitColor]??knitColors[0]).color
+ return outfitStyle===1?{kind:'layered',color:c,shirt:'#f6f5f1'}:{kind:'knit',color:c}
+}
 const size=$('#Wrist input') as HTMLInputElement
 // MSAA covers silhouettes, but a narrow polished bevel can still sample a
 // different light strip in every pixel. Average four subpixel views on the GPU.
@@ -199,7 +204,7 @@ async function update(animateSwap=false){
   card.classList.add('swap')
  }
  const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
- const built=await build(wristCm,tones[tone],outfits[cloth],entry,poses[view.pose],reused,hairType)
+ const built=await build(wristCm,tones[tone],currentOutfit(),entry,poses[view.pose],reused,hairType)
  if(seq!==buildSeq){
   if(reused&&reused.parent===built)arm.add(reused)
   disposeObject(built)
@@ -283,9 +288,27 @@ $('#clear').onclick=()=>{
  brand.focus()
 }
 updateTypes()
+const outfitColorsEl=$('#outfit-colors'), outfitColorsWrap=$('#outfit-colors-wrap')
+function renderOutfitColors(){
+ const palette=outfitStyle===3?[]:outfitStyle===2?shirtColors:knitColors
+ outfitColorsWrap.hidden=palette.length===0
+ if(!palette.length)return
+ if(outfitColor>=palette.length)outfitColor=0
+ outfitColorsEl.replaceChildren()
+ palette.forEach((item,i)=>{
+  const btn=document.createElement('button')
+  btn.style.background=item.swatch
+  btn.title=item.name
+  btn.setAttribute('aria-label',item.name)
+  btn.classList.toggle('active',i===outfitColor)
+  btn.onclick=()=>{outfitColor=i;renderOutfitColors();update()}
+  outfitColorsEl.append(btn)
+ })
+}
+renderOutfitColors()
 options('#tones',tone,i=>{tone=i;update()})
 options('#hair',hairType,i=>{hairType=i;update()})
-options('#Outfit',0,i=>{cloth=i;update()})
+options('#outfit-style',outfitStyle,i=>{outfitStyle=i;renderOutfitColors();update()})
 const sceneLoad=$('#scene-load')
 options('#Scene',0,async i=>{
  closePanel()

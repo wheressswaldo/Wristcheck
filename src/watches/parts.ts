@@ -135,7 +135,7 @@ export function oysterBracelet(root:T.Group,a:number,b:number,polishedCenter=fal
   const at=(s:number)=>path.getPointAt(T.MathUtils.clamp(s/len,0,1))
   for(const row of [-1,0,1]){
    const sideMetal=rose&&!row?everoseMirror!:MAT.steelMirror
-   const face=polishedCenter&&!row?sideMetal:MAT.steelBrushedV
+   const face=polishedCenter&&!row?sideMetal:MAT.linkSatin
    const x=row*7.45
    const width=row?5.92:8.85
    const endY=startY+(row?.05:2.25)

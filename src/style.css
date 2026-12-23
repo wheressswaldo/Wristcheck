@@ -4,7 +4,7 @@
 #fade.active{transition:opacity .7s cubic-bezier(.25,.1,.25,1)}
 body:after{content:"";position:absolute;inset:0;background:linear-gradient(#0005,transparent 20%,transparent 58%,#0009);pointer-events:none}
 header,article,aside,nav,section,footer,#hint,#scene-load{position:absolute;z-index:1}
-header,.brand,button,nav,#hint,#tones,#scene-load{display:flex;align-items:center;gap:10px}
+header,.brand,button,nav,#hint,#tones,#outfit-colors,#scene-load{display:flex;align-items:center;gap:10px}
 header{top:28px;left:3%;right:3%}.brand{margin-right:auto;font:29px Georgia;letter-spacing:-1.3px}
 button{justify-content:center;border:1px solid #ffffff32;color:inherit;background:#17171688;backdrop-filter:blur(18px);border-radius:32px;height:44px;min-width:44px;font:inherit;cursor:pointer}
 button:hover,button.active{background:#fff2;border-color:#fff8}button.active{color:#f4d5a6}
@@ -31,9 +31,12 @@ nav button svg{width:22px;height:22px}
 section{bottom:calc(4% + 90px);width:min(340px,95vw);border-radius:22px;padding:20px;z-index:3}
 h2{font:25px Georgia;margin:0 0 18px}#close{float:right;height:32px;min-width:32px}
 section div>button{width:100%;margin:6px 0;border-radius:12px}
-#Scene:not([hidden]),#Outfit:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#Scene button,#Outfit button{margin:0;height:40px;font-size:13px}
-#Outfit button:last-child{grid-column:1 / -1}
+#Scene:not([hidden]),#outfit-style{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#Scene button,#outfit-style button{margin:0;height:40px;font-size:13px;border-radius:12px}
+#outfit-colors-wrap[hidden]{display:none}
+#outfit-colors-wrap p{margin:14px 0 8px}
+#outfit-colors button{width:34px;min-width:34px;height:34px;border-radius:50%;margin:0;border:1px solid #ffffff44}
+#outfit-colors button.active{outline:2px solid ivory;outline-offset:2px}
 input{width:100%;accent-color:#ecc893;margin:15px 0 0}output{float:right}label{display:block;margin-top:18px}#tones button{width:36px;min-width:30px;height:36px;border-radius:50%}#tones button.active{outline:2px solid ivory;outline-offset:2px}#hair{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#hair button{margin:0;height:36px;font-size:13px;border-radius:12px}
 @media(max-width:1100px){article{bottom:145px;left:5%}footer{bottom:116px;right:5%}#hint{display:none}nav{bottom:22px}}
 @media(max-width:650px){header{top:18px;left:5%;right:5%}.brand{font-size:24px}.brand svg{width:27px}#save span{display:none}#save{padding:0}nav button{width:21vw}aside{top:56%}aside button{min-width:38px;height:38px}article{bottom:136px}footer{left:5%;bottom:110px;font-size:11px}section{bottom:106px}}
