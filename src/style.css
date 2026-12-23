@@ -87,13 +87,7 @@ h1{font-size:20px;font-weight:650;font-stretch:104%;line-height:1.2;letter-spaci
 
 /* Choices */
 .segments,#sizes{display:flex;gap:2px;padding:2px;border-radius:10px;background:var(--sunk);flex:none}
-#sizes:empty,#dials:empty{display:none}
-#versions{display:flex;flex-direction:column;gap:2px;flex:none}
-#dials{display:flex;justify-content:center;margin:0}
-#dials button{width:44px;height:36px;padding:4px 8px}
-#dials button:before{width:28px;height:28px}
-#dials button[aria-pressed=true]{box-shadow:none}
-#dials button[aria-pressed=true]:before{box-shadow:inset 0 0 0 1px #8886,0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+#sizes:empty{display:none}
 .segments button,#sizes button{flex:1 0 auto;min-width:40px;height:40px;padding:0 11px;border-radius:8px;font-size:14px;font-weight:550;color:var(--soft)}
 .segments button[aria-pressed=true],#sizes button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 [data-ui=dark] .segments button[aria-pressed=true],[data-ui=dark] #sizes button[aria-pressed=true]{background:#45484e;box-shadow:none}
@@ -211,8 +205,6 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
  }
  @media(max-width:350px){
   h1{font-size:18px}
-  /* Sizes and dials start below the arrow, which has no room beside them. */
-  #watch:has(#dials button){height:112px;padding-top:26px}
   #views button{padding:0 9px}
   #tools button:not(#speed){min-width:40px}
   #tools #motion{padding:0 8px}
@@ -247,18 +239,6 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
  .folded #fold:hover svg{translate:-2px}
  #watch{height:auto;padding-block:22px 16px;flex-direction:column;align-items:stretch}
  h1{font-size:25px}
- #versions{gap:8px}
- /* With room for words, the dial colors read like the sizes above them. */
- #dials{gap:2px;padding:2px;border-radius:10px;background:var(--sunk)}
- #dials button{
-  flex:1 0 auto;width:auto;height:40px;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;gap:6px;
-  padding:0 6px;border-radius:8px;font-size:14px;font-weight:550;color:var(--soft)
- }
- #dials button:before{width:14px;height:14px}
- #dials button:after{content:attr(title);text-box:trim-both cap alphabetic}
- #dials button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
- #dials button[aria-pressed=true]:before{box-shadow:inset 0 0 0 1px #8886}
- [data-ui=dark] #dials button[aria-pressed=true]{background:#45484e;box-shadow:none}
  #details{white-space:normal;margin-top:4px}
  #wears{display:block}
  #tabs{order:0;padding:0 var(--gap);gap:22px;border:0;border-bottom:1px solid var(--line)}
@@ -280,8 +260,8 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
  #cloth[hidden]{display:none}
  #skin .segments,#sleeve .segments{display:grid;grid-auto-columns:1fr;grid-auto-flow:column}
  #outfits.segments{grid-auto-flow:row;grid-template-columns:1fr 1fr}
- .swatches:not(#dials){display:grid;grid-template-columns:repeat(6,minmax(0,44px));gap:2px 0;justify-content:space-between;margin-inline:-5px}
- .swatches:not(#dials) button{width:100%;height:auto;aspect-ratio:1}
+ .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,44px));gap:2px 0;justify-content:space-between;margin-inline:-5px}
+ .swatches button{width:100%;height:auto;aspect-ratio:1}
  #fit{margin-top:20px}
  #fit svg{display:block}
  #fit figcaption{display:none}

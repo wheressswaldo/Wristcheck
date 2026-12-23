@@ -63,7 +63,7 @@ async function desktop(){
  }
 
  // Search and brands
- assert.equal(await tiles(),34)
+ assert.equal(await tiles(),32)
  assert.equal(await page.locator('#brands button').count(),9)
  assert.ok(await page.locator('#brands').evaluate(e=>e.scrollWidth<=e.clientWidth))
  const query=page.locator('#query')
@@ -76,8 +76,8 @@ async function desktop(){
  await query.fill('no matching model')
  assert.equal(await tiles(),0)
  await page.getByRole('button',{name:'Show all watches'}).click()
- assert.equal(await tiles(),34)
- for(const [brand,count] of [['Tissot',6],['Patek Philippe',2],['Rolex',15]]){
+ assert.equal(await tiles(),32)
+ for(const [brand,count] of [['Tissot',4],['Patek Philippe',2],['Rolex',15]]){
   await page.locator('#brands').getByRole('button',{name:brand}).click()
   assert.equal(await tiles(),count,brand)
  }
@@ -94,18 +94,13 @@ async function desktop(){
  await page.keyboard.press('[')
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
 
- // Dial colors, which stay when the size changes
- assert.ok(await page.locator('#dials').isHidden())
+ // Each PRX size comes in one color
  await page.locator('#brands').getByRole('button',{name:'All',exact:true}).click()
  await page.locator('[data-model=tissot-prx-40-white]').click()
- await page.locator('#dials').getByRole('button',{name:'Ice blue'}).click()
- assert.match(page.url(),/#tissot-prx-40-ice-blue$/)
  await page.locator('#sizes').getByRole('button',{name:'35'}).click()
  assert.match(page.url(),/#tissot-prx-35-ice-blue$/)
  assert.deepEqual(await cut(page),[])
- await picture('desktop-dials')
- await page.locator('#sizes').getByRole('button',{name:'38'}).click()
- assert.ok(await page.locator('#dials').isHidden())
+ await picture('desktop-prx')
  await page.locator('[data-model=rolex-datejust-36]').click()
 
  // Wrist size, by key and by dragging the tape
@@ -180,10 +175,10 @@ async function desktop(){
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
  // The link of a watch that left the catalogue opens its replacement
  await page.goto('about:blank')
- await page.goto(url+'#tissot-prx-35')
+ await page.goto(url+'#tissot-prx-35-white')
  await ready(page)
  assert.deepEqual([await name(),await pressed('#sizes button')],['Tissot PRX','35'])
- assert.equal(await page.locator('#dials [aria-pressed=true]').getAttribute('title'),'White')
+ assert.equal(await page.locator('[data-model=tissot-prx-35-ice-blue]').getAttribute('aria-pressed'),'true')
  await context.close()
 }
 
@@ -192,11 +187,10 @@ async function phone(){
  assert.equal(await name(),'Tissot PRX')
  await picture('mobile')
  // The strip changes watches without covering the one on the wrist
- await page.locator('[data-model=tissot-prx-40-ice-blue]').tap()
+ await page.locator('[data-model=tissot-prx-40-white]').tap()
  assert.match(await page.locator('#details').innerText(),/40 mm/)
- await page.locator('#dials').getByRole('button',{name:'White'}).tap()
  assert.match(page.url(),/#tissot-prx-40-white$/)
- await picture('mobile-dials')
+ await picture('mobile-prx')
  // Animation and its speed are one tap away
  const speed=page.locator('#speed')
  for(const times of ['1x','2x','3x','1x']){
@@ -222,13 +216,13 @@ async function phone(){
  await page.locator('#play').tap()
  // The full list closes once a watch is picked
  await page.locator('#browse').tap()
- assert.equal(await tiles(),34)
+ assert.equal(await tiles(),32)
  await picture('picker')
  await page.locator('#query').fill('olive')
  await page.locator('[data-model=rolex-day-date-40]').tap()
  assert.equal(await name(),'Rolex Day-Date')
  assert.ok(await page.locator('#browse').isVisible())
- assert.equal(await tiles(),34)
+ assert.equal(await tiles(),32)
  // Every tab fits, with nothing cut off or wider than the window
  for(const width of [390,360,320]){
   await page.setViewportSize({width,height:width===320?568:844})
@@ -245,7 +239,7 @@ async function phone(){
   assert.ok(views.x>=0&&views.x+views.width<=width,`views at ${width}`)
   assert.ok(bar.x>=0&&bar.x+bar.width<=width,`top bar at ${width}`)
   // The longest names, sizes and references all fit
-  for(const id of ['tissot-prx-38','tissot-prx-40-ice-blue','cartier-santos-large','cartier-tank-small','ap-royaloak-41','patek-calatrava-6119r','rolex-gmt-bruce-wayne','omega-speedmaster','rolex-datejust-36']){
+  for(const id of ['tissot-prx-38','tissot-prx-35-ice-blue','cartier-santos-large','cartier-tank-small','ap-royaloak-41','patek-calatrava-6119r','rolex-gmt-bruce-wayne','omega-speedmaster','rolex-datejust-36']){
    await page.locator(`[data-model=${id}]`).tap()
    assert.deepEqual(await cut(page),[],`${id} at ${width}`)
    // The arrow has its own space beside the sizes

@@ -5,7 +5,7 @@ import {radii} from '../src/fit.ts'
 import {Euler,Vector3} from 'three'
 import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.ts'
 import {presets} from '../src/environments.ts'
-import {WATCHES,brands,dialsOf,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
+import {WATCHES,brands,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe'])
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
@@ -18,7 +18,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(typesForBrand('Patek Philippe'),['Dress','Sport'])
  assert.equal(watchesFor('Patek Philippe','Dress')[0].reference,'6119R-001')
  assert.equal(watchesFor('Patek Philippe','Sport')[0].reference,'5711/1A-010')
- assert.equal(WATCHES.length,34)
+ assert.equal(WATCHES.length,32)
  assert.deepEqual(watchesFor('Rolex','Dress').map(w=>w.reference),[
   '126234-0051','126334-0002','126200-0002','126300-0011','128238-0008','228235-0025'
  ])
@@ -40,18 +40,16 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  const thumbs=readdirSync('public/watches').filter(f=>f.endsWith('.webp')).sort()
  assert.deepEqual(thumbs,WATCHES.map(w=>w.id+'.webp').sort())
 })
-test('sizes and dials lead to each other',()=>{
+test('sizes lead to each other',()=>{
  const ids=list=>list.map(w=>w.id)
  const white=WATCHES.find(w=>w.id==='tissot-prx-40-white'),titanium=WATCHES.find(w=>w.id==='tissot-prx-38')
- assert.deepEqual(ids(sizesOf(white)),['tissot-prx-35-white','tissot-prx-38','tissot-prx-40-white'])
- assert.deepEqual(ids(dialsOf(white)),['tissot-prx-40-white','tissot-prx-40-ice-blue'])
- assert.deepEqual(ids(sizesOf(titanium)),['tissot-prx-35-white','tissot-prx-38','tissot-prx-40-white'])
- assert.deepEqual(dialsOf(titanium),[])
+ assert.deepEqual(ids(sizesOf(white)),['tissot-prx-35-ice-blue','tissot-prx-38','tissot-prx-40-white'])
+ assert.deepEqual(ids(sizesOf(titanium)),['tissot-prx-35-ice-blue','tissot-prx-38','tissot-prx-40-white'])
 })
 test('a saved watch that left the catalogue leads to its replacement',()=>{
  assert.equal(knownWatch('tissot-prx-38'),'tissot-prx-38')
- assert.equal(knownWatch('tissot-prx-35'),'tissot-prx-35-white')
- assert.equal(knownWatch('tissot-prx-40'),'tissot-prx-40-white')
+ for(const id of ['tissot-prx-35','tissot-prx-35-white'])assert.equal(knownWatch(id),'tissot-prx-35-ice-blue')
+ for(const id of ['tissot-prx-40','tissot-prx-40-ice-blue'])assert.equal(knownWatch(id),'tissot-prx-40-white')
  for(const id of ['no-such-watch','constructor','',undefined])assert.equal(knownWatch(id),undefined)
 })
 test('a left wrist only turns from the watch to the underside',()=>{

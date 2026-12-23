@@ -1,4 +1,4 @@
-import {DIAL_COLORS,WATCHES,brands,dialsOf,findWatches,sizesOf} from '../catalog.ts'
+import {WATCHES,brands,findWatches,sizesOf} from '../catalog.ts'
 import {$,centerInStrip,el,press} from './dom.ts'
 import {choices} from './choices.ts'
 import {fitText} from './fit.ts'
@@ -18,15 +18,14 @@ export function fitName(){
 const KINDS:Record<string,string>={
  Diver:'dive watch',Dress:'dress watch',GMT:'travel watch',Chronograph:'chronograph',Sport:'sports watch'
 }
-/** Name, description and fit of the watch being worn, with its other sizes and dials. */
+/** Name, description and fit of the watch being worn, with its other sizes. */
 export function describe(choose:(watch:WatchEntry)=>void){
- const watch=currentWatch(),sizes=sizesOf(watch),dials=dialsOf(watch)
+ const watch=currentWatch(),sizes=sizesOf(watch)
  $('#name').textContent=watch.title
  // The kind drops out where the window is too narrow for it.
  $('#details').replaceChildren(watch.size+' '+watch.metal,el('span',' '+KINDS[watch.type],'kind'))
  $('#wears').textContent=fitText(watch,settings.cm)
  choices('#sizes',sizes.map(w=>({name:w.variant!})),sizes.indexOf(watch),i=>choose(sizes[i]))
- choices('#dials',dials.map(w=>({name:w.dial!,swatch:DIAL_COLORS[w.dial!]})),dials.indexOf(watch),i=>choose(dials[i]))
  fitName()
 }
 
