@@ -31,7 +31,6 @@ function say(text:string,seconds=0){
 }
 
 const loader=$('#loader')
-loader.querySelector('b')!.textContent=currentWatch().title
 
 let viewer:Viewer
 try{

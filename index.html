@@ -30,13 +30,12 @@
   linear-gradient(90deg,var(--soft) 1px,transparent 0) 9.5px 0/10px 11px repeat-x
 }
 @keyframes tape{to{transform:translateX(-100px)}}
-#loader b{min-height:28px;margin-top:22px;font-size:20px;font-weight:650;letter-spacing:-.012em}
-#loader span{color:var(--soft)}
+#loader span{margin-top:18px;font-size:17px;font-weight:600}
 </style>
 <script>try{document.documentElement.dataset.ui=localStorage.getItem('wristcheck-ui')||'light'}catch{}</script>
 </head>
 <body>
-<div id="loader" role="status"><div aria-hidden="true"><i></i></div><b></b><span>Loading</span></div>
+<div id="loader" role="status"><div aria-hidden="true"><i></i></div><span>Loading</span></div>
 <canvas id="view" tabindex="0" aria-label="Watch on a wrist. Drag or use the arrow keys to turn it, scroll or pinch to zoom."></canvas>
 <p id="status" role="status" hidden></p>
 
