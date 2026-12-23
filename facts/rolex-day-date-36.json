@@ -1,0 +1,21 @@
+{
+ "reference": "128238-0008",
+ "size": {
+  "width": 36,
+  "length": 43.4,
+  "height": 12
+ },
+ "estimated": [
+  "height",
+  "band end"
+ ],
+ "band": [20, 16],
+ "front": {
+  "url": "https://media.rolex.com/image/upload/q_auto:best/f_jpg/v1/a677b2c664f6/catalogue/2026/upright-c/m128238-0008",
+  "face": 14,
+  "x": 1984.5,
+  "y": 2953,
+  "scale": 47.413,
+  "seconds": 186
+ }
+}

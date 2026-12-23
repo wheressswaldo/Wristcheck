@@ -1,0 +1,19 @@
+{
+ "reference": "WSSA0018",
+ "size": {
+  "length": 47.5,
+  "height": 9.38
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [21, 18],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/63/63271-1.jpg",
+  "face": [14, 14],
+  "x": 540,
+  "y": 439.1,
+  "scale": 14.106,
+  "seconds": 195
+ }
+}

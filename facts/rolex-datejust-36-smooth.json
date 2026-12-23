@@ -1,0 +1,29 @@
+{
+ "reference": "126200-0002",
+ "size": {
+  "width": 36,
+  "length": 43.3,
+  "height": 11.7
+ },
+ "estimated": [
+  "height",
+  "band end"
+ ],
+ "band": [20, 15.5],
+ "front": {
+  "url": "https://media.rolex.com/image/upload/q_auto:best/f_jpg/v1/a677b2c664f6/catalogue/2026/upright-c/m126200-0002",
+  "face": 14,
+  "x": 1984.5,
+  "y": 2953,
+  "scale": 47.281,
+  "seconds": 186
+ },
+ "accepted": [
+  {
+   "check": "position",
+   "near": "3 o'clock",
+   "upTo": 0.45,
+   "why": "the date looks lower through the lens of the real watch"
+  }
+ ]
+}

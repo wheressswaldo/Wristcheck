@@ -1,0 +1,20 @@
+{
+ "reference": "T137.407.11.111.00",
+ "size": {
+  "width": 40,
+  "length": 43.4,
+  "height": 10.93
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [27.3, 18],
+ "front": {
+  "url": "https://www.tissotwatches.com/dw/image/v2/BKKD_PRD/on/demandware.static/-/Sites-Tissot-Catalogue/default/dw17ff588e/product-pictures/72bcebe7-aeb8-400d-9a2d-2edc0981addf_T137-407-11-111-00_Shadow.png?sm=fit&sw=1680&sh=1680",
+  "face": 15,
+  "x": 838.4,
+  "y": 840,
+  "scale": 19.512,
+  "seconds": 215
+ }
+}

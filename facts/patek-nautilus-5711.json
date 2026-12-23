@@ -1,0 +1,17 @@
+{
+ "reference": "5711/1A-010",
+ "size": {
+  "width": 42.2,
+  "length": 43.5,
+  "height": 8.3
+ },
+ "band": [25.5, 16.5],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/61/61607-1.jpg",
+  "face": 14.2,
+  "x": 538.7,
+  "y": 432,
+  "scale": 16.07,
+  "seconds": 284
+ }
+}

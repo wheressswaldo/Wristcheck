@@ -1,0 +1,20 @@
+{
+ "reference": "15550ST",
+ "size": {
+  "width": 37,
+  "height": 9
+ },
+ "estimated": [
+  "band start",
+  "band end"
+ ],
+ "band": [24.8, 16],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/54/54113-1.jpg",
+  "face": 13.3,
+  "seconds": 207,
+  "x": 541.3,
+  "y": 439.9,
+  "scale": 15.83
+ }
+}

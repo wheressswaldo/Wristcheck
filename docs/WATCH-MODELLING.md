@@ -26,6 +26,8 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 - **Unroll shapes that are not round.** Compare radius against angle for the photo and the render. This shows a 0.3 mm error at a corner that a side-by-side view hides.
 - **Separate facts from estimates.** Keep published or caliper-measured dimensions explicitly separate from visual estimates (corner radii, local slopes, texture scale, colour tint, reflection strength) in the review record.
 
+- **Write the sizes down first.** Put them in `facts/<id>.json` before you build, see [section 6](#facts). The checks compare the model with this file, so numbers copied from the model would prove nothing.
+
 ### Step 3 — Build silhouette first, then details
 - Check recognisability with the brand name mentally hidden: verify case outline, bezel-to-dial ratio, lug sweep, crown/pusher profile, total height, and underside tuck before polishing micro-details.
 - Create `src/watches/models/<name>.ts` that exports `models`, a table from catalogue id to `(a, b) => Group`. Versions of one watch share a file. Start from the closest relative in section 4.
@@ -48,7 +50,15 @@ node scripts/review-watches.mjs --look <id> front angle clasp -.6:-1.2:20:0:6
 
 A passing test or a clean contact sheet does not establish accuracy. Leave `Status` as **Pending comparison** until the renders have been compared with verified photos.
 
-### Step 5 — Validate in rounds with a fresh reviewer
+### Step 5 — Run the checks, then validate in rounds
+
+```sh
+node scripts/validate-watch.mjs <id>
+```
+
+It takes 10 to 30 seconds and says PASS, LOOK or FAIL with reasons. Fix every FAIL. For a LOOK, open `reviews.local/validation/<id>.jpg`, where the doubtful places are framed in the photo and in the model. Fix the model, or put the finding under `accepted` in the facts with the reason. Ask the owner only when the picture does not settle it. Run it again after every round of fixes, and with `--all` after a change to shared code.
+
+Start the rounds below when nothing fails. For a sibling from a finished builder, a PASS and your own look at the picture replace them.
 
 The person or agent that built the model stops seeing its faults. Have someone else look for them, such as a subagent that has not seen the code being written. Plan three rounds: the first finds wrong shapes, the second wrong proportions and finishes, the third leftovers.
 
@@ -64,7 +74,7 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
 - Run `node scripts/review-watches.mjs --thumbnails` to generate `public/watches/<id>.webp` and commit the affected WebP file(s).
 - Before you change shared geometry, materials, lettering or bracelet code, run `node scripts/review-watches.mjs 17` and copy the three `review-17-*.local.png` files to another folder. Run it again afterwards, compare, and run `--check` for all watches.
 - Check the watch at phone and desktop sizes, search for the full reference in the picker, and verify PNG export.
-- Run `npm test`, `npm run build`, and `node tests/preview.mjs`.
+- Run `npm test`, `npm run build`, `node tests/preview.mjs`, and `node scripts/validate-watch.mjs <id>`.
 - Record the verified dimensions, photo sources, and any model-specific quirks in [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md).
 
 ---
@@ -224,12 +234,54 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | `npm test` | Catalogue structure, counts and unique IDs, valid `pinionHeight` and `beatRate`, one thumbnail per watch, limits and direction of wrist rotation, and wrist circumference. |
 | `npm run build` | TypeScript compilation (`tsc --noEmit`) and production Vite bundle (`dist/`). |
 | `node tests/preview.mjs` | Run `npm run build` first. Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. |
+| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. All 32 watches take about four minutes without a graphics card. |
+| `node tests/validity.mjs` | Plants faults in good watches and expects the checks to find each one. Run it after a change to `scripts/checks/`. |
 | `node scripts/review-watches.mjs --watch <id>` | Generates `reviews.local/<id>-*/dial.png`, `fit.png`, and `review.md` (**Pending comparison**) and checks the built 3D mesh for a live `seconds-hand` (when `beatRate !== null`), finite vertex positions (no `NaN`), and non-negative scales. |
 | `node scripts/review-watches.mjs --look <id> <view …>` | Close-ups from a product photo's distance, in any scene, with or without the arm. |
 | `node scripts/review-watches.mjs --pair <id> <photo> x= y= scale=` | A straight-on photo beside the model at the same scale. |
 | `node scripts/review-watches.mjs [cm]` | Full-catalogue comparison sheets (`review-<cm>-<view>.local.png`) for cross-model and regression checks. |
 | `node scripts/review-watches.mjs --check [id …]` | Bands, clasp and seconds hand present, finite vertices, no negative scales, and nothing sinking into a 13, 17 or 22 cm wrist. |
 | `node scripts/review-watches.mjs --thumbnails [id …]` | Regenerates picker WebP thumbnails under `public/watches/`. |
+
+### What validate-watch checks
+
+| Check | Compares |
+| --- | --- |
+| Sizes | Width, length, height and both ends of the band with the facts. |
+| Photo | Outline, face, small print, positions, hue and brightness with the front photo. It compares the direction of lines in squares of 3 and 2 mm, so light and reflections do not matter. |
+| Hands | The seconds hand runs free all the way round. Every small hand has a scale in the facts and points into it. |
+| Fit | Skin through gaps, the band through the lugs, and parts in the wrist, at 13, 17 and 22 cm. |
+| Build | Floating parts, parts through the crystal, flickering surfaces, wrong normals, `Math.random`, triangles, parts and textures. |
+| Animation | The band and clasp have what the animation needs, and the band never moves faster than hands can move it. |
+
+It does not see the profile, clasp, caseback and engraving, the height of single parts, a swapped letter in the smallest print, a hand that is about 1 mm too short, or a small error in the pitch of a texture. Those stay with the reviewer.
+
+### Facts
+
+`facts/<id>.json` holds what is known about the real watch. It is not part of the app.
+
+```json
+{
+ "reference": "SBGA413",
+ "size": {"width": 40, "length": 47, "height": 12.8},
+ "estimated": ["band end"],
+ "band": [21, 18],
+ "front": {"url": "https://…/front.jpg", "face": 14.8, "seconds": 198},
+ "dials": [{"at": [-3.2, -5.7], "from": 260, "to": 360, "photo": 356.5}],
+ "accepted": [{"check": "position", "near": "3 o'clock", "upTo": 0.45, "why": "The lens shifts the date."}]
+}
+```
+
+- `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt.
+- `front` is a straight-on photo of the exact reference. `face` is how far print and markers reach from the pinion, as a radius or as half the width and height. `seconds` is where the seconds hand points in the photo, in degrees from 12. Then run `--locate <id>` once, which finds the pinion and the scale and saves them. Check that the scale agrees with your own measurement.
+- `hands` in `front` lists the directions of other central hands that stand elsewhere in the photo than in the model. `grain` leaves out faint lines on a dial with a random texture.
+- `dials` lists every small hand with its own pivot: where its scale starts and ends clockwise from 12, measured on the photo, and where the hand points there. The model's hand is turned to match, so the whole scale is compared.
+- `skip` in `front` leaves out a circle. Use it only for something that no model could show. A circle over the power reserve of the Grand Seikos once hid a scale that ended 16° too early.
+- `accepted` turns a finding that you looked at into a pass, as long as it does not grow past `upTo`. Never accept a real error to get a PASS.
+
+Photos are downloaded to `reviews.local/photos/`, which git ignores.
+
+### What to look for in the review pictures
 
 Inspect every view in `fit.png` and `dial.png` before marking a review complete:
 

@@ -1,0 +1,28 @@
+{
+ "reference": "126710BLRO-0001",
+ "size": {
+  "width": 40,
+  "length": 47.56,
+  "height": 12
+ },
+ "estimated": [
+  "height",
+  "band end"
+ ],
+ "band": [20, 16],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/68/68699-1.jpg",
+  "face": 19,
+  "x": 540,
+  "y": 427.2,
+  "scale": 14.448,
+  "seconds": 161.8,
+  "hands": [270, 137.5],
+  "skip": [
+   {
+    "at": [9.2, 0, 3],
+    "why": "The photo shows the 11th, the model the 28th."
+   }
+  ]
+ }
+}

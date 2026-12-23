@@ -1,0 +1,16 @@
+{
+ "reference": "WSTA0041",
+ "size": {
+  "width": 25.5,
+  "length": 33.7,
+  "height": 6.6
+ },
+ "band": [19, 16],
+ "front": {
+  "url": "https://images.europeanwatch.com/images/43/43614-1.jpg",
+  "face": [8.6, 11.6],
+  "x": 538,
+  "y": 432,
+  "scale": 23.626
+ }
+}
