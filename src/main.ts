@@ -34,14 +34,15 @@ let view=presets[0]
 let current=WATCHES[0],cloth=0,tone=2,hairType=1,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view.tilt,auto=false
 const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
 const outfits:OutfitSpec[]=[
- {kind:'knit',color:'#2e3034'},
- {kind:'knit',color:'#2d4668'},
- {kind:'knit',color:'#fff6e6'},
- {kind:'knit',color:'#9a9b9e'},
- {kind:'knit',color:'#2a4438'},
- {kind:'knit',color:'#c69c6d'},
- {kind:'shirt',color:'#f7f6f2'},
- {kind:'shirt',color:'#1f2024'},
+ {kind:'knit',color:'#141518'},
+ {kind:'knit',color:'#182840'},
+ {kind:'knit',color:'#8f9296'},
+ {kind:'knit',color:'#ebe2d0'},
+ {kind:'knit',color:'#b68a5c'},
+ {kind:'layered',color:'#15161a',shirt:'#f6f5f1'},
+ {kind:'layered',color:'#192a44',shirt:'#f6f5f1'},
+ {kind:'shirt',color:'#f6f5f1'},
+ {kind:'shirt',color:'#18191d'},
  null
 ]
 const size=$('#Wrist input') as HTMLInputElement

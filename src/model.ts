@@ -44,7 +44,7 @@ async function buildWatch(entry:WatchEntry,a:number,b:number):Promise<T.Group>{
  }
 }
 
-const pi=Math.PI
+const pi=Math.PI,tau=pi*2
 function texture(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
  const canvas=document.createElement('canvas')
  canvas.width=w;canvas.height=h
@@ -94,8 +94,8 @@ const texLoader=new T.TextureLoader()
 function loadKnit(file:string,srgb:boolean){
  const tex=texLoader.load(file)
  tex.wrapS=tex.wrapT=T.RepeatWrapping
- tex.repeat.set(1.25,1.25)
- tex.anisotropy=8
+ tex.repeat.set(.62,.62)
+ tex.anisotropy=16
  if(srgb)tex.colorSpace=T.SRGBColorSpace
  tex.userData.shared=true
  return tex
@@ -104,27 +104,21 @@ const skin=skinSurface()
 const knitDiff=loadKnit('./knit-diff.jpg',true)
 const knitNor=loadKnit('./knit-nor.jpg',false)
 const knitRough=loadKnit('./knit-rough.jpg',false)
-const knitNorScale=new T.Vector2(1.85,1.85)
-let cachedPoplin:T.CanvasTexture|undefined
-function getPoplin(){
- if(cachedPoplin)return cachedPoplin
- cachedPoplin=texture(512,512,c=>{
-  const data=c.createImageData(512,512)
-  for(let i=0;i<data.data.length;i+=4){
-   const x=i/4%512, y=Math.floor(i/2048)
-   // Crisp fine-thread cotton poplin cross-weave.
-   const weave=((x&1)?6:-6)+((y&1)?4:-4)
-   const v=242+weave+Math.sin(x*.4)*2
-   data.data.set([v,v,v,255],i)
-  }
-  c.putImageData(data,0,0)
- })
- cachedPoplin.wrapS=cachedPoplin.wrapT=T.RepeatWrapping
- cachedPoplin.repeat.set(6,6)
- cachedPoplin.userData.shared=true
- return cachedPoplin
+const knitNorScale=new T.Vector2(2.8,2.8)
+function loadFabric(file:string,srgb:boolean,rep:number){
+ const tex=texLoader.load(file)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.repeat.set(rep,rep)
+ tex.anisotropy=16
+ if(srgb)tex.colorSpace=T.SRGBColorSpace
+ tex.userData.shared=true
+ return tex
 }
-export type OutfitSpec={kind:'knit'|'shirt';color:string}|null
+const shirtDiff=loadFabric('./shirt-diff.jpg',true,1.6)
+const shirtNor=loadFabric('./shirt-nor.jpg',false,1.6)
+const shirtRough=loadFabric('./shirt-rough.jpg',false,1.6)
+const shirtNorScale=new T.Vector2(1.5,1.5)
+export type OutfitSpec={kind:'knit'|'shirt'|'layered';color:string;shirt?:string}|null
 export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchEntry,pose:T.BufferGeometry,reused?:T.Group,hairType=1){
  const root=new T.Group(),{a,b}=radii(cm)
  function mesh(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
@@ -199,54 +193,160 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
   root.add(new T.LineSegments(strands,new T.LineBasicMaterial({color:hairColor,transparent:true,opacity:hairOpacity,depthWrite:false})))
  }
  if(outfit){
-  const p=[],uv=[],index=[]
-  const isShirt=outfit.kind==='shirt'
-  for(let i=0;i<=170;i++)for(let j=0;j<=144;j++){
-   const t=j*pi/72
-   const x=-22-(170-i)*2.1-Math.pow(Math.max(0,60-i),1.35)*1.1+(isShirt?.25:.9)*Math.cos(2*t+.6)
-   const expand=1+Math.min(220,-x-10)*(isShirt?.0024:.0032)
-   let extra:number
-   if(isShirt){
-    // Crisp 62 mm tailored barrel cuff with stitched seam, subtle outer overlap, and soft poplin gathers behind cuff.
-    const pastCuff=T.MathUtils.smoothstep(-x,82,92)
-    const hem=Math.max(0,i-167)
-    const turnIn=hem*hem*.45
-    const stitch=-(1-pastCuff)*(.18*Math.exp(-(((-x-27)/1.2)**2))+.22*Math.exp(-(((-x-80)/1.4)**2)))
-    const overlap=(1-pastCuff)*.85*T.MathUtils.smoothstep(Math.sin(t+.35),.35,.85)
-    const gather=pastCuff*(3.8+1.6*Math.cos(4*t+x*.025)+1.3*Math.sin(2*t-x*.02)+2.2*Math.max(0,-Math.sin(t)))
-    extra=4.4+stitch+overlap+gather-turnIn
-   }else{
-    // Defined 30 mm ribbed knit cuff transitioning into natural pushed-back sweater folds.
-    const pastCuff=T.MathUtils.smoothstep(-x,48,66)
-    const cuffRib=(1-pastCuff)*.42*Math.cos(t*40)
-    const hem=Math.max(0,i-166)
-    const turnIn=hem*hem*.42
-    const bunch=2.6*Math.exp(-(((-x-72)/18)**2))+1.9*Math.exp(-(((-x-112)/24)**2))*(1+.35*Math.cos(t-.5))+1.4*Math.exp(-(((-x-162)/30)**2))*(1+.3*Math.sin(2*t+.4))
-    const crease=pastCuff*(1.5*Math.cos(3*t+x*.032)+1.1*Math.sin(2*t-x*.024)+1.8*Math.max(0,-Math.sin(t)))
-    extra=3.4+cuffRib+pastCuff*3.0+bunch+crease-turnIn
+  const addKnitSleeve=(color:string,startX:number,baseLift:number)=>{
+   const nx=176, nt=240
+   const p:number[]=[],uv:number[]=[],cols:number[]=[],index:number[]=[]
+   for(let i=0;i<=nx;i++)for(let j=0;j<=nt;j++){
+    const t=j*tau/nt
+    // Thick 3.2 mm rolled cuff edge turning cleanly inward for the last 6 rings.
+    const lip=Math.max(0,i-(nx-6))/6
+    const rollAngle=lip*pi*.95
+    const xBase=startX-(nx-6-Math.min(i,nx-6))*2.1-Math.pow(Math.max(0,62-i),1.35)*1.1+.7*Math.cos(2*t+.5)
+    const x=xBase+Math.sin(rollAngle)*1.8
+    const expand=1+Math.min(220,-xBase-10)*.0032
+    const pastCuff=T.MathUtils.smoothstep(-xBase,-startX+42,-startX+58)
+    // Deep, crisp 3D knit ribs (like real ribbed wool/cotton cuff) fading into textured body.
+    const ribWave=Math.pow(.5+.5*Math.cos(t*52),1.45)
+    const ribDepth=(1-.72*pastCuff)*1.05
+    const rib=(ribWave-.5)*ribDepth
+    // Sculptural pushed-back folds behind the cuff + natural gravity drape.
+    const f1=Math.exp(-(((-xBase-(-startX+66))/16)**2))
+    const f2=Math.exp(-(((-xBase-(-startX+104))/22)**2))
+    const f3=Math.exp(-(((-xBase-(-startX+156))/28)**2))
+    const bunch=3.2*f1+2.3*f2*(1+.35*Math.cos(t-.5))+1.6*f3*(1+.3*Math.sin(2*t+.4))
+    const crease=pastCuff*(1.7*Math.cos(3*t+xBase*.034)+1.2*Math.sin(2*t-xBase*.025)+1.9*Math.max(0,-Math.sin(t)))
+    const lipDrop=(1-Math.cos(rollAngle))*2.1
+    const extra=baseLift+rib+pastCuff*2.6+bunch+crease-lipDrop
+    p.push(x,(a*expand+extra)*Math.cos(t),(b*expand+extra)*Math.sin(t))
+    uv.push(j/nt,-xBase/115)
+    // Baked ambient occlusion: deep dark valleys between knit ribs, fold troughs, and turned-in hem.
+    const ribAo=1-(1-ribWave)*(1-.62*pastCuff)*.64
+    const foldAo=1-.24*Math.max(0,-Math.cos(3*t+xBase*.034))*pastCuff
+    const hemAo=1-.76*Math.pow(lip,1.4)
+    const ao=ribAo*foldAo*hemAo
+    cols.push(ao,ao,ao)
+    const k=i*(nt+1)+j
+    if(i*j)index.push(k-nt-2,k-nt-1,k,k-nt-2,k,k-1)
    }
-   p.push(x,(a*expand+extra)*Math.cos(t),(b*expand+extra)*Math.sin(t))
-   uv.push(j/144,-x/155)
-   const k=i*145+j
-   if(i*j)index.push(k-146,k-145,k,k-146,k,k-1)
+   const g=new T.BufferGeometry()
+   g.setIndex(index)
+   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   g.setAttribute('color',new T.Float32BufferAttribute(cols,3))
+   g.computeVertexNormals()
+   const baseCol=new T.Color(color)
+   const lum=baseCol.r*.299+baseCol.g*.587+baseCol.b*.114
+   const clothSheen=baseCol.clone().lerp(new T.Color(0xffffff),.16)
+   const sleeveMesh=mesh(g,new T.MeshPhysicalMaterial({
+    color,map:knitDiff,normalMap:knitNor,normalScale:knitNorScale,
+    roughnessMap:knitRough,roughness:.95,
+    sheen:lum<.15?.16:.32,sheenRoughness:.86,sheenColor:clothSheen,
+    vertexColors:true,envMapIntensity:lum<.15?.16:.28,side:T.DoubleSide
+   }))
+   sleeveMesh.castShadow=false
+   sleeveMesh.receiveShadow=true
   }
-  const g=new T.BufferGeometry();g.setIndex(index);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
-  const clothSheen=new T.Color(outfit.color).lerp(new T.Color(0xffffff),isShirt?.18:.28)
-  const sleeveMat=isShirt
-   ? new T.MeshPhysicalMaterial({color:outfit.color,map:getPoplin(),bumpMap:getPoplin(),bumpScale:.08,roughness:.76,sheen:.34,sheenRoughness:.68,sheenColor:clothSheen,envMapIntensity:.32,side:T.DoubleSide})
-   : new T.MeshPhysicalMaterial({color:outfit.color,map:knitDiff,normalMap:knitNor,normalScale:knitNorScale,roughnessMap:knitRough,roughness:.94,sheen:.52,sheenRoughness:.82,sheenColor:clothSheen,envMapIntensity:.34,side:T.DoubleSide})
-  const sleeveMesh=mesh(g,sleeveMat)
-  sleeveMesh.castShadow=false
-  sleeveMesh.receiveShadow=true
-  if(isShirt){
-   // 3D mother-of-pearl cuff button on the outer wrist edge of the barrel cuff.
-   const btnColor=outfit.color==='#f7f6f2'?0xf6f1e6:0x2b2d34
-   const btnMat=new T.MeshPhysicalMaterial({color:btnColor,roughness:.22,metalness:.06,clearcoat:.75,clearcoatRoughness:.18,envMapIntensity:.9})
-   const btn=new T.Mesh(new T.CylinderGeometry(4.6,4.8,1.5,32),btnMat)
-   const bx=-52, by=-(a*1.04+3.6), bz=1.5
-   btn.position.set(bx,by,bz)
-   btn.receiveShadow=true
-   root.add(btn)
+
+  const addShirtSleeve=(color:string,cuffOnly:boolean)=>{
+   const nx=cuffOnly?44:180, nt=180
+   const p:number[]=[],uv:number[]=[],cols:number[]=[],index:number[]=[]
+   const isWhite=color==='#f6f5f1'
+   for(let i=0;i<=nx;i++)for(let j=0;j<=nt;j++){
+    const t=j*tau/nt
+    const lip=Math.max(0,i-(nx-5))/5
+    const rollAngle=lip*pi*.95
+    const xBase=cuffOnly
+     ? -21-(nx-5-Math.min(i,nx-5))*1.15
+     : -21-(nx-5-Math.min(i,nx-5))*2.05-Math.pow(Math.max(0,62-i),1.35)*1.1+.3*Math.cos(2*t+.5)
+    const x=xBase+Math.sin(rollAngle)*1.3
+    const expand=1+Math.min(220,-xBase-10)*.0028
+    const pastCuff=cuffOnly?0:T.MathUtils.smoothstep(-xBase,82,88)
+    // Sharp recessed cuff-to-sleeve seam + visible dashed top-stitching 4.5 mm from cuff edges.
+    const dash=.5+.5*Math.sin(t*130)
+    const seamGroove=cuffOnly?0:Math.exp(-(((-xBase-83.5)/1.6)**2))
+    const edgeStitch=(1-pastCuff)*dash*(Math.exp(-(((-xBase-26.5)/1.0)**2))+Math.exp(-(((-xBase-79)/1.0)**2)))
+    // Crisp physical barrel-cuff wrap overlap on outer-lower wrist (t near -0.58 rad).
+    const wrapAngle=Math.atan2(Math.sin(t+.58),Math.cos(t+.58))
+    const cuffOverlap=(1-pastCuff)*1.9*T.MathUtils.smoothstep(wrapAngle,-.08,.12)*(1-T.MathUtils.smoothstep(wrapAngle,.9,1.5))
+    const overlapShadow=(1-pastCuff)*Math.exp(-(((wrapAngle+.07)/.06)**2))
+    // Two crisp tailored pleats tucked right into the cuff seam, flaring into loose draped cotton creases.
+    const pleatEnv=pastCuff*Math.exp(-(((-xBase-92)/46)**2))
+    const p1=Math.exp(-(((Math.atan2(Math.sin(t-.32),Math.cos(t-.32)))/.13)**2))
+    const p2=Math.exp(-(((Math.atan2(Math.sin(t+.18),Math.cos(t+.18)))/.13)**2))
+    const pleats=pleatEnv*(2.8*p1+2.5*p2)
+    // Sharp diagonal cotton elbow/forearm creases + gravity drape (NOT a round tube!).
+    const c1=Math.sin(2.4*t+xBase*.042+.4)
+    const c2=Math.cos(3.2*t-xBase*.031-1.1)
+    const c3=Math.sin(5.0*t+xBase*.055)
+    const sharpFold=pastCuff*(2.4*Math.sign(c1)*Math.pow(Math.abs(c1),.68)+1.7*Math.sign(c2)*Math.pow(Math.abs(c2),.72)+.75*c3)
+    const gravitySag=pastCuff*(3.6+4.4*Math.pow(Math.max(0,-Math.sin(t-.15)),1.4))
+    // Subtle raised sewn sleeve placket (gauntlet) strip along outer forearm (x = -84 to -168, t near -0.52).
+    const plT=Math.atan2(Math.sin(t+.52),Math.cos(t+.52))
+    const plInX=pastCuff*(1-T.MathUtils.smoothstep(-xBase,162,174))
+    const placket=plInX*(1-T.MathUtils.smoothstep(Math.abs(plT),.14,.18))*1.25
+    const placketEdge=plInX*Math.exp(-(((Math.abs(plT)-.16)/.03)**2))
+    const lipDrop=(1-Math.cos(rollAngle))*1.7
+    const extra=4.2-1.1*seamGroove-.18*edgeStitch+cuffOverlap+pleats+sharpFold+gravitySag+placket-lipDrop
+    p.push(x,(a*expand+extra)*Math.cos(t),(b*expand+extra)*Math.sin(t))
+    uv.push(j/nt,-xBase/130)
+    // Rich realistic AO: cuff join seam, overlap shadow, pleat troughs, cotton crease valleys, placket edges.
+    const underSweater=cuffOnly?T.MathUtils.smoothstep(-xBase,38,52):0
+    const seamAo=1-.48*seamGroove-.15*edgeStitch-.38*overlapShadow-.22*placketEdge
+    const foldAo=1-pastCuff*(.22*Math.max(0,-c1)+.16*Math.max(0,-c2)+.18*pleatEnv*Math.max(0,p1+p2-.45))
+    const ao=Math.max(.22,(1-.62*underSweater)*(1-.52*Math.pow(lip,1.5))*seamAo*foldAo)
+    cols.push(ao,ao,ao)
+    const k=i*(nt+1)+j
+    if(i*j)index.push(k-nt-2,k-nt-1,k,k-nt-2,k,k-1)
+   }
+   const g=new T.BufferGeometry()
+   g.setIndex(index)
+   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   g.setAttribute('color',new T.Float32BufferAttribute(cols,3))
+   g.computeVertexNormals()
+   const clothSheen=new T.Color(color).lerp(new T.Color(0xffffff),.12)
+   const shirtMesh=mesh(g,new T.MeshPhysicalMaterial({
+    color,map:shirtDiff,normalMap:shirtNor,normalScale:shirtNorScale,
+    roughnessMap:shirtRough,roughness:.84,
+    sheen:isWhite?.26:.14,sheenRoughness:.76,sheenColor:clothSheen,
+    vertexColors:true,envMapIntensity:isWhite?.26:.16,side:T.DoubleSide
+   }))
+   shirtMesh.castShadow=false
+   shirtMesh.receiveShadow=true
+   if(!cuffOnly){
+    // 3D bevelled mother-of-pearl cuff button + smaller gauntlet placket button seated cleanly on the outer wrist.
+    const btnColor=isWhite?0xf4efe4:0x25272e
+    const btnMat=new T.MeshPhysicalMaterial({color:btnColor,roughness:.22,metalness:.06,clearcoat:.75,clearcoatRoughness:.18,envMapIntensity:.85})
+    const threadMat=new T.MeshStandardMaterial({color:isWhite?0xd8d2c6:0x141518,roughness:.85})
+    const addButton=(bx:number,angle:number,rad:number,lift:number)=>{
+     const expand=1+Math.min(220,-bx-10)*.0028
+     const rY=a*expand+lift, rZ=b*expand+lift
+     const grp=new T.Group()
+     grp.position.set(bx,rY*Math.cos(angle),rZ*Math.sin(angle))
+     // Align button +Y axis with local outward radial normal
+     const nrm=new T.Vector3(0,Math.cos(angle)/rY,Math.sin(angle)/rZ).normalize()
+     grp.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),nrm)
+     const disc=new T.Mesh(new T.CylinderGeometry(rad*.94,rad,1.6,32),btnMat)
+     disc.receiveShadow=true
+     grp.add(disc)
+     for(const rot of [pi/4,-pi/4]){
+      const th=new T.Mesh(new T.BoxGeometry(rad*.58,.35,.32),threadMat)
+      th.position.y=.85; th.rotation.y=rot
+      grp.add(th)
+     }
+     root.add(grp)
+    }
+    addButton(-52,-.46,4.7,5.7)   // Main barrel cuff button
+    addButton(-126,-.52,3.4,9.8)  // Smaller gauntlet placket button
+   }
+  }
+
+  if(outfit.kind==='knit')addKnitSleeve(outfit.color,-22,3.4)
+  else if(outfit.kind==='shirt')addShirtSleeve(outfit.color,false)
+  else{
+   // Layered: crisp white shirt cuff peeking 20 mm out from under a ribbed knit sweater!
+   addShirtSleeve(outfit.shirt??'#f6f5f1',true)
+   addKnitSleeve(outfit.color,-42,6.8)
   }
  }
  root.position.z=-b
