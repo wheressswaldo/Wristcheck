@@ -1,6 +1,6 @@
 # Watch Catalogue Measurements & Notes
 
-Reference dimensions, verified photo sources, and model-specific notes for the watches currently in [catalog.ts](../src/catalog.ts). For the universal modelling and review workflow used when building any new watch, see [WATCH-MODELLING.md](WATCH-MODELLING.md).
+Reference dimensions, verified photo sources, and model-specific notes for the watches currently in [src/catalog/](../src/catalog/). For the universal modelling and review workflow used when building any new watch, see [WATCH-MODELLING.md](WATCH-MODELLING.md).
 
 ---
 
@@ -49,7 +49,7 @@ Band widths run from the case toward the clasp; the second value is the target w
 
 ## 2. Retail Prices
 
-US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in [catalog.ts](../src/catalog.ts); after changing them, update the date here and in the footer of `index.html`. A watch that is no longer made has its US price at release. Never use market or resale prices.
+US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in [src/catalog/](../src/catalog/); after changing them, update the date here and in the footer of `index.html`. A watch that is no longer made has its US price at release. Never use market or resale prices.
 
 | Watches | Source |
 | --- | --- |
@@ -69,11 +69,11 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 
 ### Rolex
 
-- **Submariner & Submariner Date (`126610LN`, `124060`):** Compare [Submariner Date 126610LN](https://www.rolex.com/watches/submariner/m126610ln-0001) and [crystal close-up](https://ginzo.jp/cdn/shop/products/810000115179000-11_1000x.jpg?v=1674821863). Trace the cross-section from the engraved rehaut through the seat, glass wall, and top bevel. Look for a continuous radius where the guards meet the crown. Uses Chromalight blue lume (`snow` / `MAT.lumeBlue`) and the [Oyster bracelet](../src/watches/submariner.ts).
+- **Submariner & Submariner Date (`126610LN`, `124060`):** Compare [Submariner Date 126610LN](https://www.rolex.com/watches/submariner/m126610ln-0001) and [crystal close-up](https://ginzo.jp/cdn/shop/products/810000115179000-11_1000x.jpg?v=1674821863). Trace the cross-section from the engraved rehaut through the seat, glass wall, and top bevel. Look for a continuous radius where the guards meet the crown. Uses Chromalight blue lume (`snow` / `MAT.lumeBlue`) and the [Oyster bracelet](../src/watches/models/submariner.ts).
 - **GMT-Master II (`126710BLNR`, `126710BLRO`, `126711CHNR`, `126710GRNR`):** Check the Batman against the [Rolex brochure](https://assets.rolex.com/api/brochure/en/gmt-master-ii/m126710blnr-0003.pdf). The blue ceramic runs from 6 through 12 to 18, with the colour split centred on the 6 and 18 numerals; odd-hour dots and a solid triangle at midnight. The 24-hour arrow's minutes should agree with the local minute hand. Use the Oyster bracelet with polished centre links on Batman and Root Beer, and the Jubilee with GMT lug measurements on Pepsi and Bruce Wayne.
 - **Ceramic inserts:** Rolex describes moulded numerals coated with [platinum](https://www.rolex.com/en/watches/cosmograph-daytona/m126500ln-0001) by vapour deposition; on the Root Beer it is [pink gold](https://monochrome-watches.com/rolex-gmt-master-ii-126711-chnr-two-tone-root-beer-review-price/). [Polishing leaves the metal only in the recesses](https://www.swisswatchexpo.com/thewatchclub/rolex-cerachrom-bezel-batgirl-bruce-wayne/). The depth of 0.13 mm is an estimate.
 - **Where the Rolex numbers come from:** Every dial, bezel, lug line and crown is measured on Rolex's own pictures of the exact reference, 3969 × 5906 px, about 47 px/mm. The address is `media.rolex.com/image/upload/q_auto:best/f_jpg/v1/a677b2c664f6/catalogue/2026/<picture>/m<reference>`, where `<picture>` is `upright-c` (front), `bezel-constant-size-with-shadow` or `raw-dial-constant-size-with-shadow` (dial without hands). There is none for the Pepsi, so it shares the measurements of its siblings. Heights of single parts are estimates.
-- **Datejust (`126234`, `126334`, `126200`, `126300`):** Sizes of each model stand in `DATEJUST` in [datejust.ts](../src/watches/datejust.ts). The fluted bezels have 76 flutes on the 36 and 74 on the 41. The domed 36 and the sloped 41 are different profiles. The 41 has five-minute numbers, and the bright blue `126334-0002` has batons. The Cyclops is a disc with straight cuts at top and bottom, and magnifies the date only.
+- **Datejust (`126234`, `126334`, `126200`, `126300`):** Sizes of each model stand in `DATEJUST` in [datejust.ts](../src/watches/models/datejust.ts). The fluted bezels have 76 flutes on the 36 and 74 on the 41. The domed 36 and the sloped 41 are different profiles. The 41 has five-minute numbers, and the bright blue `126334-0002` has batons. The Cyclops is a disc with straight cuts at top and bottom, and magnifies the date only.
 - **Day-Date (`128238`, `228235`):** 76 flutes on both. `MONDAY` follows an arc and its window has a dial-coloured lip. Eight round diamonds and baguettes at 6 and 9 on the 36, applied Roman numerals with a split `X` on the 40. Compare [Everose](https://www.rolex.com/watchmaking/features/materials/everose) and [yellow gold](https://www.rolex.com/watchmaking/a-unique-approach/plan-les-ouates) under the same light.
 - **Cosmograph Daytona (`126500LN`, `126500LN-0002`, `126506-0001`):** Side registers sit 0.84 above the pinion and 6.78 beside it, the lower one 6.85 below. The hour and seconds registers have twelve divisions, the minute register thirty. Only the `6` of the hour register stands upright, the other numerals point outward. The track has five divisions to a second, and the crown at 6 stands on it. Hands have two polished edges beside a channel, with lume in the middle part only. The pushers are parallel to a line 22.4° from the crown and pass 2.2 outside the centre. The tachymeter is recessed like the other ceramic inserts.
 

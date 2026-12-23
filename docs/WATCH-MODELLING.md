@@ -28,9 +28,9 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 
 ### Step 3 — Build silhouette first, then details
 - Check recognisability with the brand name mentally hidden: verify case outline, bezel-to-dial ratio, lug sweep, crown/pusher profile, total height, and underside tuck before polishing micro-details.
-- Create `src/watches/<name>.ts` that exports `(a, b) => Group`. Start from the closest relative in section 4.
-- Add the id to `WatchId` and an entry to `WATCHES` in [catalog.ts](../src/catalog.ts): an accurate `pinionHeight` and `beatRate` (`28800`, `21600`, `'continuous'` or `null`), the `case` width, length and height, a `title` (the everyday name, brand first, on one line), the `metal` in plain words, and a `caption` of two short lines for the picker (about 13 letters each, and different from every other watch). Add the US retail `price` from the brand's own site, or the price at release if the watch is no longer made. Note the source in section 2 of [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md).
-- Add the loader to the `watches` table in [index.ts](../src/watches/index.ts). A catalogue entry without a builder is a type error.
+- Create `src/watches/models/<name>.ts` that exports `models`, a table from catalogue id to `(a, b) => Group`. Versions of one watch share a file. Start from the closest relative in section 4.
+- Add an entry to the file of its brand in [src/catalog/](../src/catalog/), and name the file of its builder in `model`. A new brand also needs a line in [catalog.ts](../src/catalog.ts). Give an accurate `pinionHeight` and `beatRate` (`28800`, `21600`, `'continuous'` or `null`), the `case` width, length and height, a `title` (the everyday name, brand first, on one line), the `metal` in plain words, and a `caption` of two short lines for the picker (about 13 letters each, and different from every other watch). Add the US retail `price` from the brand's own site, or the price at release if the watch is no longer made. Note the source in section 2 of [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md).
+- Paint textures only with `canvasTex`, and use seeded random numbers. Textures are freed two watches after they were worn and painted again when needed, so the same code has to give the same picture.
 - Update the counts and lists in `tests/fit.test.mjs` and `tests/preview.mjs`. Make the thumbnail before you run `npm test`, which checks that it exists.
 
 ### Step 4 — Compare with the photos
@@ -98,7 +98,7 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
   - Stop crown flutes/knurling at the grip and give the face a separate smooth cap; never cut flutes deeper than the local radius (which folds the mesh through its axis).
   - Restrict bezel fluting or coin-edging to the skirt and turn the insert and inner crystal seat separately so the crystal has a continuous circular edge. Use a single glass surface rather than stacking a second mirror ring that creates competing highlights.
   - Set `rotation.order = 'ZYX'` when orienting `+Z` radial cylinders (such as angled chronograph pushers) via `ry = pi/2` then `rz = angle`, since Three.js defaults to `'XYZ'`.
-- **Recessed registers and shared height datum.** Cut real apertures for recessed subdials, seat each register below the main dial, and project dial coordinates consistently across recessed surfaces. Keep caseback, dial, hand tips, screw heads, and crystal on one common height datum; update `pinionHeight` in [catalog.ts](../src/catalog.ts) whenever the hand stack moves.
+- **Recessed registers and shared height datum.** Cut real apertures for recessed subdials, seat each register below the main dial, and project dial coordinates consistently across recessed surfaces. Keep caseback, dial, hand tips, screw heads, and crystal on one common height datum; update `pinionHeight` in [src/catalog/](../src/catalog/) whenever the hand stack moves.
 - **Normals, seams, and mirroring.**
   - Weld `polar()` / lathe seam normals by averaging `u = 0` and `u = 1` vertex normals at each profile height to eliminate vertical reflection pinches at 12 o'clock. Match adjacent segment counts on thin concentric parts.
   - Check face winding with a one-sided material; a two-sided mirror hides reversed faces.

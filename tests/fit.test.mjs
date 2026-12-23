@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync,readdirSync} from 'node:fs'
+import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {radii} from '../src/fit.ts'
 import {Euler,Vector3} from 'three'
 import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.ts'
@@ -40,6 +40,13 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  }
  const thumbs=readdirSync('public/watches').filter(f=>f.endsWith('.webp')).sort()
  assert.deepEqual(thumbs,WATCHES.map(w=>w.id+'.webp').sort())
+})
+test('every watch has a builder, and every builder a watch',()=>{
+ const built=readdirSync('src/watches/models').flatMap(file=>{
+  const table=readFileSync('src/watches/models/'+file,'utf8').split('export const models:Models={')[1]
+  return [...table.matchAll(/^ '([^']+)':/gm)].map(([,id])=>id+' '+file)
+ })
+ assert.deepEqual(built.sort(),WATCHES.map(w=>w.id+' '+w.model+'.ts').sort())
 })
 test('sizes lead to each other',()=>{
  const ids=list=>list.map(w=>w.id)

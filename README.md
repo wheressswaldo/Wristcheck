@@ -10,8 +10,9 @@ This independent visual study estimates fit. Dimensions and finishes are approxi
 
 - [src/](src/) contains the viewer, catalogue, wrist rotation and scene code.
 - [src/ui/](src/ui/) contains the interface, its icons and the bundled Archivo font (SIL Open Font License).
+- [src/catalog/](src/catalog/) lists the watches, one file per brand.
 - [src/arm/](src/arm/) contains the arm, skin, outfits and sleeves.
-- [src/watches/](src/watches/) contains the watch models, shared geometry, materials and dial lettering.
+- [src/watches/](src/watches/) contains shared geometry, materials and dial lettering, and the watch models in `models/`.
 - [public/](public/) holds the arm, sleeves, textures and scene photos.
 - [tests/](tests/) contains the unit tests and browser checks.
 - [scripts/](scripts/) contains the catalogue review, Blender and publishing tools.
@@ -19,7 +20,7 @@ This independent visual study estimates fit. Dimensions and finishes are approxi
 
 ## Local development
 
-Use Node.js 24. Run `npm ci` and `npm run dev`. Run `npm test` for fit, camera, frame rate and band checks. Run `npm run build` to create the static site in `dist/`. With Chrome installed, run `node tests/preview.mjs` after building for a browser smoke test. Run `node tests/swap.mjs` after changing the swap animation, a bracelet or a clasp: it takes every watch off and puts it on, and fails if a band flies up or a watch gets stuck. Set `SPEED` (1 to 3), `CM` (wrist size) or `ONLY` (one watch) to narrow it.
+Use Node.js 24. Run `npm ci` and `npm run dev`. Run `npm test` for fit, camera, frame rate and band checks. Run `npm run build` to create the static site in `dist/`. With Chrome installed, run `node tests/preview.mjs` after building for a browser smoke test. Run `node tests/scale.mjs` after changing the catalogue code or the watch list: it adds 3,000 stand-in watches and fails if the first load or the controls suffer. Run `node tests/swap.mjs` after changing the swap animation, a bracelet or a clasp: it takes every watch off and puts it on, and fails if a band flies up or a watch gets stuck. Set `SPEED` (1 to 3), `CM` (wrist size) or `ONLY` (one watch) to narrow it.
 
 Add `?fps` to the address, before any `#`, to see the frame rate on a device. Its Test button turns the wrist, steps through the views and changes the watch, then lists the frame rate of each. [src/pace.ts](src/pace.ts) lowers the resolution of moving pictures when a device falls behind. A wrist at rest is always drawn in full.
 

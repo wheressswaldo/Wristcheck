@@ -166,7 +166,7 @@ try{
 
  if(mode==='--thumbnails'){
   mkdirSync('public/watches',{recursive:true})
-  for(const {id} of WATCHES)if(!ids.length||ids.includes(id))save('public/watches/'+id+'.webp',await page.evaluate(id=>window.cutout(id,480,68),id))
+  for(const {id} of WATCHES)if(!ids.length||ids.includes(id))save('public/watches/'+id+'.webp',await page.evaluate(id=>window.cutout(id,320,68),id))
  }else if(mode==='--check'){
   for(const watch of WATCHES)if(!ids.length||ids.includes(watch.id)){
    await check(watch)
