@@ -44,6 +44,12 @@
    "near": "toward 8 o'clock",
    "upTo": 12,
    "why": "the photo has a reflection in the wall of the seconds register"
+  },
+  {
+   "check": "lone mark",
+   "near": "9 mm from the centre toward 8 o'clock",
+   "upTo": 0.6,
+   "why": "the photo has a reflection in the wall of the seconds register"
   }
  ]
 }

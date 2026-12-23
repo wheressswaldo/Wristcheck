@@ -29,6 +29,12 @@
    "near": "4 mm from the centre toward 4 o'clock",
    "upTo": 8,
    "why": "the sunburst is lit differently beside the hands"
+  },
+  {
+   "check": "lone mark",
+   "near": "4 mm from the centre toward 4 o'clock",
+   "upTo": 0.55,
+   "why": "the sunburst is lit differently beside the hands"
   }
  ]
 }

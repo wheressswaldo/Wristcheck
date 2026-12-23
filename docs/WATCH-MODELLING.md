@@ -248,13 +248,13 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | Check | Compares |
 | --- | --- |
 | Sizes | Width, length, height and both ends of the band with the facts. |
-| Photo | Outline, face, small print, positions, hue and brightness with the front photo. It compares the direction of lines in squares of 3 and 2 mm, so light and reflections do not matter. |
+| Photo | Outline, face, small print, positions, hue and brightness with the front photo, and marks that only one of the two has. It compares the direction of lines in squares of 3 and 2 mm, so light and reflections do not matter. |
 | Hands | The seconds hand runs free all the way round. Every small hand has a scale in the facts and points into it. |
 | Fit | Skin through gaps, the band through the lugs, and parts in the wrist, at 13, 17 and 22 cm. |
-| Build | Floating parts, parts through the crystal, flickering surfaces, wrong normals, `Math.random`, triangles, parts and textures. |
+| Build | Floating parts, lume under metal, parts through the crystal, flickering surfaces, wrong normals, `Math.random`, triangles, parts and textures. |
 | Animation | The band and clasp have what the animation needs, and the band never moves faster than hands can move it. |
 
-It does not see the profile, clasp, caseback and engraving, the height of single parts, a swapped letter in the smallest print, a hand that is about 1 mm too short, or a small error in the pitch of a texture. Those stay with the reviewer.
+It does not see the profile, clasp, caseback and engraving, jagged slivers beside the bezel, the shape of the crown, the height of single parts, a swapped letter in the smallest print, a hand that is about 1 mm too short, or a small error in the pitch of a texture. Those stay with the reviewer.
 
 ### Facts
 

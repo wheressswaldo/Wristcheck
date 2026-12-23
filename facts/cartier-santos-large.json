@@ -15,5 +15,13 @@
   "y": 439.1,
   "scale": 14.106,
   "seconds": 195
- }
+ },
+ "accepted": [
+  {
+   "check": "lone mark",
+   "near": "19 mm from the centre toward 5 o'clock",
+   "upTo": 0.55,
+   "why": "the edge of a reflection in the glossy bezel of the photo"
+  }
+ ]
 }

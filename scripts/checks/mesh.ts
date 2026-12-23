@@ -261,6 +261,46 @@ function sweep(watch:T.Object3D,parts:Part[],report:Report){
  if(worst.depth)report.above('seconds hand',worst.depth,[.02,.06],`The seconds hand runs ${worst.depth.toFixed(2)} mm into ${worst.what} at ${place(worst.x,worst.y)}`)
 }
 
+/** Still parts are joined into few meshes. This takes them apart again, by the points that they share. */
+function pieces(p:Float32Array,index:ArrayLike<number>){
+ const ids=new Map<string,number>(),parent:number[]=[],root=(i:number):number=>parent[i]===i?i:parent[i]=root(parent[i])
+ const id=Array.from({length:p.length/3},(_,i)=>{
+  const key=[0,1,2].map(k=>round(p[i*3+k]*500)).join()
+  if(!ids.has(key)){ids.set(key,parent.length);parent.push(parent.length)}
+  return ids.get(key)!
+ })
+ for(let i=0;i<index.length;i+=3){parent[root(id[index[i]])]=root(id[index[i+1]]);parent[root(id[index[i+1]])]=root(id[index[i+2]])}
+ const found=new Map<number,number[]>()
+ for(let i=0;i<id.length;i++){
+  const r=root(id[i]),piece=found.get(r)
+  if(piece)piece.push(i);else found.set(r,[i])
+ }
+ return [...found.values()]
+}
+/** Lume that metal covers, as a badly filled frame does. */
+function lume(parts:Part[],report:Report){
+ let worst={share:0,x:0,y:0}
+ const glows=(p:Part)=>[p.mesh.material].flat().some(m=>m.name==='lume'),flat=()=>new Relief(above(),21,.06),cover=parts.filter(p=>p.zone==='case'&&!glows(p))
+ for(const part of parts.filter(p=>(p.zone==='case'||p.zone==='seconds')&&glows(p))){
+  const relief=flat(),owner=new Int32Array(part.position.length/3)
+  pieces(part.position,part.index).forEach((own,k)=>{for(const i of own)owner[i]=k})
+  const total:number[]=[],hidden:number[]=[],spot:[number,number][]=[]
+  relief.draw(part,0)
+  const over=new Uint8Array(relief.n**2)
+  // A hand passes well above a marker, but a frame lies right on it.
+  for(const other of cover)relief.draw(other,1,(cell,z)=>{const d=z-relief.height[cell];if(relief.part[cell]===0&&d>.002&&d<.25)over[cell]=1})
+  const done=new Uint8Array(relief.n**2)
+  for(let i=0;i<part.index.length;i+=3)relief.draw({...part,index:[part.index[i],part.index[i+1],part.index[i+2]]},0,(cell,z)=>{
+   if(done[cell]||z<relief.height[cell]-.001)return
+   done[cell]=1
+   const k=owner[part.index[i]]
+   total[k]=(total[k]??0)+1; hidden[k]=(hidden[k]??0)+over[cell]; spot[k]??=relief.at(cell)
+  })
+  total.forEach((n,k)=>{if(n>100&&hidden[k]/n>worst.share)worst={share:hidden[k]/n,x:spot[k][0],y:spot[k][1]}})
+ }
+ if(worst.share)report.above('lume',worst.share,[.3,.5],`Metal covers ${round(worst.share*100)}% of the lume at ${place(worst.x,worst.y)}`)
+}
+
 export interface SmallHand {x:number;y:number;length:number;/** Degrees clockwise from 12. */angle:number;/** Points of the hand in its mesh. */mesh:T.Mesh;own:number[]}
 /** Hands with a pivot of their own, such as a power reserve or a chronograph counter. */
 export function smallHands(watch:T.Object3D){return findSmallHands(read(watch))}
@@ -269,19 +309,7 @@ function findSmallHands(parts:Part[]){
  const long:{points:number[];own:number[];mesh:T.Mesh}[]=[],hubs:{x:number;y:number;r:number}[]=[]
  for(const {zone,position:p,index,mesh} of parts){
   if(zone!=='case'&&zone!=='seconds')continue
-  const ids=new Map<string,number>(),parent:number[]=[],root=(i:number):number=>parent[i]===i?i:parent[i]=root(parent[i])
-  const id=Array.from({length:p.length/3},(_,i)=>{
-   const key=[0,1,2].map(k=>round(p[i*3+k]*500)).join()
-   if(!ids.has(key)){ids.set(key,parent.length);parent.push(parent.length)}
-   return ids.get(key)!
-  })
-  for(let i=0;i<index.length;i+=3){parent[root(id[index[i]])]=root(id[index[i+1]]);parent[root(id[index[i+1]])]=root(id[index[i+2]])}
-  const pieces=new Map<number,number[]>()
-  for(let i=0;i<id.length;i++){
-   const r=root(id[i]),piece=pieces.get(r)
-   if(piece)piece.push(i);else pieces.set(r,[i])
-  }
-  for(const own of pieces.values()){
+  for(const own of pieces(p,index)){
    const points=own.flatMap(i=>[p[i*3],p[i*3+1]])
    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity
    for(let i=0;i<points.length;i+=2){x0=min(x0,points[i]);x1=max(x1,points[i]);y0=min(y0,points[i+1]);y1=max(y1,points[i+1])}
@@ -406,8 +434,8 @@ function wrists(watch:T.Object3D,report:Report){
  }
  report.above('wrist',deepest.depth,[.1,.3],`The watch sinks ${deepest.depth.toFixed(2)} mm into a ${deepest.cm} cm wrist`)
  if(gap.area)report.above('gap',gap.area,[1,3],`Skin shows through a gap of ${gap.area.toFixed(2)} mm² ${gap.text}`)
- // Straps meet the case in a hairline, 8 mm of which is searched.
- if(joint.area)report.above('joint',joint.area,[4,10],`The band ends ${(joint.area/8).toFixed(1)} mm away from its neighbour, so skin shows ${joint.text}`)
+ // The search is 8 mm wide. A straight strap leaves about a millimetre to a round case, a bracelet does not.
+ if(joint.area)report.above('joint',joint.area,watch.getObjectByName('buckle-pin')?[10,20]:[4,10],`The band ends ${(joint.area/8).toFixed(1)} mm away from its neighbour, so skin shows ${joint.text}`)
  if(poke.area)report.above('clipping',poke.area,[.5,1.5],`The band comes through the case over ${poke.area.toFixed(2)} mm² ${poke.text}`)
 }
 
@@ -451,6 +479,7 @@ export function checkMesh(watch:T.Object3D,ticking:boolean,facts:Facts|null,repo
  layers(parts,report)
  sweep(watch,parts,report)
  dials(parts,facts?.dials,report)
+ lume(parts,report)
  floating(parts,report)
  weight(parts,report)
  wrists(watch,report)

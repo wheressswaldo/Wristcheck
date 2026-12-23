@@ -25,9 +25,10 @@ async function photoOf(id,url){
  for(const kind of ['jpg','png','webp'])if(existsSync(`${PHOTOS}/${id}.${kind}`))return asData(readFileSync(`${PHOTOS}/${id}.${kind}`),kind)
  const answer=await fetch(url,{headers:{'user-agent':'Mozilla/5.0'}})
  if(!answer.ok)throw Error(`The photo answered ${answer.status}`)
- const kind={'image/png':'png','image/webp':'webp','image/jpeg':'jpg'}[answer.headers.get('content-type')?.split(';')[0]]
- if(!kind)throw Error('The photo link does not lead to a picture')
  const bytes=Buffer.from(await answer.arrayBuffer())
+ // Some shops send a wrong content type, so the first bytes decide.
+ const kind=bytes.subarray(0,3).equals(Buffer.from([0xff,0xd8,0xff]))?'jpg':bytes.toString('latin1',1,4)==='PNG'?'png':bytes.toString('latin1',8,12)==='WEBP'?'webp':null
+ if(!kind)throw Error('The photo link does not lead to a JPEG, PNG or WebP picture')
  writeFileSync(`${PHOTOS}/${id}.${kind}`,bytes)
  return asData(bytes,kind)
 }

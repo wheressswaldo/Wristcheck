@@ -29,6 +29,12 @@
    "near": "Near the centre",
    "upTo": 0.45,
    "why": "the hour hand stands a little differently in the photo"
+  },
+  {
+   "check": "lone mark",
+   "near": "11 mm from the centre toward 4 o'clock",
+   "upTo": 0.7,
+   "why": "light that the date lens throws on the dial in the photo"
   }
  ]
 }

@@ -18,5 +18,13 @@
   "scale": 47.78,
   "seconds": 186,
   "hands": [156, 137.5]
- }
+ },
+ "accepted": [
+  {
+   "check": "lone mark",
+   "near": "17 mm from the centre toward 4 o'clock",
+   "upTo": 0.55,
+   "why": "the edge of a reflection in the glossy bezel of the photo"
+  }
+ ]
 }

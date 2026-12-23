@@ -102,6 +102,7 @@ const glows:Glow[]=[]
 /** Paint that charges in daylight. Colours: day, day fill, night, night glow. */
 function lume(day:number,fill:number,night:number,glow:number,boost:number){
  const material=sharedStd({color:day,emissive:fill,roughness:.56,envMapIntensity:.35})
+ material.name='lume'
  glows.push({material,colors:[day,fill,night,glow].map(c=>new T.Color(c)),boost})
  return material
 }

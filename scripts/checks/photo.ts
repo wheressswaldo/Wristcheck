@@ -180,6 +180,19 @@ function tone({n,pixels:p}:Shot,x:number,y:number,size:number){
  return lab(channels.map(c=>c.sort((a,b)=>a-b)[c.length>>1]))
 }
 
+/** Places where something differs for a known reason. `margin` is half the size of what is compared there. */
+function hidden(front:Front,cx:number,cy:number,margin:number,seconds=false){
+ const under=(degrees:number,tail:number,width:number)=>{
+  const x=sin(degrees*pi/180),y=cos(degrees*pi/180)
+  return cx*x+cy*y>-tail&&abs(cx*y-cy*x)<margin+width
+ }
+ return front.skip?.some(({at:[u,v,r]})=>hypot(cx-u,cy-v)<r)||front.hands?.some(d=>under(d,3,.6))
+  ||seconds&&front.seconds!==undefined&&under(front.seconds,6,-.6)
+  ||front.small?.some(({x:u,y:v,length,angle})=>{
+   const x=sin(angle*pi/180),y=cos(angle*pi/180),along=(cx-u)*x+(cy-v)*y
+   return along>-1&&along<length+1&&abs((cx-u)*y-(cy-v)*x)<margin+.2
+  })
+}
 /** Compare the face square by square. Each may slide a little to find its match. */
 export function tiles(photo:HTMLCanvasElement,model:HTMLCanvasElement,span:number,front:Front,side=SQUARE){
  const half=extent(front.face)+1,wide=half+SEARCH,mx=model.width
@@ -188,15 +201,7 @@ export function tiles(photo:HTMLCanvasElement,model:HTMLCanvasElement,span:numbe
  for(let y=0;y+size<=m.n;y+=size/2)for(let x=0;x+size<=m.n;x+=size/2){
   const cx=(x+size/2)/Q-half,cy=half-(y+size/2)/Q
   if(!inFace(front.face,cx,cy))continue
-  if(front.skip?.some(({at:[u,v,r]})=>hypot(cx-u,cy-v)<r))continue
-  if(front.hands?.some(d=>{
-   const x=sin(d*pi/180),y=cos(d*pi/180),along=cx*x+cy*y
-   return along>-3&&abs(cx*y-cy*x)<side/2+.6
-  }))continue
-  if(front.small?.some(({x:u,y:v,length,angle})=>{
-   const x=sin(angle*pi/180),y=cos(angle*pi/180),along=(cx-u)*x+(cy-v)*y
-   return along>-1&&along<length+1&&abs((cx-u)*y-(cy-v)*x)<side/2+.2
-  }))continue
+  if(hidden(front,cx,cy,side/2))continue
   let best={score:-2,dx:0,dy:0,model:0,photo:0}
   for(let dy=-reach;dy<=reach;dy++)for(let dx=-reach;dx<=reach;dx++){
    const away=hypot(dx,dy)/reach
@@ -210,6 +215,26 @@ export function tiles(photo:HTMLCanvasElement,model:HTMLCanvasElement,span:numbe
   found.push({x:cx,y:cy,...best,light:b[0]-a[0],colour:hypot(b[1]-a[1],b[2]-a[2])})
  }
  return found
+}
+
+/** Lines that have no counterpart nearby, as places with their amount and their share of all lines there. */
+function unmatched(from:Lines,to:Lines,half:number,front:Front){
+ const {n}=from,REACH=4,alone=new Float32Array(n*n),all=new Float32Array(n*n)
+ for(let y=REACH;y<n-REACH;y++)for(let x=REACH;x<n-REACH;x++){
+  const i=y*n+x,a=from.a[i],b=from.b[i],size=hypot(a,b),cx=(x+.5)/Q-half,cy=half-(y+.5)/Q
+  if(size<.12||!inFace(front.face,cx,cy)||hidden(front,cx,cy,1.2,true))continue
+  all[i]=size
+  let best=0
+  for(let v=-REACH;v<=REACH;v++)for(let u=-REACH;u<=REACH;u++){const j=i+v*n+u;best=max(best,a*to.a[j]+b*to.b[j])}
+  if(best<.35*size*size)alone[i]=size
+ }
+ const amount=blur(alone,n,.6*Q),sum=blur(all,n,.6*Q),found:{x:number;y:number;amount:number}[]=[]
+ for(let y=3;y<n;y+=3)for(let x=3;x<n;x+=3){
+  const i=y*n+x
+  if(amount[i]>.42&&amount[i]>.85*sum[i])found.push({x:(x+.5)/Q-half,y:half-(y+.5)/Q,amount:amount[i]})
+ }
+ found.sort((a,b)=>b.amount-a.amount)
+ return found.filter((f,i)=>!found.slice(0,i).some(o=>hypot(o.x-f.x,o.y-f.y)<2.5))
 }
 
 /** Left and right edge of a cut-out picture at each height, in mm. */
@@ -303,6 +328,13 @@ export function comparePhoto(photo:HTMLCanvasElement,model:HTMLCanvasElement,spa
   const text=difference(group)
   report.add('print','doubt',text,group.length)
   mark(group,'doubt',text,SMALL)
+ }
+ // A missing numeral leaves the squares around it in good company, so lines without a partner are searched on their own.
+ const half=extent(front.face)+1,P=lines(shot(photo,front.x,front.y,front.scale,half,Q),front.grain),M=lines(shot(model,model.width/2,model.width/2,model.width/span,half,Q),front.grain)
+ for(const [here,there,from,to] of [['photo','model',P,M],['model','photo',M,P]] as const)for(const {x,y,amount} of unmatched(from,to,half,front).slice(0,3)){
+  const text=`Only the ${here} has something ${where(x,y)}, the ${there} has nothing there`
+  report.add('lone mark','doubt',text,amount)
+  marks.push({x:x-1.3,y:y+1.3,w:2.6,h:2.6,level:'doubt',text})
  }
  const moved=groups(all.filter(t=>t.score>.5&&hypot(t.dx,t.dy)>.26))
  for(const group of moved.slice(0,3)){

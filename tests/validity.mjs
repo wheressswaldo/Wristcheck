@@ -34,6 +34,16 @@ async function plant({id,ticking,facts,only}){
   'case too wide':['case width',()=>{facts.size.width-=1.2;return ()=>{facts.size.width+=1.2}}],
   'crystal too low':['crystal|seconds hand|flicker',()=>move(crystal(),'z',-1)],
   'seconds hand too low':['seconds hand',()=>move(named('seconds-hand'),'z',-.8)],
+  'lume under metal':['lume',()=>{
+   let lume
+   watch.traverse(o=>{if(o.isMesh&&o.material.name==='lume'&&o.geometry.attributes.position.count>(lume?.geometry.attributes.position.count??0))lume=o})
+   const lid=lume.clone()
+   lid.material=lume.material.clone()
+   lid.material.name='metal'
+   lid.position.z+=.05
+   lume.parent.add(lid)
+   return ()=>lid.removeFromParent()
+  }],
   'loose part':['floating',()=>loose(0,34,14)],
   'band away from the case':['gap|joint',()=>built(()=>move(named('band-12'),'y',5))],
   'clasp in the wrist':['wrist',()=>built(()=>move(named('clasp'),'z',2))],
@@ -62,6 +72,7 @@ async function plant({id,ticking,facts,only}){
  const painted={
   'mirrored dial':['face|detail',c=>{c.setTransform(-1,0,0,1,model.width,0);c.drawImage(model,0,0)}],
   'marker missing':['detail|print',copy(-7.2,-8.2,1.1,1.1,-5,-10)],
+  'digit missing':['lone mark',copy(-17,4.2,1.5,1.5,-14.3,9.5)],
   'print moved 0.5 mm':['position',copy(0,6,4,1.6,.5,6)]
  }
  return {clean:[...clean,...compare()].map(f=>f.check+': '+f.text),results:[...results,...only.includes('case too wide')?Object.entries(painted).map(([name,[check,paint]])=>{
@@ -72,8 +83,8 @@ async function plant({id,ticking,facts,only}){
 
 const studio=await openStudio(),failed=[]
 try{
- const mesh=['case too wide','crystal too low','seconds hand too low','loose part','band away from the case','clasp in the wrist','mirrored clasp']
- await Promise.all([['rolex-submariner-date',mesh.slice(0,4)],['cartier-tank-large',['band away from the case']],['tissot-prx-38',mesh.slice(5)],['gs-snowflake',['small hand outside its scale']]].map(async([id,only])=>{
+ const mesh=['case too wide','crystal too low','seconds hand too low','loose part','lume under metal','band away from the case','clasp in the wrist','mirrored clasp']
+ await Promise.all([['rolex-submariner-date',mesh.slice(0,5)],['cartier-tank-large',['band away from the case']],['tissot-prx-38',mesh.slice(6)],['gs-snowflake',['small hand outside its scale']]].map(async([id,only])=>{
   const page=await studio.open(),{clean,results}=await page.evaluate(plant,{id,ticking:id!=='cartier-tank-large',facts:facts(id),only})
   // What is wrong with the watch itself is not the business of this test, except on the one that is known to be good.
   if(id==='rolex-submariner-date'&&clean.length)failed.push('False alarm: '+clean.join(', '))
