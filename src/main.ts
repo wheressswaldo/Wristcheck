@@ -21,7 +21,7 @@ renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 key.castShadow=true
 key.shadow.mapSize.set(2048,2048)
-Object.assign(key.shadow.camera,{left:-340,right:200,bottom:-220,top:220})
+Object.assign(key.shadow.camera,{left:-600,right:300,bottom:-320,top:320,far:1200})
 key.shadow.normalBias=.045
 key.shadow.camera.updateProjectionMatrix()
 const hemi=new T.HemisphereLight(0xfff4ea,0x695038,.42)

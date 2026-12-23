@@ -25,4 +25,4 @@ After pushing source changes to main, run `npm run deploy` to test, build and pu
 
 The hand poses are derived from the [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) generic left hand under the [MIT license](public/hand-license.txt). Run `blender -b --factory-startup -P scripts/hand.py` to rebuild the poses.
 
-The scene and fabric textures use [Yaris Interior Garage](https://polyhaven.com/a/yaris_interior_garage), [Autumn Park](https://polyhaven.com/a/autumn_park), [Brick Pavement 03](https://polyhaven.com/a/brick_pavement_03) and [Jogging Melange](https://polyhaven.com/a/jogging_melange) from Poly Haven under CC0.
+The scene and fabric textures use [Yaris Interior Garage](https://polyhaven.com/a/yaris_interior_garage), [Autumn Park](https://polyhaven.com/a/autumn_park), [Brick Pavement 03](https://polyhaven.com/a/brick_pavement_03) and [Knitted Fleece](https://polyhaven.com/a/knitted_fleece) from Poly Haven under CC0.

@@ -94,7 +94,7 @@ const texLoader=new T.TextureLoader()
 function loadKnit(file:string,srgb:boolean){
  const tex=texLoader.load(file)
  tex.wrapS=tex.wrapT=T.RepeatWrapping
- tex.repeat.set(2.4,2.4)
+ tex.repeat.set(1.25,1.25)
  tex.anisotropy=8
  if(srgb)tex.colorSpace=T.SRGBColorSpace
  tex.userData.shared=true
@@ -104,7 +104,7 @@ const skin=skinSurface()
 const knitDiff=loadKnit('./knit-diff.jpg',true)
 const knitNor=loadKnit('./knit-nor.jpg',false)
 const knitRough=loadKnit('./knit-rough.jpg',false)
-const knitNorScale=new T.Vector2(.85,.85)
+const knitNorScale=new T.Vector2(1.85,1.85)
 export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry,pose:T.BufferGeometry,reused?:T.Group,hairType=1){
  const root=new T.Group(),{a,b}=radii(cm)
  function mesh(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0){
@@ -182,23 +182,27 @@ export async function build(cm:number,tone:string,sleeve:string,entry:WatchEntry
   const p=[],uv=[],index=[]
   for(let i=0;i<=170;i++)for(let j=0;j<=144;j++){
    const t=j*pi/72
-   const x=-22-(170-i)*2.1-Math.pow(Math.max(0,60-i),1.35)*1.1+.7*Math.cos(2*t+.6)
-   const expand=1+Math.min(220,-x-10)*.0028
-   // Neat 28 mm ribbed cuff transitioning smoothly into soft draped sweater fabric.
-   const pastCuff=T.MathUtils.smoothstep(-x,46,68)
-   const cuffRib=(1-pastCuff)*.20*Math.cos(t*42)
+   const x=-22-(170-i)*2.1-Math.pow(Math.max(0,60-i),1.35)*1.1+.9*Math.cos(2*t+.6)
+   const expand=1+Math.min(220,-x-10)*.0032
+   // Defined 30 mm ribbed knit cuff transitioning into natural pushed-back sweater folds.
+   const pastCuff=T.MathUtils.smoothstep(-x,48,66)
+   const cuffRib=(1-pastCuff)*.42*Math.cos(t*40)
    const hem=Math.max(0,i-166)
-   const turnIn=hem*hem*.36
-   const drape=pastCuff*(2.8+1.1*Math.cos(3*t+x*.028)+.8*Math.sin(2*t-x*.021)+1.3*Math.max(0,-Math.sin(t)))
-   const extra=3.2+cuffRib+drape-turnIn
+   const turnIn=hem*hem*.42
+   // Soft asymmetric bunching behind the cuff + gentle organic elbow/gravity drape.
+   const bunch=2.6*Math.exp(-(((-x-72)/18)**2))+1.9*Math.exp(-(((-x-112)/24)**2))*(1+.35*Math.cos(t-.5))+1.4*Math.exp(-(((-x-162)/30)**2))*(1+.3*Math.sin(2*t+.4))
+   const crease=pastCuff*(1.5*Math.cos(3*t+x*.032)+1.1*Math.sin(2*t-x*.024)+1.8*Math.max(0,-Math.sin(t)))
+   const extra=3.4+cuffRib+pastCuff*3.0+bunch+crease-turnIn
    p.push(x,(a*expand+extra)*Math.cos(t),(b*expand+extra)*Math.sin(t))
-   uv.push(-x/165,j/144)
+   uv.push(j/144,-x/155)
    const k=i*145+j
    if(i*j)index.push(k-146,k-145,k,k-146,k,k-1)
   }
   const g=new T.BufferGeometry();g.setIndex(index);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals()
-  const clothSheen=new T.Color(sleeve).lerp(new T.Color(0xffffff),.22)
-  mesh(g,new T.MeshPhysicalMaterial({color:sleeve,map:knitDiff,normalMap:knitNor,normalScale:knitNorScale,roughnessMap:knitRough,roughness:.96,sheen:.42,sheenRoughness:.85,sheenColor:clothSheen,envMapIntensity:.30,side:T.DoubleSide})).receiveShadow=true
+  const clothSheen=new T.Color(sleeve).lerp(new T.Color(0xffffff),.28)
+  const sleeveMesh=mesh(g,new T.MeshPhysicalMaterial({color:sleeve,map:knitDiff,normalMap:knitNor,normalScale:knitNorScale,roughnessMap:knitRough,roughness:.94,sheen:.52,sheenRoughness:.82,sheenColor:clothSheen,envMapIntensity:.34,side:T.DoubleSide}))
+  sleeveMesh.castShadow=false
+  sleeveMesh.receiveShadow=true
  }
  root.position.z=-b
  const watch=reused??await buildWatch(entry,a,b)
