@@ -1,5 +1,5 @@
 import {DIAL_COLORS,WATCHES,brands,dialsOf,findWatches,sizesOf} from '../catalog.ts'
-import {$,el,press} from './dom.ts'
+import {$,centerInStrip,el,press} from './dom.ts'
 import {choices} from './choices.ts'
 import {fitText} from './fit.ts'
 import {settings} from './settings.ts'
@@ -88,12 +88,8 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
   const tile=list.querySelector<HTMLElement>('[aria-pressed=true]')
   if(!tile)return
   const behavior=smooth?'smooth':'instant'
+  if(centerInStrip(list,tile,behavior))return
   const box=tile.getBoundingClientRect(),frame=list.getBoundingClientRect()
-  if(list.scrollWidth>list.clientWidth){
-   // The strip: centre the tile in what the button at its start leaves free.
-   if(box.left<frame.left+92||box.right>frame.right)list.scrollBy({left:box.left+box.width/2-frame.left-frame.width/2-46,behavior})
-   return
-  }
   const heading=tile.parentElement!.querySelector('h3')!.offsetHeight+2
   if(box.top>=frame.top+heading&&box.bottom<=frame.bottom)return
   // The grid: start at the brand, or at the tile's row when the brand is taller than the list.

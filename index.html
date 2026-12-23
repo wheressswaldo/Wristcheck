@@ -81,10 +81,10 @@
   <div id="watches" class="panel" role="tabpanel" aria-labelledby="tab-watches">
    <div class="find">
     <label class="search"><i data-lucide="search"></i><input id="query" type="search" aria-label="Search watches" placeholder="Search watches" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
-    <button id="done">Done</button>
+    <button class="done">Done</button>
     <div id="brands" role="group" aria-label="Brand"></div>
    </div>
-   <button id="browse"><i data-lucide="search"></i><span></span></button>
+   <button id="browse" class="browse"><i data-lucide="search"></i><span></span></button>
    <div id="models"></div>
   </div>
 
@@ -112,6 +112,8 @@
   </div>
 
   <div id="scene" class="panel" role="tabpanel" aria-labelledby="tab-scene">
+   <div class="find"><h2>Scenes</h2><button class="done">Done</button></div>
+   <button id="browse-scenes" class="browse"><i data-lucide="layout-grid"></i><span></span></button>
    <div id="scenes" role="group" aria-label="Scene"></div>
   </div>
  </div>

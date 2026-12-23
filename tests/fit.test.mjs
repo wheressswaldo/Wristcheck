@@ -1,9 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readdirSync} from 'node:fs'
+import {existsSync,readdirSync} from 'node:fs'
 import {radii} from '../src/fit.ts'
 import {Euler,Vector3} from 'three'
 import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.ts'
+import {presets} from '../src/environments.ts'
 import {WATCHES,brands,dialsOf,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe'])
@@ -75,5 +76,11 @@ test('wrist cross section preserves requested circumference',()=>{
  perimeter+=Math.hypot(a*Math.sin(t),b*Math.cos(t))*Math.PI/2048
  }
  assert.ok(Math.abs(perimeter-cm*10)<.01)
+ }
+})
+test('every scene has a photo and a thumbnail',()=>{
+ for(const {title,image} of presets)if(image){
+  assert.ok(existsSync('public/'+image),title+' has no photo')
+  assert.ok(existsSync('public/scenes/'+image.replace(/\.\w+$/,'')+'.webp'),title+' has no thumbnail: run node scripts/scene-thumbnails.mjs')
  }
 })

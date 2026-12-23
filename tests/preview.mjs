@@ -152,7 +152,7 @@ async function desktop(){
  await page.reload()
  await ready(page)
  assert.ok(await dock.isHidden())
- assert.equal(await handle.getAttribute('aria-label'),'Show panel')
+ assert.equal(await handle.getAttribute('aria-label'),'Show menu')
  await page.evaluate(()=>{window.drawing=false})
  await handle.click()
  await dock.waitFor()
@@ -205,6 +205,17 @@ async function phone(){
  assert.equal(await speed.innerText(),'2x')
  await page.locator('#motion').tap()
  assert.equal(await page.locator('#animate').isChecked(),false)
+ // The arrow hides the menu, and brings it back
+ const arrow=page.locator('#fold'),menu=page.locator('#dock')
+ await arrow.tap()
+ await menu.waitFor({state:'hidden'})
+ assert.ok(await page.locator('#views').isVisible())
+ await arrow.tap()
+ await menu.waitFor()
+ // The play button keeps its icon while the wrist turns
+ await page.locator('#play').tap()
+ assert.notEqual(...await page.locator('#play').evaluate(e=>{const {color,backgroundColor}=getComputedStyle(e);return [color,backgroundColor]}))
+ await page.locator('#play').tap()
  // The full list closes once a watch is picked
  await page.locator('#browse').tap()
  assert.equal(await tiles(),36)
@@ -233,16 +244,25 @@ async function phone(){
   for(const id of ['tissot-prx-38','tissot-prx-40-ice-blue','cartier-santos-large','cartier-tank-small','ap-royaloak-41','patek-calatrava-6119r','rolex-gmt-bruce-wayne','omega-speedmaster','rolex-datejust-36']){
    await page.locator(`[data-model=${id}]`).tap()
    assert.deepEqual(await cut(page),[],`${id} at ${width}`)
+   // The arrow has its own space beside the sizes
+   await page.waitForFunction(()=>{
+    const [tip,sizes]=['#fold','#sizes'].map(id=>document.querySelector(id).getBoundingClientRect())
+    return !sizes.width||tip.right+4<=sizes.left||tip.bottom<=sizes.top
+   },null,{timeout:3000})
   }
  }
  // On a tablet the full list runs down, never sideways
  await page.setViewportSize({width:760,height:1000})
  await page.locator('#browse').tap()
  assert.ok(await page.locator('#models').evaluate(e=>e.scrollWidth<=e.clientWidth))
- await page.locator('#done').tap()
+ await page.locator('#watches .done').tap()
  // Dark scenes bring dark controls
  await tab('scene')
+ await page.waitForFunction(()=>[...document.querySelectorAll('#scenes img')].slice(0,2).every(i=>i.complete&&i.naturalWidth===300))
+ // The full list of scenes closes once one is picked
+ await page.locator('#browse-scenes').tap()
  await page.locator('#scenes button').filter({hasText:'Night'}).tap()
+ assert.ok(await page.locator('#browse-scenes').isVisible())
  await page.locator('html[data-ui=dark]').waitFor()
  await ready(page)
  assert.match(await pressed('#scenes button'),/Night/)

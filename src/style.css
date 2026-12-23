@@ -4,6 +4,7 @@
  --surface:#fff;--sunk:#eff0f1;--ink:#17181a;--soft:#5b5f65;--line:#dcdee1;--mark:#d2301f;
  --studio-top:#d3d5d7;--studio-low:#a5a8ac;
  --gap:16px;
+ --slide:.26s cubic-bezier(.215,.61,.355,1);
  --top:env(safe-area-inset-top,0px);--right:env(safe-area-inset-right,0px);
  --bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px);
  color-scheme:light
@@ -23,7 +24,7 @@ h2{font-size:15px;font-weight:600}
 button,input{font:inherit;color:inherit}
 button{border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 /* Labels are centred on their capitals, so they line up with the icons next to them. */
-:is(#views,#tabs,#sizes,#brands,.segments) button,#tools span,#speed,#done,#settings>div>*,.search{text-box:trim-both cap alphabetic}
+:is(#views,#tabs,#sizes,#brands,.segments) button,#tools span,#speed,.done,#settings>div>*,.search{text-box:trim-both cap alphabetic}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 svg.lucide{width:20px;height:20px;stroke-width:1.75;flex:none;display:block}
 
@@ -48,7 +49,8 @@ svg.lucide{width:20px;height:20px;stroke-width:1.75;flex:none;display:block}
 #views{display:flex;padding:3px;border-radius:12px;background:var(--surface)}
 #views button{position:relative;height:38px;padding:0 13px;border-radius:9px;font-size:14px;font-weight:550;color:var(--soft);white-space:nowrap}
 #views button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
-#views #play{display:grid;place-items:center;width:44px;margin-left:7px;padding:0;color:var(--ink)}
+#views #play{display:grid;place-items:center;width:44px;margin-left:7px;padding:0}
+#play:not([aria-pressed=true]){color:var(--ink)}
 #play svg{width:16px;height:16px;fill:currentColor}
 #play:before{content:'';position:absolute;left:-4px;top:9px;bottom:9px;width:1px;background:var(--line)}
 
@@ -62,6 +64,12 @@ svg.lucide{width:20px;height:20px;stroke-width:1.75;flex:none;display:block}
  left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--surface);
  padding:0 var(--right) var(--bottom) var(--left);border-radius:16px 16px 0 0
 }
+#dock{transition:transform var(--slide),visibility 0s}
+.folded #dock{visibility:hidden;transition:transform var(--slide),visibility 0s .26s}
+/* The arrow that hides the controls, and stays at the edge to bring them back */
+#fold{display:grid;place-items:center;background:var(--surface)}
+#fold:before{content:'';position:absolute}
+#fold svg{transition:translate .15s}
 #dock>*{width:100%;max-width:760px;margin-inline:auto}
 #watch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px var(--gap) 0;height:88px}
 #watch>div:first-child{min-width:0;flex:1}
@@ -107,7 +115,7 @@ h1{font-size:20px;font-weight:650;font-stretch:104%;line-height:1.2;letter-spaci
 #models button span{display:block}
 #models img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;margin-bottom:6px;padding:4px;border-radius:12px;background:var(--sunk)}
 #models [aria-pressed=true] img{box-shadow:inset 0 0 0 2px var(--ink)}
-body:not(.browsing) #watches{padding-inline:0}
+body:not(.browsing) :is(#watches,#scene){padding-inline:0}
 body:not(.browsing) #models{
  display:flex;gap:8px;height:100%;overflow-x:auto;overscroll-behavior-x:contain;
  padding:2px var(--gap) 0 92px;scroll-padding-inline:92px var(--gap);scrollbar-width:none
@@ -116,20 +124,21 @@ body:not(.browsing) #models::-webkit-scrollbar{display:none}
 body:not(.browsing) #models>div{display:contents}
 body:not(.browsing) #models h3{display:none}
 body:not(.browsing) #models button{flex:0 0 88px}
-#browse{
+/* The button at the start of a strip that opens all of it */
+.browse{
  position:absolute;z-index:1;left:0;top:0;width:84px;height:100%;padding:0 0 46px var(--gap);
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
  background:var(--surface);font-size:13px;font-weight:600;line-height:1.2
 }
-#browse:after{content:'';position:absolute;left:100%;top:0;bottom:0;width:10px;background:linear-gradient(90deg,var(--surface),transparent);pointer-events:none}
-.browsing #browse{display:none}
+.browse:after{content:'';position:absolute;left:100%;top:0;bottom:0;width:10px;background:linear-gradient(90deg,var(--surface),transparent);pointer-events:none}
+.browsing .browse{display:none}
 
 .browsing .find{display:grid;grid-template-columns:1fr auto;gap:8px;padding:0 var(--gap) 10px}
 .search{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:10px;background:var(--sunk);color:var(--soft)}
 .search:focus-within{outline:2px solid var(--ink)}
 #query{flex:1;min-width:0;border:0;background:none;outline:0;font-size:16px;color:var(--ink);appearance:none;-webkit-appearance:none}
 #query::placeholder{color:var(--soft);opacity:1}
-#done{height:44px;padding:0 8px;font-weight:600}
+.done{height:44px;padding:0 8px;font-weight:600}
 #brands{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
 #brands button{flex:none;height:34px;padding:0 11px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:550}
 #brands button[aria-pressed=true]{background:var(--ink);color:var(--surface);box-shadow:none}
@@ -165,11 +174,15 @@ body:not(.browsing) #models button{flex:0 0 88px}
 #fit svg{display:none;width:100%}
 #fit figcaption{color:var(--soft);font-size:14px}
 
-#scenes{display:flex;gap:8px;height:100%;overflow-x:auto;margin-inline:calc(var(--gap)*-1);padding:2px var(--gap) 0;scrollbar-width:none}
-#scenes::-webkit-scrollbar{display:none}
-#scenes button{flex:0 0 118px;text-align:left;font-size:13px;font-weight:550}
-#scenes button:before{content:'';display:block;aspect-ratio:3/2;margin-bottom:6px;border-radius:10px;background:var(--photo) center/cover}
-#scenes button[aria-pressed=true]:before{box-shadow:inset 0 0 0 2px var(--surface),0 0 0 2px var(--ink)}
+#scenes button{scroll-margin:14px;text-align:left;font-size:13px;font-weight:550;line-height:1.25}
+#scenes :is(img,i){display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;margin-bottom:6px;border-radius:10px;background:linear-gradient(var(--studio-top),var(--studio-low))}
+#scenes [aria-pressed=true] :is(img,i){box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+#scenes span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+body:not(.browsing) #scenes{display:flex;align-items:start;gap:10px;height:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:4px var(--gap) 0 92px;scrollbar-width:none}
+body:not(.browsing) #scenes::-webkit-scrollbar{display:none}
+body:not(.browsing) #scenes button{flex:0 0 118px}
+.browsing #scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:14px 10px;align-items:start}
+.browsing #scenes span{-webkit-line-clamp:3}
 
 /* Settings */
 #settings{
@@ -195,43 +208,55 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
  #sleeve h2{display:none}
  #sleeve{grid-template-columns:1fr!important}
  #sleeve .segments button{padding:0 6px}
- #views{left:50%;transform:translateX(-50%);bottom:calc(var(--dock,280px) + 12px)}
+ #views{left:50%;transform:translateX(-50%);bottom:calc(var(--dock,280px) + 12px);transition:translate var(--slide)}
  .browsing #dock{top:calc(var(--top) + 56px)}
  .browsing #panels{flex:1;height:auto;min-height:0}
  .browsing :is(#watch,#tabs){display:none}
  .browsing #watches{padding-top:14px}
+ .browsing[data-tab=scene] #scene{display:flex;flex-direction:column;padding:14px 0 0}
+ #scene .find{align-items:center}
+ #scene h2{font-size:18px}
+ .browsing #scenes{flex:1;min-height:0;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--gap) var(--gap)}
  .browsing :is(#views,#tools){visibility:hidden}
  @media(max-width:379px){
   #watch:has(#sizes button) .kind{display:none}
  }
  @media(max-width:350px){
   h1{font-size:18px}
+  /* Sizes and dials start below the arrow, which has no room beside them. */
+  #watch:has(#dials button){height:112px;padding-top:26px}
   #views button{padding:0 9px}
   #tools button:not(#speed){min-width:40px}
   #tools #motion{padding:0 8px}
   #tools #speed{margin:0 0 0 -4px;min-width:36px}
  }
  #tools #save{padding:0}
- #save span,#fold{display:none}
+ #save span{display:none}
+ /* The arrow sits in the top margin of the sheet. */
+ .folded #dock{transform:translateY(100%)}
+ #fold{z-index:2;left:50%;bottom:calc(var(--dock,280px) - 24px);width:48px;height:24px;margin-left:-24px;transition:translate var(--slide)}
+ #fold:before{inset:-10px -4px 0}
+ #fold svg{rotate:90deg}
+ .folded #fold{translate:0 calc(var(--dock,280px) - 24px);box-sizing:content-box;padding-bottom:var(--bottom);border-radius:12px 12px 0 0}
+ .folded #fold svg{rotate:-90deg}
+ .folded #views{translate:0 calc(var(--dock,280px) - 24px - var(--bottom))}
+ .browsing #fold{display:none}
 }
 
 /* Wide window: the same controls down the right-hand side */
 @media(min-aspect-ratio:1/1){
- :root{--gap:20px;--side:clamp(290px,27vw,384px);--slide:.26s cubic-bezier(.215,.61,.355,1)}
+ :root{--gap:20px;--side:clamp(290px,27vw,384px)}
  /* What the panel takes from the window. */
  body{--shown:calc(var(--side) + var(--right))}
  body:is(.folded,.solo){--shown:var(--right)}
- #dock{top:0;left:auto;width:calc(var(--side) + var(--right));padding-left:0;border-radius:0;transition:transform var(--slide),visibility 0s}
- .folded #dock{transform:translateX(100%);visibility:hidden;transition:transform var(--slide),visibility 0s .26s}
- #fold{
-  top:50%;right:calc(var(--side) + var(--right));width:26px;height:72px;margin-top:-36px;
-  display:grid;place-items:center;border-radius:12px 0 0 12px;background:var(--surface);transition:right var(--slide)
- }
+ #dock{top:0;left:auto;width:calc(var(--side) + var(--right));padding-left:0;border-radius:0}
+ .folded #dock{transform:translateX(100%)}
+ #fold{top:50%;right:calc(var(--side) + var(--right));width:26px;height:72px;margin-top:-36px;border-radius:12px 0 0 12px;transition:right var(--slide)}
  .folded #fold{right:var(--right)}
- #fold:before{content:'';position:absolute;inset:-8px 0 -8px -18px}
- #fold svg{transition:transform .15s}
- #fold:hover svg{transform:translateX(2px)}
- .folded #fold:hover svg{transform:translateX(-2px)}
+ #fold:before{inset:-8px 0 -8px -18px}
+ .folded #fold svg{rotate:180deg}
+ #fold:hover svg{translate:2px}
+ .folded #fold:hover svg{translate:-2px}
  #watch{height:auto;padding-block:22px 16px;flex-direction:column;align-items:stretch}
  h1{font-size:25px}
  #versions{gap:8px}
@@ -272,9 +297,13 @@ kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:va
  #fit{margin-top:20px}
  #fit svg{display:block}
  #fit figcaption{display:none}
- #scenes{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px;height:auto;margin:0;padding:0;overflow:visible}
- #done{display:none}
+ .done{display:none}
  .browsing .find{grid-template-columns:1fr}
+ #scene .find{display:none}
+ @media(hover:hover){
+  [data-tab=scene] #panels{overflow-y:scroll}
+  #scene.panel{padding-right:calc(var(--gap) - 8px)}
+ }
 }
 @media(min-aspect-ratio:1/1) and (max-height:520px){
  #watch{padding-block:10px 8px}

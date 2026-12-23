@@ -6,10 +6,14 @@ const wide=matchMedia('(min-aspect-ratio:1/1)')
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 
 /** Tabs, the browse view, and keeping the watch centred in the space the controls leave. */
-export function setupLayout(viewer:Viewer,revealWatch:()=>void,clearSearch:()=>void){
+export function setupLayout(viewer:Viewer,revealWatch:()=>void,revealScene:()=>void,clearSearch:()=>void){
  const {body}=document,dock=$('#dock'),tabs=$$<HTMLButtonElement>('#tabs button'),solo=$('#solo'),handle=$('#fold')
  let expanded=false,sliding=0
 
+ const reveal=()=>{
+  if(body.dataset.tab==='watches')revealWatch()
+  else if(body.dataset.tab==='scene')revealScene()
+ }
  function openTab(name:string,focus=false){
   body.dataset.tab=name
   for(const tab of tabs){
@@ -20,7 +24,7 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,clearSearch:()=>v
    if(on&&focus)tab.focus()
   }
   $('#panels').scrollTop=0
-  if(name==='watches')revealWatch()
+  reveal()
  }
  const visible=()=>tabs.filter(tab=>tab.offsetParent)
  tabs.forEach(tab=>{
@@ -37,7 +41,7 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,clearSearch:()=>v
   if(expanded&&!wide.matches&&!hidden)return
   const side=wide.matches,height=dock.offsetHeight
   if(!hidden&&!side)body.style.setProperty('--dock',height+'px')
-  const to={top:side||hidden?0:44,right:side&&!hidden&&!settings.folded?dock.offsetWidth:0,bottom:!side&&!hidden?height+40:0,left:0}
+  const to={top:side||hidden?0:44,right:side&&!hidden&&!settings.folded?dock.offsetWidth:0,bottom:!side&&!hidden?(settings.folded?handle.offsetHeight:height)+40:0,left:0}
   const from={...viewer.inset},start=performance.now(),time=slide&&!calm.matches?260:0
   cancelAnimationFrame(sliding)
   const step=(now:number)=>{
@@ -53,25 +57,29 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,clearSearch:()=>v
  function browse(on:boolean){
   expanded=on
   body.classList.toggle('browsing',on||wide.matches)
-  if(on)$('#query').focus({preventScroll:true})
-  else clearSearch()
-  revealWatch()
+  if(!on)clearSearch()
+  reveal()
   fit(false)
  }
- $('#browse').onclick=()=>browse(true)
- $('#done').onclick=()=>{
-  browse(false)
-  $('#browse').focus()
+ for(const [panel,first] of [['#watches','#query'],['#scene','.done']]){
+  const open=$(panel+' .browse')
+  open.onclick=()=>{
+   browse(true)
+   $(panel+' '+first).focus({preventScroll:true})
+  }
+  $(panel+' .done').onclick=()=>{
+   browse(false)
+   open.focus()
+  }
  }
 
- /** Slide the side panel of a wide window away, and give its room to the watch. */
+ /** Slide the controls off their edge of the window, and give their room to the watch. */
  function fold(on:boolean){
   save({folded:on})
   body.classList.toggle('folded',on)
   handle.setAttribute('aria-expanded',String(!on))
-  handle.title=on?'Show panel':'Hide panel'
+  handle.title=on?'Show menu':'Hide menu'
   handle.setAttribute('aria-label',handle.title)
-  setIcon(handle,on?'chevron-left':'chevron-right')
   fit()
  }
  handle.onclick=()=>fold(!settings.folded)

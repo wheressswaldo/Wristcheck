@@ -11,6 +11,7 @@ import {drawFit} from './ui/fit.ts'
 import {setupGestures} from './ui/gestures.ts'
 import {setupLayout} from './ui/layout.ts'
 import {sharePhoto} from './ui/photo.ts'
+import {setupScenes} from './ui/scenes.ts'
 import {save,settings,SPEEDS} from './ui/settings.ts'
 import {setupTape} from './ui/tape.ts'
 import {setupViews} from './ui/views.ts'
@@ -126,7 +127,7 @@ async function redraw(changes:Parameters<typeof save>[0]){
 }
 
 const list=setupWatches(watch=>void wear(watch))
-const layout=setupLayout(viewer,()=>list.reveal(),()=>list.clear())
+const layout=setupLayout(viewer,()=>list.reveal(),()=>scenes.reveal(),()=>list.clear())
 const views=setupViews(viewer,settle)
 setupGestures(canvas,viewer,()=>{void settle();views.release()},()=>void views.show('front'))
 let measuring=0
@@ -184,16 +185,16 @@ async function visit(index:number){
  }catch{
   if(wanted!==index)return
   wanted=settings.scene
-  showScene(settings.scene)
+  scenes.mark(settings.scene)
   say(`Couldn’t load ${next.title}. Check your connection and try again.`,5)
  }finally{
   clearTimeout(slow)
  }
 }
-const showScene=choices('#scenes',presets.map(({title,image})=>({
- name:title,
- photo:image?`url(./scenes/${image.replace(/\.\w+$/,'')}.webp)`:'linear-gradient(var(--studio-top),var(--studio-low))'
-})),settings.scene,index=>void visit(index))
+const scenes=setupScenes(settings.scene,index=>{
+ layout.picked()
+ void visit(index)
+})
 
 wheelSideways($('#models'))
 wheelSideways($('#scenes'))
@@ -260,7 +261,7 @@ try{
  const placed=settings.scene?viewer.setScene(settings.scene).catch(()=>{
   save({scene:0})
   matchScene(0)
-  showScene(0)
+  scenes.mark(0)
  }):null
  await Promise.all([loadArm(),placed])
  ready=true

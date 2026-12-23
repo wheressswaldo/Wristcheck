@@ -1,4 +1,4 @@
-import {Camera,ChevronLeft,ChevronRight,createIcons,Maximize,Minimize,Pause,Play,Search,SlidersHorizontal} from 'lucide'
+import {Camera,ChevronRight,createIcons,LayoutGrid,Maximize,Minimize,Pause,Play,Search,SlidersHorizontal} from 'lucide'
 
 export const $=<E extends HTMLElement>(q:string)=>document.querySelector<E>(q)!
 export const $$=<E extends HTMLElement>(q:string)=>[...document.querySelectorAll<E>(q)]
@@ -8,12 +8,20 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag:K,text='',classNam
 }
 export const press=(button:Element,on:boolean)=>button.setAttribute('aria-pressed',String(on))
 
-export const drawIcons=()=>createIcons({icons:{Camera,ChevronLeft,ChevronRight,Maximize,Minimize,Pause,Play,Search,SlidersHorizontal}})
+export const drawIcons=()=>createIcons({icons:{Camera,ChevronRight,LayoutGrid,Maximize,Minimize,Pause,Play,Search,SlidersHorizontal}})
 export function setIcon(button:HTMLElement,name:string){
  const icon=document.createElement('i')
  icon.dataset.lucide=name
  button.querySelector('svg,i')?.replaceWith(icon)
  drawIcons()
+}
+
+/** Center a tile of a strip in what the button at its start leaves free. Returns false for a list that is no strip. */
+export function centerInStrip(strip:HTMLElement,tile:HTMLElement,behavior:ScrollBehavior='instant'){
+ if(strip.scrollWidth<=strip.clientWidth)return false
+ const box=tile.getBoundingClientRect(),frame=strip.getBoundingClientRect()
+ if(box.left<frame.left+92||box.right>frame.right)strip.scrollBy({left:box.left+box.width/2-frame.left-frame.width/2-46,behavior})
+ return true
 }
 
 /** Let a mouse wheel move a strip that runs sideways. */
