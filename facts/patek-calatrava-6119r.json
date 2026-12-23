@@ -9,6 +9,10 @@
   "band end"
  ],
  "band": [21, 16],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.patek.com/en/collection/calatrava/6119r-001"
+ },
  "front": {
   "url": "https://images.europeanwatch.com/images/73/73071-1.jpg",
   "face": 17.5,

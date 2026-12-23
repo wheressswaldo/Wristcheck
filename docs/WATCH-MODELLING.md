@@ -8,6 +8,7 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 
 ### Step 1 — Collect and verify references for the exact SKU
 - Record the exact reference number, case size, dial/bezel/band variant, and what distinguishes it from sibling models or other sizes.
+- **Find out how the clasp opens.** On a strap, look up whether that exact reference is sold with a pin buckle or a deployant: from the front they look the same, and one model line can have both. Put it under `clasp` in the facts with its source. For a deployant, find a photo of the open clasp, and note how often it folds and whether it has buttons. See [How clasps open](#how-clasps-open).
 - Gather straight-on official product shots (for measurements and typography), side profiles (for thickness, lug droop, underside tuck, and crystal height), three-quarter angles (for bevels, end-links, and reflections), wrist shots (for apparent size and real-light reflections — never for measuring print, because perspective distorts layout), and macro close-ups of dial, bezel, and bracelet.
 - **Look for the bare dial.** Some makers show the dial without hands and crystal for their configurators. Text, tracks and registers measured there need no guess about what a hand covers. Rolex calls it `raw-dial`, see the [catalogue](WATCH-CATALOGUE.md).
 - **Cover every part before you model it.** Collect: straight-on front (2000 px or more), dial macro, 9 o'clock profile, crown side, three-quarter from above and from below, first links, clasp closed and open, clasp engraving, caseback, and one wrist shot. A part without a photo is a guess, so write it down as one.
@@ -155,6 +156,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets, some with a fixed first link or stud (`royalOakStud`): Oyster, Jubilee, President, riveted, Moonwatch, Grand Seiko, PRX, Royal Oak, Santos |
 | [strap.ts](../src/watches/strap.ts) | Leather and rubber straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `blackCalf` is a pebbled leather |
 | [cartier.ts](../src/watches/cartier.ts), [monogram.ts](../src/watches/monogram.ts), [tapisserie.ts](../src/watches/tapisserie.ts) | Cartier dials, the `AP` monogram and the squares of a Royal Oak |
+| [deployant.ts](../src/watches/deployant.ts) | The folding steel of a deployant on a strap, and Vacheron's buckle |
 | [clasp.ts](../src/watches/clasp.ts) | `ClaspSpace` and `Piece` for clasps with hinged parts, and every finished clasp |
 | [metal.ts](../src/watches/metal.ts), [materials.ts](../src/watches/materials.ts) | Metals, ceramic, crystal, lume and leather |
 | [reflections.ts](../src/reflections.ts) | The studio that metals reflect. A change here affects every watch |
@@ -174,12 +176,37 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 
 - Groups `band-12` and `band-6`, each with its `BandPath` in `userData.path`. `band-6` is modelled like `band-12` and turned 180° about Z.
 - A `station` attribute on every vertex: millimetres along the path, constant within a link, by row on a strap and 0 on an end link. The builders write it.
-- A group `clasp` whose moving children are named `clasp-cover`, `clasp-lock`, `clasp-link`, `clasp-base` or `buckle-pin`. Each has its origin on its hinge and turns about X. `userData.open` is the open angle and `userData.half` is the side it stays on.
+- A group `clasp` whose moving children are named `clasp-cover`, `clasp-lock`, `clasp-link`, `clasp-base`, `clasp-blade` or `buckle-pin`. Each has its origin on its hinge and turns about X. `userData.open` is the open angle and `userData.half` is the side it stays on.
 - Release buttons are meshes named `pusher`, with `userData.side` as -1 or 1. They push in along X.
 - `clasp.userData.fold` lists the pins of the folding blades from the 12 o'clock side to the 6 o'clock side, in the closed position. Two blades fold under a cover. A clasp that parts in the middle has a centre plate, which also carries `clasp-base`, and a blade at each end. The animation draws the blades.
-- A strap has no `fold`. Its buckle, pin and keepers sit on the 12 o'clock half and the holes on the 6 o'clock half.
+- A strap with a pin buckle has no `fold`. Its buckle, pin and keepers sit on the 12 o'clock half and the holes on the 6 o'clock half.
+- A strap with a deployant has a `fold`, and its blades are modelled as `clasp-blade`, because they are seen when it is open. The keepers stay on the 12 o'clock half, but the buckle and its pin have `half` 6: they leave with the strap that is threaded through them.
 
 **Clasps.** Use macro photos of the closed clasp from outside for its length, steps, engraving and buttons. A clasp hides part of the band on each side, which its `half` states. Links under it are left out, because their edges would show through the cover.
+
+### How clasps open
+
+The animation reads the kind of clasp from the parts of the model, so nothing has to be animated by hand. Build the kind that the real watch has:
+
+| Kind | On the model | What the hand does | Over the hand |
+| --- | --- | --- | --- |
+| Pin buckle | `buildStrap` | Draws the tail out of the keepers, bends it back, frees the pin, pulls the strap out | The strap opens flat, and the watch is lifted off |
+| Deployant, two folds | `deployant` with `folds: 2` | Draws the tail out of the keepers, squeezes the buttons, lifts the buckle with its blade, then pulls the other blade off the plate | A closed loop, 7 to 8 cm longer |
+| Deployant, one fold | `deployant` with `folds: 1` | The same, but the buckle's blade swings off one long blade | A closed loop, 5 to 6 cm longer |
+| Folding cover on a bracelet | `clasp-cover`, with `clasp-lock` for a safety catch and `pusher` for buttons | Lifts the catch or squeezes the buttons, then lifts the cover | A closed loop |
+| Butterfly on a bracelet | `clasp-base` and four pins | Squeezes the buttons, and both wings spring open | A closed loop |
+
+**A deployant on a strap** needs one more field in `buildStrap`:
+
+```ts
+deployant:{metal:MAT.steel,matt:metal('steel','frosted'),folds:2,length:39,buttons:true}
+```
+
+- `length` is the part that lies on the wrist: the centre plate, or the long blade of a single fold. Measure it on a photo from behind against the width of the strap. `buttons: false` is for blades that snap in and are pulled open. `cross` adds Vacheron's half crosses.
+- The strap moves away from the wrist by itself to make room for the steel. Give `wristCurve` the same clearance as for a pin buckle.
+- The buckle is still a `Buckle`. If its outline is more than a bent bar, draw it as `frame`, like `malteseFrame` in [deployant.ts](../src/watches/deployant.ts).
+- Not built yet: a buckle that hides the prong under a cover, a deployant whose tail runs inside the strap, and one that hinges on the 12 o'clock side. Add them to `deployant.ts` when a watch needs them, not as a copy in the file of the watch.
+- Look at the open clasp from the side, then run `ONLY=<id> node tests/swap.mjs`, and again with `CM=14`.
 
 ---
 
@@ -252,9 +279,10 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | Hands | The seconds hand runs free all the way round. Every small hand has a scale in the facts and points into it. |
 | Fit | Skin through gaps, the band through the lugs, and parts in the wrist, at 13, 17 and 22 cm. |
 | Build | Floating parts, parts through the crystal, flickering surfaces, wrong normals, `Math.random`, triangles, parts and textures. |
+| Clasp | The kind of clasp, its folds and its buttons match the facts. A strap whose clasp nobody looked up gets a LOOK. |
 | Animation | The band and clasp have what the animation needs, and the band never moves faster than hands can move it. |
 
-It does not see the profile, clasp, caseback and engraving, the height of single parts, a swapped letter in the smallest print, a hand that is about 1 mm too short, or a small error in the pitch of a texture. Those stay with the reviewer.
+It does not see the profile, the shape of the clasp, caseback and engraving, the height of single parts, a swapped letter in the smallest print, a hand that is about 1 mm too short, or a small error in the pitch of a texture. Those stay with the reviewer.
 
 ### Facts
 
@@ -266,6 +294,7 @@ It does not see the profile, clasp, caseback and engraving, the height of single
  "size": {"width": 40, "length": 47, "height": 12.8},
  "estimated": ["band end"],
  "band": [21, 18],
+ "clasp": {"kind": "bracelet", "buttons": true, "source": "https://…"},
  "front": {"url": "https://…/front.jpg", "face": 14.8, "seconds": 198},
  "dials": [{"at": [-3.2, -5.7], "from": 260, "to": 360, "photo": 356.5}],
  "accepted": [{"check": "position", "near": "3 o'clock", "upTo": 0.45, "why": "The lens shifts the date."}]
@@ -273,6 +302,7 @@ It does not see the profile, clasp, caseback and engraving, the height of single
 ```
 
 - `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt.
+- `clasp` is how the real watch is fastened: `kind` is `buckle`, `deployant` or `bracelet`, `folds` is 1 or 2 for a deployant, `buttons` says whether buttons release it, and `source` is where you read it. Every strap needs it.
 - `front` is a straight-on photo of the exact reference. `face` is how far print and markers reach from the pinion, as a radius or as half the width and height. `seconds` is where the seconds hand points in the photo, in degrees from 12. Then run `--locate <id>` once, which finds the pinion and the scale and saves them. Check that the scale agrees with your own measurement.
 - `hands` in `front` lists the directions of other central hands that stand elsewhere in the photo than in the model. `grain` leaves out faint lines on a dial with a random texture.
 - `dials` lists every small hand with its own pivot: where its scale starts and ends clockwise from 12, measured on the photo, and where the hand points there. The model's hand is turned to match, so the whole scale is compared.

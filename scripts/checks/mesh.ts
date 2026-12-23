@@ -131,10 +131,11 @@ function structure(watch:T.Object3D,ticking:boolean,report:Report){
  }
  const clasp=watch.getObjectByName('clasp')
  if(clasp){
-  const hinged=clasp.children.filter(o=>/^(clasp-(cover|lock|link|base)|buckle-pin)$/.test(o.name))
+  const hinged=clasp.children.filter(o=>/^(clasp-(cover|lock|link|base|blade)|buckle-pin)$/.test(o.name))
   if(!hinged.length)report.fail('structure','The clasp has no hinged part')
   for(const part of hinged)if(part.name!=='clasp-base'&&typeof part.userData.open!=='number')report.fail('structure',part.name+' has no open angle')
   if(!clasp.getObjectByName('buckle-pin')&&!(clasp.userData.fold?.length>1))report.fail('structure','The folding clasp has no pins')
+  if(clasp.getObjectByName('buckle-pin')&&clasp.userData.fold&&!clasp.getObjectByName('clasp-blade'))report.fail('structure','The deployant has pins but no blades')
  }
  watch.traverse(o=>{
   const p=o instanceof T.Mesh?o.geometry.attributes.position:null
@@ -431,12 +432,29 @@ export interface Facts {
  reference:string
  size:{width?:number;length?:number;height?:number}
  band?:[number,number]
+ /** How the real watch is fastened, and where that is stated. `folds` counts the turns of a deployant: 1 for a single fold, 2 for a centre plate with a blade at each end. */
+ clasp?:{kind:'buckle'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
  /** Sizes that nobody published or measured, such as 'height' or 'band end'. They can only raise a doubt. */
  estimated?:string[]
  /** Small hands with their own pivot: where it is in mm, where the scale starts and ends in degrees clockwise from
      its 12, and where the hand points in the photo. */
  dials?:{at:[number,number];from:number;to:number;photo?:number}[]
  tolerance?:{width?:number;length?:number;height?:number;band?:number}
+}
+
+/** Whether the clasp opens the way the real one does. On a strap that can't be told from the front photo. */
+function fastening(watch:T.Object3D,known:Facts['clasp'],report:Report){
+ const clasp=watch.getObjectByName('clasp')
+ if(!clasp)return
+ const pins=(clasp.userData.fold as unknown[]|undefined)?.length??0,strap=!!clasp.getObjectByName('buckle-pin'),buttons=!!clasp.getObjectByName('pusher')
+ if(!known){
+  if(strap)report.doubt('clasp','The facts do not say which clasp the real strap has: a pin buckle or a deployant')
+  return
+ }
+ const kind=!strap?'bracelet':pins?'deployant':'buckle',folds=pins-2
+ if(kind!==known.kind)report.fail('clasp',`The model has a ${kind}, the real watch a ${known.kind}`)
+ else if(kind==='deployant'&&known.folds!==undefined&&folds!==known.folds)report.fail('clasp',`The deployant folds ${folds===1?'once':'twice'}, the real one ${known.folds===1?'once':'twice'}`)
+ if(known.buttons!==undefined&&buttons!==known.buttons)report.fail('clasp',buttons?'The real clasp has no buttons':'The buttons of the clasp are missing')
 }
 
 export function checkMesh(watch:T.Object3D,ticking:boolean,facts:Facts|null,report:Report){
@@ -446,7 +464,10 @@ export function checkMesh(watch:T.Object3D,ticking:boolean,facts:Facts|null,repo
  const {a,b}=radii(17)
  watch.userData.refit(a,b)
  const parts=read(watch)
- if(facts)sizes(parts,facts,report)
+ if(facts){
+  sizes(parts,facts,report)
+  fastening(watch,facts.clasp,report)
+ }
  litSide(parts,report)
  layers(parts,report)
  sweep(watch,parts,report)
