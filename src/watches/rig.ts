@@ -471,7 +471,8 @@ export class BandRig {
   this.hinges.forEach((b,i)=>{if(i)drape.rod(this.hinges[i-1],b,bow(pins[i].distanceTo(pins[i-1])))})
   const path=[twelve.nodes[twelve.nodes.length-2],...this.hinges,six.nodes[six.nodes.length-2]]
   // Folded flat the blades lie on top of each other, and they open to one side only.
-  const ranges:[number,number][]=this.kind==='deployant'&&last===2?[[-1.2,1.2],[-3.1,-.05],[-.1,3.1]]:last===2?[[-.1,3.1],[-3.1,-.12],[-.6,1.9]]:[[-.1,3.1],[-3.1,-.05],[-3.1,-.05],[-.1,3.1]]
+  // A buckle's frame tilts a quarter turn on its blade: any further, and it snaps over as the loop passes a small hand.
+  const ranges:[number,number][]=this.kind==='deployant'?last===2?[[-1.2,1.2],[-3.1,-.05],[-.1,1.55]]:[[-.1,3.1],[-3.1,-.05],[-3.1,-.05],[-.1,1.55]]:last===2?[[-.1,3.1],[-3.1,-.12],[-.6,1.9]]:[[-.1,3.1],[-3.1,-.05],[-3.1,-.05],[-.1,3.1]]
   ranges.forEach(([low,high],i)=>{
    const [a,b,c]=path.slice(i,i+3),middle=-(low+high)/2,raw=drape.angle(b,c)-drape.angle(a,b)
    const shut=raw+2*pi*Math.round((middle-raw)/(2*pi)),joint=this.limit(a,b,c,1,low,high,shut)
