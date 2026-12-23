@@ -1,14 +1,15 @@
 import * as T from 'three'
-import {interlocking} from './bracelet-styles.ts'
-import {forgedCarbon} from './carbon.ts'
-import {engraving} from './clasp.ts'
-import {inscription} from './dial-print.ts'
-import {box,coin,facets,facing,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
-import type {Pair,Point} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {BandPath} from './links.ts'
-import {buildStrap} from './strap.ts'
-import {fitBand,integratedCurve} from './wrist.ts'
+import {interlocking} from '../bracelet-styles.ts'
+import {forgedCarbon} from '../carbon.ts'
+import {engraving} from '../clasp.ts'
+import {inscription} from '../dial-print.ts'
+import {box,coin,facets,facing,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import type {Pair,Point} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {BandPath} from '../links.ts'
+import {buildStrap} from '../strap.ts'
+import {fitBand,integratedCurve} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi,pow,abs,min,atan2,hypot}=Math
 
@@ -529,4 +530,11 @@ export function prx(a:number,b:number,variant:'35'|'38'|'40'|'carbon',dial:PrxDi
   pitch:spec.linkPitch,first:spec.firstLinkLen,alloy:spec.material as 'steel'|'titanium'
  },spec.notchW,end-spec.floor))
  return root
+}
+
+export const models:Models={
+ 'tissot-prx-35-ice-blue':(a,b)=>prx(a,b,'35','iceBlue'),
+ 'tissot-prx-38':(a,b)=>prx(a,b,'38'),
+ 'tissot-prx-40-white':(a,b)=>prx(a,b,'40','white'),
+ 'tissot-prx-carbon':(a,b)=>prx(a,b,'carbon')
 }

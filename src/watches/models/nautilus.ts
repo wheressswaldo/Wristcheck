@@ -1,14 +1,15 @@
 import * as T from 'three'
-import {buildPlates} from './bracelet.ts'
-import {fold} from './clasp.ts'
-import type {ClaspStyle} from './clasp.ts'
-import {bore,box,coin,facing,grid,groupAt,patch,pierced,polar,put,tau} from './geometry.ts'
-import type {Pair,Point,Surface} from './geometry.ts'
-import {BandPath} from './links.ts'
-import type {Frame,Links} from './links.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {metal} from './metal.ts'
-import {fitBand,integratedCurve} from './wrist.ts'
+import {buildPlates} from '../bracelet.ts'
+import {fold} from '../clasp.ts'
+import type {ClaspStyle} from '../clasp.ts'
+import {bore,box,coin,facing,grid,groupAt,patch,pierced,polar,put,tau} from '../geometry.ts'
+import type {Pair,Point,Surface} from '../geometry.ts'
+import {BandPath} from '../links.ts'
+import type {Frame,Links} from '../links.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {metal} from '../metal.ts'
+import {fitBand,integratedCurve} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi,abs,min,max,hypot,sqrt,atan2,round,sign}=Math
 const {lerp,smoothstep}=T.MathUtils
@@ -792,4 +793,8 @@ export function nautilus(a:number,b:number){
  put(root,new T.ShapeGeometry(glass),MAT.crystal,0,0,HEIGHT-.06).renderOrder=1
  fitBand(root,a,b,nautilusBracelet)
  return root
+}
+
+export const models:Models={
+ 'patek-nautilus-5711':nautilus
 }

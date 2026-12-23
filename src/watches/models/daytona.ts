@@ -1,18 +1,19 @@
 import * as T from 'three'
-import {oyster} from './bracelet-styles.ts'
-import {oysterlock} from './clasp.ts'
-import {buildLugs,squareGuard,traced} from './case.ts'
-import {inscription} from './dial-print.ts'
-import {bezelLetter,printWide,wideNumber} from './bezel-type.ts'
-import {around,engravedInsert,plainRecess} from './engraving.ts'
-import type {Recess} from './engraving.ts'
-import {ridged} from './day-date.ts'
-import {box,chamfered,coin,flutes,groupAt,polar,put,slab,tau} from './geometry.ts'
-import type {Pair} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {ceramic,metal} from './metal.ts'
-import {appliedCoronet,coronet,gasket,rolexRehaut,wordmarkAt} from './rolex.ts'
-import {fitBand} from './wrist.ts'
+import {oyster} from '../bracelet-styles.ts'
+import {oysterlock} from '../clasp.ts'
+import {buildLugs,squareGuard,traced} from '../case.ts'
+import {inscription} from '../dial-print.ts'
+import {bezelLetter,printWide,wideNumber} from '../bezel-type.ts'
+import {around,engravedInsert,plainRecess} from '../engraving.ts'
+import type {Recess} from '../engraving.ts'
+import {ridged} from '../day-date.ts'
+import {box,chamfered,coin,flutes,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {ceramic,metal} from '../metal.ts'
+import {appliedCoronet,coronet,gasket,rolexRehaut,wordmarkAt} from '../rolex.ts'
+import {fitBand} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi}=Math
 
@@ -289,4 +290,10 @@ export function daytona(a:number,b:number,finish:Finish){
  dialAssembly(root,finish,thickness-2.62)
  fitBand(root,a,b,(band,a,b)=>oyster(band,a,b,{top:lugTop,startY:halfL-1.1,startZ:2.3,width:lugW,claspWidth:16},oysterlock(true),true))
  return root
+}
+
+export const models:Models={
+ 'rolex-daytona-panda':(a,b)=>daytona(a,b,'panda'),
+ 'rolex-daytona-black':(a,b)=>daytona(a,b,'black'),
+ 'rolex-daytona-ice-blue':(a,b)=>daytona(a,b,'iceBlue')
 }

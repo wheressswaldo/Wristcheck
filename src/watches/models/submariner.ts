@@ -1,18 +1,19 @@
 import * as T from 'three'
-import {jubilee,oyster} from './bracelet-styles.ts'
-import {oysterlock} from './clasp.ts'
-import type {Fit} from './bracelet-styles.ts'
-import {buildLugs,squareGuard,traced} from './case.ts'
-import {inscription,signature} from './dial-print.ts'
-import {narrowDigit,wideNumber} from './bezel-type.ts'
-import {around,discRecess,engravedInsert,plainRecess} from './engraving.ts'
-import type {Recess} from './engraving.ts'
-import {box,chamfered,coin,flutes,grid,groupAt,polar as basePolar,put,slab,tau,wire as baseWire} from './geometry.ts'
-import type {Pair} from './geometry.ts'
-import {MAT,adaptLight,canvasTex as map,sharedStd} from './materials.ts'
-import {ceramic,metal} from './metal.ts'
-import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from './rolex.ts'
-import {fitBand} from './wrist.ts'
+import {jubilee,oyster} from '../bracelet-styles.ts'
+import {oysterlock} from '../clasp.ts'
+import type {Fit} from '../bracelet-styles.ts'
+import {buildLugs,squareGuard,traced} from '../case.ts'
+import {inscription,signature} from '../dial-print.ts'
+import {narrowDigit,wideNumber} from '../bezel-type.ts'
+import {around,discRecess,engravedInsert,plainRecess} from '../engraving.ts'
+import type {Recess} from '../engraving.ts'
+import {box,chamfered,coin,flutes,grid,groupAt,polar as basePolar,put,slab,tau,wire as baseWire} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
+import {MAT,adaptLight,canvasTex as map,sharedStd} from '../materials.ts'
+import {ceramic,metal} from '../metal.ts'
+import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../rolex.ts'
+import {fitBand} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi,sqrt}=Math
 const polar=(profile:Pair[],flutes=0,depth=0)=>basePolar(profile,flutes,depth,flutes?flutes*24:512,.86)
@@ -256,4 +257,13 @@ export function gmtMaster(a:number,b:number,kind:GMT){
   ? jubilee(band,a,b,{...gmtFit,startY:21,startZ:3.1},oysterlock(true))
   : oyster(band,a,b,gmtFit,oysterlock(true),true))
  return root
+}
+
+export const models:Models={
+ 'rolex-submariner-date':(a,b)=>submariner(a,b,true),
+ 'rolex-submariner':(a,b)=>submariner(a,b,false),
+ 'rolex-gmt-batman':(a,b)=>gmtMaster(a,b,'blnr'),
+ 'rolex-gmt-pepsi':(a,b)=>gmtMaster(a,b,'blro'),
+ 'rolex-gmt-root-beer':(a,b)=>gmtMaster(a,b,'chnr'),
+ 'rolex-gmt-bruce-wayne':(a,b)=>gmtMaster(a,b,'grnr')
 }

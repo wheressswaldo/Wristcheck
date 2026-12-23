@@ -1,12 +1,13 @@
 import * as T from 'three'
-import {inscription} from './dial-print.ts'
-import {coin,facets,facing,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
-import type {Point} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {metal} from './metal.ts'
-import {BandPath} from './links.ts'
-import {buildStrap} from './strap.ts'
-import {fitBand,wristCurve} from './wrist.ts'
+import {inscription} from '../dial-print.ts'
+import {coin,facets,facing,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import type {Point} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {metal} from '../metal.ts'
+import {BandPath} from '../links.ts'
+import {buildStrap} from '../strap.ts'
+import {fitBand,wristCurve} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi}=Math
 const gold=metal('roseGold','polish')
@@ -270,4 +271,8 @@ export function calatrava(a:number,b:number){
  hands(dial)
  put(root,polar([[17.3,6.7],[17.26,7.3],[17.17,7.44],[17,7.52],[12,7.8],[6,8.01],[0,8.08]]),MAT.crystal).renderOrder=1
  return root
+}
+
+export const models:Models={
+ 'patek-calatrava-6119r':calatrava
 }

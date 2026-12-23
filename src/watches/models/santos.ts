@@ -1,15 +1,16 @@
 import * as T from 'three'
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js'
-import {screwed,screws} from './bracelet-styles.ts'
-import {cartierDial,seat} from './cartier.ts'
-import type {CartierDial} from './cartier.ts'
-import {traced} from './case.ts'
-import {inscription,signature} from './dial-print.ts'
-import {box,facets,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
-import type {Pair,Point} from './geometry.ts'
-import {Links,linkProfile} from './links.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {fitBand} from './wrist.ts'
+import {screwed,screws} from '../bracelet-styles.ts'
+import {cartierDial,seat} from '../cartier.ts'
+import type {CartierDial} from '../cartier.ts'
+import {traced} from '../case.ts'
+import {inscription,signature} from '../dial-print.ts'
+import {box,facets,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import type {Pair,Point} from '../geometry.ts'
+import {Links,linkProfile} from '../links.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {fitBand} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {PI:pi,sin,cos,min,max,hypot}=Math
 const {lerp,smoothstep}=T.MathUtils
@@ -402,4 +403,9 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
 
  fitBand(root,a,b,(band,a,b)=>buildBand(band,spec,a,b))
  return root
+}
+
+export const models:Models={
+ 'cartier-santos-medium':(a,b)=>santos(a,b,'medium'),
+ 'cartier-santos-large':(a,b)=>santos(a,b,'large')
 }

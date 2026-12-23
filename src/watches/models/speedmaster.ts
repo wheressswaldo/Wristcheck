@@ -1,12 +1,13 @@
 import * as T from 'three'
-import {moonwatch} from './bracelet-styles.ts'
-import {printWide} from './bezel-type.ts'
-import {buildLugs,traced} from './case.ts'
-import {inscription} from './dial-print.ts'
-import {box,coin,flutes,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
-import type {Pair} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {fitBand} from './wrist.ts'
+import {moonwatch} from '../bracelet-styles.ts'
+import {printWide} from '../bezel-type.ts'
+import {buildLugs,traced} from '../case.ts'
+import {inscription} from '../dial-print.ts'
+import {box,coin,flutes,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {fitBand} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi}=Math
 
@@ -245,4 +246,8 @@ export function speedmaster(a:number,b:number){
 
  fitBand(root,a,b,(band,a,b)=>moonwatch(band,a,b,{top:y=>lugTop(y)-.35,startY:22.7,startZ:2.5,width:20,claspWidth:15,from:15},emblem(4.7)))
  return root
+}
+
+export const models:Models={
+ 'omega-speedmaster':speedmaster
 }

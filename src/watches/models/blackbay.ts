@@ -1,12 +1,13 @@
 import * as T from 'three'
-import {riveted} from './bracelet-styles.ts'
-import {buildLugs,traced} from './case.ts'
-import {inscription,signature} from './dial-print.ts'
-import {box,chamfered,coin,flutes,grid,groupAt,polar,put,slab,tau,wire} from './geometry.ts'
-import type {Pair} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {metal} from './metal.ts'
-import {fitBand} from './wrist.ts'
+import {riveted} from '../bracelet-styles.ts'
+import {buildLugs,traced} from '../case.ts'
+import {inscription,signature} from '../dial-print.ts'
+import {box,chamfered,coin,flutes,grid,groupAt,polar,put,slab,tau,wire} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {metal} from '../metal.ts'
+import {fitBand} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi}=Math
 
@@ -218,4 +219,9 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
  dialAssembly(root,size,inner-.2)
  fitBand(root,a,b,(band,a,b)=>riveted(band,a,b,{top:lugTop,startY:L-.7,startZ:2.1,width:LUG_WIDTH-1.1,claspWidth:16}))
  return root
+}
+
+export const models:Models={
+ 'tudor-bb58':(a,b)=>blackbay(a,b,'58'),
+ 'tudor-bb54':(a,b)=>blackbay(a,b,'54')
 }

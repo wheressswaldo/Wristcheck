@@ -1,13 +1,14 @@
 import * as T from 'three'
-import {grandSeikoFive} from './bracelet-styles.ts'
-import type {Fit} from './bracelet-styles.ts'
-import {buildLugs,traced} from './case.ts'
-import {inscription} from './dial-print.ts'
-import {pathRecess} from './engraving.ts'
-import {coin,facets,facing,flutes,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
-import type {Pair,Point} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {fitBand} from './wrist.ts'
+import {grandSeikoFive} from '../bracelet-styles.ts'
+import type {Fit} from '../bracelet-styles.ts'
+import {buildLugs,traced} from '../case.ts'
+import {inscription} from '../dial-print.ts'
+import {pathRecess} from '../engraving.ts'
+import {coin,facets,facing,flutes,grid,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import type {Pair,Point} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {fitBand} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,sqrt,PI:pi,min,max}=Math
 const {lerp,smoothstep}=T.MathUtils
@@ -376,4 +377,9 @@ export function grandseiko(a:number,b:number,variant:Variant){
 
  fitBand(root,a,b,(root,a,b)=>grandSeikoFive(root,a,b,band,c=>drawSignature(c,'GS',0,4.6,3.6)))
  return root
+}
+
+export const models:Models={
+ 'gs-snowflake':(a,b)=>grandseiko(a,b,'snowflake'),
+ 'gs-shunbun':(a,b)=>grandseiko(a,b,'shunbun')
 }

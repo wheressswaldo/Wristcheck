@@ -1,15 +1,16 @@
 import * as T from 'three'
-import {royalOakLinks,royalOakStud} from './bracelet-styles.ts'
-import {traced} from './case.ts'
-import {inscription,signature} from './dial-print.ts'
-import {engraving} from './clasp.ts'
-import {box,coin,facets,facing,grid,groupAt,polar,put,tau} from './geometry.ts'
-import type {Pair,Point} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {metal} from './metal.ts'
-import {monogram,paintMonogram} from './monogram.ts'
-import {eachSquare,squareRelief} from './tapisserie.ts'
-import {fitBand} from './wrist.ts'
+import {royalOakLinks,royalOakStud} from '../bracelet-styles.ts'
+import {traced} from '../case.ts'
+import {inscription,signature} from '../dial-print.ts'
+import {engraving} from '../clasp.ts'
+import {box,coin,facets,facing,grid,groupAt,polar,put,tau} from '../geometry.ts'
+import type {Pair,Point} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {metal} from '../metal.ts'
+import {monogram,paintMonogram} from '../monogram.ts'
+import {eachSquare,squareRelief} from '../tapisserie.ts'
+import {fitBand} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {sin,cos,sqrt,hypot,abs,min,max,PI:pi}=Math
 const {lerp,clamp}=T.MathUtils
@@ -370,4 +371,9 @@ export function royaloak(a:number,b:number,size:'37'|'41'){
   y:s.joint,z:s.seat-.15-.75-FALL,slope:FALL/(s.joint-s.crease),width:s.band,claspWidth:s.clasp,pitch:6.3
  }))
  return root
+}
+
+export const models:Models={
+ 'ap-royaloak-37':(a,b)=>royaloak(a,b,'37'),
+ 'ap-royaloak-41':(a,b)=>royaloak(a,b,'41')
 }

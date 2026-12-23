@@ -1,11 +1,11 @@
-import {WATCHES,brands,findWatches,sizesOf} from '../catalog.ts'
+import {WATCHES,brands,byId,findWatches,sizesOf} from '../catalog.ts'
 import {$,centerInStrip,el,press} from './dom.ts'
 import {choices} from './choices.ts'
 import {fitText} from './fit.ts'
 import {settings} from './settings.ts'
 import type {WatchEntry} from '../catalog.ts'
 
-export const currentWatch=()=>WATCHES.find(w=>w.id===settings.watch)??WATCHES[0]
+export const currentWatch=()=>byId(settings.watch)??WATCHES[0]
 
 /** Keep the name on one line: shrink one that is too long for the room it has. */
 export function fitName(){
@@ -29,37 +29,57 @@ export function describe(choose:(watch:WatchEntry)=>void){
  fitName()
 }
 
+/** How far outside the visible part of the list tiles are filled, in pixels. */
+const AHEAD=600
+
 /** The strip and grid of watches, search and brand filter. Returns a function that marks the current watch. */
 export function setupWatches(choose:(watch:WatchEntry)=>void){
  const list=$('#models'),query=$<HTMLInputElement>('#query'),notes=$('#models footer')
- const names=['All',...brands()]
- let brand=''
+ const names=['All',...brands()],tiles=new Map<string,HTMLButtonElement>()
+ let brand='',marked:HTMLButtonElement|undefined
 
- function tile(watch:WatchEntry){
-  const button=el('button'),image=new Image(),[name,detail]=watch.caption
-  button.dataset.model=watch.id
+ // Thousands of pictures and captions would slow every scroll. Only tiles near the visible part have any.
+ const near=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)target.replaceChildren(...isIntersecting?content(byId((target as HTMLElement).dataset.model!)!):[])
+ },{root:list,rootMargin:AHEAD+'px'})
+ function content(watch:WatchEntry){
+  const image=new Image(),[name,detail]=watch.caption
   image.alt=''
-  image.loading='lazy'
   image.decoding='async'
   image.width=image.height=180
   image.src='./watches/'+watch.id+'.webp'
-  button.append(image,el('b',name),el('span',detail),el('span','$'+watch.price.toLocaleString('en-US')))
-  button.title=watch.brand+' '+watch.name+', '+watch.reference
-  button.onclick=()=>choose(watch)
+  return [image,el('b',name),el('span',detail),el('span','$'+watch.price.toLocaleString('en-US'))]
+ }
+ function tile(watch:WatchEntry){
+  let button=tiles.get(watch.id)
+  if(!button){
+   button=el('button')
+   button.dataset.model=watch.id
+   button.title=watch.brand+' '+watch.name+', '+watch.reference
+   button.onclick=()=>choose(watch)
+   press(button,false)
+   tiles.set(watch.id,button)
+   near.observe(button)
+  }
   return button
  }
  function mark(){
-  for(const button of list.querySelectorAll<HTMLElement>('[data-model]'))press(button,button.dataset.model===settings.watch)
+  if(marked)press(marked,false)
+  marked=tiles.get(settings.watch)
+  if(marked)press(marked,true)
  }
  function refresh(){
-  const found=findWatches(query.value,brand,'')
-  list.replaceChildren(...brands().flatMap(name=>{
-   const watches=found.filter(w=>w.brand===name)
-   if(!watches.length)return []
-   const group=el('div')
-   group.append(el('h3',name),...watches.map(tile))
-   return [group]
-  }))
+  const found=findWatches(query.value,brand,''),groups=new Map<string,HTMLElement>()
+  for(const watch of found){
+   let group=groups.get(watch.brand)
+   if(!group){
+    group=el('div')
+    group.append(el('h3',watch.brand))
+    groups.set(watch.brand,group)
+   }
+   group.append(tile(watch))
+  }
+  list.replaceChildren(...groups.values())
   if(!found.length){
    const none=el('p','No watch matches that search. ','none'),all=el('button','Show all watches')
    all.onclick=clear
@@ -85,7 +105,7 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
 
  /** Bring the current watch into view without moving anything but the list. */
  function reveal(smooth=false){
-  const tile=list.querySelector<HTMLElement>('[aria-pressed=true]')
+  const tile=marked?.isConnected&&marked
   if(!tile)return
   const behavior=smooth?'smooth':'instant'
   if(centerInStrip(list,tile,behavior))return

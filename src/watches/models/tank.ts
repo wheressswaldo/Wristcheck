@@ -1,13 +1,14 @@
 import * as T from 'three'
-import {cartierDial,seat} from './cartier.ts'
-import type {CartierDial} from './cartier.ts'
-import {inscription,signature} from './dial-print.ts'
-import {box,grid,groupAt,polar,put,slab} from './geometry.ts'
-import type {Pair} from './geometry.ts'
-import {BandPath} from './links.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {blackCalf,buildStrap} from './strap.ts'
-import {fitBand,wristCurve} from './wrist.ts'
+import {cartierDial,seat} from '../cartier.ts'
+import type {CartierDial} from '../cartier.ts'
+import {inscription,signature} from '../dial-print.ts'
+import {box,grid,groupAt,polar,put,slab} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
+import {BandPath} from '../links.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {blackCalf,buildStrap} from '../strap.ts'
+import {fitBand,wristCurve} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {PI:pi,abs,sign,sin,cos,max,min}=Math
 
@@ -166,4 +167,9 @@ export function tank(a:number,b:number,variant:'small'|'large'){
   buckle:{metal:MAT.steel,bow:x=>3.1*max(0,1-x*2.2)**1.4+.9*(1-x**3),bar:1.6,depth:1.7}
  }))
  return root
+}
+
+export const models:Models={
+ 'cartier-tank-small':(a,b)=>tank(a,b,'small'),
+ 'cartier-tank-large':(a,b)=>tank(a,b,'large')
 }

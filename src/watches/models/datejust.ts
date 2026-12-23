@@ -1,17 +1,18 @@
 import * as T from 'three'
-import {jubilee,oyster,president} from './bracelet-styles.ts'
-import {oysterclasp} from './clasp.ts'
-import {buildLugs,traced} from './case.ts'
-import {calendar,dayDateMarker,ridged} from './day-date.ts'
-import type {DayWindow} from './day-date.ts'
-import {inscription} from './dial-print.ts'
-import {box,chamfered,coin,flutes,groupAt,polar,put} from './geometry.ts'
-import type {Pair} from './geometry.ts'
-import {MAT,canvasTex,sceneLight,sharedStd} from './materials.ts'
-import {ALLOYS,metal} from './metal.ts'
-import type {Alloy} from './metal.ts'
-import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from './rolex.ts'
-import {fitBand} from './wrist.ts'
+import {jubilee,oyster,president} from '../bracelet-styles.ts'
+import {oysterclasp} from '../clasp.ts'
+import {buildLugs,traced} from '../case.ts'
+import {calendar,dayDateMarker,ridged} from '../day-date.ts'
+import type {DayWindow} from '../day-date.ts'
+import {inscription} from '../dial-print.ts'
+import {box,chamfered,coin,flutes,groupAt,polar,put} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
+import {MAT,canvasTex,sceneLight,sharedStd} from '../materials.ts'
+import {ALLOYS,metal} from '../metal.ts'
+import type {Alloy} from '../metal.ts'
+import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../rolex.ts'
+import {fitBand} from '../wrist.ts'
+import type {Models} from '../index.ts'
 
 const {PI:pi,pow,min}=Math
 
@@ -355,4 +356,13 @@ function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
   ? president(band,a,b,fit)
   : smooth?oyster(band,a,b,fit,oysterclasp,true):jubilee(band,a,b,fit,oysterclasp))
  return root
+}
+
+export const models:Models={
+ 'rolex-datejust-36':(a,b)=>datejust(a,b,'36'),
+ 'rolex-datejust-41':(a,b)=>datejust(a,b,'41'),
+ 'rolex-datejust-36-smooth':(a,b)=>datejust(a,b,'36',true),
+ 'rolex-datejust-41-smooth':(a,b)=>datejust(a,b,'41',true),
+ 'rolex-day-date-36':(a,b)=>dayDate(a,b,'36'),
+ 'rolex-day-date-40':(a,b)=>dayDate(a,b,'40')
 }

@@ -103,6 +103,8 @@ h1{font-size:20px;font-weight:650;font-stretch:104%;line-height:1.2;letter-spaci
 .find{display:none}
 #models{color:var(--soft)}
 #models h3{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
+/* Tiles out of sight are empty and hold the place of a picture and three lines. */
+#models button:empty:before{content:'';display:block;aspect-ratio:1;margin-bottom:calc(6px + 3*1.25em)}
 #models button{display:block;text-align:left;font-size:13px;line-height:1.25;color:var(--soft);min-width:0}
 #models button b{display:block;font-weight:600;color:var(--ink)}
 #models button b,#models button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
