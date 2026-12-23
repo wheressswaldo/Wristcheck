@@ -30,7 +30,7 @@ const arm=new T.Group()
 scene.add(arm)
 const DEFAULT_ZOOM=.78
 let view=presets[0]
-let current=WATCHES[0],cloth=0,tone=2,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view.tilt,auto=false
+let current=WATCHES[0],cloth=0,tone=2,hairType=1,zoom=DEFAULT_ZOOM,roll=view.roll,tilt=view.tilt,auto=false
 const tones=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
 const size=$('#Wrist input') as HTMLInputElement
 // MSAA covers silhouettes, but a narrow polished bevel can still sample a
@@ -186,7 +186,7 @@ async function update(animateSwap=false){
   card.classList.add('swap')
  }
  const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
- const built=await build(wristCm,tones[tone],['#242426','#243752','#eee3ca',''][cloth],entry,poses[view.pose],reused)
+ const built=await build(wristCm,tones[tone],['#242426','#243752','#eee3ca',''][cloth],entry,poses[view.pose],reused,hairType)
  if(seq!==buildSeq){
   if(reused&&reused.parent===built)arm.add(reused)
   disposeObject(built)
@@ -271,6 +271,7 @@ $('#clear').onclick=()=>{
 }
 updateTypes()
 options('#tones',tone,i=>{tone=i;update()})
+options('#hair',hairType,i=>{hairType=i;update()})
 options('#Outfit',0,i=>{cloth=i;update()})
 options('#Scene',0,i=>{
  view=presets[i]
