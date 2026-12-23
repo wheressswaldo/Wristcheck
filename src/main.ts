@@ -102,6 +102,8 @@ function updateSeconds(now:number){
  secondsHand.rotation.z=base-((beat/hz)/60)*Math.PI*2
  return true
 }
+let swapStart=0,swapBaseZ=0,swapWatch:T.Object3D|null=null,lastWatchId=''
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(still=false){
  dirty=false
  camera.aspect=innerWidth/innerHeight
@@ -111,23 +113,35 @@ function draw(still=false){
  camera.position.z=span/.48
  camera.far=camera.position.z+2600
  camera.updateProjectionMatrix()
- const curRoll=roll+(auto?.49*Math.sin(performance.now()/1050):0)
- arm.rotation.set(curRoll,tilt,angle,'ZXY')
- updateBackdrop(camera.aspect,curRoll,tilt,zoom)
+ let swapRoll=0,swapTilt=0
+ if(swapStart){
+  const p=still||points.size?1:Math.min(1,(performance.now()-swapStart)/420)
+  const rem=Math.pow(1-p,3)
+  swapRoll=-.22*rem; swapTilt=.06*rem
+  if(swapWatch){
+   swapWatch.position.z=swapBaseZ+2.4*rem
+   swapWatch.scale.setScalar(1-.045*rem)
+  }
+  if(p>=1)swapStart=0
+ }
+ const curRoll=roll+swapRoll+(auto?.49*Math.sin(performance.now()/1050):0)
+ const curTilt=tilt+swapTilt
+ arm.rotation.set(curRoll,curTilt,angle,'ZXY')
+ updateBackdrop(camera.aspect,curRoll,curTilt,zoom)
  // The pinion sits above the wrist surface. Compensate for its full rotated offset.
  centerDial(arm,current.pinionHeight)
  if(still)return renderStill(offsets8)
- const settled=!auto&&!points.size&&performance.now()-lastInteract>180
+ const settled=!auto&&!swapStart&&!points.size&&performance.now()-lastInteract>180
  if(settled&&!isSoftware&&current.beatRate&&current.beatRate!=='continuous'){
   return renderStill(offsets4)
  }
  renderer.render(scene,camera)
- if(!auto&&!current.beatRate)settle=window.setTimeout(()=>renderStill(offsets8),150)
+ if(!auto&&!swapStart&&!current.beatRate)settle=window.setTimeout(()=>renderStill(offsets8),150)
 }
 function tick(now:number){
  frame=requestAnimationFrame(tick)
  const moved=updateSeconds(now)
- if(auto||dirty||moved)draw()
+ if(auto||dirty||moved||swapStart>0)draw()
 }
 function queue(){clearTimeout(settle);dirty=true;if(!frame)frame=requestAnimationFrame(tick)}
 function resize(){
@@ -159,14 +173,21 @@ function disposeObject(root:T.Object3D){
  })
 }
 let lastWatch='', buildSeq=0
-async function update(){
+async function update(animateSwap=false){
  const seq=++buildSeq
  const entry=current, wristCm=+size.value
  const signature=entry.id+'-'+size.value
+ const changedWatch=animateSwap&&!reducedMotion&&!!lastWatchId&&lastWatchId!==entry.id
  $('output').textContent=wristCm.toFixed(1)+' cm · '+(wristCm/2.54).toFixed(2)+' in'
  $('#make').textContent=entry.brand.toUpperCase()
  $('#name').textContent=entry.name
  $('#details').textContent=entry.reference+'   ·   '+entry.size+'   ·   '+entry.material
+ if(changedWatch){
+  const card=$('article')
+  card.classList.remove('swap')
+  void card.offsetWidth
+  card.classList.add('swap')
+ }
  const reused=lastWatch===signature?arm.getObjectByName('watch') as T.Group:undefined
  const built=await build(wristCm,tones[tone],['#242426','#243752','#eee3ca',''][cloth],entry,poses[view.pose],reused)
  if(seq!==buildSeq){
@@ -175,10 +196,14 @@ async function update(){
   return
  }
  lastWatch=signature
+ lastWatchId=entry.id
  disposeObject(arm)
  arm.clear()
  arm.add(built)
  secondsHand=arm.getObjectByName('seconds-hand')??null
+ swapWatch=arm.getObjectByName('watch')??null
+ swapBaseZ=swapWatch?.position.z??0
+ swapStart=changedWatch?performance.now():0
  lastBeat=-1
  queue()
 }
@@ -230,7 +255,7 @@ function renderWatchPicker(){
   make.textContent=w.brand+' · '+w.reference
   copy.append(make,title,meta)
   btn.append(image,copy)
-  btn.onclick=()=>{current=w;update();closePanel();tabs[0].focus()}
+  btn.onclick=()=>{current=w;update(true);closePanel();tabs[0].focus()}
   models.append(btn)
  }
  if(!results.length)models.textContent='No matches. Try another search or reset the filters.'
