@@ -304,12 +304,19 @@ export class Wearing {
   const {length,viewer:{mount}}=this
   for(let i=0;i<48;i++)this.act(length,.025,true,i<20)
   mount.updateWorldMatrix(true,false)
-  const far=this.aim(length,true).position,turned=mount.getWorldQuaternion(new T.Quaternion())
+  const turned=mount.getWorldQuaternion(new T.Quaternion()),place=(t:number)=>this.aim(t,true).position
+  const stillHidden=(from:number,to:number)=>this.hidden(place(to).sub(place(from)).applyQuaternion(turned))
+  // Carry it to the fingertips without a swing. A strap has nothing to pass on its way.
+  const tips=this.strap?this.score.slide[0]:this.score.out[1]
   let t=length
-  while(t>this.score.slide[0]&&this.hidden(this.aim(t-STRIDE,true).position.sub(far).applyQuaternion(turned)))t-=STRIDE
-  // Carry it there without a swing.
+  while(t>tips&&stillHidden(length,t-STRIDE))t-=STRIDE
   this.frame=this.wall=null
   for(let i=0;i<8;i++)this.act(t,.025,true)
+  // A narrow picture ends short of the fingertips. The band has to go over them all the same, or it gets caught beside them.
+  while(this.carrying(t-STRIDE)&&stillHidden(t,t-STRIDE)){
+   t-=STRIDE*this.pace
+   this.act(t,STRIDE,true)
+  }
   return t
  }
  /** Whether the hand has the watch at a moment. */

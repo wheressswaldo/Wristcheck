@@ -123,11 +123,19 @@ async function wear(watch:WatchEntry){
  // It downloads while the old one comes off.
  fetchWatch(watch.id)
  const {tone,hair,cm}=settings
- await swapWatch(viewer,async()=>{
-  const next=await loadWatch()
-  worn={id:next.entry.id,cm:next.cm,watch:next.watch}
-  return next
- },{tone:TONES[tone].color,hair,outfit:outfit(),cm})
+ try{
+  await swapWatch(viewer,async()=>{
+   const next=await loadWatch()
+   worn={id:next.entry.id,cm:next.cm,watch:next.watch}
+   return next
+  },{tone:TONES[tone].color,hair,outfit:outfit(),cm})
+ }catch{
+  say('Couldn’t load the watch. Check your connection and try again.',5)
+  save({watch:worn!.id})
+  describeWatch()
+  list.mark()
+  return
+ }
  // The wrist may have changed on the way.
  await update()
 }

@@ -1,9 +1,9 @@
 // Takes a watch off and puts it on again without drawing anything, for tests/swap.mjs and validate-watch.mjs.
 
-/** The fastest rise of a link in mm/s, and how far the watch may fall behind the hand in mm. */
-export const MOST=700,BEHIND=40
+/** The fastest rise of a link in mm/s, how far the watch may fall behind the hand in mm, and for how many seconds the hands may slow down for it. */
+export const MOST=700,BEHIND=40,SLOW=2
 
-/** The fastest rise of a link in mm/s, off and on, and how far in mm the watch falls behind. Steps the clock itself and draws nothing. */
+/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, and for how many seconds of the animation that holds the hands up. Steps the clock itself and draws nothing. */
 export async function measure([id,speed,cm]){
  const {viewer}=window.wristcheck,frame=1000/60,real=performance.now
  const load=path=>import(path),[{buildWatch},{radii},{WATCHES},swap]=await Promise.all(['watches/index','fit','catalog','swap'].map(f=>load(`/src/${f}.ts`)))
@@ -13,7 +13,7 @@ export async function measure([id,speed,cm]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,{tone:'#d6a07e',hair:0,outfit:null,cm})
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0}
  let now=performance.now(),before=null,over=false
  performance.now=()=>now
  void done.then(()=>{over=true})
@@ -31,6 +31,7 @@ export async function measure([id,speed,cm]){
     await new Promise(r=>setTimeout(r))
     continue
    }
+   if(drive.wearing.pace<.5)most.slow+=frame/1000*speed
    const {rig,score}=drive.wearing,space=rig.watch.parent.matrixWorld,middle=rig.watch.position.clone().applyMatrix4(space)
    const heights=[middle.y,...rig.plates.slice(rig.case.length).map(p=>p.middle.clone().applyMatrix4(space).y)],way=drive.direction>0?'off':'on'
    if(before){

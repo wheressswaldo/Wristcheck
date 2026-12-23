@@ -41,6 +41,7 @@ class Swap implements Drive {
  private hurry=1
  private loading=false
  private finish!:()=>void
+ private fail!:(error:unknown)=>void
  private pinionFrom:number
  /** When the watch on its way in started, on the clock of its moves, and how far its wrist was off then. */
  private top=1
@@ -59,7 +60,7 @@ class Swap implements Drive {
   this.viewer=viewer
   this.load=load
   this.look=look
-  this.done=new Promise(resolve=>{this.finish=resolve})
+  this.done=new Promise((resolve,reject)=>{this.finish=resolve;this.fail=reject})
   this.wasPlaying=viewer.playing
   if(viewer.playing)viewer.play(false)
   this.from={roll:viewer.roll,tilt:viewer.tilt,zoom:viewer.zoom}
@@ -116,7 +117,7 @@ class Swap implements Drive {
   const {wearing}=this
   if(!wearing||this.loading)return
   this.time=clamp(this.time+seconds*wearing.pace*this.direction,0,wearing.length)
-  if(this.direction>0&&(this.gone||this.time>=wearing.length))void this.change()
+  if(this.direction>0&&(this.gone||this.time>=wearing.length))this.change().catch(error=>this.giveUp(error))
   if(this.arriving&&this.time<=0)this.end()
  }
  private view():ReturnType<Drive['pose']>{
@@ -144,6 +145,8 @@ class Swap implements Drive {
   this.loading=true
   this.gone=false
   this.pinionFrom=pinion
+  // However long the wait, and whatever the window does meanwhile, nothing stands around in it.
+  hands!.right.visible=viewer.watchModel!.visible=false
   const beat=new Promise(done=>setTimeout(done,BEAT*1000/Math.max(this.hurry,speed)))
   let load:Load,next:Loaded
   do next=await (load=this.load)()
@@ -164,10 +167,17 @@ class Swap implements Drive {
   })
   await Promise.all([viewer.renderer.compileAsync(next.watch,viewer.camera,viewer.scene),beat])
   if(this.stopped)return
-  next.watch.visible=true
+  hands!.right.visible=next.watch.visible=true
   this.last=performance.now()
   this.loading=false
   this.direction=load===this.load?-1:1
+ }
+ /** The next watch won't come, so the last one goes back on. */
+ private giveUp(error:unknown){
+  if(this.stopped)return
+  this.viewer.watchModel!.visible=true
+  this.stop()
+  this.fail(error)
  }
  private end(){
   this.stop()
@@ -198,7 +208,7 @@ class Swap implements Drive {
 export const setSwapSpeed=(times:number)=>{speed=times}
 export const swapping=()=>!!running
 export async function skipSwap(){await running?.skip()}
-/** Take the watch off and put the next one on. Resolves when it is worn. */
+/** Take the watch off and put the next one on. Resolves when it is worn, and fails when it can't be loaded. */
 export async function swapWatch(viewer:Viewer,load:Load,look:Look){
  if(running){
   running.redirect(load,look)
