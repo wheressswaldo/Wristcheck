@@ -102,8 +102,12 @@ function updateSeconds(now:number){
  secondsHand.rotation.z=base-((beat/hz)/60)*Math.PI*2
  return true
 }
-let swapStart=0,swapBaseZ=0,swapWatch:T.Object3D|null=null,lastWatchId=''
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
+const fade=document.createElement('canvas')
+fade.id='fade'
+canvas.after(fade)
+let lastWatchId=''
+function clearFade(){fade.classList.remove('active');fade.style.opacity='0'}
 function draw(still=false){
  dirty=false
  camera.aspect=innerWidth/innerHeight
@@ -113,35 +117,23 @@ function draw(still=false){
  camera.position.z=span/.48
  camera.far=camera.position.z+2600
  camera.updateProjectionMatrix()
- let swapRoll=0,swapTilt=0
- if(swapStart){
-  const p=still||points.size?1:Math.min(1,(performance.now()-swapStart)/900)
-  const rem=Math.pow(1-p,2.4)
-  swapRoll=-.42*rem; swapTilt=.12*rem
-  if(swapWatch){
-   swapWatch.position.z=swapBaseZ+6.5*rem
-   swapWatch.scale.setScalar(1-.10*rem)
-  }
-  if(p>=1)swapStart=0
- }
- const curRoll=roll+swapRoll+(auto?.49*Math.sin(performance.now()/1050):0)
- const curTilt=tilt+swapTilt
- arm.rotation.set(curRoll,curTilt,angle,'ZXY')
- updateBackdrop(camera.aspect,curRoll,curTilt,zoom)
+ const curRoll=roll+(auto?.49*Math.sin(performance.now()/1050):0)
+ arm.rotation.set(curRoll,tilt,angle,'ZXY')
+ updateBackdrop(camera.aspect,curRoll,tilt,zoom)
  // The pinion sits above the wrist surface. Compensate for its full rotated offset.
  centerDial(arm,current.pinionHeight)
- if(still)return renderStill(offsets8)
- const settled=!auto&&!swapStart&&!points.size&&performance.now()-lastInteract>180
+ if(still){clearFade();return renderStill(offsets8)}
+ const settled=!auto&&!points.size&&performance.now()-lastInteract>180
  if(settled&&!isSoftware&&current.beatRate&&current.beatRate!=='continuous'){
   return renderStill(offsets4)
  }
  renderer.render(scene,camera)
- if(!auto&&!swapStart&&!current.beatRate)settle=window.setTimeout(()=>renderStill(offsets8),150)
+ if(!auto&&!current.beatRate)settle=window.setTimeout(()=>renderStill(offsets8),150)
 }
 function tick(now:number){
  frame=requestAnimationFrame(tick)
  const moved=updateSeconds(now)
- if(auto||dirty||moved||swapStart>0)draw()
+ if(auto||dirty||moved)draw()
 }
 function queue(){clearTimeout(settle);dirty=true;if(!frame)frame=requestAnimationFrame(tick)}
 function resize(){
@@ -183,6 +175,11 @@ async function update(animateSwap=false){
  $('#name').textContent=entry.name
  $('#details').textContent=entry.reference+'   ·   '+entry.size+'   ·   '+entry.material
  if(changedWatch){
+  renderer.render(scene,camera)
+  fade.width=canvas.width; fade.height=canvas.height
+  fade.getContext('2d')?.drawImage(canvas,0,0)
+  fade.classList.remove('active')
+  fade.style.opacity='1'
   const card=$('article')
   card.classList.remove('swap')
   void card.offsetWidth
@@ -201,11 +198,14 @@ async function update(animateSwap=false){
  arm.clear()
  arm.add(built)
  secondsHand=arm.getObjectByName('seconds-hand')??null
- swapWatch=arm.getObjectByName('watch')??null
- swapBaseZ=swapWatch?.position.z??0
- swapStart=changedWatch?performance.now():0
  lastBeat=-1
- queue()
+ if(changedWatch){
+  draw()
+  requestAnimationFrame(()=>{
+   fade.classList.add('active')
+   fade.style.opacity='0'
+  })
+ }else queue()
 }
 let sliderRaf=0
 size.oninput=()=>{if(!sliderRaf)sliderRaf=requestAnimationFrame(()=>{sliderRaf=0;update()})}
@@ -345,6 +345,7 @@ function turn(x:number,y:number){
  queue()
 }
 canvas.onpointerdown=e=>{
+ clearFade()
  hideHint();closePanel();if(auto)animate(false)
  canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,e)
 }

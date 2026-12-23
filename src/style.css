@@ -1,5 +1,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 68% 10%,#766c60,#302d29 48%,#141414 88%);height:100dvh;color:#fffaf2;font:14px Arial,sans-serif;overflow:hidden}
 #view{width:100%;height:100%;touch-action:none;cursor:grab;outline:none}#view:active{cursor:grabbing}
+#fade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+#fade.active{transition:opacity .38s ease}
 body:after{content:"";position:absolute;inset:0;background:linear-gradient(#0005,transparent 20%,transparent 58%,#0009);pointer-events:none}
 header,article,aside,nav,section,footer,#hint{position:absolute;z-index:1}
 header,.brand,button,nav,#hint,#tones{display:flex;align-items:center;gap:10px}
@@ -9,8 +11,8 @@ button:hover,button.active{background:#fff2;border-color:#fff8}button.active{col
 button svg,#hint svg{width:19px;height:19px;stroke-width:1.6}#save{padding:0 18px}
 aside{right:3%;top:49%;transform:translateY(-50%);display:grid;gap:9px}
 article{left:3%;bottom:5%;pointer-events:none;text-shadow:0 1px 8px #0008}
-@keyframes swap-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-article.swap{animation:swap-in .65s cubic-bezier(.22,1,.36,1)}
+@keyframes swap-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+article.swap{animation:swap-in .36s ease}
 @media(prefers-reduced-motion:reduce){article.swap{animation:none}}
 small{font:bold 11px Arial;letter-spacing:3px;color:#edcd9e}
 h1{font:clamp(30px,3vw,54px) Georgia;letter-spacing:-1.3px;margin:7px 0 10px}
