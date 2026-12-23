@@ -1,0 +1,115 @@
+"""The arm as the app wants it: an exact ellipse under the bracelet, an even forearm and a bent elbow."""
+
+import json
+from math import radians
+from pathlib import Path
+
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+
+from common import WORK, ss
+
+ARM = dict(np.load(WORK / "arm.npz"))
+JOINTS = json.loads(Path(__file__).with_name("joints.json").read_text())
+FINGERS = ("index", "middle", "ring", "pinky")
+# The wrist at the bracelet, as in MODEL_WRIST and fit.ts: half width, and depth against width.
+HALF_WIDTH, RATIO = 29.5, 0.72
+THUMB_BACK = np.array([0.35, -0.80, 0.48])
+
+
+def centre(v, xs):
+    out = []
+    for x in xs:
+        s = v[abs(v[:, 0] - x) < 2.5]
+        out.append([(s[:, 1].min() + s[:, 1].max()) / 2, (s[:, 2].min() + s[:, 2].max()) / 2])
+    return np.array(out)
+
+
+# The sculpted arm wanders around X. These are its middles.
+xs = np.arange(-130, 46, 5.0)
+cs = centre(ARM["v3"], xs)
+# How far to raise the hand at places along the arm.
+RX = [-300, 12, 20, 30, 36, 42, 48, 54, 60, 72, 300]
+RAISE = [0, 0, -0.3, -0.6, 0.0, 1.9, 4.7, 7.6, 8.5, 8.7, 8.7]
+
+
+def seat(p, raised=True):
+    """Fit points of the sculpted arm around the bracelet."""
+    p = np.array(p, float)
+    x = p[:, 0]
+    g = 1 - ss(abs(x), 12, np.where(x < 0, 130, 58))
+    cy, cz = np.interp(x, xs, cs[:, 0]), np.interp(x, xs, cs[:, 1])
+    y, z = p[:, 1] - cy * g, p[:, 2] - cz * g
+    r = np.hypot(y, z)
+    th = np.arctan2(z, y)
+    xx = np.clip(x, -60, 40)
+    kx = [-60, -40, -20, -9, 9, 20, 40]
+    a = PchipInterpolator(kx, [37.3, 34, 30.8, HALF_WIDTH, HALF_WIDTH, 29.3, 30.5])(xx)
+    b = PchipInterpolator(kx, [34, 27.6, 22.5, HALF_WIDTH * RATIO, HALF_WIDTH * RATIO, 21.8, 22.8])(xx)
+    re = a * b / np.hypot(b * np.cos(th), a * np.sin(th))
+    k = 1 - ss(abs(x), 10, 54)
+    rn = r * (1 - k) + re * k
+    f = np.where(r > 1e-6, rn / np.maximum(r, 1e-6), 1)
+    z = z * f
+    if raised:
+        # The sculpture drops the hand well below the wrist. Seen from the side that is a step, so
+        # raise the hand until its back carries on the line of the forearm.
+        z = z + PchipInterpolator(RX, RAISE)(np.clip(x, RX[0], RX[-1]))
+    return np.stack([x, y * f, z], 1)
+
+
+ELBOW = -236
+ELBOW_BEND = radians(98)
+# The sculpture holds its palm inward. The watch-up pose needs this much twist, all of it at the elbow.
+ELBOW_TWIST = radians(-56)
+
+
+def twist(x):
+    """How much of a turn of the wrist reaches this place on the forearm."""
+    return ss(x, -232, -26) * 0.55 + 0.45 * np.clip((np.asarray(x, float) + 232) / 206, 0, 1)
+
+
+# Places along the forearm. At each: sculpted middle and half width, wanted middle and half width, then the
+# same four for depth.
+FX = np.array([-230, -200, -170, -140, -110, -80, -50, -20.0])
+FOREARM = np.array(
+    [
+        [2, 39, 3, 42, -9, 41, -7, 44],
+        [12, 38, 5, 43, -7, 49, -6, 46],
+        [13, 39, 5, 42, -6, 51, -5, 45],
+        [10, 41, 4, 40, -6, 50, -4, 42.5],
+        [9.5, 41.5, 3, 37.5, -4, 46, -3, 39],
+        [7, 39, 2, 35, -1.5, 40.5, -1.5, 35],
+        [2.5, 35.5, 1, 32.5, 0, 34, 0, 30],
+        [0, 31, 0, 31, 0, 24, 0, 24],
+    ]
+)
+
+
+def bend(p):
+    """Bend the elbow and turn the forearm to the watch-up pose."""
+    p = np.array(p, float)
+    x = p[:, 0]
+    w = 1 - ss(x, ELBOW - 46, ELBOW + 46)
+    a = ELBOW_BEND * w
+    q = p - [ELBOW, 0, 0]
+    # flexion carries the upper arm from -X toward the thumb side, -Y
+    c, s = np.cos(a), np.sin(a)
+    X, Y = q[:, 0] * c - q[:, 1] * s, q[:, 0] * s + q[:, 1] * c
+    p = np.stack([X + ELBOW, Y, q[:, 2]], 1)
+    t = ELBOW_TWIST * (1 - twist(np.where(x < ELBOW, ELBOW, x)))
+    c, s = np.cos(t), np.sin(t)
+    p = np.stack([p[:, 0], p[:, 1] * c - p[:, 2] * s, p[:, 1] * s + p[:, 2] * c], 1)
+    # The sculpture swells right behind the wrist, which reads as a bent arm under a sleeve.
+    # Taper the forearm evenly from the elbow to the wrist instead.
+    w = ss(x, -232, -180) * (1 - ss(x, -26, -10))
+    table = [np.interp(x, FX, column) for column in FOREARM.T]
+    for ax, k in ((1, 0), (2, 4)):
+        middle, half, new_middle, new_half = table[k : k + 4]
+        v = new_middle + (p[:, ax] - middle) * new_half / half
+        p[:, ax] += (v - p[:, ax]) * w
+    return p
+
+
+def shape(p):
+    return bend(seat(p))

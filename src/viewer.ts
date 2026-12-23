@@ -8,6 +8,8 @@ import {viewHeight} from './arm/skin.ts'
 import type {Arm} from './arm/index.ts'
 import type {WatchEntry} from './catalog.ts'
 
+// A still averages several slightly shifted pictures, so textures can be read finer than one picture could show.
+T.ShaderChunk.map_fragment=T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vMapUv, -1. )')
 export const DEFAULT_ZOOM=.78
 const AMBIENT=.36
 // Behind saved pictures of the studio, which has no photo. Matches the page.
@@ -296,10 +298,11 @@ export class Viewer {
   }
  }
  private resize(){
-  const target=this.software?5200000:10500000
-  const limit=this.software?2:Math.min(3,Math.min(4096,this.renderer.capabilities.maxTextureSize)/Math.max(innerWidth,innerHeight,1))
-  const ideal=Math.max(devicePixelRatio*(this.software?1:1.5),Math.sqrt(target/(innerWidth*innerHeight)))
-  this.renderer.setPixelRatio(Math.min(limit,ideal))
+  // Draw more pixels than the screen shows where the graphics card can afford it.
+  // A little more only blurs the picture when it is scaled down, so then match the screen exactly.
+  const budget=this.software?5.2e6:10.5e6,screen=innerWidth*innerHeight*devicePixelRatio**2
+  const extra=Math.min(2,3/devicePixelRatio,Math.sqrt(budget/screen))
+  this.renderer.setPixelRatio(devicePixelRatio*(extra<1.5?1:extra))
   this.renderer.setSize(innerWidth,innerHeight,false)
   viewHeight.value=this.canvas.height
   this.queue()

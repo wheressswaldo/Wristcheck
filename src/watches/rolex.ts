@@ -95,7 +95,7 @@ export function cyclopsLens(stamp:T.Texture,surround=0x05080d,scale:[number,numb
     vec2 q=p/scale+.5;
     float edge=max(abs(q.x-.5),abs(q.y-.5));
     vec3 rim=mix(surround,surround*(.74+.44*smoothstep(-1.,1.,p.y)),shaded);
-    vec3 col=mix(texture2D(stamp,q).rgb,rim,smoothstep(.482,.50,edge));
+    vec3 col=mix(texture2D(stamp,q,-1.).rgb,rim,smoothstep(.482,.50,edge));
     gl_FragColor=vec4(col*tint,1.);
     #include <colorspace_fragment>
    }`

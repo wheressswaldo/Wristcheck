@@ -105,7 +105,7 @@ function getDjDial(spec:DatejustSpec,dial:ReturnType<typeof finish>){
     float ray=.22*shine+.78*pow(min(1.,shine),9.);
     vec3 base=mix(shade,highlight,ray);
     base*=1.10-.35*r*r;
-    float ink=texture2D(printMap,coord).a;
+    float ink=texture2D(printMap,coord,-1.).a;
     gl_FragColor=vec4(mix(base,lettering,ink)*tint,1.);
     #include <colorspace_fragment>
    }`
