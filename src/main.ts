@@ -115,12 +115,12 @@ function draw(still=false){
  camera.updateProjectionMatrix()
  let swapRoll=0,swapTilt=0
  if(swapStart){
-  const p=still||points.size?1:Math.min(1,(performance.now()-swapStart)/420)
-  const rem=Math.pow(1-p,3)
-  swapRoll=-.22*rem; swapTilt=.06*rem
+  const p=still||points.size?1:Math.min(1,(performance.now()-swapStart)/900)
+  const rem=Math.pow(1-p,2.4)
+  swapRoll=-.42*rem; swapTilt=.12*rem
   if(swapWatch){
-   swapWatch.position.z=swapBaseZ+2.4*rem
-   swapWatch.scale.setScalar(1-.045*rem)
+   swapWatch.position.z=swapBaseZ+6.5*rem
+   swapWatch.scale.setScalar(1-.10*rem)
   }
   if(p>=1)swapStart=0
  }

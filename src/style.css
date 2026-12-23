@@ -9,8 +9,8 @@ button:hover,button.active{background:#fff2;border-color:#fff8}button.active{col
 button svg,#hint svg{width:19px;height:19px;stroke-width:1.6}#save{padding:0 18px}
 aside{right:3%;top:49%;transform:translateY(-50%);display:grid;gap:9px}
 article{left:3%;bottom:5%;pointer-events:none;text-shadow:0 1px 8px #0008}
-@keyframes swap-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-article.swap{animation:swap-in .32s cubic-bezier(.22,1,.36,1)}
+@keyframes swap-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+article.swap{animation:swap-in .65s cubic-bezier(.22,1,.36,1)}
 @media(prefers-reduced-motion:reduce){article.swap{animation:none}}
 small{font:bold 11px Arial;letter-spacing:3px;color:#edcd9e}
 h1{font:clamp(30px,3vw,54px) Georgia;letter-spacing:-1.3px;margin:7px 0 10px}
