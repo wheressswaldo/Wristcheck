@@ -1,5 +1,6 @@
 import type {Group} from 'three'
 import type {WatchId} from '../catalog.ts'
+import type {PrxDial} from './prx.ts'
 
 type Build=(a:number,b:number)=>Group
 const submariner=(date:boolean)=>async():Promise<Build>=>{
@@ -22,9 +23,9 @@ const daytona=(finish:'panda'|'black'|'iceBlue')=>async():Promise<Build>=>{
  const m=await import('./daytona.ts')
  return (a,b)=>m.daytona(a,b,finish)
 }
-const prx=(variant:'35'|'38'|'40'|'carbon')=>async():Promise<Build>=>{
+const prx=(variant:'35'|'38'|'40'|'carbon',dial?:PrxDial)=>async():Promise<Build>=>{
  const m=await import('./prx.ts')
- return (a,b)=>m.prx(a,b,variant)
+ return (a,b)=>m.prx(a,b,variant,dial)
 }
 const tank=(size:'small'|'large')=>async():Promise<Build>=>{
  const m=await import('./tank.ts')
@@ -65,8 +66,12 @@ const watches:Record<WatchId,()=>Promise<Build>>={
  'rolex-daytona-black':daytona('black'),
  'rolex-daytona-ice-blue':daytona('iceBlue'),
  'tissot-prx-35':prx('35'),
+ 'tissot-prx-35-white':prx('35','white'),
+ 'tissot-prx-35-ice-blue':prx('35','iceBlue'),
  'tissot-prx-38':prx('38'),
  'tissot-prx-40':prx('40'),
+ 'tissot-prx-40-white':prx('40','white'),
+ 'tissot-prx-40-ice-blue':prx('40','iceBlue'),
  'tissot-prx-carbon':prx('carbon'),
  'cartier-tank-small':tank('small'),
  'cartier-tank-large':tank('large'),

@@ -27,9 +27,9 @@ Band widths run from the case toward the clasp; the second value is the target w
 | [Cosmograph Daytona Panda](https://www.rolex.com/watches/cosmograph-daytona/m126500ln-0001) | ~39.6 × 47.6 × 11.9 | 20 to ~16 | Nominal 40 mm 126500LN with thin Oystersteel rim framing black Cerachrom bezel, symmetric lugs, screw-down pushers, PCL Oyster, and 6h running seconds (Calibre 4131, 28,800 vph). |
 | [Daytona Black](https://www.rolex.com/en-us/watches/cosmograph-daytona/m126500ln-0002) | ~39.6 × 47.6 × 11.9 | 20 to ~16 | 126500LN-0002. Check the white lettering on black lacquer, dark numerals on steel rings and hand contrast in shadow. |
 | [Daytona Ice Blue](https://www.rolex.com/en-us/watches/cosmograph-daytona/m126506-0001) | ~39.6 × 47.6 × 11.9 | 20 to ~16 | 126506-0001. Nominal 40 mm platinum. Match the ice-blue counters and chestnut rings to the brown ceramic bezel. Case and bracelet geometry estimated from the steel model. |
-| [PRX 35](https://www.tissotwatches.com/en-in/T1372071104100.html) | 35 × 35 × 10.93 | ~24.1 to ~16 | Published connector 11. |
+| [PRX 35](https://www.tissotwatches.com/en-in/T1372071104100.html) | 35 × 35 × 10.93 | ~24.1 to ~16 | Published connector 11. Dials: blue (041), white mother-of-pearl ([111](https://www.tissotwatches.com/en-us/T1372071111100.html)), ice blue ([351](https://www.tissotwatches.com/en-us/T1372071135100.html)). |
 | [PRX Titanium](https://www.tissotwatches.com/en-gb/T1378074404100.html) | 38 × 37.5 × 10.98 | ~26.2 to ~17 | Published connector 11. |
-| [PRX 40](https://www.tissotwatches.com/en-gb/T1374071104100.html) | 40 × 39.5 × 10.93 | ~27.6 to ~18 | Published connector 12. |
+| [PRX 40](https://www.tissotwatches.com/en-gb/T1374071104100.html) | 40 × 39.5 × 10.93 | ~27.6 to ~18 | Published connector 12. Dials: blue (041), white mother-of-pearl ([111](https://www.tissotwatches.com/en-us/T1374071111100.html)), ice blue ([351](https://www.tissotwatches.com/en-us/T1374071135100.html)). |
 | [PRX Carbon](https://www.tissotwatches.com/en-gb/T1379079720100.html) | 40.5 × 40 × 11.23 | ~28 to ~20 | Published connector 12. |
 | Tank Small | 22 × 29.5 × 6.6 | 16 to 14 | [Compatible strap dimensions](https://bulangandsons.eu/products/strap-for-cartier-tank-must-the-orange-alligator). |
 | Tank Large | 25.5 × 33.7 × 6.6 | 19 to 16 | [Compatible strap dimensions](https://bulangandsons.com/products/strap-for-cartier-tank-must-the-pebbled-bright-grey). |
@@ -60,7 +60,10 @@ Band widths run from the case toward the clasp; the second value is the target w
 
 ### Tissot PRX
 
-- **PRX 35, 38 Titanium, 40, 40.5 Carbon:** Tonneau case with straight-tapered flanks and crisp lug corners. Measure 35, 38, and 40 independently for date placement and waffle pitch. Uses `integratedCurve` for the interlocking bracelet (and matching curve for the Carbon strap texture) and `MAT.lumeCyan` (BGW9). Check `TISSOT`, small `1853`, and slanted `PRX` against the waffle pattern.
+- **PRX 35, 38 Titanium, 40, 40.5 Carbon:** Tonneau case with straight-tapered flanks and crisp lug corners. Uses `integratedCurve` for the interlocking bracelet (and matching curve for the Carbon strap texture) and `MAT.lumeCyan` (BGW9).
+- **Same in every size:** raised squares of 0.76 on a pitch of 1.215 with a groove through the centre, date window 3.76 × 3.04 centred 10.28 from the pinion, hub, tails of the hands. Hour markers, hands and print differ per size and stand in `PRX_SPECS`. There is no minute mark at the hours, and the squares are filled in around the print.
+- **Dials:** Tissot makes white and ice blue in steel only (35 and 40). The titanium 38 comes in blue or anthracite, the Carbon in carbon. The white is mother-of-pearl: it shimmers on the 35 and looks nearly plain on the 40. Tissot's product pictures show the ice blue as mint, while [photos of the real watch](https://monochrome-watches.com/ice-blue-tissot-prx-powermatic-80-hands-on-specs-price/) show a sky blue. The model sits between the two.
+- **Estimates:** depth of the relief, height of the markers, colours. The blue dial keeps the shade it had before the relief was corrected. On the bezel, the photo of the 40 shows a foot about 0.4 mm wider in radius than the model.
 
 ### Cartier
 

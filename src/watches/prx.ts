@@ -3,19 +3,19 @@ import {interlocking} from './bracelet-styles.ts'
 import {forgedCarbon} from './carbon.ts'
 import {engraving} from './clasp.ts'
 import {inscription} from './dial-print.ts'
-import {box,coin,grid,groupAt,polar,put} from './geometry.ts'
-import type {Pair} from './geometry.ts'
+import {box,coin,facets,grid,groupAt,polar,put,slab} from './geometry.ts'
+import type {Pair,Point} from './geometry.ts'
 import {MAT,canvasTex,sharedStd} from './materials.ts'
 import {BandPath} from './links.ts'
 import {buildStrap} from './strap.ts'
-import {eachSquare,squareRelief} from './tapisserie.ts'
 import {fitBand,integratedCurve} from './wrist.ts'
 
 const {sin,cos,PI:pi,pow,abs,min,atan2,hypot}=Math
 
 type PrxMaterialKind='steel'|'titanium'|'carbon'
+/** Height, width and cap height of a printed line, in mm from the centre. */
+type Line=[y:number,width:number,cap:number]
 interface PrxSpec {
- size: 35|38|40|40.5
  width: number
  caseLength: number
  thickness: number
@@ -29,45 +29,75 @@ interface PrxSpec {
  crownR: number
  crownH: number
  material: PrxMaterialKind
- waffleCols: number
- dateXRatio: number
- stubLenRatio: number
+ /** Where the flat dial meets the sloped ring. */
+ rim: number
+ /** Outer end and length of the hour markers. */
+ edge: number
+ markerLen: number
+ /** Hands: tip, start of the lume and width. */
+ hour: [tip:number,lume:number,width:number]
+ minute: [tip:number,lume:number,width:number]
+ seconds: number
+ tissot: Line
+ year: Line
+ prx: Line
+ movement: Line
+ swiss: Line
 }
 
-// Calibrated directly from Tissot's 1680x1680 official straight-on product photos:
-// - 35mm: 29.53mm dial (84.4% of case), 17 waffle cols, date closer to edge with tiny 3h stub
-// - 38mm: 31.20mm dial (82.1% of case), 19 waffle cols, medium 3h stub
-// - 40mm: 33.12mm dial (82.8% of case), 21 waffle cols, full 3h stub
-// - 40.5mm Carbon: ~33.1mm dial (81.7% of case), forged carbon bezel/dial, silver hands/indices/frame, waffle rubber strap
+// Measured on Tissot's 1680 px straight-on photos of each size, at 21.3 px per mm (38 mm: 19.4).
+// The squares, date window and hub are the same parts in every size. Markers, hands and print are not.
 const PRX_SPECS:Record<'35'|'38'|'40'|'carbon',PrxSpec>={
  '35':{
-  size:35, width:35.0, caseLength:35.0, thickness:10.93,
+  width:35.0, caseLength:35.0, thickness:10.93,
   bezelOD:32.3, dialRadius:14.77, strapStartW:24.1, strapEndW:16.0,
-  notchW:11.0, linkPitch:3.15, firstLinkLen:3.1, crownR:2.4, crownH:2.55,
-  material:'steel', waffleCols:24, dateXRatio:.715, stubLenRatio:.055
+  notchW:11.0, linkPitch:3.15, firstLinkLen:3.1, crownR:2.4, crownH:2.55, material:'steel',
+  rim:13.45, edge:13.2, markerLen:3.6, hour:[7.95,3.95,1.45], minute:[12.1,4.1,1.3], seconds:12.85,
+  tissot:[6.55,7,1.22], year:[5.05,2.9,.9], prx:[-5.4,3.7,1.02], movement:[-6.8,9.2,.64], swiss:[-12.9,2.4,.5]
  },
  '38':{
-  size:38, width:38.0, caseLength:37.5, thickness:10.98,
+  width:38.0, caseLength:37.5, thickness:10.98,
   bezelOD:34.6, dialRadius:15.60, strapStartW:26.2, strapEndW:17.0,
-  notchW:11.0, linkPitch:3.40, firstLinkLen:3.4, crownR:2.55, crownH:2.65,
-  material:'titanium', waffleCols:26, dateXRatio:.675, stubLenRatio:.078
+  notchW:11.0, linkPitch:3.40, firstLinkLen:3.4, crownR:2.55, crownH:2.65, material:'titanium',
+  rim:14.65, edge:14.25, markerLen:3.8, hour:[9.2,4.6,1.5], minute:[13.75,4.7,1.38], seconds:14.2,
+  tissot:[7.05,6.15,1.08], year:[5.75,2.5,.84], prx:[-5.7,3.75,1.06], movement:[-7.1,9,.63], swiss:[-13.85,2.9,.54]
  },
  '40':{
-  size:40, width:40.0, caseLength:39.5, thickness:10.93,
+  width:40.0, caseLength:39.5, thickness:10.93,
   bezelOD:36.4, dialRadius:16.56, strapStartW:27.6, strapEndW:18.0,
-  notchW:12.0, linkPitch:3.55, firstLinkLen:3.6, crownR:2.7, crownH:2.75,
-  material:'steel', waffleCols:28, dateXRatio:.645, stubLenRatio:.098
+  notchW:12.0, linkPitch:3.55, firstLinkLen:3.6, crownR:2.7, crownH:2.75, material:'steel',
+  rim:15.65, edge:15.2, markerLen:4.15, hour:[9.55,4.9,1.55], minute:[14.1,4.9,1.45], seconds:14.85,
+  tissot:[7.6,7.05,1.18], year:[6.05,2.9,.9], prx:[-6.25,3.7,1], movement:[-7.68,8.8,.6], swiss:[-14.95,2.75,.52]
  },
  'carbon':{
-  size:40.5, width:40.5, caseLength:40.0, thickness:11.23,
+  width:40.5, caseLength:40.0, thickness:11.23,
   bezelOD:37.3, dialRadius:16.55, strapStartW:28.0, strapEndW:20.0,
-  notchW:12.0, linkPitch:3.6, firstLinkLen:2.2, crownR:2.7, crownH:2.75,
-  material:'carbon', waffleCols:0, dateXRatio:.645, stubLenRatio:.098
+  notchW:12.0, linkPitch:3.6, firstLinkLen:2.2, crownR:2.7, crownH:2.75, material:'carbon',
+  rim:15.65, edge:15.2, markerLen:4.15, hour:[9.55,4.9,1.55], minute:[14.1,4.9,1.45], seconds:14.85,
+  tissot:[7.6,7.05,1.18], year:[6.05,2.9,.9], prx:[-6.25,3.7,1], movement:[-7.68,8.8,.6], swiss:[-14.95,2.75,.52]
  }
 }
 
+export type PrxDial='blue'|'white'|'iceBlue'
+type Rgb=[number,number,number]
+interface DialPaint {
+ /** Raised squares and the floor between them, in the middle and at the rim. */
+ square: [Rgb,Rgb]
+ floor: [Rgb,Rgb]
+ /** Light and shade on the edges of a square. */
+ light: string
+ shade: string
+ print: string
+ /** The polished ring around the dial mirrors its colour. */
+ ring: number
+}
+const DIALS:Record<PrxDial,DialPaint>={
+ blue:{square:[[23,75,108],[15,49,73]],floor:[[16,45,70],[10,29,48]],light:'rgba(175,212,255,.22)',shade:'rgba(2,7,18,.4)',print:'#f6f8fc',ring:0x3f5f7c},
+ white:{square:[[246,253,253],[241,248,248]],floor:[[219,227,228],[210,218,219]],light:'rgba(255,255,255,.9)',shade:'rgba(96,98,100,.34)',print:'#0c0d10',ring:0xe6e9ec},
+ iceBlue:{square:[[197,232,245],[186,222,237]],floor:[[166,212,231],[154,201,221]],light:'rgba(240,252,255,.75)',shade:'rgba(38,92,116,.38)',print:'#0c0d10',ring:0xbcdfec}
+}
+
 const {steel:steelMirror,steelSatin:steelBrushedV,titanium:tiMirror,titaniumSatin:tiBrushedV,crystal:sapphire,pvd:blackPvd}=MAT
-const lumeMat=MAT.lumeCyan
 const rubberMat=sharedStd({color:0x191a1e,roughness:.84,metalness:.04,envMapIntensity:.28})
 const rubberSpineMat=sharedStd({color:0x22242a,roughness:.76,metalness:.06,envMapIntensity:.34})
 const seamDark=MAT.darkVoid
@@ -94,201 +124,242 @@ function tonneauBottomZ(spec:PrxSpec,y:number){
  return 2.55-.65*pow(t,2.4)
 }
 
-// Procedural dial texture + bump map cache per PRX spec.
-const dialCache=new Map<string,T.Material>()
-function getDialMaterial(spec:PrxSpec){
- const key=String(spec.size)+'-'+spec.material
- if(dialCache.has(key))return dialCache.get(key)!
- const isCarbon=spec.material==='carbon'
- const R=spec.dialRadius
- const S=2048, half=S/2
- const pxPerMm=half/(R*1.03)
+/** The TISSOT wordmark in units of its cap height, 5.97 wide: heavy stems, thin bars and round letters with stress. */
+const TISSOT=[
+ 'M0 0H1.19V.17H.7V1H.44V.17H0Z',
+ 'M1.36 0H1.58V1H1.36Z',
+ 'M2.63 .1Q2.45 -.02 2.2 -.02C1.6 -.02 1.62 .5 2.08 .56C2.5 .62 2.46 .86 2.2 .86Q1.95 .86 1.76 .72L1.72 .9Q1.95 1.02 2.2 1.02C2.9 1.02 2.86 .48 2.4 .41C1.98 .35 1.98 .13 2.2 .13Q2.42 .13 2.6 .26Z',
+ 'M3.64 .1Q3.46 -.02 3.21 -.02C2.61 -.02 2.63 .5 3.09 .56C3.51 .62 3.47 .86 3.21 .86Q2.96 .86 2.77 .72L2.73 .9Q2.96 1.02 3.21 1.02C3.91 1.02 3.87 .48 3.41 .41C2.99 .35 2.99 .13 3.21 .13Q3.43 .13 3.61 .26Z',
+ 'M4.27 -.02C3.53 -.02 3.53 1.02 4.27 1.02S5.01 -.02 4.27 -.02ZM4.27 .11C4.63 .11 4.63 .89 4.27 .89S3.91 .11 4.27 .11Z',
+ 'M4.78 0H5.97V.17H5.53V1H5.27V.17H4.78Z'
+].map(path=>new Path2D(path))
 
- const colorTex=canvasTex(S,S,c=>{
-  c.translate(half,half)
-  c.scale(pxPerMm,pxPerMm)
-  if(isCarbon){
-   c.fillStyle='#101115'
-   c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
-   let seed=907
-   const rand=()=>(seed=seed*16807%2147483647)/2147483647
-   for(let i=0;i<780;i++){
-    const fx=(rand()*2-1)*R*1.05, fy=(rand()*2-1)*R*1.05
-    const fw=.9+rand()*3.2, fh=.38+rand()*1.45
-    const ang=rand()*pi
-    const lum=Math.round(14+rand()*42)
-    c.save()
-    c.translate(fx,fy); c.rotate(ang)
-    c.fillStyle=`rgba(${lum},${lum+1},${lum+4},${.38+rand()*.45})`
-    c.beginPath()
-    c.moveTo(-fw/2,-fh/2); c.lineTo(fw/2,-fh*.35); c.lineTo(fw*.42,fh/2); c.lineTo(-fw*.45,fh*.4)
-    c.closePath(); c.fill()
-    c.restore()
-   }
-   const vig=c.createRadialGradient(0,0,R*.2,0,0,R*1.02)
-   vig.addColorStop(0,'rgba(255,255,255,.02)'); vig.addColorStop(1,'rgba(0,0,0,.45)')
-   c.fillStyle=vig; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
-  }else{
-   // Deep navy-blue PRX Powermatic 80 fine waffle tapisserie extending full-dial to the rehaut
-   const bg=c.createRadialGradient(-R*.22,-R*.28,0,0,0,R*1.05)
-   bg.addColorStop(0,'#1d417a')
-   bg.addColorStop(.55,'#112952')
-   bg.addColorStop(1,'#09162e')
-   c.fillStyle=bg
-   c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
+/** Print a dial. `pad` widens every stroke, for the flat ground that Tissot leaves around the print. */
+function printDial(c:CanvasRenderingContext2D,spec:PrxSpec,color:string,pad=0){
+ c.fillStyle=c.strokeStyle=color
+ const line=(text:string,[y,w,h]:Line,stroke:number,slant=0)=>inscription(c,text,-y,w,h,(stroke+pad*2)/h*100,0,slant)
+ // One mark a minute. The hour markers replace every fifth, and the print the ones beside six.
+ for(let i=0;i<60;i++){
+  if(i%5===0||i>=28&&i<=32)continue
+  c.save(); c.rotate(i*pi/30)
+  c.fillRect(-.09-pad,-spec.edge+.15-pad,.18+pad*2,.62+pad*2)
+  c.restore()
+ }
+ const [y,w,h]=spec.tissot
+ c.save(); c.translate(-w/2,-y-h/2); c.scale(w/5.97,h)
+ c.lineWidth=pad*2/h; c.lineJoin='round'
+ for(const letter of TISSOT){
+  c.fill(letter,'evenodd')
+  if(pad)c.stroke(letter)
+ }
+ c.restore()
+ line('1853',spec.year,.13)
+ line('PRX',spec.prx,.22,.24)
+ line('POWERMATIC 80',spec.movement,.1)
+ const [r,sw,sh]=spec.swiss
+ for(const sign of [-1,1]){
+  c.save(); c.rotate(-sign*2.15/-r)
+  line(sign<0?'SWISS':'MADE',[r,sw,sh],.085)
+  c.restore()
+ }
+}
 
-   const step=(R*1.96)/spec.waffleCols
-   const pad=step*.063
-   const inner=step-pad*2
-   eachSquare(step,R*1.05,(cx,cy)=>{
-     c.fillStyle='rgba(3,9,22,.72)'
-     c.fillRect(cx-step/2,cy-step/2,step,step)
-     const x0=cx-inner/2, y0=cy-inner/2
-     const distFade=1-.28*min(1,hypot(cx+R*.18,cy+R*.22)/(R*1.2))
-     const rCol=Math.round(13*distFade+6), gCol=Math.round(52*distFade+12), bCol=Math.round(75*distFade+16)
-     c.fillStyle=`rgb(${rCol},${gCol},${bCol})`
-     c.fillRect(x0,y0,inner,inner)
-     // bevel highlights on each small waffle pyramid
-     c.fillStyle='rgba(175,212,255,.135)'
-     c.fillRect(x0,y0,inner,inner*.16)
-     c.fillRect(x0,y0,inner*.16,inner)
-     c.fillStyle='rgba(2,7,18,.38)'
-     c.fillRect(x0,y0+inner*.83,inner,inner*.17)
-     c.fillRect(x0+inner*.83,y0,inner*.17,inner)
-   })
-  }
+// Raised squares on a flat ground, the same in every size. A groove runs through the centre.
+const PITCH=1.215,SQUARE=.76
+function eachRaised(limit:number,visit:(x:number,y:number)=>void){
+ const reach=Math.ceil(limit/PITCH)
+ for(let i=-reach;i<reach;i++)for(let j=-reach;j<reach;j++){
+  const x=(i+.5)*PITCH,y=(j+.5)*PITCH
+  if(hypot(x,y)<=limit)visit(x,y)
+ }
+}
 
-  // 60 minute ticks printed directly around the outer perimeter of the dial
-  c.fillStyle=isCarbon?'#e6e8ec':'#f2f5fa'
-  for(let i=0;i<60;i++){
-   if(i>=28&&i<=32)continue
-   c.save(); c.rotate(i*pi/30)
-   const major=i%5===0
-   const tw=major?.13:.075
-   const th=major?.76:.52
-   c.fillRect(-tw/2,-R*.965,tw,th)
-   c.restore()
-  }
+/** Fine blotches of pink, green and gold, as in a slice of shell. */
+function paintPearl(c:CanvasRenderingContext2D,R:number,strength:number){
+ let seed=4211
+ const rand=()=>(seed=seed*16807%2147483647)/2147483647
+ const tints=['252,218,230','200,242,228','242,240,216','204,226,255']
+ for(let i=0;i<170;i++){
+  const x=(rand()*2-1)*R,y=(rand()*2-1)*R,r=1+rand()*3.6,tint=tints[i%4]
+  c.save(); c.translate(x,y); c.rotate(-.7+rand()*.5); c.scale(1,.42)
+  const g=c.createRadialGradient(0,0,0,0,0,r)
+  g.addColorStop(0,`rgba(${tint},${(.16+rand()*.16)*strength})`); g.addColorStop(1,`rgba(${tint},0)`)
+  c.fillStyle=g; c.fillRect(-r,-r,r*2,r*2)
+  c.restore()
+ }
+}
 
-  // PRX dial typography printed directly over the waffle (no solid rectangular plaques)
-  c.fillStyle=isCarbon?'#eff1f5':'#f6f8fc'
-  inscription(c,'TISSOT',-R*.465,R*.455,R*.067,16)
-  inscription(c,'1853',-R*.377,R*.195,R*.043,14)
-  inscription(c,'PRX',R*.385,R*.236,R*.055,19,0,.21)
-  inscription(c,'POWERMATIC 80',R*.475,R*.54,R*.034,16)
-  for(const sign of [-1,1]){
-   c.save(); c.rotate(-sign*.145)
-   inscription(c,sign<0?'SWISS':'MADE',R*.935,R*.14,R*.029,15)
-   c.restore()
-  }
+function paintCarbon(c:CanvasRenderingContext2D,R:number){
+ c.fillStyle='#101115'
+ c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
+ let seed=907
+ const rand=()=>(seed=seed*16807%2147483647)/2147483647
+ for(let i=0;i<780;i++){
+  const fx=(rand()*2-1)*R*1.05, fy=(rand()*2-1)*R*1.05
+  const fw=.9+rand()*3.2, fh=.38+rand()*1.45
+  const ang=rand()*pi
+  const lum=Math.round(14+rand()*42)
+  c.save()
+  c.translate(fx,fy); c.rotate(ang)
+  c.fillStyle=`rgba(${lum},${lum+1},${lum+4},${.38+rand()*.45})`
+  c.beginPath()
+  c.moveTo(-fw/2,-fh/2); c.lineTo(fw/2,-fh*.35); c.lineTo(fw*.42,fh/2); c.lineTo(-fw*.45,fh*.4)
+  c.closePath(); c.fill()
+  c.restore()
+ }
+ const vig=c.createRadialGradient(0,0,R*.2,0,0,R*1.02)
+ vig.addColorStop(0,'rgba(255,255,255,.02)'); vig.addColorStop(1,'rgba(0,0,0,.45)')
+ c.fillStyle=vig; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
+}
+
+function paintSquares(c:CanvasRenderingContext2D,spec:PrxSpec,dial:PrxDial){
+ const R=spec.dialRadius,{square,floor,light,shade}=DIALS[dial]
+ const css=(color:number[])=>`rgb(${color.map(Math.round)})`
+ const blend=([middle,rim]:[Rgb,Rgb])=>{
+  const g=c.createRadialGradient(-R*.18,-R*.22,0,0,0,R*1.05)
+  g.addColorStop(0,css(middle)); g.addColorStop(1,css(rim))
+  return g
+ }
+ c.fillStyle=blend(floor)
+ c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
+ const raised=blend(square),h=SQUARE/2,edge=.06
+ eachRaised(spec.rim-.25,(x,y)=>{
+  // The step down is lit on the upper left and shaded on the lower right.
+  c.fillStyle=light
+  c.fillRect(x-h-edge*.6,y-h-edge*.6,SQUARE,SQUARE)
+  c.fillStyle=shade
+  c.fillRect(x-h+edge,y-h+edge,SQUARE,SQUARE)
+  c.fillStyle=raised
+  c.fillRect(x-h,y-h,SQUARE,SQUARE)
  })
+ // The ground around the print stands as high as the squares.
+ printDial(c,spec,css(square[0]),.1)
+ // The shell of the 35 mm dial shimmers, and that of the 40 mm dial is almost plain.
+ if(dial==='white')paintPearl(c,R,spec.width<38?.9:.4)
+}
 
- const step=R*1.96/spec.waffleCols
+const dialCache=new Map<string,T.Material>()
+function getDialMaterial(spec:PrxSpec,dial:PrxDial){
+ const isCarbon=spec.material==='carbon',R=spec.dialRadius
+ const key=isCarbon?'carbon':spec.width+dial
+ if(dialCache.has(key))return dialCache.get(key)!
+ const draw=(paint:(c:CanvasRenderingContext2D)=>void)=>canvasTex(2048,2048,c=>{
+  c.translate(1024,1024)
+  c.scale(1024/(R*1.03),1024/(R*1.03))
+  paint(c)
+ })
+ const map=draw(c=>{
+  if(isCarbon)paintCarbon(c,R)
+  else paintSquares(c,spec,dial)
+  printDial(c,spec,isCarbon?'#eff1f5':DIALS[dial].print)
+ })
+ const bumpMap=isCarbon?null:draw(c=>{
+  c.fillStyle='#303030'; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
+  c.fillStyle='#e0e0e0'
+  eachRaised(spec.rim-.25,(x,y)=>c.fillRect(x-SQUARE/2,y-SQUARE/2,SQUARE,SQUARE))
+  printDial(c,spec,'#e0e0e0',.1)
+ })
+ const pale=dial!=='blue'
  const mat=sharedStd({
-  map:colorTex,
-  bumpMap:isCarbon?null:squareRelief(R,step,step*.063,R*1.04),
-  bumpScale:isCarbon?0:.105,
-  roughness:isCarbon?.80:.50,
-  metalness:isCarbon?.06:.24,
-  envMapIntensity:isCarbon?.24:.58
+  map,bumpMap,
+  bumpScale:isCarbon?0:pale?.5:.3,
+  roughness:isCarbon?.80:pale?.42:.50,
+  metalness:isCarbon?.06:pale?.12:.24,
+  envMapIntensity:isCarbon?.24:pale?.85:.58
  })
  dialCache.set(key,mat)
  return mat
 }
 
+const ringCache=new Map<PrxDial,T.Material>()
+/** The polished ring between dial and crystal, which mirrors the dial. */
+function getRingMaterial(dial:PrxDial){
+ if(!ringCache.has(dial))ringCache.set(dial,sharedStd(dial==='blue'
+  ?{color:DIALS.blue.ring,roughness:.24,metalness:.72,envMapIntensity:.95}
+  :{color:DIALS[dial].ring,roughness:.3,metalness:.4,envMapIntensity:.95}))
+ return ringCache.get(dial)!
+}
+
 const dateTextures=new Map<boolean,T.MeshStandardMaterial>()
 function getDateMaterial(darkDisc:boolean){
  if(dateTextures.has(darkDisc))return dateTextures.get(darkDisc)!
- const tex=canvasTex(256,256,c=>{
+ const tex=canvasTex(352,256,c=>{
   c.fillStyle=darkDisc?'#101216':'#f2f3f5'
-  c.fillRect(0,0,256,256)
-  const g=c.createLinearGradient(0,0,0,70)
-  g.addColorStop(0,'rgba(0,0,0,.42)'); g.addColorStop(1,'rgba(0,0,0,0)')
-  c.fillStyle=g; c.fillRect(0,0,256,70)
+  c.fillRect(0,0,352,256)
+  const g=c.createLinearGradient(0,0,0,40)
+  g.addColorStop(0,'rgba(0,0,0,.34)'); g.addColorStop(1,'rgba(0,0,0,0)')
+  c.fillStyle=g; c.fillRect(0,0,352,40)
   c.fillStyle=darkDisc?'#f3f5f8':'#14161a'
-  inscription(c,'8',132,120,137,12,128)
+  inscription(c,'8',134,142,184,11,176)
  })
  const m=sharedStd({map:tex,roughness:.75,metalness:0,envMapIntensity:.25})
  dateTextures.set(darkDisc,m)
  return m
 }
 
-function buildDial(parent:T.Object3D,spec:PrxSpec){
+/** The date in a frame whose four polished sides slope down to the disc. */
+function buildDate(parent:T.Object3D,darkDisc:boolean){
+ const p=groupAt(parent,10.28,0),top=.34,outer:Pair=[1.88,1.52],lip:Pair=[1.77,1.41],inner:Pair=[1.38,1.02]
+ put(p,new T.PlaneGeometry(inner[0]*2,inner[1]*2),getDateMaterial(darkDisc),0,0,.05)
+ const corner=([x,y]:Pair,z:number,i:number):Point=>[[1,1,-1,-1][i%4]*x,[1,-1,-1,1][i%4]*y,z]
+ const ring=(a:Pair,az:number,b:Pair,bz:number)=>[0,1,2,3].map(i=>[corner(a,az,i),corner(a,az,i+1),corner(b,bz,i+1),corner(b,bz,i)])
+ facets(p,[...ring(outer,0,outer,top),...ring(outer,top,lip,top),...ring(lip,top,inner,.05)],steelMirror)
+}
+
+/** An applied marker from radius r0 to r1: two polished rails, with lume in the outer part of the channel between them. */
+function buildMarker(holder:T.Object3D,r0:number,r1:number,width:number,x=0){
+ const len=r1-r0,mid=(r0+r1)/2,rail=width*.33,glow=len*.73
+ for(const side of [-1,1])box(holder,MAT.steelHand,x+side*(width-rail)/2,mid,.17,rail,len,.34,.035)
+ box(holder,steelBrushedV,x,mid,.12,width-rail,len-.04,.22,.01)
+ box(holder,MAT.lumeCyan,x,r1-.05-glow/2,.2,width-rail*2,glow,.24,.01)
+}
+
+/** The disc of a hand around the pinion, with a chamfered edge that catches the light. */
+function buildHub(p:T.Object3D,r:number,h:number){
+ put(p,polar([[r,0],[r,h-.05],[r-.09,h],[.01,h]],0,0,96),MAT.steelHand)
+}
+
+/** A baton hand with chamfered ends, raised rails and a channel that holds the lume. */
+function buildHand(p:T.Object3D,[tip,lume,width]:[number,number,number],hub:number,tail:number){
+ const w=width/2,groove=.27,nose=w*.52,chamfer=.48
+ const outline=(s:number):Pair[]=>[[s*nose,tip],[s*w,tip-chamfer],[s*w,-tail+chamfer],[s*nose,-tail]]
+ slab(p,[...outline(1),...outline(-1).reverse()],steelBrushedV,0,.05,.012)
+ for(const s of [-1,1])slab(p,[[s*groove,tip],...outline(s),[s*groove,-tail]],MAT.steelHand,.05,.07,.02)
+ box(p,MAT.lumeCyan,0,(lume+tip-.6)/2,.09,.46,tip-.6-lume,.08,.02)
+ buildHub(p,hub,.15)
+}
+
+function buildDial(parent:T.Object3D,spec:PrxSpec,dial:PrxDial){
  const isCarbon=spec.material==='carbon'
- const mirror=spec.material==='titanium'?tiMirror:steelMirror
- const brushed=spec.material==='titanium'?tiBrushedV:steelBrushedV
- // Official Tissot PRX Carbon (T137.907.97.201.00) uses polished silver hands, indices, and date frame
- // against the dark forged carbon dial and black date wheel.
- const handMetal=MAT.steelHand
- const R=spec.dialRadius
- const dialZ=spec.thickness-2.20
- const p=groupAt(parent,0,0,dialZ)
+ const {dialRadius:R,rim,edge,markerLen}=spec
+ const p=groupAt(parent,0,0,spec.thickness-2.20)
 
- // Dial plate
- put(p,new T.CircleGeometry(R*1.03,256),getDialMaterial(spec)).receiveShadow=true
+ put(p,new T.CircleGeometry(R*1.03,256),getDialMaterial(spec,dial)).receiveShadow=true
 
- // Narrow sloped metallic rehaut ring
- put(p,polar([[R*.985,.01],[R*1.02,2.14]]),isCarbon?blackPvd:brushed)
- put(p,new T.TorusGeometry(R*1.01,.055,12,384),isCarbon?blackPvd:mirror,0,0,2.145)
+ // Sloped ring up to the crystal, and the dark gasket around it
+ put(p,polar([[rim,.01],[rim+.9,2.1]]),isCarbon?blackPvd:getRingMaterial(dial))
+ put(p,polar([[rim+.9,2.1],[R*1.025,2.12]]),blackPvd)
 
- // Applied slender faceted baton hour indices (double baton at 12, size-accurate stub at 3 beside date)
  for(let i=0;i<12;i++){
   const holder=groupAt(p,0,0,0,-i*pi/6)
-  if(i===3){
-   const stubLen=R*spec.stubLenRatio
-   const stubCenter=R*.905-stubLen*.5
-   box(holder,handMetal,0,stubCenter,.18,R*.032,stubLen,.32,.03)
-   box(holder,lumeMat,0,stubCenter,.34,R*.016,stubLen*.74,.04,.01)
-   continue
-  }
-  const isSix=i===6
-  const len=isSix?R*.155:R*.195
-  const centerR=isSix?R*.78:R*.80
-  const w=R*.034
-  if(i===0){
-   for(const sx of [-1,1]){
-    box(holder,handMetal,sx*R*.032,centerR,.19,w,len,.34,.035)
-    box(holder,lumeMat,sx*R*.032,centerR,.36,w*.48,len*.80,.045,.012)
-   }
-  }else{
-   box(holder,handMetal,0,centerR,.19,w,len,.34,.035)
-   box(holder,lumeMat,0,centerR,.36,w*.48,len*.80,.045,.012)
-  }
+  if(i===0)for(const s of [-1,1])buildMarker(holder,edge-markerLen,edge,.6,s*.315)
+  else buildMarker(holder,i===3?12.5:edge-markerLen,edge,.66)
  }
+ buildDate(p,isCarbon)
 
- // 3 o'clock framed date window (radial position calibrated per case size around fixed Powermatic 80 date ring)
- const dateX=R*spec.dateXRatio
- const dw=R*.180, dh=R*.152
- put(p,new T.PlaneGeometry(dw,dh),getDateMaterial(isCarbon),dateX,0,.05)
- const frameMat=mirror
- const ft=R*.022, fh=.24
- box(p,frameMat,dateX,dh/2+ft/2,.12,dw+ft*2,ft,fh,.025)
- box(p,frameMat,dateX,-dh/2-ft/2,.12,dw+ft*2,ft,fh,.025)
- box(p,frameMat,dateX-dw/2-ft/2,0,.12,ft,dh,fh,.025)
- box(p,frameMat,dateX+dw/2+ft/2,0,.12,ft,dh,fh,.025)
-
- // Slender faceted baton hour hand (~10:10)
- const hour=groupAt(p,0,0,.74,58*pi/180)
- const hLen=R*.56, hW=R*.073
- box(hour,handMetal,0,hLen*.42,.08,hW,hLen,.15,.03)
- box(hour,lumeMat,0,hLen*.45,.155,hW*.42,hLen*.74,.035,.01)
-
- // Slender faceted baton minute hand (~10:10)
- const minute=groupAt(p,0,0,1.14,-56*pi/180)
- const mLen=R*.86, mW=R*.059
- box(minute,handMetal,0,mLen*.45,.08,mW,mLen,.14,.028)
- box(minute,lumeMat,0,mLen*.48,.15,mW*.42,mLen*.78,.035,.01)
-
- // Needle seconds hand with slender rear tail
- const seconds=groupAt(p,0,0,1.56,2.48)
+ // Hands at 10:08, as in Tissot's photos
+ buildHand(groupAt(p,0,0,.74,55.9*pi/180),spec.hour,1.25,2.25)
+ buildHand(groupAt(p,0,0,1.14,-48.4*pi/180),spec.minute,1.05,2.2)
+ const seconds=groupAt(p,0,0,1.54,2.48)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,handMetal,0,R*.34,.05,R*.012,R*1.12,.07,.012)
- box(seconds,handMetal,0,-R*.22,.055,R*.026,R*.16,.09,.015)
+ slab(seconds,[[-.05,spec.seconds],[.05,spec.seconds],[.1,0],[-.1,0]],MAT.steelHand,0,.05,.01)
+ slab(seconds,[[-.12,0],[.12,0],[.2,-2.9],[-.2,-2.9]],MAT.steelHand,0,.06,.015)
+ buildHub(seconds,.6,.14)
 
- // Central pinion stack
- coin(p,handMetal,R*.052,.46,1.18)
- coin(p,handMetal,R*.032,1.62,.16)
+ // Pinion, seen in the hole of the seconds hand
+ coin(p,MAT.steelHand,.17,.3,1.42)
+ put(p,new T.RingGeometry(.17,.24,48),seamDark,0,0,1.69)
 
  // Flat sapphire crystal
  put(p,new T.CircleGeometry(R*1.025,256),sapphire,0,0,2.18).renderOrder=1
@@ -457,11 +528,11 @@ function buildCarbonRubberStrap(root:T.Group,spec:PrxSpec,a:number,b:number){
  }
 }
 
-export function prx(a:number,b:number,variant:'35'|'38'|'40'|'carbon'){
+export function prx(a:number,b:number,variant:'35'|'38'|'40'|'carbon',dial:PrxDial='blue'){
  const spec=PRX_SPECS[variant]
  const root=new T.Group()
  buildCase(root,spec)
- buildDial(root,spec)
+ buildDial(root,spec,dial)
  fitBand(root,a,b,(band,a,b)=>spec.material==='carbon'?buildCarbonRubberStrap(band,spec,a,b):interlocking(band,a,b,{
   y:spec.caseLength/2+.04,z:tonneauTopZ(spec,spec.caseLength/2)-.1,slope:.16,
   width:spec.strapStartW,claspWidth:spec.strapEndW,pitch:spec.linkPitch,first:spec.firstLinkLen,alloy:spec.material as 'steel'|'titanium'

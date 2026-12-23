@@ -15,8 +15,12 @@ export type WatchId =
  | 'rolex-daytona-black'
  | 'rolex-daytona-ice-blue'
  | 'tissot-prx-35'
+ | 'tissot-prx-35-white'
+ | 'tissot-prx-35-ice-blue'
  | 'tissot-prx-38'
  | 'tissot-prx-40'
+ | 'tissot-prx-40-white'
+ | 'tissot-prx-40-ice-blue'
  | 'tissot-prx-carbon'
  | 'cartier-tank-small'
  | 'cartier-tank-large'
@@ -31,6 +35,10 @@ export type WatchId =
  | 'gs-shunbun'
  | 'patek-calatrava-6119r'
  | 'patek-nautilus-5711'
+
+/** Dial colors to choose from, and how their buttons look. */
+export const DIAL_COLORS={Blue:'#1f4a6b',White:'#f3f3f0','Ice blue':'#b5dcec'}
+export type DialColor=keyof typeof DIAL_COLORS
 
 export interface WatchEntry {
  id: WatchId
@@ -52,6 +60,8 @@ export interface WatchEntry {
  /** Watches that differ mainly in size share a family, and name their size in `variant`. */
  family?: string
  variant?: string
+ /** Color of the dial, when the same watch comes in several. */
+ dial?: DialColor
  pinionHeight: number
  beatRate: number | 'continuous' | null
 }
@@ -314,9 +324,9 @@ export const WATCHES: WatchEntry[] = [
   brand: 'Tissot',
   type: 'Sport',
   name: 'PRX Powermatic 80',
-  label: 'PRX 35 mm · Steel',
+  label: 'PRX 35 mm · Blue',
   title: 'Tissot PRX',
-  caption: ['PRX 35', 'Steel'],
+  caption: ['PRX 35', 'Blue dial'],
   reference: 'T137.207.11.041.00',
   size: '35 mm',
   material: '316L Steel',
@@ -324,6 +334,45 @@ export const WATCHES: WatchEntry[] = [
   case: [35, 35, 10.93],
   family: 'PRX',
   variant: '35',
+  dial: 'Blue',
+  pinionHeight: 9.8,
+  beatRate: 21600
+ },
+ {
+  id: 'tissot-prx-35-white',
+  brand: 'Tissot',
+  type: 'Sport',
+  name: 'PRX Powermatic 80',
+  label: 'PRX 35 mm · White',
+  title: 'Tissot PRX',
+  caption: ['PRX 35', 'White dial'],
+  reference: 'T137.207.11.111.00',
+  size: '35 mm',
+  material: '316L Steel',
+  metal: 'steel',
+  case: [35, 35, 10.93],
+  family: 'PRX',
+  variant: '35',
+  dial: 'White',
+  pinionHeight: 9.8,
+  beatRate: 21600
+ },
+ {
+  id: 'tissot-prx-35-ice-blue',
+  brand: 'Tissot',
+  type: 'Sport',
+  name: 'PRX Powermatic 80',
+  label: 'PRX 35 mm · Ice blue',
+  title: 'Tissot PRX',
+  caption: ['PRX 35', 'Ice blue dial'],
+  reference: 'T137.207.11.351.00',
+  size: '35 mm',
+  material: '316L Steel',
+  metal: 'steel',
+  case: [35, 35, 10.93],
+  family: 'PRX',
+  variant: '35',
+  dial: 'Ice blue',
   pinionHeight: 9.8,
   beatRate: 21600
  },
@@ -350,9 +399,9 @@ export const WATCHES: WatchEntry[] = [
   brand: 'Tissot',
   type: 'Sport',
   name: 'PRX Powermatic 80',
-  label: 'PRX 40 mm · Steel',
+  label: 'PRX 40 mm · Blue',
   title: 'Tissot PRX',
-  caption: ['PRX 40', 'Steel'],
+  caption: ['PRX 40', 'Blue dial'],
   reference: 'T137.407.11.041.00',
   size: '40 mm',
   material: '316L Steel',
@@ -360,6 +409,45 @@ export const WATCHES: WatchEntry[] = [
   case: [40, 39.5, 10.93],
   family: 'PRX',
   variant: '40',
+  dial: 'Blue',
+  pinionHeight: 9.8,
+  beatRate: 21600
+ },
+ {
+  id: 'tissot-prx-40-white',
+  brand: 'Tissot',
+  type: 'Sport',
+  name: 'PRX Powermatic 80',
+  label: 'PRX 40 mm · White',
+  title: 'Tissot PRX',
+  caption: ['PRX 40', 'White dial'],
+  reference: 'T137.407.11.111.00',
+  size: '40 mm',
+  material: '316L Steel',
+  metal: 'steel',
+  case: [40, 39.5, 10.93],
+  family: 'PRX',
+  variant: '40',
+  dial: 'White',
+  pinionHeight: 9.8,
+  beatRate: 21600
+ },
+ {
+  id: 'tissot-prx-40-ice-blue',
+  brand: 'Tissot',
+  type: 'Sport',
+  name: 'PRX Powermatic 80',
+  label: 'PRX 40 mm · Ice blue',
+  title: 'Tissot PRX',
+  caption: ['PRX 40', 'Ice blue dial'],
+  reference: 'T137.407.11.351.00',
+  size: '40 mm',
+  material: '316L Steel',
+  metal: 'steel',
+  case: [40, 39.5, 10.93],
+  family: 'PRX',
+  variant: '40',
+  dial: 'Ice blue',
   pinionHeight: 9.8,
   beatRate: 21600
  },
@@ -613,9 +701,18 @@ export function watchesFor(brand: string, type: string): WatchEntry[] {
  return WATCHES.filter(w => w.brand === brand && w.type === type)
 }
 
-/** The same watch in its other sizes, itself included. Empty when it comes in one size. */
-export function sizesOf({family}:WatchEntry){
- return family?WATCHES.filter(w=>w.family===family):[]
+/** The same watch in its other sizes, itself included. Empty when it comes in one size. Each size keeps the dial color where it is made. */
+export function sizesOf(watch:WatchEntry){
+ const all=watch.family?WATCHES.filter(w=>w.family===watch.family):[]
+ return [...new Set(all.map(w=>w.variant))].map(size=>{
+  const same=all.filter(w=>w.variant===size)
+  return same.find(w=>w.dial===watch.dial)??same[0]
+ })
+}
+
+/** The same watch and size with its other dials, itself included. Empty when it comes with one dial. */
+export function dialsOf({family,variant,dial}:WatchEntry){
+ return dial?WATCHES.filter(w=>w.family===family&&w.variant===variant):[]
 }
 
 export function findWatches(query:string,brand:string,type:string){
@@ -623,7 +720,7 @@ export function findWatches(query:string,brand:string,type:string){
  const terms=query.trim().split(/\s+/).map(normalize)
  return WATCHES.filter(w=>{
   if((brand&&w.brand!==brand)||(type&&w.type!==type))return false
-  const fields=[w.brand,w.title,w.name,w.label,w.reference,w.size,w.material,w.type].map(normalize)
+  const fields=[w.brand,w.title,w.name,w.label,w.reference,w.size,w.material,w.type,w.dial??''].map(normalize)
   return terms.every(term=>fields.some(field=>field.includes(term)))
  })
 }
