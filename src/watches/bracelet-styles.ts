@@ -57,7 +57,7 @@ export function jubilee(root:T.Object3D,a:number,b:number,fit:Fit,clasp:ClaspSty
  const satin=metal(fit.alloy??'steel','satin'),polish=metal(fit.alloy??'steel','polish')
  buildBracelet(root,{
   path:path(a,b,fit,2.9),pitch:3.55,thick:2.9,arch:.34,roll:1.05,gap:.06,taper:fit.claspWidth/fit.width,
-  columns:columns(fit.width,[.25,.167,.166,.167,.25],row=>Math.abs(row)===2
+  columns:columns(fit.width,[.276,.149,.15,.149,.276],row=>Math.abs(row)===2
    ? {face:satin,edge:polish,side:polish,bevel:.2}
    : {face:polish,phase:row?.5:0,lift:.1,crown:.1,bevel:.22}),
   endLink:endLink(fit),clasp
@@ -69,7 +69,7 @@ export function president(root:T.Object3D,a:number,b:number,fit:Fit){
  const satin=metal(fit.alloy??'yellowGold','satin'),polish=metal(fit.alloy??'yellowGold','polish')
  buildBracelet(root,{
   path:path(a,b,fit,3.1),pitch:4.5,thick:3.1,arch:.52,roll:1.25,gap:.06,taper:fit.claspWidth/fit.width,
-  columns:columns(fit.width,[.29,.42,.29],row=>row
+  columns:columns(fit.width,[.278,.444,.278],row=>row
    ? {face:satin,edge:polish,side:polish,bevel:.2}
    : {face:polish,phase:.5,lift:.08,bevel:.24}),
   endLink:endLink(fit),clasp:crownclasp(fit.alloy??'yellowGold')

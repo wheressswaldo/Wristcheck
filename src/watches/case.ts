@@ -1,9 +1,24 @@
 import * as T from 'three'
 import {grid,put} from './geometry.ts'
-import type {Point} from './geometry.ts'
+import type {Pair,Point} from './geometry.ts'
 
 const {sin,cos,PI:pi,max,min,sqrt}=Math
 const {lerp,smoothstep}=T.MathUtils
+
+/** A smooth line through measured points, given as [y, half width]. */
+export function traced(points:Pair[]){
+ const n=points.length
+ const step=(i:number)=>(points[i+1][1]-points[i][1])/(points[i+1][0]-points[i][0])
+ const slope=points.map((_,i)=>i===0?step(0):i===n-1?step(n-2):(step(i-1)+step(i))/2)
+ return (y:number)=>{
+  let i=0
+  while(i<n-2&&y>points[i+1][0])i++
+  const [y0,x0]=points[i],[y1,x1]=points[i+1],h=y1-y0,u=(y-y0)/h
+  if(u>1)return x1+slope[n-1]*(y-y1)
+  const v=1-u
+  return x0*v*v*(1+2*u)+x1*u*u*(3-2*u)+h*u*v*(slope[i]*v-slope[i+1]*u)
+ }
+}
 
 // One builder shapes the lugs of every round watch. Crown guards are part of
 // the outer edge, not separate blocks pushed into it, so nothing can intersect.
@@ -95,15 +110,14 @@ export function buildLugs(root:T.Object3D,spec:LugSpec){
  }
 }
 
-/** A crown guard that rises beside the crown and sweeps back into the lug. */
-export function crownGuard(shoulder:number,width:number,flat:number,end:number,sweep=1.9){
+/** A crown guard with a straight outer side, parallel to the crown, that then falls back to the lug. */
+export function squareGuard(edge:(y:number)=>number,reach:number,shoulder:number,flat:number,end:number,fall=2.2){
  return {
   shoulder,
   width:(y:number)=>{
-   if(y<=shoulder)return 0
-   const rise=sqrt(min(1,(y-shoulder)/.45)*(2-min(1,(y-shoulder)/.45)))
-   const back=1-max(0,min(1,(y-flat)/(end-flat)))
-   return width*rise*back**sweep
+   if(y<=shoulder||y>=end)return 0
+   const rise=min(1,(y-shoulder)/.3),back=1-max(0,(y-flat)/(end-flat))
+   return (reach-edge(y))*(.86+.14*sqrt(rise*(2-rise)))*back**fall
   }
  }
 }

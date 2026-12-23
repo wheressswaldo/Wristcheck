@@ -2,18 +2,19 @@ import * as T from 'three'
 import {jubilee,oyster} from './bracelet-styles.ts'
 import {oysterlock} from './clasp.ts'
 import type {Fit} from './bracelet-styles.ts'
-import {buildLugs,crownGuard} from './case.ts'
-import {inscription} from './dial-print.ts'
-import {around,discRecess,engravedInsert,glyphRecess,plainRecess} from './engraving.ts'
+import {buildLugs,squareGuard,traced} from './case.ts'
+import {inscription,signature} from './dial-print.ts'
+import {narrowDigit,wideNumber} from './bezel-type.ts'
+import {around,discRecess,engravedInsert,plainRecess} from './engraving.ts'
 import type {Recess} from './engraving.ts'
-import {box,coin,grid,groupAt,polar as basePolar,put,slab,tau,wire as baseWire} from './geometry.ts'
+import {box,chamfered,coin,flutes,grid,groupAt,polar as basePolar,put,slab,tau,wire as baseWire} from './geometry.ts'
 import type {Pair} from './geometry.ts'
 import {MAT,canvasTex as map,sharedStd} from './materials.ts'
 import {ceramic,metal} from './metal.ts'
-import {coronet,cyclops,cyclopsLens,rolexRehaut,wordmark} from './rolex.ts'
+import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from './rolex.ts'
 import {fitBand} from './wrist.ts'
 
-const {sin,cos,PI:pi,sqrt,abs}=Math
+const {sin,cos,PI:pi,sqrt}=Math
 const polar=(profile:Pair[],flutes=0,depth=0)=>basePolar(profile,flutes,depth,flutes?flutes*24:512,.86)
 
 const {steel:mirror,steelHand,crystal,chromalight:snow,darkVoid:dark}=MAT
@@ -27,17 +28,17 @@ function arrow(color:number,emissive:number){
 }
 // The lower half of the 24-hour insert covers daylight hours, 06 to 18.
 const gmtFinishes={
- blnr:{insert:ceramic(0x11419e,0x050506),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
+ blnr:{insert:ceramic(0x00346f,0x050506),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
  blro:{insert:ceramic(0xac2036,0x242b65),arrow:arrow(0xe31228,0x630409),text:'#f6f6f6'},
- chnr:{insert:ceramic(0x884822,0x050506),arrow:rosePrint,text:'#f2b793'},
- grnr:{insert:ceramic(0x78797a,0x050506),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
+ chnr:{insert:ceramic(0x5d2513,0x050506),arrow:rosePrint,text:'#f2b793'},
+ grnr:{insert:ceramic(0x59595a,0x050506),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
 }
 type GMT=keyof typeof gmtFinishes
 const print=sharedStd({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})
 // Keep specular reflections on the sapphire. The print only receives diffuse light.
 type Dial='date'|'noDate'|GMT
 function makeDial(kind:Dial){
- const hasDate=kind!=='noDate'
+ const hasDate=kind!=='noDate',gmt=kind!=='date'&&kind!=='noDate'
  return new T.MeshLambertMaterial({color:0xf2fbff,map:map(3072,3072,c=>{
  c.translate(1536,1536);c.scale(100,100)
  const gradient=c.createRadialGradient(-6,-8,0,0,0,15)
@@ -45,43 +46,47 @@ function makeDial(kind:Dial){
  c.fillStyle=gradient;c.fillRect(-16,-16,32,32)
  c.fillStyle='#f6f6f6'
  for(let i=0;i<60;i++){
-  if(i<28||i>32)c.fillRect(i%5?-.044:-.085,-13.64,i%5?.088:.17,.7)
+  if(i<28||i>32)c.fillRect(i%5?-.05:-.09,i%5?-13.38:-13.45,i%5?.1:.18,i%5?.64:.67)
   c.rotate(pi/30)
  }
- coronet(c,0,-6.25,1.055)
- wordmark(c)
- inscription(c,hasDate?'OYSTER PERPETUAL DATE':'OYSTER PERPETUAL',-3.28,hasDate?9.49:8.62,hasDate?.47:.52,16)
- if(kind!=='date'&&kind!=='noDate'){
-  c.fillStyle=gmtFinishes[kind].text
-  inscription(c,'GMT-MASTER II',4.78,7.46,.58,18)
-  c.fillStyle='#f6f6f6'
- }else{
-  inscription(c,'SUBMARINER',3.87,7.46,.61,21)
-  inscription(c,'1000',4.98,2.38,.59,16,-2.23)
-  inscription(c,'ft',4.98,.72,.59,15,-.54,.22)
-  inscription(c,'= 300',4.98,2.32,.59,15,1.23)
-  inscription(c,'m',4.89,.85,.72,13,3.01,.20)
+ // Measured over the strokes on the maker's pictures of both dials.
+ const line=(text:string,y:number,w:number,h:number,weight:number,x=0,slant=0)=>{
+  const stroke=h*weight/(100+weight)
+  inscription(c,text,y,w-stroke,h-stroke,weight,x,slant)
  }
- inscription(c,'SUPERLATIVE CHRONOMETER',5.94,9.44,.50,19)
- inscription(c,'OFFICIALLY CERTIFIED',6.85,7.37,.50,19)
- coronet(c,0,13.21,.32)
- for(const sign of [-1,1]){
-  c.save();c.rotate(-sign*.112);inscription(c,sign<0?'SWISS':'MADE',13.2,1.95,.38,19);c.restore()
+ if(gmt){
+  coronet(c,0,-6.17,1.098)
+  wordmarkAt(c,-4.41,6.98,1.07)
+  line('OYSTER PERPETUAL DATE',-3.27,12.29,.62,16)
+  c.fillStyle=gmtFinishes[kind].text
+  line('GMT-MASTER',4.24,6.2,.67,17,-.45)
+  signature(c,'II',3.26,4.24,.6,.6,2)
+  c.fillStyle='#f6f6f6'
+  line('SUPERLATIVE CHRONOMETER',5.3,8.75,.58,18)
+  line('OFFICIALLY CERTIFIED',6.1,6.74,.58,18)
+ }else{
+  coronet(c,0,-6.09,1.075)
+  wordmarkAt(c,-4.35,6.85,1.05)
+  line(hasDate?'OYSTER PERPETUAL DATE':'OYSTER PERPETUAL',-3.23,hasDate?12.04:9.2,.62,16)
+  line('SUBMARINER',3.8,7.5,.73,20)
+  line('1000',4.91,2.32,.65,15,-2.29)
+  line('ft',4.95,.66,.82,12,-.68,.2)
+  line('=',4.91,.35,.42,20,.2)
+  line('300',4.91,1.9,.65,15,1.73)
+  line('m',4.95,.72,.52,16,3.1,.2)
+  line('SUPERLATIVE CHRONOMETER',5.86,9.43,.61,17)
+  line('OFFICIALLY CERTIFIED',6.76,7.26,.61,17)
+ }
+ coronet(c,0,13.02,.31)
+ for(const side of [-1,1]){
+  c.save();c.rotate(-side*.124);line(side<0?'SWISS':'MADE',13.09,1.9,.46,18);c.restore()
+  // The marks beside 6 o'clock are cut short above the letters.
+  for(const i of [1,2]){c.save();c.rotate(side*i*pi/30);c.fillRect(-.05,12.68,.1,.2);c.restore()}
  }
 })})}
 const dials=new Map<Dial,T.MeshLambertMaterial>()
-let cachedLensMat:T.ShaderMaterial|undefined
-function getLensMaterial(){
- if(cachedLensMat)return cachedLensMat
- const dateMap=map(512,384,c=>{
-  const grad=c.createLinearGradient(0,0,0,384)
-  grad.addColorStop(0,'#767783');grad.addColorStop(.22,'#dddfe2');grad.addColorStop(1,'white')
-  c.fillStyle=grad;c.fillRect(0,0,512,384);c.fillStyle='black'
-  inscription(c,'6',194,245,221,11,256)
- })
- cachedLensMat=cyclopsLens(dateMap,0x050a14,[4.65,3.16],1.55,false)
- return cachedLensMat
-}
+let lens:T.ShaderMaterial|undefined
+const getLens=()=>lens??=dateLens(0x15161a)
 
 function wire(p:T.Object3D,r:number,w:number,z:number,x=0,y=0,material:T.Material=mirror){
  return baseWire(p,material,r,w,z,x,y)
@@ -94,34 +99,34 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  const dial=dials.get(kind)??makeDial(kind)
  dials.set(kind,dial)
  put(p,new T.CircleGeometry(15.36,384),dial).receiveShadow=true
- put(p,polar([[13.82,.01],[14.44,2.34]]),rolexRehaut())
- wire(p,13.8,.07,.06)
- put(p,polar([[14.44,2.34],[14.54,2.42],[14.94,2.44],[14.94,2.73]]),machined)
+ put(p,polar([[13.6,0],[14.3,2.34]]),rolexRehaut())
+ put(p,polar([[14.3,2.34],[14.35,2.42],[14.62,2.44],[14.67,2.34],[14.94,2.38]]),gasket)
  for(let i=0;i<12;i++){
   if(i===3&&hasDate)continue
   const marker=groupAt(p,0,0,0,-i*pi/6)
   if(i===0){
-   slab(marker,[[-1.7,12.4],[1.7,12.4],[0,8.23]],handMetal,.04,.42,.07)
-   slab(marker,[[-1.44,12.23],[1.44,12.23],[0,8.67]],snow,.47,.045)
+   slab(marker,[[-1.66,12.31],[1.66,12.31],[0,8.2]],handMetal,.04,.4,.08)
+   slab(marker,[[-1.38,12.08],[1.38,12.08],[0,8.66]],snow,.47,.045)
   }else if(i%3===0){
-   box(marker,handMetal,0,10.48,.27,1.75,4.24,.52,.1)
-   box(marker,snow,0,10.48,.54,1.4,3.91,.09)
+   chamfered(marker,handMetal,10.4,1.62,4.1,.53,.13)
+   box(marker,snow,0,10.4,.5,1.24,3.76,.09)
   }else{
-   coin(marker,handMetal,1.28,.02,.46,0,11.2)
-   wire(marker,1.2,.099,.47,0,11.2,handMetal)
-   coin(marker,snow,1.10,.47,.085,0,11.2).receiveShadow=true
+   coin(marker,handMetal,1.22,.02,.42,0,11.09)
+   wire(marker,1.13,.095,.44,0,11.09,handMetal)
+   coin(marker,snow,1.05,.44,.07,0,11.09).receiveShadow=true
   }
  }
- const hour=groupAt(p,0,0,.84,58*pi/180)
- slab(hour,[[-.55,-.4],[-.62,6.4],[-.72,6.81],[0,8.37],[.72,6.81],[.62,6.4],[.55,-.4]],handMetal,0,.12,.055)
- box(hour,snow,0,2.61,.195,.83,3.46,.045,.012)
- slab(hour,[[-.36,6.77],[0,7.8],[.36,6.77]],snow,.14,.02)
- coin(hour,handMetal,1.57,.03,.15,0,5.32)
- wire(hour,1.48,.09,.17,0,5.32,handMetal)
- coin(hour,snow,1.34,.18,.035,0,5.32)
+ const hour=groupAt(p,0,0,.84,54.8*pi/180)
+ const eye=4.93
+ slab(hour,[[-.55,-.4],[-.6,6.1],[-.72,6.45],[0,7.98],[.72,6.45],[.6,6.1],[.55,-.4]],handMetal,0,.12,.055)
+ box(hour,snow,0,2.38,.195,.83,3,.045,.012)
+ slab(hour,[[-.36,6.45],[0,7.4],[.36,6.45]],snow,.14,.02)
+ coin(hour,handMetal,1.54,.03,.15,0,eye)
+ wire(hour,1.45,.09,.17,0,eye,handMetal)
+ coin(hour,snow,1.32,.18,.035,0,eye)
  for(let i=0;i<3;i++){
   const a=i*tau/3
-  box(hour,handMetal,.69*sin(a),5.32+.69*cos(a),.24,.17,1.45,.07).rotation.z=-a
+  box(hour,handMetal,.68*sin(a),eye+.68*cos(a),.24,.17,1.42,.07).rotation.z=-a
  }
  // Home time 09:10 on the 24-hour scale, local time 10:10.
  const gmt=kind!=='noDate'&&kind!=='date'
@@ -129,34 +134,33 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
   const arrow=gmtFinishes[kind].arrow
   const hand=groupAt(p,0,0,1.21,-(9+10/60)*tau/24)
   box(hand,arrow,0,5.16,.04,.32,10.42,.08,.02)
-  slab(hand,[[-1.49,10.04],[1.49,10.04],[0,13.58]],arrow,0,.08,.026)
-  slab(hand,[[-1.05,10.35],[1.05,10.35],[0,12.88]],snow,.09,.025,.009)
+  slab(hand,[[-1.4,10.06],[1.4,10.06],[0,12.98]],handMetal,0,.08,.026)
+  slab(hand,[[-.98,10.32],[.98,10.32],[0,12.36]],snow,.09,.025,.009)
  }
- const minute=groupAt(p,0,0,gmt?1.49:1.32,-(gmt?60:63)*pi/180)
- slab(minute,[[-.26,-.56],[-.26,1.52],[-.59,1.98],[-.59,11.18],[0,13.28],[.59,11.18],[.59,1.98],[.26,1.52],[.26,-.56]],handMetal,0,.12,.055)
- box(minute,snow,0,6.63,.16,.86,9.02,.055)
+ const minute=groupAt(p,0,0,gmt?1.49:1.32,-62.7*pi/180)
+ slab(minute,[[-.26,-.56],[-.26,1.52],[-.59,1.98],[-.59,10.35],[0,12.42],[.59,10.35],[.59,1.98],[.26,1.52],[.26,-.56]],handMetal,0,.12,.055)
+ box(minute,snow,0,5.94,.16,.84,7.95,.055)
  const seconds=groupAt(p,0,0,1.95,gmt?2.30:hasDate?1.39:-1.31)
  seconds.name='seconds-hand'
  seconds.userData.baseAngle=seconds.rotation.z
- box(seconds,handMetal,0,4.63,0,.135,17.5,.12)
- box(seconds,kind==='chnr'?rosePrint:print,0,4.63,.066,.075,17.5,.019)
+ box(seconds,handMetal,0,4.42,0,.135,17,.12)
+ box(seconds,kind==='chnr'?rosePrint:print,0,4.42,.066,.075,17,.019)
  coin(seconds,handMetal,.51,0,.16,0,-4.52)
- coin(seconds,snow,.63,.02,.11,0,7.45)
- wire(seconds,.689,.084,.126,0,7.45,handMetal)
+ coin(seconds,snow,.63,.02,.11,0,7.27)
+ wire(seconds,.689,.084,.126,0,7.27,handMetal)
  coin(p,handMetal,1.02,.61,1.01)
  coin(p,handMetal,.83,1.65,.48);wire(p,.76,.073,2.14,0,0,handMetal)
  coin(p,dark,.24,2.15,.08);wire(p,.22,.05,2.24)
  // One continuous sapphire edge, with a narrow dark seat below the bevel.
  put(p,polar([[14.91,2.56],[14.91,3.19],[14.90,3.24],[14.78,3.37],[14.73,3.39],[14.65,3.39],[0,3.39]]),crystal).renderOrder=1
  if(!hasDate)return
- // Enlarged date under a domed sapphire surface. Optical distortion is approximate.
- cyclops(p,10.23,3.41,[3.06,2.48,1.22],getLensMaterial())
+ cyclops(p,9.2,3.41,getLens())
 }
 
 function scallopedRim(p:T.Object3D,edge:T.Material){
  // Intersect a turned shoulder with vertical cylindrical cutter profiles.
  // Split the ruled surfaces to keep the edges of the cuts crisp.
- const profile:Pair[]=[[19.28,8.49],[20.19,8.76],[20.24,8.85],[20.24,9.86],[20.20,9.98],[19.46,10.73],[19.31,10.78]]
+ const profile:Pair[]=[[19.28,8.49],[20.19,8.76],[20.24,8.85],[20.24,9.98],[20.16,10.14],[19.46,10.76],[19.31,10.8]]
  for(let j=1;j<profile.length;j++){
   const [r0,z0]=profile[j-1],[r1,z1]=profile[j]
   put(p,grid(60*24,Math.abs(r0-r1)>.2?10:1,(u,v)=>{
@@ -173,42 +177,29 @@ function scallopedRim(p:T.Object3D,edge:T.Material){
 function bezel(p:T.Object3D,gmt?:GMT){
  const gold=gmt==='chnr'
  put(p,polar([[18.3,8.13],[19.67,8.15],[19.67,8.55],[18.9,8.62]]),dark)
- scallopedRim(p,gold?rose:machined)
- put(p,polar([[19.37,10.04],[19.45,10.71],[19.34,10.84],[19.21,10.86]]),gold?rose:mirror)
+ scallopedRim(p,gold?rose:mirror)
+ put(p,polar([[19.37,10.04],[19.45,10.71],[19.36,10.86],[19.02,10.95],[18.99,10.9]]),gold?rose:mirror)
  const insert=gmt?gmtFinishes[gmt].insert:black
- put(p,polar([[19.29,10.8],[19.28,10.87]]),insert)
  put(p,polar([[15.47,11.66],[15.39,11.56]]),insert)
- put(p,polar([[15.44,11.62],[15.36,11.70],[15.31,11.71],[15.14,11.71],[15.09,11.70],[14.96,11.57],[14.96,11.32],[14.89,11.30]]),machined)
- // Numerals with radiused outer corners and smaller counters.
- const glyphs:Record<string,string>={
-  '0':'M-18 -50 H18 Q30 -50 30 -38 V38 Q30 50 18 50 H-18 Q-30 50 -30 38 V-38 Q-30 -50 -18 -50 Z M-12 -35 Q-15 -35 -15 -32 V32 Q-15 35 -12 35 H12 Q15 35 15 32 V-32 Q15 -35 12 -35 Z',
-  '1':'M-7 -50 H7 V50 H-7 Z',
-  '2':'M-30 -22 V-38 Q-30 -50 -18 -50 H18 Q30 -50 30 -38 V-6 Q30 2 20 4 L-15 14 V35 H30 V50 H-30 V12 Q-30 3 -21 0 L15 -10 V-32 Q15 -35 12 -35 H-12 Q-15 -35 -15 -32 V-22 Z',
-  '3':'M-30 -21 V-38 Q-30 -50 -18 -50 H18 Q30 -50 30 -38 V-9 Q30 -3 26 0 Q30 4 30 9 V38 Q30 50 18 50 H-18 Q-30 50 -30 38 V21 H-15 V32 Q-15 35 -12 35 H12 Q15 35 15 32 V8 H-7 V-7 H15 V-32 Q15 -35 12 -35 H-12 Q-15 -35 -15 -32 V-21 Z',
-  '4':'M11 -50 H26 V10 H35 V25 H26 V50 H11 V25 H-35 V10 Z M11 -26 L-16 10 H11 Z',
-  '6':'M30 -21H15V-35H-15V-9H18Q30 -9 30 3V38Q30 50 18 50H-18Q-30 50 -30 38V-38Q-30 -50 -18 -50H18Q30 -50 30 -38Z M-15 6V35H15V6Z',
-  '8':'M-18 -50H18Q30 -50 30 -38V-10Q30 -3 24 0Q30 3 30 10V38Q30 50 18 50H-18Q-30 50 -30 38V10Q-30 3 -24 0Q-30 -3 -30 -10V-38Q-30 -50 -18 -50Z M-15 -35V-7H15V-35Z M-15 7V35H15V7Z',
-  '5':'M-29 -50 H29 V-35 H-14 V-10 H18 Q30 -10 30 2 V38 Q30 50 18 50 H-18 Q-30 50 -30 38 V21 H-15 V32 Q-15 35 -12 35 H12 Q15 35 15 32 V8 Q15 5 12 5 H-29 Z'
- }
- const digit=(id:string,x:number)=>glyphRecess(glyphs[id],.0268,x)
+ put(p,polar([[15.5,11.62],[15.44,11.7],[15.36,11.7],[15.3,11.62],[15.1,11.4],[14.92,11.3]]),machined)
+ // Radii and spacing are measured on the maker's pictures.
  const recesses:Recess[]=[]
- const cut=(turns:number,marks:Recess[])=>recesses.push(...marks.map(mark=>around(mark,17.37,turns*tau)))
+ const cut=(turns:number,radius:number,marks:Recess[],upright=false)=>recesses.push(...marks.map(mark=>around(mark,radius,turns*tau,upright)))
  if(gmt)for(let hour=0;hour<24;hour++){
-  const [left,right]=String(hour)
-  cut(hour/24,
-   !hour?[plainRecess([[-2.18,1.31],[2.18,1.31],[0,-1.48]])]:
-   hour%2?[discRecess(.45)]:
-   hour<10?digit(left,0):
-   [...digit(left,-.97),...digit(right,left==='1'?.37:.97)])
+  if(!hour)cut(0,17.3,[plainRecess([[-2.66,1.28],[2.66,1.28],[0,-1.32]])])
+  else if(hour%2)cut(hour/24,16.62,[discRecess(.52)])
+  else cut(hour/24,17.3,wideNumber(String(hour),({14:43,20:37,22:43} as Record<number,number>)[hour]??53,1.012))
  }else for(let i=0;i<60;i++){
   if(i>15&&i%5)continue
-  const half=i%5?.18:.5,[from,to]=i%5?[-1.33,-.21]:[-1.35,1.35]
-  cut(i/60,
-   !i?[plainRecess([[-2.13,1.25],[2.13,1.25],[0,-1.5]])]:
-   i%10?[plainRecess([[-half,from],[half,from],[half,to],[-half,to]])]:
-   [...digit(String(i/10),i===10?-.88:-.946),...digit('0',i===10?.41:.946)])
+  const half=i%5?.25:.5,[from,to]=i%5?[-1.34,-.13]:[-1.35,1.4]
+  if(!i)cut(0,17.25,[plainRecess([[-2.19,1.49],[2.19,1.49],[0,-1.5]])])
+  else if(i%10)cut(i/60,17.25,[plainRecess([[-half,from],[half,from],[half,to],[-half,to]])],true)
+  else{
+   const [first,zero]={10:[-1.01,.385],20:[-.995,.975],30:[-1.01,.97],40:[-.97,1.05],50:[-1.025,1.025]}[i as 10]
+   cut(i/60,17.25,[...narrowDigit(String(i/10),first),...narrowDigit('0',zero)],true)
+  }
  }
- engravedInsert(p,[[15.47,11.66],[19.28,10.87]],recesses,insert,gold?roseFill:platinumFill)
+ engravedInsert(p,[[15.47,11.66],[19,10.93]],recesses,insert,gold?roseFill:platinumFill)
  if(gmt)return
  const pip=groupAt(p,0,17.37,11.27)
  pip.rotation.x=-.204
@@ -220,27 +211,26 @@ function bezel(p:T.Object3D,gmt?:GMT){
 // Broad, convex lugs taper to the spring bar. The guards grow out of the case
 // line beside the crown and sweep back into it, as one surface with the lug.
 const lugTop=(y:number)=>8.02-.0083*Math.max(0,y-4)**2
+const side=traced([[0,19.72],[2,19.68],[4,19.45],[6,19.1],[8,18.57],[10,17.87],[12,17.15],[14,16.43],[16,15.71],[18,14.99],[20,14.28],[22,13.6]])
 function housing(p:T.Group,lugInner:number,gold:boolean){
- put(p,polar([[.01,0],[13,0],[15.4,1.25],[16,2.1],[18.7,2.7],[19.3,3.1],[19.5,5.3],[19.45,7.6],[19.2,8.18],[.01,8.18]]),mirror)
+ put(p,polar([[.01,0],[13,0],[15.4,1.25],[16,2.1],[18.7,2.7],[19.2,3.1],[19.4,5.3],[19.35,7.6],[19.1,8.18],[.01,8.18]]),mirror)
  buildLugs(p,{
-  inner:lugInner,length:24,clip:19.1,
-  edge:y=>19.82-.0141*y*y+.000115*y**3-.18*Math.max(0,y-23.55),
+  inner:lugInner,length:24,clip:19.1,edge:side,
   top:lugTop,bottom:y=>2.92-.009*Math.max(0,y-3)**2,
-  guard:crownGuard(3.62,2.15,5.2,12.4),
-  fall:.27,belly:.22,face:MAT.steelSatin,flank:mirror
+  guard:squareGuard(side,21.93,3.72,6.7,9.6),
+  fall:.27,belly:.12,face:MAT.steelSatin,flank:mirror
  })
- const metalFinish=gold?rose:mirror
+ // Triplock crown: flutes that stop short of a plain rounded cap.
+ const shine=gold?rose:mirror
  const crown=groupAt(p,19.1,0,5.48)
  crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[3.13,0],[3.13,1.6],[3.46,1.9],[3.46,4.05],[3,4.47],[.01,4.55]],24,.32),gold?rose:machined)
- coin(crown,metalFinish,2.94,4.45,.16)
- for(let i=-2;i<=2;i++){
-  const a=-i*.29
-  box(crown,metalFinish,i*.38,0,4.7,.17,1.87,.17).rotation.z=a
-  coin(crown,metalFinish,.157,4.62,.19,i*.64,1.04-abs(i)*.1)
-  if(abs(i)<2)coin(crown,metalFinish,.155,4.62,.18,i*.64,-1.55)
- }
- wire(crown,.57,.12,4.73,0,-.81,metalFinish).scale.y=.46
+ put(crown,polar([[.01,0],[3.05,0],[3.05,1.4]]),shine)
+ const rib=(r:number,z:number,rise=0)=>({valley:[r-.34,z+rise] as Pair,ridge:[r,z] as Pair})
+ flutes(crown,24,[rib(3.2,1.3,-.14),rib(3.41,1.56,-.24),rib(3.41,4,.24),rib(3.2,4.2,.14)],shine)
+ put(crown,polar([[3.02,4.05],[3.05,4.4],[2.96,4.78],[2.72,5],[2.4,5.06],[0,5.06]]),shine)
+ const emblem=groupAt(crown,0,.32,5.02)
+ appliedCoronet(emblem,1.45,shine)
+ for(let i=-1;i<=1;i++)coin(crown,shine,.16,5.02,.13,i*.62,-1.78-(i?0:.1))
 }
 
 const fit:Fit={top:lugTop,startY:23.2,startZ:2.1,width:20.9,claspWidth:16}
@@ -263,7 +253,7 @@ export function gmtMaster(a:number,b:number,kind:GMT){
  dialAssembly(head,kind)
  const gmtFit:Fit={...fit,top:y=>lugTop(y/scale)*height,startY:22.95,startZ:2,width:20,centre:gold?'everose':'steel'}
  fitBand(root,a,b,(band,a,b)=>kind==='blro'||kind==='grnr'
-  ? jubilee(band,a,b,gmtFit,oysterlock(true))
+  ? jubilee(band,a,b,{...gmtFit,startY:21,startZ:3.1},oysterlock(true))
   : oyster(band,a,b,gmtFit,oysterlock(true),true))
  return root
 }

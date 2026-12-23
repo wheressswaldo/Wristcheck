@@ -10,6 +10,26 @@ import type {WatchEntry} from './catalog.ts'
 
 // A still averages several slightly shifted pictures, so textures can be read finer than one picture could show.
 T.ShaderChunk.map_fragment=T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vMapUv, -1. )')
+// The soft shadow of three.js compares every sample with the depth of its centre,
+// so a dial that is tilted toward the light shades itself in a dot pattern.
+// Follow the slope of the surface instead, as the metal shader does.
+T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.replace(
+ /bool inFrustum = shadowCoord\.x[\s\S]*?return mix\( 1\.0, shadow, shadowIntensity \);/,
+ `vec3 dx=dFdx(shadowCoord.xyz),dy=dFdy(shadowCoord.xyz);
+ if(all(greaterThanEqual(shadowCoord.xy,vec2(0.)))&&all(lessThanEqual(shadowCoord.xyz,vec3(1.)))){
+  float area=dx.x*dy.y-dx.y*dy.x;
+  vec2 slope=abs(area)<1e-14?vec2(0.):vec2(dy.y*dx.z-dx.y*dy.z,dx.x*dy.z-dy.x*dx.z)/area;
+  slope=clamp(slope,-2.5,2.5);
+  float turn=interleavedGradientNoise(gl_FragCoord.xy)*PI2;
+  shadow=0.;
+  for(int i=0;i<8;i++){
+   vec2 o=vogelDiskSample(i,8,turn)*shadowRadius/shadowMapSize;
+   shadow+=texture(shadowMap,vec3(shadowCoord.xy+o,shadowCoord.z+dot(slope,o)));
+  }
+  shadow/=8.;
+ }
+ return mix(1.,shadow,shadowIntensity);`
+)
 export const DEFAULT_ZOOM=.78
 const AMBIENT=.36
 // Behind saved pictures of the studio, which has no photo. Matches the page.

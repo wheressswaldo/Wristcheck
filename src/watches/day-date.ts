@@ -1,112 +1,143 @@
 import * as T from 'three'
 import {inscription} from './dial-print.ts'
-import {box,coin,facets,grid,groupAt,put,tau} from './geometry.ts'
-import type {Point} from './geometry.ts'
+import {box,facets,grid,groupAt,put,tau} from './geometry.ts'
+import type {Pair,Point} from './geometry.ts'
 import {canvasTex,sharedStd} from './materials.ts'
+import {metal} from './metal.ts'
 
 const {sin,cos,PI:pi}=Math
 
-// The static catalogue date is Monday the 28th. Follow the arc of the day wheel.
+/** Radii of the day window at the dial surface and of the text on the wheel, in mm. */
+export interface DayWindow {inner:number;outer:number;text:number;width:number}
+const HALF=.44,DEEP=.32,SLANT=.36
+
+// The static catalogue date is Monday the 28th. The letters follow the arc of the wheel.
 let cachedWheel:T.MeshStandardMaterial|undefined
-function getWheel(){
- return cachedWheel??=sharedStd({map:canvasTex(1536,384,c=>{
-  c.translate(768,1515)
-  const paper=c.createRadialGradient(0,0,1120,0,0,1515)
-  paper.addColorStop(0,'#b6b3ab');paper.addColorStop(.34,'#fafafa')
-  paper.addColorStop(.72,'#ffffff');paper.addColorStop(1,'#989691')
-  c.fillStyle=paper;c.fillRect(-768,-1515,1536,384)
+const WHEEL={width:12,height:4.5,px:110}
+function getWheel({text,width}:DayWindow){
+ return cachedWheel??=sharedStd({map:canvasTex(WHEEL.width*WHEEL.px,WHEEL.height*WHEEL.px,c=>{
+  c.fillStyle='#f4f4f3';c.fillRect(0,0,c.canvas.width,c.canvas.height)
+  c.scale(WHEEL.px,WHEEL.px);c.translate(WHEEL.width/2,WHEEL.height/2+text)
   c.fillStyle='#121114'
+  const step=width/5.75/text
   for(const [i,ch] of [...'MONDAY'].entries()){
-   c.save();c.rotate((i-2.5)*.105)
-   inscription(c,ch,-1310,105,92,14)
+   c.save();c.rotate((i-2.5)*step)
+   inscription(c,ch,-text,ch==='M'?1.24:1.06,.86,15)
    c.restore()
   }
  }),metalness:0,roughness:.8,side:T.DoubleSide})
 }
 
-export function calendar(p:T.Group,R:number,material:T.Material,rim:T.Material){
+/** The dial with its arched day window. Sloped lips lead down to the wheel. */
+export function calendar(p:T.Group,radius:number,window:DayWindow,material:T.Material,lip:T.Material){
  const dial=new T.Shape()
- dial.absarc(0,0,R*1.03,0,tau,false)
+ dial.absarc(0,0,radius,0,tau,false)
  const cut=new T.Path()
- const half=.36,lo=.766,hi=.906
- cut.absarc(0,0,R*hi,pi/2-half,pi/2+half,false)
- cut.absarc(0,0,R*lo,pi/2+half,pi/2-half,true)
+ cut.absarc(0,0,window.outer,pi/2-HALF,pi/2+HALF,false)
+ cut.absarc(0,0,window.inner,pi/2+HALF,pi/2-HALF,true)
  cut.closePath()
  dial.holes.push(cut)
  const g=new T.ShapeGeometry(dial,192)
  const {position,uv}=g.attributes
- for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/(2.06*R),.5+position.getY(i)/(2.06*R))
+ for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/(2*radius),.5+position.getY(i)/(2*radius))
  put(p,g,material).receiveShadow=true
- // Sloped lips join the dial opening to the recessed disc.
- const boundary=(u:number,v:number)=>{
-  const a=(2*u-1)*(half-.016*v)
-  const r=R*(hi-.017*v)
-  const inner=R*(lo+.017*v)
-  return {a,r,inner}
+ const middle=(window.inner+window.outer)/2
+ const at=(a:number,r:number,v:number):Point=>{
+  const angle=a*(HALF-SLANT*v/middle),d=r+(r<middle?1:-1)*SLANT*v
+  return [d*sin(angle),d*cos(angle),-DEEP*v]
  }
- for(const outside of [true,false]){
-  put(p,grid(96,1,(u,v)=>{
-   const {a,r,inner}=boundary(u,v)
-   const d=outside?r:inner
-   return [d*sin(a),d*cos(a),.005-.19*v]
-  }),rim)
- }
- for(const side of [0,1])put(p,grid(1,1,(u,v)=>{
-  const {a,r,inner}=boundary(side,v)
-  const d=inner+(r-inner)*u
-  return [d*sin(a),d*cos(a),.005-.19*v]
- }),rim)
- const height=R*384/1570
- put(p,new T.PlaneGeometry(height*4,height),getWheel(),0,R*1316/1570,-.19)
+ for(const r of [window.inner,window.outer])put(p,grid(64,1,(u,v)=>at(2*u-1,r,v)),lip)
+ for(const side of [-1,1])put(p,grid(1,1,(u,v)=>at(side,u?window.outer:window.inner,v)),lip)
+ put(p,new T.PlaneGeometry(WHEEL.width,WHEEL.height),getWheel(window),0,window.text,-DEEP)
 }
 
-// A raised ridge divides each applied Roman stroke into two polished planes.
-export function ridgedStroke(p:T.Group,m:T.Material,x:number,y:number,len:number,w:number,angle=0){
- const holder=groupAt(p,x,y,.025,angle)
- const section=(y:number):Point[]=>[[-w/2,y,0],[-w/2,y,.23],[0,y,.43],[w/2,y,.23],[w/2,y,0]]
- const near=section(-len/2),far=section(len/2)
- facets(holder,[near,far,...[0,1,2,3].map(i=>[near[i],near[i+1],far[i+1],far[i]])],m)
+/** Applied strokes and hands: a raised ridge along the middle and two polished planes. */
+export function ridged(p:T.Object3D,m:T.Material,[a,b,c,d]:[Pair,Pair,Pair,Pair],edge:number,crest:number,z=0){
+ const mid=([x0,y0]:Pair,[x1,y1]:Pair):Point=>[(x0+x1)/2,(y0+y1)/2,z+crest]
+ const at=([x,y]:Pair,h:number):Point=>[x,y,z+h]
+ const near=[at(a,0),at(a,edge),mid(a,b),at(b,edge),at(b,0)],far=[at(d,0),at(d,edge),mid(d,c),at(c,edge),at(c,0)]
+ return facets(p,[near,far,...[0,1,2,3].map(i=>[near[i],near[i+1],far[i+1],far[i]])],m)
 }
 
-function roman(holder:T.Group,hour:number,R:number,m:T.Material){
- const y=.786*R,len=.208*R,w=R*.043
- const bar=(x:number,l=len,angle=0,offset=0)=>ridgedStroke(holder,m,x,y+offset,l,w,angle)
+// Roman numerals of the Day-Date 40. Every stroke ends on the same two lines, so
+// slanted strokes have slanted ends. X runs clockwise, Y points outward.
+const LOW=10.62,HIGH=13.9,STROKE=.75
+function roman(holder:T.Group,hour:number,m:T.Material){
+ const bar=(low:number,high:number,w=STROKE)=>ridged(holder,m,[[low-w/2,LOW],[low+w/2,LOW],[high+w/2,HIGH],[high-w/2,HIGH]],.24,.42)
  if(hour===10){
-  bar(0,len*1.12,.52)
-  for(const sign of [-1,1])bar(sign*.19*len,len*.39,-.52,sign*.33*len)
- }else if(hour===6||hour===8){
-  const count=hour===6?1:3
-  const center=-count*w*.71
-  for(const sign of [-1,1])bar(center+sign*.82*w,len,-sign*.25)
-  for(let j=0;j<count;j++)bar(center+(2.61+j*1.46)*w)
+  bar(.86,-1.14,.86)
+  // The thin stroke is interrupted on both sides of the broad one.
+  const slope=2/(HIGH-LOW),line=(y:number)=>-1.35+(y-LOW)*2.48/(HIGH-LOW),w=.32
+  const rim=(x0:number,side:number)=>{
+   // Where an edge of the thin stroke meets a line parallel to the broad stroke.
+   const k=2.48/(HIGH-LOW)
+   return LOW+(.86+side*.68-(x0-1.35))/(k+slope)
+  }
+  const low=[rim(-w,-1),rim(w,-1)],high=[rim(-w,1),rim(w,1)]
+  ridged(holder,m,[[line(LOW)-w,LOW],[line(LOW)+w,LOW],[line(low[1])+w,low[1]],[line(low[0])-w,low[0]]],.24,.42)
+  ridged(holder,m,[[line(high[0])-w,high[0]],[line(high[1])+w,high[1]],[line(HIGH)+w,HIGH],[line(HIGH)-w,HIGH]],.24,.42)
+ }else if(hour===6){
+  bar(1.13,1.24)
+  bar(-.58,-1.57)
+  ridged(holder,m,[[-.28,LOW+.35],[-.05,LOW+.35],[.6,HIGH],[-.12,HIGH]],.24,.36)
+ }else if(hour===8){
+  for(const x of [.02,1.08,2.14])bar(x,x)
+  bar(-1.32,-2.62)
+  ridged(holder,m,[[-1.02,LOW+.3],[-.62,LOW+.05],[-.5,HIGH],[-1.24,HIGH]],.24,.36)
  }else{
   const count=hour===2||hour===4?hour:1
-  for(let j=0;j<count;j++)bar((j-(count-1)/2)*w*1.48)
+  for(let j=0;j<count;j++)bar((j-(count-1)/2)*1.07,(j-(count-1)/2)*1.07)
  }
 }
 
-const brilliance=sharedStd({color:0xe8f2ff,metalness:.77,roughness:.095,envMapIntensity:1.15,emissive:0x222328,side:T.DoubleSide})
-function diamond(holder:T.Group,baguette:boolean,R:number,m:T.Material){
- const seat=groupAt(holder,0,R*.755,0)
- const w=R*.128,h=baguette?R*.269:w
- box(seat,m,0,0,.16,w+.26,h+.26,.30,.12)
- const n=baguette?8:16
- const gem=grid(n,5,(u,v)=>{
-  const i=Math.round(v*5),a=u*tau+(baguette?pi/8:i%2*pi/n)
-  const radius=[.45,.54,.44,.305,.225,.098][i]
-  const x=baguette?Math.sign(sin(a))*Math.pow(Math.abs(sin(a)),.23):sin(a)
-  const y=baguette?Math.sign(cos(a))*Math.pow(Math.abs(cos(a)),.23):cos(a)
-  return [w*x*radius,h*y*radius,[.245,.34,.475,.52,.563,.58][i]]
- }).toNonIndexed()
- gem.computeVertexNormals()
- put(seat,gem,brilliance)
- if(baguette)box(seat,brilliance,0,0,.52,w*.2,h*.2,.061,.01)
- else coin(seat,brilliance,w*.10,.52,.061)
+const gem=metal('diamond','polish')
+gem.uniforms.alloy.value.setScalar(1.45)
+/** Outline of a rectangle with cut corners, and the same outline further in. */
+const octagon=(w:number,h:number,cut:number,z:number):Point[]=>
+ [[w/2-cut,h/2],[w/2,h/2-cut],[w/2,cut-h/2],[w/2-cut,-h/2],[cut-w/2,-h/2],[-w/2,cut-h/2],[-w/2,h/2-cut],[cut-w/2,h/2]].map(([x,y])=>[x,y,z])
+const band=(a:Point[],b:Point[])=>a.map((p,i)=>[p,a[(i+1)%a.length],b[(i+1)%a.length],b[i]])
+
+function diamond(holder:T.Group,baguette:boolean,radius:number,m:T.Material){
+ const seat=groupAt(holder,0,radius)
+ const [w,h,cut]=baguette?[2.08,4.11,.52]:[2.38,2.38,.5]
+ const rings=[octagon(w,h,cut,0),octagon(w,h,cut,.34),octagon(w-.42,h-.42,cut-.1,.56),octagon(w-.62,h-.62,cut-.16,.52),octagon(w-.66,h-.66,cut-.17,.2)]
+ facets(seat,rings.slice(1).flatMap((ring,i)=>band(rings[i],ring)),m)
+ if(!baguette)facets(seat,[octagon(w-.62,h-.62,cut-.16,.44)],m)
+ const faces:Point[][]=[]
+ if(baguette){
+  // Emerald cut: parallel steps around a long table, with the pavilion seen through it.
+  const steps=[octagon(1.5,3.46,.3,.4),octagon(1.24,3.2,.25,.55),octagon(1.02,2.98,.21,.63)]
+  faces.push(...band(steps[0],steps[1]),...band(steps[1],steps[2]))
+  const x=.51,y=1.49,end=.3
+  const heights=[.61,.56,.63,.57,.62,.55,.61]
+  for(let i=0;i<6;i++){
+   const at=(k:number)=>-x+k*x/3
+   faces.push([[at(i),-y+end,heights[i]],[at(i+1),-y+end,heights[i+1]],[at(i+1),y-end,heights[i+1]],[at(i),y-end,heights[i]]])
+  }
+  for(const s of [-1,1])faces.push([[-x,s*(y-end),.61],[x,s*(y-end),.61],[x*.6,s*y,.52],[-x*.6,s*y,.52]],[[-x,s*(y-end),.61],[-x*.6,s*y,.52],[-x,s*y,.6]],[[x,s*(y-end),.61],[x*.6,s*y,.52],[x,s*y,.6]])
+ }else{
+  const ring=(n:number,r:number,z:number,turn=0):Point[]=>Array.from({length:n},(_,i)=>[r*sin((i+turn)*tau/n),r*cos((i+turn)*tau/n),z])
+  const girdle=ring(16,.76,.42),star=ring(8,.6,.57,.5),table=ring(8,.42,.64),pavilion=ring(8,.24,.55,.5)
+  const next=(points:Point[],i:number)=>points[(i+points.length)%points.length]
+  for(let i=0;i<8;i++){
+   // Kites, upper girdle and star facets of the crown.
+   faces.push([next(girdle,2*i),next(girdle,2*i+1),star[i]],[next(girdle,2*i+1),next(girdle,2*i+2),star[i]])
+   faces.push([next(girdle,2*i),star[i],table[i],next(star,i-1)],[star[i],next(table,i+1),table[i]])
+   // What shows through the table: eight broad arrows with darker gaps.
+   faces.push([table[i],next(table,i+1),pavilion[i]],[pavilion[i],next(table,i+1),next(pavilion,i+1)],[pavilion[i],next(pavilion,i+1),[0,0,.6]])
+  }
+ }
+ facets(seat,faces,gem)
+ const reach=baguette?[.62,1.6]:[.6,.6]
  for(const sx of [-1,1])for(const sy of [-1,1])
-  box(seat,m,sx*w*.45,sy*h*.44,.37,.22,.26,.31,.09)
+  box(seat,m,sx*reach[0],sy*reach[1],.5,.26,.44,.26,.1).rotation.z=-sx*sy*(baguette?.7:pi/4)
 }
 
-export function dayDateMarker(holder:T.Group,hour:number,R:number,metal:T.Material,champagne:boolean){
- if(champagne)diamond(holder,hour===6||hour===9,R,metal)
- else roman(holder,hour,R,metal)
+/** The round stones beside the day window sit a little lower than their hour. */
+export function dayDateMarker(p:T.Object3D,hour:number,m:T.Material,diamonds:boolean){
+ const aside=diamonds?({1:.576,11:-.576} as Record<number,number>)[hour]:undefined
+ const holder=groupAt(p,0,0,0,-(aside??hour*pi/6))
+ if(!diamonds)roman(holder,hour,m)
+ else if(hour===6||hour===9)diamond(holder,true,10.56,m)
+ else diamond(holder,false,11.42,m)
 }

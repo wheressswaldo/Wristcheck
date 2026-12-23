@@ -16,6 +16,7 @@ export const ALLOYS={
  steel:0xdadbdb,
  whiteGold:0xdcd9d2,
  platinum:0xe2e0dc,
+ diamond:0xf4f7fb,
  titanium:0xc4bfb9,
  yellowGold:0xf3cf8a,
  everose:0xf0c3a9,
@@ -211,7 +212,9 @@ const fragmentShader=`
    return;
   #endif
   vec3 f=alloy+(1.-alloy)*pow(1.-nv,5.)*(1.-vOcclusion);
-  vec3 color=light*f;
+  // What looks dark in gold is mostly gold that mirrors itself, so it turns deeper in colour.
+  float lit=smoothstep(0.,.6,dot(light,vec3(.333)));
+  vec3 color=light*f*mix(f/max(f.r,max(f.g,f.b)),vec3(1.),.45+.55*lit);
   // A soft shoulder holds colour in bright gold instead of clipping it to white.
   vec3 high=max(color-.62,0.);
   color=min(color,.62)+.38*(1.-exp(-high/.38));

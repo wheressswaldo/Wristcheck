@@ -77,6 +77,30 @@ export function facets(parent:T.Object3D,faces:Point[][],material:T.Material){
  return put(parent,geometry,material)
 }
 
+/** One step of a fluted ring: radius and height in the valleys and on the ridges. */
+export interface FluteRow {valley:Pair;ridge:Pair}
+/** A ring of straight V-shaped flutes with flat faces, as on bezels and crowns. */
+export function flutes(parent:T.Object3D,count:number,rows:FluteRow[],material:T.Material){
+ const at=({valley,ridge}:FluteRow,i:number):Point=>{
+  const t=i*pi/count,[r,z]=i%2?ridge:valley
+  return [sin(t)*r,cos(t)*r,z]
+ }
+ const faces:Point[][]=[]
+ for(let i=0;i<count*2;i++)for(let j=1;j<rows.length;j++)
+  faces.push([at(rows[j-1],i),at(rows[j],i),at(rows[j],i+1),at(rows[j-1],i+1)])
+ return facets(parent,faces,material)
+}
+
+/** A bar with a flat top and polished chamfers, as used for applied markers. */
+export function chamfered(parent:T.Object3D,m:T.Material,y:number,w:number,length:number,h:number,cut:number,z=0){
+ const ring=(inset:number,z:number):Point[]=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[a*(w/2-inset),y+b*(length/2-inset),z])
+ const rings=[ring(0,z),ring(0,z+h-cut),ring(cut,z+h)]
+ return facets(parent,[rings[2],...[0,1].flatMap(j=>[0,1,2,3].map(i=>{
+  const k=(i+1)%4
+  return [rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i]]
+ }))],m)
+}
+
 export type Surface=(p:number,q:number)=>Point
 type Bound=number|((p:number)=>number)
 

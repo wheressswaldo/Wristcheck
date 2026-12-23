@@ -1,22 +1,41 @@
 import * as T from 'three'
-import {signature} from './dial-print.ts'
-import {coin,grid,groupAt,put,tau} from './geometry.ts'
-import type {Point} from './geometry.ts'
-import {MAT,canvasTex,sceneLight} from './materials.ts'
+import {inscription,signature} from './dial-print.ts'
+import {grid,groupAt,put,tau} from './geometry.ts'
+import type {Pair} from './geometry.ts'
+import {MAT,canvasTex,sceneLight,sharedStd} from './materials.ts'
 
-const {sin,cos,PI:pi,pow,abs}=Math
+const {sin,cos,PI:pi,pow,abs,min,max}=Math
 
-// Rolex 2D dial coronet and wordmark paths (shared by Submariner, GMT, Datejust, Day-Date, Daytona).
+// Traced from the maker's pictures, in mm at the size of a Datejust dial. The origin
+// is the middle pearl. The right half is listed and mirrored.
+const PEARLS:Pair[]=[[0,0],[.757,-.24],[1.37,-.8]]
+const RAYS:Pair[]=[[.07,-.16],[.27,-2.05],[.33,-2.09],[.68,-.42],[.82,-.39],[.61,-2.25],[.67,-2.29],[1.24,-.95],[1.38,-.93],[.88,-2.02],[.78,-2.55]]
+const CORONET=3.44,PEARL=.2
+function coronetOutline(){
+ const foot=Array.from({length:25},(_,i):Pair=>[.78*cos(i*pi/24),-2.6-.62*sin(i*pi/24)])
+ const outline:Pair[]=[...RAYS,...foot,...RAYS.map(([x,y]):Pair=>[-x,y]).reverse()]
+ const opening=Array.from({length:32},(_,i):Pair=>[.54*cos(i*tau/32),-2.78+.25*sin(i*tau/32)])
+ return {outline,opening}
+}
+
+/** Printed coronet, 2.04 times as high as `s`. */
 export function coronet(c:CanvasRenderingContext2D,x:number,y:number,s:number){
- c.save();c.translate(x,y);c.scale(s,s)
- for(let j=-2;j<=2;j++){
-  const h=-.96+j*j*.11
-  c.beginPath();c.moveTo(j*.147-.085,.71);c.lineTo(j*.4,h);c.lineTo(j*.147+.085,.71);c.fill()
-  c.beginPath();c.arc(j*.4,h,.104,0,tau);c.fill()
+ const {outline,opening}=coronetOutline(),k=2.04*s/CORONET
+ c.save();c.translate(x,y-1.06*s+PEARL*k);c.scale(k,-k)
+ c.beginPath()
+ for(const ring of [outline,opening]){
+  ring.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py))
+  c.closePath()
  }
- c.beginPath();c.ellipse(0,.71,.411,.263,0,0,tau);c.fill()
- c.fillStyle='#060609';c.beginPath();c.ellipse(0,.77,.30,.092,0,0,tau);c.fill()
+ c.fill('evenodd')
+ for(const [px,py] of PEARLS)for(const side of [-1,1]){c.beginPath();c.arc(side*px,py,PEARL,0,tau);c.fill()}
  c.restore()
+}
+
+/** The wordmark, centred on a line. */
+export function wordmarkAt(c:CanvasRenderingContext2D,y:number,w:number,h:number){
+ c.save();c.translate(0,y);c.scale(w/6.96,h/1.04);c.translate(0,4.47)
+ wordmark(c);c.restore()
 }
 
 export function wordmark(c:CanvasRenderingContext2D){
@@ -41,12 +60,12 @@ export function rolexRehaut(alloy=0xffffff){
  let base=rehautCache.get(0xffffff)
  if(!base){
   base=new T.MeshStandardMaterial({
-   side:T.DoubleSide,metalness:.72,roughness:.28,envMapIntensity:.85,
+   side:T.DoubleSide,metalness:.3,roughness:.36,envMapIntensity:.85,
    map:canvasTex(8192,192,c=>{
     const g=c.createLinearGradient(0,0,0,192)
-    g.addColorStop(0,'#d8dadc');g.addColorStop(.25,'#a6a8ac');g.addColorStop(.9,'#46484e');g.addColorStop(1,'#1c1d20')
+    g.addColorStop(0,'#b9bbbe');g.addColorStop(.2,'#84868a');g.addColorStop(.9,'#5d5f64');g.addColorStop(1,'#2c2d30')
     c.fillStyle=g;c.fillRect(0,0,8192,192)
-    c.fillStyle='#bfc2c6'
+    c.fillStyle='#dcdfe2'
     for(let i=0;i<60;i++){
      if(!i){coronet(c,0,92,48);coronet(c,8192,92,48)}
      else signature(c,'ROLEX'[(i+4)%5],8192*i/60,94,53,62)
@@ -64,17 +83,15 @@ export function rolexRehaut(alloy=0xffffff){
  return mat
 }
 
-// Shared parallax Cyclops date-lens shader (used by Submariner, GMT, Datejust, Day-Date).
-export function cyclopsLens(stamp:T.Texture,surround=0x05080d,scale:[number,number]=[4.8,3.36],parallax=1.15,shadedSurround=true){
+/**
+ * The magnified date window. Only the window is drawn, so the dial stays visible
+ * through the rest of the lens. The white disc lies below the bevel and shifts
+ * against it when the watch turns. The colour is that of the bevel around it.
+ */
+export function dateLens(bevel:number){
  const material=new T.ShaderMaterial({
-  uniforms:{
-   stamp:{value:stamp},
-   tint:sceneLight.tint,
-   surround:{value:new T.Color(surround)},
-   scale:{value:new T.Vector2(scale[0],scale[1])},
-   parallax:{value:parallax},
-   shaded:{value:shadedSurround?1:0}
-  },
+  transparent:true,depthWrite:false,
+  uniforms:{print:{value:date28()},bevel:{value:new T.Color(bevel)},tint:sceneLight.tint},
   vertexShader:`
    varying vec2 coord;
    varying vec3 eye;
@@ -86,54 +103,81 @@ export function cyclopsLens(stamp:T.Texture,surround=0x05080d,scale:[number,numb
   fragmentShader:`
    varying vec2 coord;
    varying vec3 eye;
-   uniform sampler2D stamp;
-   uniform vec3 tint,surround;
-   uniform vec2 scale;
-   uniform float parallax,shaded;
+   uniform sampler2D print;
+   uniform vec3 bevel,tint;
+   const vec2 outer=vec2(2.92,2.17),disc=vec2(2.36,1.57);
    void main(){
-    vec2 p=coord*(1.+.009*dot(coord,coord))-eye.xy/max(.23*length(eye),eye.z)*parallax;
-    vec2 q=p/scale+.5;
-    float edge=max(abs(q.x-.5),abs(q.y-.5));
-    vec3 rim=mix(surround,surround*(.74+.44*smoothstep(-1.,1.,p.y)),shaded);
-    vec3 col=mix(texture2D(stamp,q,-1.).rgb,rim,smoothstep(.482,.50,edge));
-    gl_FragColor=vec4(col*tint,1.);
+    vec2 look=eye.xy/max(.23*length(eye),eye.z);
+    vec2 p=coord*(1.+.0065*dot(coord,coord))-look*1.1;
+    // The lower edge of the bevel, which also frames the disc.
+    vec2 q=p-look*.45,d=abs(q)-disc;
+    float blur=fwidth(p.x)+fwidth(p.y);
+    vec2 rim=outer-abs(p);
+    float inside=smoothstep(-blur*.5,blur*.5,min(rim.x,rim.y));
+    float open=smoothstep(blur*.5,-blur*.5,max(d.x,d.y));
+    // Four slopes that meet in mitred corners.
+    bool side=d.x>d.y;
+    float slope=side?(q.x<0.?.55:.85):(q.y>0.?.45:1.35);
+    vec3 paper=vec3(.86)*mix(.42,1.,smoothstep(0.,.5,disc.y-q.y))*mix(.8,1.,smoothstep(0.,.35,disc.x+q.x));
+    vec4 ink=texture2D(print,q/disc*.5+.5,-1.);
+    paper=mix(paper,vec3(.006),ink.a);
+    gl_FragColor=vec4(mix(bevel*slope,paper,open)*tint,inside);
     #include <colorspace_fragment>
    }`
  })
  material.userData.shared=true
+ material.userData.noShadow=true
  return material
 }
-
-
-/** Domed magnifier over the date, with the printed disc below it. */
-export function cyclops(parent:T.Object3D,x:number,z:number,[w,h,height]:Point,date:T.Material){
- const lens=groupAt(parent,x,0,z)
- const columns=128,rows=32
- const dome=grid(columns,rows,(u,v)=>{
-  const t=u*tau,k=sin(v*pi/2)
-  return [w*k*Math.sign(cos(t))*pow(abs(cos(t)),.64),h*k*Math.sign(sin(t))*pow(abs(sin(t)),.64),height*cos(v*pi/2)]
+let print:T.CanvasTexture|undefined
+/** The 28th, as on the maker's own pictures. */
+function date28(){
+ return print??=canvasTex(768,512,c=>{
+  c.fillStyle='#000'
+  inscription(c,'28',244,574,286,18,384)
  })
- const {position}=dome.attributes
- const rim=Array.from({length:columns},(_,i)=>{
-  const j=rows*(columns+1)+i
-  return new T.Vector2(position.getX(j),position.getY(j))
- })
- put(lens,new T.ShapeGeometry(new T.Shape(rim)),date)
- put(lens,dome,MAT.crystal).renderOrder=2
 }
 
-/** Raised five-point coronet used on dials and crowns. */
-export function appliedCoronet(parent:T.Object3D,scale:number,material:T.Material){
- const extrude=(shape:T.Shape)=>put(parent,new T.ExtrudeGeometry(shape,{depth:.26,bevelThickness:.04,bevelSize:.03,bevelSegments:2}),material)
- for(let j=-2;j<=2;j++){
-  const x=j*.4*scale,y=(1.02-j*j*.11)*scale,foot=j*.145*scale,half=.082*scale
-  extrude(new T.Shape([new T.Vector2(foot-half,-.62*scale),new T.Vector2(foot+half,-.62*scale),new T.Vector2(x,y)]))
-  coin(parent,material,.115*scale,.02,.32,x,y)
+/** What shows of the crystal's seat around the engraved ring. */
+export const gasket=sharedStd({color:0xaab3b9,metalness:.1,roughness:.42,envMapIntensity:.7})
+
+const lensEdge=sharedStd({color:0xf4f8fa,roughness:.2,transparent:true,opacity:.5,depthWrite:false})
+lensEdge.userData.noShadow=true
+/** Domed magnifier over the date: a disc whose upper and lower edges are cut straight. */
+export function cyclops(parent:T.Object3D,x:number,z:number,date:T.Material,scale=1){
+ const lens=groupAt(parent,x,0,z)
+ const radius=3.63*scale,half=2.91*scale,edge=.22,height=.72
+ const columns=120,rows=20
+ const outline=(t:number):Pair=>{
+  // A soft minimum rounds the corners.
+  const s=abs(sin(t))/half,r=pow(pow(1/radius,28)+pow(s,28),-1/28)
+  return [r*cos(t),r*sin(t)]
  }
- const base=new T.Shape()
- base.absellipse(0,-.68*scale,.44*scale,.26*scale,0,tau,false,0)
- const opening=new T.Path()
- opening.absellipse(0,-.72*scale,.27*scale,.1*scale,0,tau,true,0)
- base.holes.push(opening)
- extrude(base)
+ put(lens,grid(columns,rows,(u,v)=>{
+  const [px,py]=outline(u*tau)
+  // Dome, then a polished edge down to the crystal.
+  const k=min(1,v*1.25),w=max(0,v*1.25-1)/.25
+  const lip=w*pi/2,inset=.09*(1-sin(lip))
+  const f=k*(1-inset/radius)
+  return [px*f,py*f,w?edge*pow(max(0,cos(lip)),.6):edge+(height-edge)*(1-k*k)]
+ }),MAT.crystal).renderOrder=3
+ put(lens,grid(columns,1,(u,v)=>{
+  const [px,py]=outline(u*tau),f=1-.1*v/radius
+  return [px*f,py*f,edge*(.3+.7*v)]
+ }),lensEdge).renderOrder=4
+ const flat=new T.Shape(Array.from({length:columns},(_,i)=>new T.Vector2(...outline(i*tau/columns))))
+ put(lens,new T.ShapeGeometry(flat),date,0,0,.01).renderOrder=2
+}
+
+/** Raised five-point coronet used on dials, crowns and clasps, 2.07 times as high as `scale`. */
+export function appliedCoronet(parent:T.Object3D,scale:number,material:T.Material){
+ const {outline,opening}=coronetOutline(),k=2.075*scale/CORONET,top=1.135*scale-PEARL*k
+ const place=(points:Pair[])=>points.map(([x,y])=>new T.Vector2(x*k,top+y*k))
+ const shape=new T.Shape(place(outline))
+ shape.holes.push(new T.Path(place(opening)))
+ put(parent,new T.ExtrudeGeometry(shape,{depth:.16,bevelThickness:.09,bevelSize:.05*k,bevelOffset:-.04*k,bevelSegments:3}),material)
+ for(const [x,y] of PEARLS)for(const side of x?[-1,1]:[1]){
+  const pearl=put(parent,new T.SphereGeometry(PEARL*k,24,16),material,side*x*k,top+y*k,.17)
+  pearl.scale.z=min(1.4,.17/(PEARL*k))
+ }
 }
