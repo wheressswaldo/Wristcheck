@@ -219,6 +219,8 @@ export interface Room {
 const PITCH=4
 /** Tail that is drawn back to clear both keepers. */
 const TAIL=30
+/** The fastest a link turns against the case, in radians per second. */
+const SWING=14
 
 export class BandRig {
  readonly watch:T.Object3D
@@ -537,9 +539,13 @@ export class BandRig {
   })
   strands.forEach(({half,nodes,stations,rest},i)=>{
    let last=0
-   const bend=rest.map((angle,k)=>{
+   const before=this.bends[i],most=SWING*room.seconds,bend=this.bends[i]=rest.map((angle,k)=>{
     const raw=drape.angle(nodes[k],nodes[k+1])-angle
-    return last=raw+2*pi*Math.round((last-raw)/(2*pi))
+    last=raw+2*pi*Math.round((last-raw)/(2*pi))
+    // A long clasp plate on a short link would whip around when the link snaps over.
+    const far=before?last-before[k]:0
+    if(Math.abs(far)<pi)last-=far-clamp(far,-most,most)
+    return last
    })
    const at=[0,...stations.slice(1).map((s,k)=>(s+stations[k])/2)]
    let k=0
@@ -556,6 +562,8 @@ export class BandRig {
   this.fill()
  }
  private coverTurn=0
+ /** How far each link of both halves is turned from the closed band. */
+ private bends:number[][]=[]
  /** Case first, then the band, then the clasp. */
  private shell:Shell[]=[]
  readonly plates:Plate[]=[]
