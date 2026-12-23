@@ -79,7 +79,8 @@ const watches:Record<WatchId,()=>Promise<Build>>={
  'ap-royaloak-41':royalOak('41'),
  'gs-snowflake':grandSeiko('snowflake'),
  'gs-shunbun':grandSeiko('shunbun'),
- 'patek-calatrava-6119r':async()=>(await import('./calatrava.ts')).calatrava
+ 'patek-calatrava-6119r':async()=>(await import('./calatrava.ts')).calatrava,
+ 'patek-nautilus-5711':async()=>(await import('./nautilus.ts')).nautilus
 }
 
 /** Fit a watch to another wrist. Only the band is rebuilt. */

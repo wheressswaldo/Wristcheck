@@ -109,6 +109,11 @@ const fragmentShader=`
   f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
  }
+ // Two scales of brush line. Each fades once it is finer than a pixel.
+ vec2 brush(float across,float along){
+  vec2 lines=vec2(noise(vec2(across*26.,along*.55)),noise(vec2(across*9.,along*.32)+7.))-.5;
+  return lines*(1.-smoothstep(vec2(.012,.04),vec2(.05,.16),vec2(fwidth(across))));
+ }
  vec3 reflected(vec3 v,vec3 n,vec3 out_,float r){
   vec3 d=reflect(-v,n);
   // Rays that dive below the part meet skin or a neighbouring link.
@@ -145,16 +150,19 @@ const fragmentShader=`
   #ifdef SATIN
    grain=normalize(vGrain-n*dot(vGrain,n)+1e-5);
    across=cross(n,grain);
+   // The lines run along the grain on every face, so a flank needs the
+   // coordinate that crosses its own grain. Rounded faces blend the two.
+   vec3 lie=abs(cross(dFdx(vLocal),dFdy(vLocal)));
    #ifdef ACROSS
-    vec2 q=vec2(vLocal.y,vLocal.x);
+    vec3 fibre=vec3(1.,0.,0.),flat_=vec3(0.,1.,0.),flank=vec3(0.,0.,1.);
+    float turn=lie.y/(lie.y+lie.z+1e-12);
    #else
-    vec2 q=vec2(vLocal.x,dot(vLocal,normalize(vGrainLocal)));
+    vec3 fibre=normalize(vGrainLocal),flat_=vec3(1.,0.,0.),flank=cross(flat_,fibre);
+    float turn=lie.x/(lie.x+length(lie.yz)+1e-12);
    #endif
-   // Two scales of brush line. Each fades once it is finer than a pixel.
-   float fine=noise(q*vec2(26.,.55))-.5,coarse=noise(q*vec2(9.,.32)+7.)-.5;
-   float w=fwidth(q.x);
-   fine*=1.-smoothstep(.012,.05,w);
-   coarse*=1.-smoothstep(.04,.16,w);
+   float along=dot(vLocal,fibre);
+   vec2 lines=mix(brush(dot(vLocal,flat_),along),brush(dot(vLocal,flank),along),smoothstep(.4,.6,turn));
+   float fine=lines.x,coarse=lines.y;
    n=normalize(n+grain*(.05*fine+.035*coarse));
    // Gaussian fan of mirror facets around the grain.
    light=reflected(v,n,up,r)*.2;

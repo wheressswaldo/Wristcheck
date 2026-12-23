@@ -30,6 +30,7 @@ export type WatchId =
  | 'gs-snowflake'
  | 'gs-shunbun'
  | 'patek-calatrava-6119r'
+ | 'patek-nautilus-5711'
 
 export interface WatchEntry {
  id: WatchId
@@ -580,6 +581,22 @@ export const WATCHES: WatchEntry[] = [
   metal: 'rose gold',
   case: [39, 46.9, 8.08],
   pinionHeight: 7.17,
+  beatRate: 28800
+ },
+ {
+  id: 'patek-nautilus-5711',
+  brand: 'Patek Philippe',
+  type: 'Sport',
+  name: 'Nautilus',
+  label: 'Nautilus 5711 · 40 mm',
+  title: 'Patek Philippe Nautilus',
+  caption: ['Nautilus', 'Steel, blue'],
+  reference: '5711/1A-010',
+  size: '40 mm',
+  material: 'Steel · Blue dial',
+  metal: 'steel',
+  case: [40, 43.5, 8.3],
+  pinionHeight: 6.97,
   beatRate: 28800
  }
 ]

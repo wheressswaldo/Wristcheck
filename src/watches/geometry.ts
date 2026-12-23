@@ -76,3 +76,70 @@ export function facets(parent:T.Object3D,faces:Point[][],material:T.Material){
  geometry.computeVertexNormals()
  return put(parent,geometry,material)
 }
+
+export type Surface=(p:number,q:number)=>Point
+type Bound=number|((p:number)=>number)
+
+/** Part of a surface. Its normals come from the surface, so neighbouring parts join without a seam. */
+export function patch(surface:Surface,nx:number,ny:number,at:(u:number,v:number)=>Pair){
+ const g=grid(nx,ny,(u,v)=>surface(...at(u,v))),n=g.attributes.normal
+ const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),e=.004
+ for(let i=0;i<n.count;i++){
+  const [p,q]=at(i%(nx+1)/nx,Math.floor(i/(nx+1))/ny)
+  a.set(...surface(p+e,q)).sub(c.set(...surface(p-e,q)))
+  b.set(...surface(p,q+e)).sub(c.set(...surface(p,q-e)))
+  a.cross(b).normalize()
+  if(a.dot(c.fromBufferAttribute(n,i))<0)a.negate()
+  if(a.lengthSq())n.setXYZ(i,a.x,a.y,a.z)
+ }
+ return g
+}
+
+/** Turn a sheet so that it faces a direction. Mirrored parts come out inside out, and shadows then fall on them. */
+export function facing(g:T.BufferGeometry,[x,y,z]:Point){
+ const n=g.attributes.normal,index=g.index
+ let sum=0
+ for(let i=0;i<n.count;i++)sum+=n.getX(i)*x+n.getY(i)*y+n.getZ(i)*z
+ if(sum>=0||!index)return g
+ for(let i=0;i<n.count;i++)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i))
+ for(let i=0;i<index.count;i+=3){
+  const a=index.getX(i)
+  index.setX(i,index.getX(i+1))
+  index.setX(i+1,a)
+ }
+ return g
+}
+
+export interface Hole {p:number;q:number;r:number}
+/** A surface around a round hole. P and Q are in millimetres, so the hole stays round. */
+export function pierced(surface:Surface,[p0,p1]:Pair,[from,to]:[Bound,Bound],{p,q,r}:Hole,step=.3){
+ const edge=(b:Bound,p:number)=>typeof b==='number'?b:b(p)
+ const count=(length:number)=>Math.max(2,Math.ceil(length/step))
+ const rows=count(Math.abs(edge(to,p)-edge(from,p)))
+ const side=(a:number,b:number)=>patch(surface,count(b-a),rows,(u,v)=>{
+  const x=a+(b-a)*u
+  return [x,edge(from,x)+(edge(to,x)-edge(from,x))*v]
+ })
+ const strip=(sign:number)=>patch(surface,48,rows,(u,v)=>{
+  const x=p-r*cos(u*pi),rim=q+sign*r*sin(u*pi),end=edge(sign<0?from:to,x)
+  const start=sign<0?Math.max(rim,end):min(rim,end)
+  return [x,start+(end-start)*v]
+ })
+ return [side(p0,p-r),side(p+r,p1),strip(-1),strip(1)]
+}
+/** Wall of a hole in a surface. Returns a group on its floor, whose Z axis points out of the hole. */
+export function bore(parent:T.Object3D,surface:Surface,{p,q,r}:Hole,depth:number,out:Point,wall:T.Material){
+ const e=.01,centre=new T.Vector3(...surface(p,q))
+ const along=new T.Vector3(...surface(p+e,q)).sub(centre),up=new T.Vector3(...surface(p,q+e)).sub(centre)
+ const normal=along.cross(up).normalize()
+ if(normal.dot(new T.Vector3(...out))<0)normal.negate()
+ put(parent,grid(64,3,(u,v)=>{
+  // The rim follows the surface and the floor is flat.
+  const rim=new T.Vector3(...surface(p+r*cos(u*tau),q+r*sin(u*tau)))
+  rim.addScaledVector(normal,-v*(depth+rim.clone().sub(centre).dot(normal)))
+  return [rim.x,rim.y,rim.z]
+ }),wall)
+ const floor=groupAt(parent,...centre.addScaledVector(normal,-depth).toArray())
+ floor.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal)
+ return floor
+}

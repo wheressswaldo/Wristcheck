@@ -137,7 +137,7 @@ export interface ClaspStyle {
 }
 
 /** Where the folding blades turn, as [S, H]. The first pin is on the 12 o'clock side, the last on the 6 o'clock side. */
-function fold(space:ClaspSpace,...pins:[number,number][]){
+export function fold(space:ClaspSpace,...pins:[number,number][]){
  space.group.userData.fold=pins.map(([s,h])=>{
   const {y,z}=space.surface(s,space.low+h)
   return new T.Vector3(0,y,z)

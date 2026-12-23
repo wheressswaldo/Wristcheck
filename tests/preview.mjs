@@ -63,7 +63,7 @@ async function desktop(){
  }
 
  // Search and brands
- assert.equal(await tiles(),31)
+ assert.equal(await tiles(),32)
  assert.equal(await page.locator('#brands button').count(),9)
  assert.ok(await page.locator('#brands').evaluate(e=>e.scrollWidth<=e.clientWidth))
  const query=page.locator('#query')
@@ -76,8 +76,8 @@ async function desktop(){
  await query.fill('no matching model')
  assert.equal(await tiles(),0)
  await page.getByRole('button',{name:'Show all watches'}).click()
- assert.equal(await tiles(),31)
- for(const [brand,count] of [['Tissot',4],['Patek Philippe',1],['Rolex',15]]){
+ assert.equal(await tiles(),32)
+ for(const [brand,count] of [['Tissot',4],['Patek Philippe',2],['Rolex',15]]){
   await page.locator('#brands').getByRole('button',{name:brand}).click()
   assert.equal(await tiles(),count,brand)
  }
@@ -180,13 +180,13 @@ async function phone(){
  assert.equal(await page.locator('#animate').isChecked(),false)
  // The full list closes once a watch is picked
  await page.locator('#browse').tap()
- assert.equal(await tiles(),31)
+ assert.equal(await tiles(),32)
  await picture('picker')
  await page.locator('#query').fill('olive')
  await page.locator('[data-model=rolex-day-date-40]').tap()
  assert.equal(await name(),'Rolex Day-Date')
  assert.ok(await page.locator('#browse').isVisible())
- assert.equal(await tiles(),31)
+ assert.equal(await tiles(),32)
  // Every tab fits, with nothing cut off or wider than the window
  for(const width of [390,360,320]){
   await page.setViewportSize({width,height:width===320?568:844})

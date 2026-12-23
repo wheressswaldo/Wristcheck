@@ -9,35 +9,56 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 ### Step 1 — Collect and verify references for the exact SKU
 - Record the exact reference number, case size, dial/bezel/band variant, and what distinguishes it from sibling models or other sizes.
 - Gather straight-on official product shots (for measurements and typography), side profiles (for thickness, lug droop, underside tuck, and crystal height), three-quarter angles (for bevels, end-links, and reflections), wrist shots (for apparent size and real-light reflections — never for measuring print, because perspective distorts layout), and macro close-ups of dial, bezel, and bracelet.
-- **Reject mismatched photos.** Verify the date position, seconds hand, bezel markings, and dial text before measuring from any image; search results routinely mix up references and complications. Keep private or working photos local (`*.local.*`, `sources/`, `reviews.local/`).
+- **Cover every part before you model it.** Collect: straight-on front (2000 px or more), dial macro, 9 o'clock profile, crown side, three-quarter from above and from below, first links, clasp closed and open, clasp engraving, caseback, and one wrist shot. A part without a photo is a guess, so write it down as one.
+- **Keep a photo index.** Save the photos in one local folder with a short README: what each file shows, its exact reference, its source link, and for the front photo the pinion position and pixels per mm. Mark photos of sibling models and use them for shape hints only. Dealer and auction sites often show macros that the maker does not.
+- **Reject mismatched photos.** Verify the date position, seconds hand, bezel markings, and dial text before measuring from any image; search results routinely mix up references and complications. Keep working photos in `reviews.local/` or name them `*.local.*`, which git ignores.
 
 ### Step 2 — Measure before modelling
 - **Measure every size independently.** Never assume smaller or larger sizes of the same model scale linearly — bezel width, date placement, texture pitch, lug length, and band taper often change per size.
 - **Use a consistent dimension datum.** Exclude crowns, pushers, projecting guards, and magnifiers from case width. Measure total height from the caseback to the top of the crystal (and note if lug tips drop below the caseback).
-- **Measure in mm from straight-on photos.** Divide known case width (mm) by pixel width to measure bezel OD, visible dial opening, case length, lug/attachment width, first visible band width, taper, subdial radii/centres, and window positions directly in the dial plane.
+- **Measure in mm from straight-on photos.** Divide the width in pixels by the known width in mm. This is the `scale` for `--pair`. Divide other pixel distances by it to measure bezel OD, visible dial opening, case length, lug/attachment width, first visible band width, taper, subdial radii/centres, and window positions directly in the dial plane.
+- **Know what the published size measures.** Some makers measure an octagonal or cushion case across the diagonal (the Nautilus: 10 to 4 o'clock) and leave out the crown. Scale the photo by the true definition, then check it against a second known size.
+- **Cancel camera tilt.** Measure the 12 and 6 o'clock sides separately and use their average. A front photo also foreshortens links that curve away, so read their length from a photo of the closed clasp.
+- **Unroll shapes that are not round.** Compare radius against angle for the photo and the render. This shows a 0.3 mm error at a corner that a side-by-side view hides.
 - **Separate facts from estimates.** Keep published or caliper-measured dimensions explicitly separate from visual estimates (corner radii, local slopes, texture scale, colour tint, reflection strength) in the review record.
 
 ### Step 3 — Build silhouette first, then details
 - Check recognisability with the brand name mentally hidden: verify case outline, bezel-to-dial ratio, lug sweep, crown/pusher profile, total height, and underside tuck before polishing micro-details.
-- Add the watch to [catalog.ts](../src/catalog.ts) with an accurate `pinionHeight` and `beatRate` (`28800`, `21600`, `'continuous'` or `null`), the `case` width, length and height, a `title` (the everyday name, brand first, on one line), the `metal` in plain words, and a `caption` of two short lines for the picker (about 13 letters each, and different from every other watch). Then add it to the `watches` table in [index.ts](../src/watches/index.ts). A catalogue entry without a builder is a type error.
+- Create `src/watches/<name>.ts` that exports `(a, b) => Group`. Start from the closest relative in section 4.
+- Add the id to `WatchId` and an entry to `WATCHES` in [catalog.ts](../src/catalog.ts): an accurate `pinionHeight` and `beatRate` (`28800`, `21600`, `'continuous'` or `null`), the `case` width, length and height, a `title` (the everyday name, brand first, on one line), the `metal` in plain words, and a `caption` of two short lines for the picker (about 13 letters each, and different from every other watch).
+- Add the loader to the `watches` table in [index.ts](../src/watches/index.ts). A catalogue entry without a builder is a type error.
+- Update the counts and lists in `tests/fit.test.mjs` and `tests/preview.mjs`. Make the thumbnail before you run `npm test`, which checks that it exists.
 
-### Step 4 — Generate a per-watch review pack and compare against photos
-Run the single-watch review command:
+### Step 4 — Compare with the photos
 
 ```sh
-node scripts/review-watches.mjs --watch <catalogue-id>
+node scripts/review-watches.mjs --watch <id>
+node scripts/review-watches.mjs --pair <id> front.jpg x=976 y=982 scale=31.4 span=30
+node scripts/review-watches.mjs --look <id> front angle clasp -.6:-1.2:20:0:6
 ```
 
-This creates a local folder under `reviews.local/<id>-*/` containing:
-- `dial.png` — 2160 × 2160 px at a 38.4 mm span (10× the pixel density of overview tiles).
-- `fit.png` — Front, Angle, Profile, Lugs, Strap end and Clasp at the minimum, default (17 cm) and maximum wrist sizes.
-- `review.md` — copied from [WATCH-REVIEW.md](WATCH-REVIEW.md) with `Status **Pending comparison**`.
+- `--watch` creates `reviews.local/<id>-*/` with `dial.png` (2160 px, 38.4 mm), `fit.png` (six views at the minimum, default and maximum wrist) and `review.md`, copied from [WATCH-REVIEW.md](WATCH-REVIEW.md).
+- `--pair` puts a straight-on photo and the model side by side at one scale. `x` and `y` are the pinion in photo pixels and `scale` is pixels per mm. Move with `down` and `right` in mm.
+- `--look` takes close-ups from half a metre away, like a product photo, so sizes in a close-up stay true. A view is one of `front wear angle profile left links inside back clasp` or `roll:tilt:span:down:right`, with roll and tilt in radians and the rest in mm. Use at most six views per call. Options: `cm=17`, `span=50`, `px=900`, `bare` to hide the arm, `lens=1` for the app's own camera, and `scene=0` to `scene=5` for Studio, Porsche 911, Bright daylight, Golden hour, Evening lounge and Night.
+- All pictures go to `reviews.local/`.
 
-Distinguish three separate states: **render generated**, **visual/runtime check**, and **photo comparison completed**. A passing test or clean contact sheet cannot establish visual accuracy. Leave `Status` as **Pending comparison** until the exact variant's renders have been compared side-by-side against verified photos.
+A passing test or a clean contact sheet does not establish accuracy. Leave `Status` as **Pending comparison** until the renders have been compared with verified photos.
 
-### Step 5 — Refresh thumbnails, check shared code, and run gates
+### Step 5 — Validate in rounds with a fresh reviewer
+
+The person or agent that built the model stops seeing its faults. Have someone else look for them, such as a subagent that has not seen the code being written. Plan three rounds: the first finds wrong shapes, the second wrong proportions and finishes, the third leftovers.
+
+1. Freeze a copy of the project, so that the reviewer and the fixes do not collide.
+2. Give the reviewer the frozen copy, the photo index, the commands above and this brief: find flaws, do not edit; compare the same angle at the same scale; measure in mm; check every part against its photo, then look for gaps, slivers, clipping, facets, seams and wrong shadows that need no photo; look from inside and behind with the arm hidden, at 13, 17 and 22 cm, and in more than one scene; confirm each finding in a second view; separate model faults from lighting.
+3. Ask for at most 18 findings, sorted by how visible they are, each with severity, photo, model, difference in mm, likely cause in the code and a fix with numbers. Ask also for what is correct, so that it is not changed by accident, and for general lessons.
+4. Fix from the top. Check each finding against the photo yourself first, because a reviewer can misread a reflection as a shape. Render the same views again.
+5. Put lessons that apply to other watches in this guide and facts about this watch in the catalogue. Then freeze again and start the next round with a new reviewer.
+
+Stop when a round finds nothing of high or medium severity that belongs to the model.
+
+### Step 6 — Refresh thumbnails, check shared code, and run gates
 - Run `node scripts/review-watches.mjs --thumbnails` to generate `public/watches/<id>.webp` and commit the affected WebP file(s).
-- If you modified shared geometry, materials, lettering, or bracelet code, save a baseline first and recheck every other model that uses that code.
+- Before you change shared geometry, materials, lettering or bracelet code, run `node scripts/review-watches.mjs 17` and copy the three `review-17-*.local.png` files to another folder. Run it again afterwards, compare, and run `--check` for all watches.
 - Check the watch at phone and desktop sizes, search for the full reference in the picker, and verify PNG export.
 - Run `npm test`, `npm run build`, and `node tests/preview.mjs`.
 - Record the verified dimensions, photo sources, and any model-specific quirks in [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md).
@@ -55,6 +76,7 @@ Distinguish three separate states: **render generated**, **visual/runtime check*
    - **Six o'clock transcription.** Transcribe the complete inscription verbatim, checking baseline curvature, spacing, and clearance from the ticks. Never substitute a case number for a dial code. If markings are unreadable in available photos, find a clearer photo or record them as **open** in `review.md`.
 4. **Recheck hand positions and movement.** Inspect a second hand position whenever a hand covers text or a counter. Tag the true running-seconds group with `name = 'seconds-hand'` and `userData.baseAngle` (on chronographs, tag the running-seconds subdial while parking the central chrono hand at 12).
 5. **Typography and canvas pitfalls.**
+   - Letter widths, spacing and pen width identify a wordmark. A line can have the right total width and still be wrong inside, so measure the clear gap between every pair of letters. Draw each letter from its skeleton, scale the path, then stroke it with a pen of even width in mm. Stroking inside a stretched canvas makes stems and bars unequal.
    - Use [dial-print.ts](../src/watches/dial-print.ts) for measured letterforms. Verify every required character exists in a glyph set before sharing it, and use a dedicated outline for distinctive wordmarks.
    - Skip omitted minute marks *before* saving or rotating the 2D canvas context so an early loop exit never shifts subsequent dial text.
    - Keep the dial plate, printed ink, and 3D reflective applied furniture separate; verify that heavy dial textures (waffle, tapisserie, hobnail, sunburst) do not swallow thin printed strokes.
@@ -76,9 +98,20 @@ Distinguish three separate states: **render generated**, **visual/runtime check*
 - **Normals, seams, and mirroring.**
   - Weld `polar()` / lathe seam normals by averaging `u = 0` and `u = 1` vertex normals at each profile height to eliminate vertical reflection pinches at 12 o'clock. Match adjacent segment counts on thin concentric parts.
   - Check face winding with a one-sided material; a two-sided mirror hides reversed faces.
-  - Never mirror organic or procedural geometry with negative scale (`scale.set(-1, 1, 1)`), which flips winding and creates Rorschach symmetry on organic textures. Emit signed vertex coordinates directly.
+
+- **Draw a scoop, notch or cut as one line in plan.** Let every height follow that line and drop the wall from it. Interpolating a different outline at each height leaves fins and black slivers.
+- **Sink holes, screws and pins into the surface.** Cut the opening with `pierced`, build its wall with `bore` and put the screw head on the floor. A disc laid on the surface reads as a button. Keep `MAT.darkVoid` for gaps of about 0.15 mm and give wider gaps shaded steel walls.
+- **Offset facetted bezels as true parallels.** Reduce the radius of every side and corner arc by the same amount and split the mesh at the corners. The mitres then stay sharp on every ring. Most bezels also have a stepped ring between the opening and the dial. Leaving it out makes the dial look too deep.
+- **Model the backs that you can see from the front.** The gap behind a crown, the neck and the start of its scallops show in the plain front view.
+- **Mirrored parts must face outward.** Never mirror with a negative scale. Compute the mirrored points and wrap the sheet in `facing`, because reversing one axis turns it inside out. A sheet that faces inward looks right until shadows fall on it, because the shadow offset follows the normal.
+- **Polished surfaces show every shortcut.** Give domes and cushions normals from their formula, add points along straight edges of a swelling part, and give each rolled edge its own four or five rows. Averaged normals on long triangles show as creases.
+- **Rolled corners.** The corner radius of an outline has to be larger than the roll or bevel that runs around it, or the edge folds over itself.
 
 ### Bracelets, Straps & End-Links
+- **Look at one joint in an oblique macro.** Real joints usually step down to a rounded knuckle that tucks under the next link. Two equal rounded ends read as a hairline.
+- **Straps.** Use `buildStrap` with `new BandPath(wristCurve(a, b, y, z, clearance))` between lugs, or `integratedCurve` when the strap continues the case. Set the width at lugs and buckle, thickness, padding, `round` (small values give flat faces) and `rolled` for the loop around the spring bar. See `calatrava.ts` for grained leather, `tank.ts` for calf on a rectangular case and `prx.ts` for textured rubber.
+- **Check that nothing pokes through.** The first link needs room inside the lugs. Look at the side of each lug at all three wrist sizes, and at the pin or screw in it.
+- **Taper.** Many integrated bracelets lose most of their width in the first four or five links and then stay level. Measure the width at every joint in the photo.
 - **Solid end links.** The end link starts hidden under the bezel (`start`) and follows the lugs (`top`) before it bends down to the first link. It has to fill the space between the lugs at every wrist size, with no skin showing from the strap end.
 - **Staggered rows.** `buildBracelet` clips each row to the band, so a row that trails by half a link starts and ends with a half link. Set `lag` on the column instead of writing another loop.
 - **Start from the shared band builders** (section 4). Each link is one continuous surface with rolled ends, so its highlight moves the way it does on the real bracelet. A flat plate over a rounded core shows a bright line where the two meet.
@@ -93,7 +126,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 
 | File | What it gives you |
 | --- | --- |
-| [geometry.ts](../src/watches/geometry.ts) | `grid`, `polar`, `slab`, `facets`, `coin`, `wire` and `put` for cases, bezels, hands and markers |
+| [geometry.ts](../src/watches/geometry.ts) | `grid`, `polar`, `slab`, `facets`, `coin`, `wire` and `put` for cases, bezels, hands and markers. `patch` for part of a surface with exact normals, `pierced` for a surface around a round hole, `bore` for the wall and floor of that hole, `facing` to turn a mirrored sheet outward |
 | [case.ts](../src/watches/case.ts) | `buildLugs` and `crownGuard`. They cover round cases with separate lugs |
 | [links.ts](../src/watches/links.ts) | `Links` collects link geometry into one mesh per material. `BandPath` places links around the wrist |
 | [bracelet.ts](../src/watches/bracelet.ts) | `buildBracelet` for rows of links, `buildPlates` for links that span the full width |
@@ -102,6 +135,15 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [clasp.ts](../src/watches/clasp.ts) | `ClaspSpace` and `Piece` for clasps with hinged parts, and every finished clasp |
 | [metal.ts](../src/watches/metal.ts), [materials.ts](../src/watches/materials.ts) | Metals, ceramic, crystal, lume and leather |
 | [reflections.ts](../src/reflections.ts) | The studio that metals reflect. A change here affects every watch |
+
+| Closest relative | Start from |
+| --- | --- |
+| Round diver or GMT, rotating bezel with ceramic insert and pip | `submariner.ts`, `blackbay.ts` |
+| Round sport or dress watch on a bracelet | `datejust.ts`, `grandseiko.ts` |
+| Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
+| Round dress watch on leather | `calatrava.ts` |
+| Rectangular or square case | `tank.ts`, `santos.ts` |
+| Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts` |
 
 **Wrist size.** Build the band inside `fitBand(root, a, b, build)`. The app then calls `refit` for a new wrist size and rebuilds the band alone. Nothing outside that callback may depend on `a` or `b`.
 
@@ -120,9 +162,12 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 
 ## 5. Materials, Lighting, Lume & Anti-Aliasing
 
+- **One finish per face.** Decide polished or brushed for each face from an oblique photo, by looking for grain. Small concave cuts and bevels are often polished in the middle of brushed parts.
+- **Fine print.** Paint it as an `alphaMap` over one solid colour, on a material without metalness and on its own layer above the dial. A colour map with clear areas turns grey as it shrinks. Compare its brightness at normal viewing size, not in a close-up.
+- **Polished parts that look black.** The metal darkens reflections that dive toward the wrist. Give a part that looks past the wrist, such as the cut at the end of a case, an `outward` attribute along its own normal.
 - **Flat dial furniture.** Flat hands and markers share one normal, so they flip between dark grey and white as a whole. Give them the `hand` finish, which tilts the normals slightly outward and lets a highlight sweep across.
 - **Brushing.** `satin` brushes along the bracelet and `satinAcross` along X. The shader spreads the reflection across the grain and fades the lines once they are finer than a pixel. Do not add a brushed texture on top.
-- **Alloys.** Pick the alloy and finish with `metal(alloy, finish)` from [metal.ts](../src/watches/metal.ts). Reuse an existing alloy, so solid gold and two-tone models match. Judge colour on a brushed face, in the default wearing pose as well as at an angle, and in the Studio and Bright daylight scenes.
+- **Alloys.** Pick the alloy and finish with `metal(alloy, finish)` from [metal.ts](../src/watches/metal.ts). Reuse an existing alloy, so solid gold and two-tone models match. Judge colour on a brushed face, in the default wearing pose as well as at an angle, and in the Studio and Bright daylight scenes. Compare a dial gradient with at least three photos, at several distances from the centre.
 
 | Material | Code | Used for |
 | --- | --- | --- |
@@ -161,10 +206,12 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 
 | Command | What it enforces automatically |
 | --- | --- |
-| `npm test` | Catalogue structure, unique IDs, valid `pinionHeight` / `beatRate`, matching `public/watches/<id>.webp` thumbnails, dial viewport centring, and wrist circumference geometry. |
+| `npm test` | Catalogue structure, counts and unique IDs, valid `pinionHeight` and `beatRate`, one thumbnail per watch, limits and direction of wrist rotation, and wrist circumference. |
 | `npm run build` | TypeScript compilation (`tsc --noEmit`) and production Vite bundle (`dist/`). |
-| `node tests/preview.mjs` | Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. |
+| `node tests/preview.mjs` | Run `npm run build` first. Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. |
 | `node scripts/review-watches.mjs --watch <id>` | Generates `reviews.local/<id>-*/dial.png`, `fit.png`, and `review.md` (**Pending comparison**) and checks the built 3D mesh for a live `seconds-hand` (when `beatRate !== null`), finite vertex positions (no `NaN`), and non-negative scales. |
+| `node scripts/review-watches.mjs --look <id> <view …>` | Close-ups from a product photo's distance, in any scene, with or without the arm. |
+| `node scripts/review-watches.mjs --pair <id> <photo> x= y= scale=` | A straight-on photo beside the model at the same scale. |
 | `node scripts/review-watches.mjs [cm]` | Full-catalogue comparison sheets (`review-<cm>-<view>.local.png`) for cross-model and regression checks. |
 | `node scripts/review-watches.mjs --check [id …]` | Bands, clasp and seconds hand present, finite vertices, no negative scales, and nothing sinking into a 13, 17 or 22 cm wrist. |
 | `node scripts/review-watches.mjs --thumbnails [id …]` | Regenerates picker WebP thumbnails under `public/watches/`. |

@@ -8,35 +8,62 @@ import {WATCHES} from '../src/catalog.ts'
 //  --watch <id>         review pack for one watch
 //  --check [id …]       faults in the models of those watches, or of all
 //  --thumbnails [id …]  picker images for those watches, or for all
+//  --look <id> [cm=17] [span=50] [px=900] [scene=0] [lens=] [bare] <view …>
+//                       close-ups for comparing with photos. A view is a name from
+//                       VIEWS or roll:tilt:span:down:right, in radians and mm. The camera
+//                       stands half a metre away. lens=1 gives the camera of the app
+//  --pair <id> <photo> x=… y=… scale=… [span=20] [down=0] [right=0]
+//                       a straight-on photo beside the model at the same scale. x and y
+//                       are the pinion in photo pixels, scale is pixels per mm
 //  [cm]                 contact sheets of every watch at that wrist size
-const [mode='17',...ids]=process.argv.slice(2),[id]=ids
+const [mode='17',...rest]=process.argv.slice(2),closeUp=['--look','--pair'].includes(mode)
+const ids=closeUp?rest.slice(0,1):rest,[id]=ids
 const entry=WATCHES.find(w=>w.id===id)
-if(mode==='--watch'&&!entry)throw Error('Expected --watch followed by one catalogue ID')
+if((mode==='--watch'||closeUp)&&!entry)throw Error('Expected '+mode+' followed by one catalogue ID')
 const unknown=ids.filter(id=>!WATCHES.some(w=>w.id===id))
 if(unknown.length)throw Error('Not in the catalogue: '+unknown.join(', '))
 const sheetSize=Number(mode)
-if(!['--watch','--thumbnails','--check'].includes(mode)&&!(sheetSize>=13&&sheetSize<=22))throw Error('Expected a wrist size from 13 to 22 cm')
+if(!closeUp&&!['--watch','--thumbnails','--check'].includes(mode)&&!(sheetSize>=13&&sheetSize<=22))throw Error('Expected a wrist size from 13 to 22 cm')
 
 // Name, roll, tilt, visible height in mm and how far to move the view down.
 const FRONT=['Front',0,0,64],ANGLE=['Angle',-.64,.42,64],PROFILE=['Profile',.08,-1.28,64]
 const PACK=[FRONT,ANGLE,PROFILE,['Lugs',.95,.35,50],['Strap end',1.35,.08,70],['Clasp',2.85,0,90,-12]]
+const VIEWS={front:[0,0],wear:[-.16,.08],angle:[-.64,.42],profile:[.08,-1.28],left:[.08,1.28],links:[.85,.35],inside:[2.5,.5],back:[3.14,.5],clasp:[-3.14,0]}
+const option=(name,value)=>{
+ const text=rest.find(a=>a.startsWith(name+'='))?.slice(name.length+1)??value
+ if(!Number.isFinite(+text))throw Error('Expected a number for '+name)
+ return +text
+}
 
 /** Runs in the page. */
-function install(){
+function install({lens,bare}){
  const {viewer,show}=window.wristcheck
  viewer.pause()
  viewer.queue=()=>{}
  // Ignore the controls, which cover part of the window.
  viewer.inset={top:0,right:0,bottom:0,left:0}
  const canvas=viewer.renderer.domElement,{camera}=viewer,offset=camera.setViewOffset.bind(camera)
- let shown='',down=0
- camera.setViewOffset=(w,h,x,y,fullW,fullH)=>offset(w,h,x,y+down*h,fullW,fullH)
- window.shot=async(id,cm,px,[,roll,tilt,span,shift=0])=>{
+ let shown='',down=0,right=0
+ camera.setViewOffset=(w,h,x,y,fullW,fullH)=>offset(w,h,x+right*w,y+down*h,fullW,fullH)
+ const wide=Math.tan(camera.fov*Math.PI/360)
+ let factor=1
+ if(lens!==1){
+  // Product photos are taken from far away. Step back and zoom in by the same factor.
+  let z=camera.position.z
+  Object.defineProperty(camera.position,'z',{get:()=>z*factor,set(value){z=value}})
+  camera.near=20
+ }
+ window.shot=async(id,cm,px,[,roll,tilt,span,shift=0,across=0])=>{
   if(shown!==id+cm)await show(id,cm)
   shown=id+cm
   const {width,height}=viewer.preset
   Object.assign(viewer,{roll,tilt,preset:{...viewer.preset,angle:0},zoom:Math.max(width,height)/span})
   down=shift/span
+  right=across/span
+  // Closer up, the lens has to grow, or the lower parts of the watch shrink.
+  factor=lens||Math.max(1,250/span)
+  camera.fov=2*Math.atan(wide/factor)*180/Math.PI
+  if(bare)viewer.armModel.visible=false
   viewer.renderer.setPixelRatio(1)
   viewer.renderer.setSize(px,px,false)
   viewer.draw(true)
@@ -70,6 +97,18 @@ function install(){
   const url=(await window.shot(id,17,px,['',0,0,span])).toDataURL('image/webp',.9)
   hidden.forEach(o=>{o.visible=true})
   return url
+ }
+ /** The photo on the left and the model on the right, at one scale. */
+ window.pair=async(id,px,photo,{x,y,scale,span,down,right})=>{
+  const image=new Image()
+  image.src=photo
+  await image.decode()
+  const sheet=document.createElement('canvas'),c=sheet.getContext('2d'),half=span*scale/2
+  sheet.width=2*px+4
+  sheet.height=px
+  c.drawImage(image,x+right*scale-half,y+down*scale-half,2*half,2*half,0,0,px,px)
+  c.drawImage(await window.shot(id,17,px,['',0,0,span,down,right]),px+4,0)
+  return sheet.toDataURL()
  }
  /** Faults that a picture can hide. */
  window.check=async(id,ticking)=>{
@@ -120,7 +159,8 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(server.resolvedUrls.local[0])
  await page.waitForFunction(()=>window.wristcheck)
- await page.evaluate(install)
+ await page.evaluate(install,{lens:closeUp?option('lens',0):1,bare:rest.includes('bare')})
+ if(option('scene',0))await page.evaluate(i=>window.wristcheck.viewer.setScene(i),option('scene',0))
  const check=({id,beatRate})=>page.evaluate(a=>window.check(...a),[id,beatRate!==null])
  const sheet=(...args)=>page.evaluate(a=>window.sheet(...a),args)
 
@@ -132,6 +172,24 @@ try{
    await check(watch)
    console.log(watch.id+' passed')
   }
+ }else if(mode==='--look'){
+  const cm=option('cm',17),span=option('span',50)
+  const views=rest.slice(1).filter(a=>VIEWS[a]||a.includes(':')).map(name=>{
+   const [roll,tilt,size=span,down=0,right=0]=VIEWS[name]??name.split(':').map(Number)
+   return [name,roll,tilt,size,down,right]
+  })
+  if(!views.length||views.flat().some(v=>Number.isNaN(v)))throw Error('Expected at least one view, such as front or -.6:-1.2:20:0:6')
+  mkdirSync('reviews.local',{recursive:true})
+  save(`reviews.local/look-${id}-${Date.now()}.png`,await sheet(views.map(view=>({id,cm,view,label:view[0]+' / '+cm+' cm'})),Math.min(3,views.length),option('px',900)))
+ }else if(mode==='--pair'){
+  const file=rest[1],kind=file.endsWith('.png')?'png':file.endsWith('.webp')?'webp':'jpeg'
+  const photo=`data:image/${kind};base64,`+readFileSync(file).toString('base64')
+  const at=Object.fromEntries(Object.entries({x:'',y:'',scale:'',span:20,down:0,right:0}).map(([name,value])=>{
+   if(value===''&&!rest.some(a=>a.startsWith(name+'=')))throw Error('Expected '+name+'=')
+   return [name,option(name,value)]
+  }))
+  mkdirSync('reviews.local',{recursive:true})
+  save(`reviews.local/pair-${id}-${Date.now()}.png`,await page.evaluate(a=>window.pair(...a),[id,1000,photo,at]))
  }else if(mode==='--watch'){
   await check(entry)
   mkdirSync('reviews.local',{recursive:true})

@@ -2,6 +2,12 @@
 
 Status **Pending comparison**. Record who checked the images and when. Keep the first pass and link the corrected pass.
 
+| Round | Reviewer | Frozen copy or date | High, medium and low findings | Fixed and rechecked |
+| --- | --- | --- | --- | --- |
+| 1 | | | | |
+| 2 | | | | |
+| 3 | | | | |
+
 ## Evidence
 
 - Exact version, identifiers, distinguishing features and differences from related models
