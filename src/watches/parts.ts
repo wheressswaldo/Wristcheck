@@ -142,18 +142,21 @@ export function oysterBracelet(root:T.Group,a:number,b:number,polishedCenter=fal
    function endLink(u:number,v:number):Point{
     const y=14+(endY-14)*v
     const d=Math.max(0,y-startY+5.4)
-    const z=startZ+5.19-.12*d-.054*d*d-.68*pow(v,14)-.23*pow(2*u-1,4)
+    const z=startZ+5.19-.12*d-.054*d*d-.28*pow(v,12)-.12*pow(2*u-1,6)
     return [x+width*(u-.5),y,z]
    }
    put(p,grid(24,84,endLink),face)
-   for(const side of [0,1])put(p,grid(4,84,(u,v)=>{
-    const [px,y,z]=endLink(side,v)
-    return [px,y,z-u*3.7]
-   }),sideMetal)
+   for(const side of [0,1]){
+    const outerFlank=(row===-1&&side===0)||(row===1&&side===1)
+    put(p,grid(4,84,(u,v)=>{
+     const [px,y,z]=endLink(side,v)
+     return [px,y,z-u*3.25]
+    }),outerFlank?sideMetal:face)
+   }
    put(p,grid(24,32,(u,v)=>{
     const [px,y,z]=endLink(u,1)
-    return [px,y+.84*sin(v*pi),z-3.7*v]
-   }),sideMetal)
+    return [px,y+.38*sin(v*pi),z-3.25*v]
+   }),face)
    const n=Math.max(4,Math.round(len/6.35)),pitch=len/n
    for(let i=0;i<n;i++){
     const s=i*pitch+(row?0:pitch*.49)
@@ -164,10 +167,10 @@ export function oysterBracelet(root:T.Group,a:number,b:number,polishedCenter=fal
     const w=row?width-1.18*taper:width-1.64*taper
     const h=from.distanceTo(to)
     const g=grid(28,88,(u,v)=>{
-     const t=v*tau, y=Math.sign(sin(t))*pow(abs(sin(t)),.68)
-     const z=Math.sign(cos(t))*pow(abs(cos(t)),.68)
-     const d=1-.055*pow(2*u-1,2)-.072*pow(2*u-1,10)
-     return [(u-.5)*(w-.18*y*(1-taper)),y*(h-.05)*.5*d,1.66*z*d]
+     const t=v*tau, y=Math.sign(sin(t))*pow(abs(sin(t)),.30)
+     const z=Math.sign(cos(t))*pow(abs(cos(t)),.22)
+     const d=1-.022*pow(2*u-1,2)-.045*pow(2*u-1,10)
+     return [(u-.5)*(w-.14*y*(1-taper)),y*(h-.08)*.5*d,1.62*z*d]
     })
     const o=put(p,g,face,row*(7.45-1.41*taper),mid.y,mid.z+(row?0:.09))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)

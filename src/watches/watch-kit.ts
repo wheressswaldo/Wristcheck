@@ -89,22 +89,21 @@ export function metalShader(kind:number,alloy=0xffffff){
     env=mix(vec3(dot(env,vec3(.2126,.7152,.0722))),env,.36);
 
     #if MK == 1 || MK == 4
-     float g=fract(sin(dot(floor(L.xy*vec2(120.,2.)),vec2(.357,51.13)))*4321.);
-     float br=.107+.62*band(y,.37,.19,.19)+.63*band(y,-.51,.25,.22)
-       +.69*band(y,.96,.15,.13)+.069*band(x,-.38,.48,.45)
-       +.32*band(y,-.06,.14,.13)+.29*band(y,-.92,.095,.09);
-     // Keep top faces richly satin-brushed while bevels/edges catch crisp metallic specular contrast (like Submariner!)
-     l=mix(l,br*(1.+.23*(g-.5)/(1.+35.*fwidth(L.x))),.84*smoothstep(.15,.8,abs(normalize(cross(dFdx(L),dFdy(L))).z)));
+     float g=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
+     // Rich metallic anisotropic brushed steel: deep steel shadows + broad softbox sweep (no chalky floor, no water ripples).
+     float br=.045+.66*band(y,.32,.28,.26)+.44*band(x,-.36,.30,.28)+.22*band(y,-.54,.32,.30)+.06*smoothstep(-.5,.9,r.y);
+     float face=smoothstep(.08,.55,abs(normalize(cross(dFdx(L),dFdy(L))).z));
+     l=mix(l,br*(1.+.20*(g-.5)/(1.+30.*fwidth(L.x))),.90*face);
      vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
-     vec3 color=vec3(.014)+base*l*(MK==4?.62:.68);
-     color=mix(color,color*(MK==4?.70:.72)+env*(MK==4?.28:.34),locationMix);
+     vec3 color=vec3(.016)+base*l*(MK==4?.64:.70);
+     color=mix(color,color*(MK==4?.72:.74)+env*(MK==4?.26:.30),locationMix);
     #elif MK == 16
-     // Diffuse studio strips on the fine satin of articulated links.
-     float grain=fract(sin(dot(floor(L.xy*vec2(95.,2.)),vec2(.357,51.13)))*4321.);
-     float satin=.17+.40*band(y,.42,.32,.34)+.31*band(y,-.55,.30,.32)+.10*r.z;
-     satin*=1.+.26*(grain-.5)/(1.+21.*fwidth(L.x));
-     vec3 color=vec3(.94,.96,1.)*mix(satin,l,.12)*.76;
-     color=mix(color,color*.72+env*.30,locationMix);
+     // Matches brushed steel case lugs exactly: deep metallic shadows + broad satin softbox sweep, zero mirror-ripple bleed.
+     float grain=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
+     float satin=.045+.66*band(y,.32,.28,.26)+.44*band(x,-.36,.30,.28)+.22*band(y,-.54,.32,.30)+.06*smoothstep(-.5,.9,r.y);
+     satin*=1.+.20*(grain-.5)/(1.+28.*fwidth(L.x));
+     vec3 color=vec3(.016)+vec3(.96,.98,1.)*satin*.70;
+     color=mix(color,color*.74+env*.30,locationMix);
     #elif MK == 2 || MK == 18
      float g=fract(sin(dot(floor(L.xy*vec2(2.,120.)),vec2(51.13,.357)))*4321.);
      float br=.026+.74*band(x,.34,.17,.16)+.70*band(x,-.48,.22,.19)
@@ -478,7 +477,7 @@ export function buildThreeLinkBracelet(
     const w=row?ow:cw
     const o=groupAt(p,xPos,mid.y,mid.z+(row?0:.08))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    braceletLink(o,row?outerMat:centerMat,w,Math.max(.4,h-.06),linkThick,.73,.36)
+    braceletLink(o,row?outerMat:centerMat,w,Math.max(.4,h-.06),linkThick,.26,.28)
     // Optional vintage rivet pin heads on outer link flanks (Black Bay 58)
     if(riveted&&row!==0&&i>=0&&i<5){
      coin(o,sideMat,.52,-.175,.35,row*(w*.5+.04),0).rotation.y=pi/2

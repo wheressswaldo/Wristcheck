@@ -217,7 +217,7 @@ function buildBracelet(root:T.Group,spec:JubileeFit & Pick<DressSpec,'metal'>,a:
     const o=groupAt(p,xPos,mid.y,mid.z+(isOuter?0:.14))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
     if(jubilee)braceletLink(o,isOuter?satin:polish,w,h-(isOuter?.06:.04),isOuter?2.76:2.92,isOuter?.82:.96,isOuter?.34:.2)
-    else braceletLink(o,isOuter?satin:polish,w,h-.06,president?3.03:3.18,president?.94:.68,president?.24:.35)
+    else braceletLink(o,isOuter?satin:polish,w,h-.06,president?3.03:3.18,president?.94:.26,president?.24:.28)
    }
   }
  }
