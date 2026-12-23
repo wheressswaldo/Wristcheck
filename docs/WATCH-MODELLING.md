@@ -101,6 +101,7 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
 
 - **Draw a scoop, notch or cut as one line in plan.** Let every height follow that line and drop the wall from it. Interpolating a different outline at each height leaves fins and black slivers.
 - **Sink holes, screws and pins into the surface.** Cut the opening with `pierced`, build its wall with `bore` and put the screw head on the floor. A disc laid on the surface reads as a button. Keep `MAT.darkVoid` for gaps of about 0.15 mm and give wider gaps shaded steel walls.
+- **Ceramic bezel numerals are recessed.** They are moulded into the ceramic and only the recess keeps its metal. Pass the outlines to `engravedInsert` in [engraving.ts](../src/watches/engraving.ts), which cuts them 0.13 mm deep, with a `coated` metal. Look up the metal for each reference: platinum on the steel Rolex models, pink gold on the Root Beer. Aluminium inserts (Black Bay, Speedmaster) are printed, so leave those flat.
 - **Offset facetted bezels as true parallels.** Reduce the radius of every side and corner arc by the same amount and split the mesh at the corners. The mitres then stay sharp on every ring. Most bezels also have a stepped ring between the opening and the dial. Leaving it out makes the dial look too deep.
 - **Model the backs that you can see from the front.** The gap behind a crown, the neck and the start of its scallops show in the plain front view.
 - **Mirrored parts must face outward.** Never mirror with a negative scale. Compute the mirrored points and wrap the sheet in `facing`, because reversing one axis turns it inside out. A sheet that faces inward looks right until shadows fall on it, because the shadow offset follows the normal.
@@ -127,6 +128,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | File | What it gives you |
 | --- | --- |
 | [geometry.ts](../src/watches/geometry.ts) | `grid`, `polar`, `slab`, `facets`, `coin`, `wire` and `put` for cases, bezels, hands and markers. `patch` for part of a surface with exact normals, `pierced` for a surface around a round hole, `bore` for the wall and floor of that hole, `facing` to turn a mirrored sheet outward |
+| [engraving.ts](../src/watches/engraving.ts) | `engravedInsert` for a ceramic insert with recessed, metal-filled numerals, `glyphRecess`, `discRecess` and `plainRecess` for the markings, `around` to place them |
 | [case.ts](../src/watches/case.ts) | `buildLugs` and `crownGuard`. They cover round cases with separate lugs |
 | [links.ts](../src/watches/links.ts) | `Links` collects link geometry into one mesh per material. `BandPath` places links around the wrist |
 | [bracelet.ts](../src/watches/bracelet.ts) | `buildBracelet` for rows of links, `buildPlates` for links that span the full width |
@@ -173,6 +175,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | --- | --- | --- |
 | Stainless steel | `metal('steel', …)` | Every steel model |
 | White gold | `metal('whiteGold', …)` | Fluted bezels on steel Rolex models |
+| Platinum | `metal('platinum', …)` | Numerals of ceramic bezels |
 | High-intensity titanium | `metal('titanium', …)` | Grand Seiko, PRX 38 |
 | Rolex 18k yellow gold | `metal('yellowGold', …)` | Day-Date 36 and yellow Rolesor |
 | Rolex 18k Everose gold | `metal('everose', …)` | Day-Date 40, Root Beer |

@@ -15,6 +15,7 @@ export const metalLight={
 export const ALLOYS={
  steel:0xdadbdb,
  whiteGold:0xdcd9d2,
+ platinum:0xe2e0dc,
  titanium:0xc4bfb9,
  yellowGold:0xf3cf8a,
  everose:0xf0c3a9,
@@ -41,6 +42,7 @@ const FINISHES={
  satin:{roughness:.21,spread:.36},
  satinAcross:{roughness:.21,spread:.36,across:true},
  frosted:{roughness:.44},
+ coated:{roughness:.5},
  hand:{roughness:.1,crowned:true}
 } satisfies Record<string,Finish>
 type FinishName=keyof typeof FINISHES

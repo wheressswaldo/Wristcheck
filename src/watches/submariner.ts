@@ -1,10 +1,11 @@
 import * as T from 'three'
-import {SVGLoader} from 'three/addons/loaders/SVGLoader.js'
 import {jubilee,oyster} from './bracelet-styles.ts'
 import {oysterlock} from './clasp.ts'
 import type {Fit} from './bracelet-styles.ts'
 import {buildLugs,crownGuard} from './case.ts'
 import {inscription} from './dial-print.ts'
+import {around,discRecess,engravedInsert,glyphRecess,plainRecess} from './engraving.ts'
+import type {Recess} from './engraving.ts'
 import {box,coin,grid,groupAt,polar as basePolar,put,slab,tau,wire as baseWire} from './geometry.ts'
 import type {Pair} from './geometry.ts'
 import {MAT,canvasTex as map,sharedStd} from './materials.ts'
@@ -18,6 +19,8 @@ const polar=(profile:Pair[],flutes=0,depth=0)=>basePolar(profile,flutes,depth,fl
 const {steel:mirror,steelHand,crystal,chromalight:snow,darkVoid:dark}=MAT
 const machined=metal('steel','soft'),black=ceramic(0x030304)
 const rose=metal('everose','polish'),roseHand=metal('everose','hand')
+// What the coating leaves in the numerals of a ceramic insert.
+const platinumFill=metal('platinum','coated'),roseFill=metal('everose','coated')
 const rosePrint=sharedStd({color:0xffd1b8,metalness:.31,roughness:.42,emissive:0x6b3825})
 function arrow(color:number,emissive:number){
  return sharedStd({color,metalness:.38,roughness:.23,emissive})
@@ -169,13 +172,14 @@ function scallopedRim(p:T.Object3D,edge:T.Material){
 }
 function bezel(p:T.Object3D,gmt?:GMT){
  const gold=gmt==='chnr'
- const engraving=gold?rosePrint:print
  put(p,polar([[18.3,8.13],[19.67,8.15],[19.67,8.55],[18.9,8.62]]),dark)
  scallopedRim(p,gold?rose:machined)
  put(p,polar([[19.37,10.04],[19.45,10.71],[19.34,10.84],[19.21,10.86]]),gold?rose:mirror)
- put(p,polar([[19.29,10.8],[19.28,10.87],[15.47,11.66],[15.39,11.56]]),gmt?gmtFinishes[gmt].insert:black)
+ const insert=gmt?gmtFinishes[gmt].insert:black
+ put(p,polar([[19.29,10.8],[19.28,10.87]]),insert)
+ put(p,polar([[15.47,11.66],[15.39,11.56]]),insert)
  put(p,polar([[15.44,11.62],[15.36,11.70],[15.31,11.71],[15.14,11.71],[15.09,11.70],[14.96,11.57],[14.96,11.32],[14.89,11.30]]),machined)
- // Stamped numerals with radiused outer corners and smaller counters.
+ // Numerals with radiused outer corners and smaller counters.
  const glyphs:Record<string,string>={
   '0':'M-18 -50 H18 Q30 -50 30 -38 V38 Q30 50 18 50 H-18 Q-30 50 -30 38 V-38 Q-30 -50 -18 -50 Z M-12 -35 Q-15 -35 -15 -32 V32 Q-15 35 -12 35 H12 Q15 35 15 32 V-32 Q15 -35 12 -35 Z',
   '1':'M-7 -50 H7 V50 H-7 Z',
@@ -186,47 +190,31 @@ function bezel(p:T.Object3D,gmt?:GMT){
   '8':'M-18 -50H18Q30 -50 30 -38V-10Q30 -3 24 0Q30 3 30 10V38Q30 50 18 50H-18Q-30 50 -30 38V10Q-30 3 -24 0Q-30 -3 -30 -10V-38Q-30 -50 -18 -50Z M-15 -35V-7H15V-35Z M-15 7V35H15V7Z',
   '5':'M-29 -50 H29 V-35 H-14 V-10 H18 Q30 -10 30 2 V38 Q30 50 18 50 H-18 Q-30 50 -30 38 V21 H-15 V32 Q-15 35 -12 35 H12 Q15 35 15 32 V8 Q15 5 12 5 H-29 Z'
  }
- function digit(obj:T.Group,id:string,x:number){
-  const paths=new SVGLoader().parse('<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="'+glyphs[id]+'"/></svg>').paths
-  const shapes=paths[0].toShapes()
-  const g=new T.ExtrudeGeometry(shapes,{depth:1.1,bevelSize:.65,bevelThickness:.52,bevelSegments:4,curveSegments:16})
-  g.scale(.0268,-.0268,-.0268)
-  g.translate(0,0,.043)
-  put(obj,g,engraving,x)
+ const digit=(id:string,x:number)=>glyphRecess(glyphs[id],.0268,x)
+ const recesses:Recess[]=[]
+ const cut=(turns:number,marks:Recess[])=>recesses.push(...marks.map(mark=>around(mark,17.37,turns*tau)))
+ if(gmt)for(let hour=0;hour<24;hour++){
+  const [left,right]=String(hour)
+  cut(hour/24,
+   !hour?[plainRecess([[-2.18,1.31],[2.18,1.31],[0,-1.48]])]:
+   hour%2?[discRecess(.45)]:
+   hour<10?digit(left,0):
+   [...digit(left,-.97),...digit(right,left==='1'?.37:.97)])
+ }else for(let i=0;i<60;i++){
+  if(i>15&&i%5)continue
+  const half=i%5?.18:.5,[from,to]=i%5?[-1.33,-.21]:[-1.35,1.35]
+  cut(i/60,
+   !i?[plainRecess([[-2.13,1.25],[2.13,1.25],[0,-1.5]])]:
+   i%10?[plainRecess([[-half,from],[half,from],[half,to],[-half,to]])]:
+   [...digit(String(i/10),i===10?-.88:-.946),...digit('0',i===10?.41:.946)])
  }
- if(gmt){
-  for(let hour=0;hour<24;hour++){
-   const holder=groupAt(p,0,0,0,-hour*tau/24)
-   const mark=groupAt(holder,0,17.37,11.30)
-   mark.rotation.x=-.204
-   if(!hour)slab(mark,[[-2.18,1.34],[2.18,1.34],[0,-1.51]],engraving,0,.035)
-   else if(hour%2)coin(mark,engraving,.45,0,.055)
-   else if(hour<10)digit(mark,String(hour),0)
-   else{
-    const [left,right]=String(hour)
-    digit(mark,left,-.97)
-    digit(mark,right,left==='1'?.37:.97)
-   }
-  }
-  return
- }
- for(let i=0;i<60;i++){
-  if(i>15&&i%5!==0)continue
-  const holder=groupAt(p,0,0,0,-i*pi/30)
-  const mark=groupAt(holder,0,17.37,11.30)
-  mark.rotation.x=-.204
-  if(i===0){
-   slab(mark,[[-2.13,1.28],[2.13,1.28],[0,-1.53]],print,0,.03)
-   coin(mark,mirror,1.14,.055,.27,0,.38)
-   wire(mark,1.025,.097,.34,0,.38)
-   put(mark,new T.SphereGeometry(.936,64,32),snow,0,.38,.33).scale.z=.24
-  }else if(i%10===0){
-   digit(mark,String(i/10),i===10?-.88:-.946);digit(mark,'0',i===10?.41:.946)
-  }else{
-   const small=i%5!==0
-   box(mark,print,0,small?-.77:0,0,small?.36:1,small?1.12:2.7,.065,.028)
-  }
- }
+ engravedInsert(p,[[15.47,11.66],[19.28,10.87]],recesses,insert,gold?roseFill:platinumFill)
+ if(gmt)return
+ const pip=groupAt(p,0,17.37,11.27)
+ pip.rotation.x=-.204
+ coin(pip,mirror,1.14,-.1,.4,0,.38)
+ wire(pip,1.025,.097,.34,0,.38)
+ put(pip,new T.SphereGeometry(.936,64,32),snow,0,.38,.33).scale.z=.24
 }
 
 // Broad, convex lugs taper to the spring bar. The guards grow out of the case
