@@ -1,4 +1,4 @@
-import {Camera,ChevronRight,createIcons,LayoutGrid,Maximize,Minimize,Pause,Play,Search,SlidersHorizontal} from 'lucide'
+import {Camera,ChevronRight,createIcons,LayoutGrid,Maximize,Minimize,Pause,Play,Search} from 'lucide'
 
 export const $=<E extends HTMLElement>(q:string)=>document.querySelector<E>(q)!
 export const $$=<E extends HTMLElement>(q:string)=>[...document.querySelectorAll<E>(q)]
@@ -8,7 +8,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag:K,text='',classNam
 }
 export const press=(button:Element,on:boolean)=>button.setAttribute('aria-pressed',String(on))
 
-export const drawIcons=()=>createIcons({icons:{Camera,ChevronRight,LayoutGrid,Maximize,Minimize,Pause,Play,Search,SlidersHorizontal}})
+export const drawIcons=()=>createIcons({icons:{Camera,ChevronRight,LayoutGrid,Maximize,Minimize,Pause,Play,Search}})
 export function setIcon(button:HTMLElement,name:string){
  const icon=document.createElement('i')
  icon.dataset.lucide=name

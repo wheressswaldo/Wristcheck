@@ -170,16 +170,14 @@ async function desktop(){
  assert.equal((await download).suggestedFilename(),'Wristcheck Rolex Datejust Mint green.png')
 
  // Choices survive a reload
- await page.locator('#settings-open').click()
- await page.locator('#animate').uncheck()
+ await page.locator('#motion').click()
  assert.ok(await page.locator('#speed').isDisabled())
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
- await page.locator('#settings').getByRole('button',{name:'Done'}).click()
  await page.reload()
  await ready(page)
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
  assert.equal(await reading.textContent(),'16.9 cm')
- assert.equal(await page.locator('#animate').isChecked(),false)
+ assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
  // The link of a watch that left the catalogue opens its replacement
  await page.goto('about:blank')
  await page.goto(url+'#tissot-prx-35')
@@ -210,7 +208,7 @@ async function phone(){
  await page.evaluate(()=>{window.drawing=false})
  assert.equal(await speed.innerText(),'2x')
  await page.locator('#motion').tap()
- assert.equal(await page.locator('#animate').isChecked(),false)
+ assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
  // The arrow hides the menu, and brings it back
  const arrow=page.locator('#fold'),menu=page.locator('#dock')
  await arrow.tap()

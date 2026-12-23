@@ -32,7 +32,7 @@ export function describe(choose:(watch:WatchEntry)=>void){
 
 /** The strip and grid of watches, search and brand filter. Returns a function that marks the current watch. */
 export function setupWatches(choose:(watch:WatchEntry)=>void){
- const list=$('#models'),query=$<HTMLInputElement>('#query')
+ const list=$('#models'),query=$<HTMLInputElement>('#query'),notes=$('#models footer')
  const names=['All',...brands()]
  let brand=''
 
@@ -67,6 +67,7 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
    none.append(el('br'),all)
    list.append(none)
   }
+  list.append(notes)
   list.scrollTop=0
   mark()
  }

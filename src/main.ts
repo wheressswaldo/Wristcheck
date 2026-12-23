@@ -202,7 +202,7 @@ const scenes=setupScenes(settings.scene,index=>{
 wheelSideways($('#models'))
 wheelSideways($('#scenes'))
 
-// Saving, settings and keys
+// Saving, animation and keys
 $('#save').onclick=async()=>{
  await settle()
  const picture=await viewer.capture()
@@ -213,18 +213,15 @@ $('#save').onclick=async()=>{
   say('Couldn’t save the photo. Try again.',5)
  }
 }
-const animate=$<HTMLInputElement>('#animate'),motion=$('#motion'),speed=$<HTMLButtonElement>('#speed')
-/** The switch over the watch and the one in Settings are the same choice. */
+const motion=$('#motion'),speed=$<HTMLButtonElement>('#speed')
 function setAnimation(on:boolean){
  save({animateSwap:on})
- animate.checked=on
  motion.setAttribute('aria-checked',String(on))
  speed.disabled=!on
  motion.setAttribute('aria-label','Animate watch changes')
  motion.title=on?'Watch changes are animated':'Watch changes are not animated'
 }
 setAnimation(settings.animateSwap)
-animate.onchange=()=>setAnimation(animate.checked)
 motion.onclick=()=>setAnimation(!settings.animateSwap)
 /** A change already under way picks the new speed up as well. */
 function setSpeed(times:number){

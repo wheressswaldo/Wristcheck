@@ -42,7 +42,6 @@
 <header id="tools">
  <button id="motion" role="switch"><span>Animation</span></button>
  <button id="speed"></button>
- <button id="settings-open" popovertarget="settings" aria-label="Settings" title="Settings"><i data-lucide="sliders-horizontal"></i></button>
  <button id="solo" aria-pressed="false" aria-label="Hide controls" title="Hide controls (H)"><i data-lucide="maximize"></i></button>
  <button id="save" aria-label="Save photo" title="Save photo"><i data-lucide="camera"></i><span>Save photo</span></button>
 </header>
@@ -85,7 +84,12 @@
     <div id="brands" role="group" aria-label="Brand"></div>
    </div>
    <button id="browse" class="browse"><i data-lucide="search"></i><span></span></button>
-   <div id="models"></div>
+   <div id="models">
+    <footer>
+     <p class="keys"><kbd>[</kbd> <kbd>]</kbd> previous or next watch, arrow keys to turn, <kbd>+</kbd> <kbd>−</kbd> to zoom, <kbd>H</kbd> to hide controls</p>
+     <p>Case shapes and fit are close estimates. Wristcheck is independent and not affiliated with any watch brand.</p>
+    </footer>
+   </div>
   </div>
 
   <div id="wrist" class="panel" role="tabpanel" aria-labelledby="tab-wrist">
@@ -119,12 +123,6 @@
  </div>
 </section>
 
-<div id="settings" popover>
- <div><h2>Settings</h2><button popovertarget="settings" popovertargetaction="hide">Done</button></div>
- <label class="switch"><span><b>Animate watch changes</b>Take one watch off and put the next one on. When off, watches fade across.</span><input id="animate" type="checkbox" role="switch"></label>
- <p class="keys"><b>Keyboard</b><kbd>[</kbd> <kbd>]</kbd> previous or next watch, arrow keys to turn, <kbd>+</kbd> <kbd>−</kbd> to zoom, <kbd>H</kbd> to hide controls</p>
- <p>Case shapes and fit are close estimates. Wristcheck is independent and not affiliated with any watch brand.</p>
-</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
