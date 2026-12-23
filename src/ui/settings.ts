@@ -1,5 +1,5 @@
 import {HAIR,OUTFITS,TONES} from '../arm/outfits.ts'
-import {WATCHES} from '../catalog.ts'
+import {WATCHES,knownWatch} from '../catalog.ts'
 import {presets} from '../environments.ts'
 
 const KEY='wristcheck-choices'
@@ -28,7 +28,7 @@ function restore(){
  let saved:Partial<Settings>
  try{saved=JSON.parse(localStorage.getItem(KEY)??'{}')}catch{return}
  const index=(value:unknown,list:unknown[],usual:number)=>Number.isInteger(value)&&list[value as number]!==undefined?value as number:usual
- if(WATCHES.some(w=>w.id===saved.watch))settings.watch=saved.watch!
+ settings.watch=knownWatch(saved.watch)??settings.watch
  if(typeof saved.cm==='number'&&saved.cm>=MIN_CM&&saved.cm<=MAX_CM)settings.cm=saved.cm
  if(saved.unit==='cm')settings.unit='cm'
  settings.tone=index(saved.tone,TONES,settings.tone)
@@ -42,8 +42,7 @@ function restore(){
 }
 restore()
 // A link to one watch wins over the last one worn.
-const linked=location.hash.slice(1)
-if(WATCHES.some(w=>w.id===linked))settings.watch=linked
+settings.watch=knownWatch(location.hash.slice(1))??settings.watch
 
 export function save(changes:Partial<Settings>){
  Object.assign(settings,changes)

@@ -14,11 +14,9 @@ export type WatchId =
  | 'rolex-daytona-panda'
  | 'rolex-daytona-black'
  | 'rolex-daytona-ice-blue'
- | 'tissot-prx-35'
  | 'tissot-prx-35-white'
  | 'tissot-prx-35-ice-blue'
  | 'tissot-prx-38'
- | 'tissot-prx-40'
  | 'tissot-prx-40-white'
  | 'tissot-prx-40-ice-blue'
  | 'tissot-prx-carbon'
@@ -37,7 +35,7 @@ export type WatchId =
  | 'patek-nautilus-5711'
 
 /** Dial colors to choose from, and how their buttons look. */
-export const DIAL_COLORS={Blue:'#1f4a6b',White:'#f3f3f0','Ice blue':'#b5dcec'}
+export const DIAL_COLORS={White:'#f3f3f0','Ice blue':'#b5dcec'}
 export type DialColor=keyof typeof DIAL_COLORS
 
 export interface WatchEntry {
@@ -320,25 +318,6 @@ export const WATCHES: WatchEntry[] = [
   beatRate: 28800
  },
  {
-  id: 'tissot-prx-35',
-  brand: 'Tissot',
-  type: 'Sport',
-  name: 'PRX Powermatic 80',
-  label: 'PRX 35 mm · Blue',
-  title: 'Tissot PRX',
-  caption: ['PRX 35', 'Blue dial'],
-  reference: 'T137.207.11.041.00',
-  size: '35 mm',
-  material: '316L Steel',
-  metal: 'steel',
-  case: [35, 35, 10.93],
-  family: 'PRX',
-  variant: '35',
-  dial: 'Blue',
-  pinionHeight: 9.8,
-  beatRate: 21600
- },
- {
   id: 'tissot-prx-35-white',
   brand: 'Tissot',
   type: 'Sport',
@@ -392,25 +371,6 @@ export const WATCHES: WatchEntry[] = [
   family: 'PRX',
   variant: '38',
   pinionHeight: 9.85,
-  beatRate: 21600
- },
- {
-  id: 'tissot-prx-40',
-  brand: 'Tissot',
-  type: 'Sport',
-  name: 'PRX Powermatic 80',
-  label: 'PRX 40 mm · Blue',
-  title: 'Tissot PRX',
-  caption: ['PRX 40', 'Blue dial'],
-  reference: 'T137.407.11.041.00',
-  size: '40 mm',
-  material: '316L Steel',
-  metal: 'steel',
-  case: [40, 39.5, 10.93],
-  family: 'PRX',
-  variant: '40',
-  dial: 'Blue',
-  pinionHeight: 9.8,
   beatRate: 21600
  },
  {
@@ -699,6 +659,14 @@ export function typesForBrand(brand: string): string[] {
 
 export function watchesFor(brand: string, type: string): WatchEntry[] {
  return WATCHES.filter(w => w.brand === brand && w.type === type)
+}
+
+/** Watches that left the catalogue, and the one that takes their place in saved choices and links. */
+const REPLACED:Record<string,WatchId>={'tissot-prx-35':'tissot-prx-35-white','tissot-prx-40':'tissot-prx-40-white'}
+
+/** The id of a watch to wear, from a saved choice or a link. */
+export function knownWatch(id=''){
+ return WATCHES.find(w=>w.id===(Object.hasOwn(REPLACED,id)?REPLACED[id]:id))?.id
 }
 
 /** The same watch in its other sizes, itself included. Empty when it comes in one size. Each size keeps the dial color where it is made. */

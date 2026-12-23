@@ -63,7 +63,7 @@ async function desktop(){
  }
 
  // Search and brands
- assert.equal(await tiles(),36)
+ assert.equal(await tiles(),34)
  assert.equal(await page.locator('#brands button').count(),9)
  assert.ok(await page.locator('#brands').evaluate(e=>e.scrollWidth<=e.clientWidth))
  const query=page.locator('#query')
@@ -76,8 +76,8 @@ async function desktop(){
  await query.fill('no matching model')
  assert.equal(await tiles(),0)
  await page.getByRole('button',{name:'Show all watches'}).click()
- assert.equal(await tiles(),36)
- for(const [brand,count] of [['Tissot',8],['Patek Philippe',2],['Rolex',15]]){
+ assert.equal(await tiles(),34)
+ for(const [brand,count] of [['Tissot',6],['Patek Philippe',2],['Rolex',15]]){
   await page.locator('#brands').getByRole('button',{name:brand}).click()
   assert.equal(await tiles(),count,brand)
  }
@@ -97,7 +97,7 @@ async function desktop(){
  // Dial colors, which stay when the size changes
  assert.ok(await page.locator('#dials').isHidden())
  await page.locator('#brands').getByRole('button',{name:'All',exact:true}).click()
- await page.locator('[data-model=tissot-prx-40]').click()
+ await page.locator('[data-model=tissot-prx-40-white]').click()
  await page.locator('#dials').getByRole('button',{name:'Ice blue'}).click()
  assert.match(page.url(),/#tissot-prx-40-ice-blue$/)
  await page.locator('#sizes').getByRole('button',{name:'35'}).click()
@@ -180,6 +180,12 @@ async function desktop(){
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
  assert.equal(await reading.textContent(),'16.9 cm')
  assert.equal(await page.locator('#animate').isChecked(),false)
+ // The link of a watch that left the catalogue opens its replacement
+ await page.goto('about:blank')
+ await page.goto(url+'#tissot-prx-35')
+ await ready(page)
+ assert.deepEqual([await name(),await pressed('#sizes button')],['Tissot PRX','35'])
+ assert.equal(await page.locator('#dials [aria-pressed=true]').getAttribute('title'),'White')
  await context.close()
 }
 
@@ -188,7 +194,7 @@ async function phone(){
  assert.equal(await name(),'Tissot PRX')
  await picture('mobile')
  // The strip changes watches without covering the one on the wrist
- await page.locator('[data-model=tissot-prx-40]').tap()
+ await page.locator('[data-model=tissot-prx-40-ice-blue]').tap()
  assert.match(await page.locator('#details').innerText(),/40 mm/)
  await page.locator('#dials').getByRole('button',{name:'White'}).tap()
  assert.match(page.url(),/#tissot-prx-40-white$/)
@@ -218,13 +224,13 @@ async function phone(){
  await page.locator('#play').tap()
  // The full list closes once a watch is picked
  await page.locator('#browse').tap()
- assert.equal(await tiles(),36)
+ assert.equal(await tiles(),34)
  await picture('picker')
  await page.locator('#query').fill('olive')
  await page.locator('[data-model=rolex-day-date-40]').tap()
  assert.equal(await name(),'Rolex Day-Date')
  assert.ok(await page.locator('#browse').isVisible())
- assert.equal(await tiles(),36)
+ assert.equal(await tiles(),34)
  // Every tab fits, with nothing cut off or wider than the window
  for(const width of [390,360,320]){
   await page.setViewportSize({width,height:width===320?568:844})
