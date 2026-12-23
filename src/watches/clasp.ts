@@ -1,11 +1,13 @@
 import * as T from 'three'
 import {Links} from './links.ts'
 import type {BandPath,Frame} from './links.ts'
+import {polar} from './geometry.ts'
 import {MAT,canvasTex,sharedStd} from './materials.ts'
 import {metal} from './metal.ts'
 import type {Alloy} from './metal.ts'
 import {appliedCoronet} from './rolex.ts'
-import {inscription,signature} from './dial-print.ts'
+import {inscription} from './dial-print.ts'
+import {paintMonogram} from './monogram.ts'
 
 const {abs,ceil,max,min}=Math
 const {lerp}=T.MathUtils
@@ -100,6 +102,18 @@ export class Piece {
    mesh.name='pusher'
    mesh.userData.side=side
    mesh.castShadow=mesh.receiveShadow=true
+   this.mount(s,h,side*x).add(mesh)
+  }
+ }
+ /** Round domed button on each flank. */
+ buttons(s:number,h:number,x:number,radius:number,rise:number,material:T.Material=MAT.steel){
+  const profile=polar([[radius,-.3],[radius,rise-.3],[radius-.12,rise-.1],[radius-.4,rise],[0,rise+.14]])
+  for(const side of [-1,1]){
+   const mesh=new T.Mesh(profile,material)
+   mesh.name='pusher'
+   mesh.userData.side=side
+   mesh.castShadow=mesh.receiveShadow=true
+   mesh.rotation.y=side*Math.PI/2
    this.mount(s,h,side*x).add(mesh)
   }
  }
@@ -214,23 +228,23 @@ export const tudorClasp:ClaspStyle={half:14.8,build(space){
  foldOver(space,end)
 }}
 
-/** Omega: a ribbed cover with an applied emblem, released by a button on each side. */
-export const moonwatchClasp=(omega:(c:CanvasRenderingContext2D,x:number,y:number,w:number)=>void):ClaspStyle=>({half:12.4,build(space){
- const w=space.width/2+.45,{top}=space,low=space.low+.4,end=13.2,ribs=6
+/** Omega: a ribbed cover with the emblem standing in a recess at its end, released by round buttons. */
+export const moonwatchClasp=(emblem:T.Shape):ClaspStyle=>({half:12.4,build(space){
+ const w=space.width/2+.45,{top}=space,low=space.low+.4,end=13.2,ribs=6,recess=end-4.5
  const satin=metal('steel','satin'),polish=metal('steel','polish')
  const cover=space.piece('clasp-cover',12,-end,top,-1.5)
  for(let i=0;i<ribs;i++){
-  const x=lerp(-w,w,i/ribs),next=lerp(-w,w,(i+1)/ribs)
-  cover.tile({x:[x+(i?.035:0),next-(i<ribs-1?.035:0)],s:[-end,end],top:top+.62,low,face:satin,edge:i&&i<ribs-1?satin:polish,bevel:.13})
+  const x=lerp(-w,w,i/ribs),next=lerp(-w,w,(i+1)/ribs),outer=i%(ribs-1)===0
+  cover.tile({x:[x+(i?.05:0),next-(i<ribs-1?.05:0)],s:[-end,i===2||i===3?recess:end],top:top+.72,low,face:satin,edge:outer?polish:satin,bevel:outer?.2:.1})
  }
- cover.tile({x:[-2.25,2.25],s:[8.2,12.4],top:top+.92,low:top,face:satin,edge:polish,bevel:.12})
- cover.decal(emblem(omega),3.9,3.6,10.3,top+.92)
- cover.pushers(7.4,(top+low)/2+.15,w+.12,[.7,4,1.9])
+ cover.tile({x:[-w/3-.05,w/3+.05],s:[recess-.2,end],top:top+.12,low,face:metal('steel','frosted'),edge:polish,bevel:.06})
+ const mark=new T.Mesh(new T.ExtrudeGeometry(emblem,{depth:.6,bevelThickness:.08,bevelSize:.07,bevelSegments:3,curveSegments:24}),polish)
+ mark.castShadow=mark.receiveShadow=true
+ cover.mount(end-2.25,top+.1).add(mark)
+ cover.buttons(5.2,(top+low)/2+.2,w,1.6,1.05)
  cover.done()
  foldOver(space,end)
 }})
-let omegaMark:T.Material|undefined
-const emblem=(omega:(c:CanvasRenderingContext2D,x:number,y:number,w:number)=>void)=>omegaMark??=engraving(3.9,3.6,c=>omega(c,0,0,2.7))
 
 /** Grand Seiko: a flat cover with a framed monogram and two push buttons. */
 export const grandSeikoClasp=(monogram:(c:CanvasRenderingContext2D)=>void):ClaspStyle=>({half:10.6,build(space){
@@ -238,8 +252,7 @@ export const grandSeikoClasp=(monogram:(c:CanvasRenderingContext2D)=>void):Clasp
  const satin=metal('titanium','satin'),polish=metal('titanium','polish')
  const cover=space.piece('clasp-cover',12,joint,top,-1.5)
  cover.tile({x:[-w,w],s:[joint+.07,end],top:top+.6,low,face:satin,edge:polish,bevel:.26})
- cover.tile({x:[-3.5,3.5],s:[.2,5.2],top:top+.86,low:top,face:polish,edge:polish,bevel:.2})
- cover.decal(gsMark(monogram),6.2,4.2,2.7,top+.86)
+ cover.decal(gsMark(monogram),8.8,7,2.8,top+.6)
  cover.pushers(2.7,(top+low)/2+.1,w+.12,[.75,4.6,1.6],metal('titanium','polish'))
  cover.done()
  const link=space.piece('clasp-link',12,-end,top)
@@ -248,9 +261,16 @@ export const grandSeikoClasp=(monogram:(c:CanvasRenderingContext2D)=>void):Clasp
  foldOver(space,end)
 }})
 let gsPlate:T.Material|undefined
-const gsMark=(monogram:(c:CanvasRenderingContext2D)=>void)=>gsPlate??=engraving(6.2,4.2,c=>{
- c.fillStyle='#4c4b4a';c.beginPath();c.roundRect(-2.85,-1.85,5.7,3.7,.8);c.fill()
- c.fillStyle='#e4e2dd';monogram(c)
+/** A frame pressed into the cover, with the initials standing on its frosted floor. */
+const gsMark=(monogram:(c:CanvasRenderingContext2D)=>void)=>gsPlate??=engraving(8.8,7,c=>{
+ const frame=(inset:number,radius:number)=>{c.beginPath();c.roundRect(inset-4.3,inset-3.4,8.6-2*inset,6.8-2*inset,radius)}
+ c.lineWidth=.12;c.strokeStyle='#4a4846';frame(0,1);c.stroke()
+ c.strokeStyle='#efece6';frame(.16,.9);c.stroke()
+ c.fillStyle='#8b8782';frame(.55,.7);c.fill()
+ c.strokeStyle='#3c3a38';c.lineWidth=.16;frame(.55,.7);c.stroke()
+ for(const [x,y,tone] of [[.12,.12,'#35332f'],[-.07,-.07,'#fbf9f4'],[0,0,'#d9d5ce']] as const){
+  c.save();c.translate(x,y);c.fillStyle=tone;monogram(c);c.restore()
+ }
 })
 
 const tissot=once(()=>engraving(9.5,2.4,c=>inscription(c,'TISSOT',0,7.6,1.35,20)))
@@ -286,25 +306,29 @@ export function middle(space:ClaspSpace,name:string,height:number,build:(piece:P
  piece.done()
 }
 
-/** Etched tile with the interlaced Cs, and the joint that runs out from its sides. */
+/** Santos: the two links in the middle meet around a tongue that carries the interlaced Cs. */
 export const cartierMark=once(()=>engraving(16,5,c=>{
- c.fillStyle='rgba(40,38,36,.28)';c.fillRect(-3.4,-2.25,6.8,4.5)
- c.strokeStyle='#1d1c1b';c.lineWidth=.13;c.strokeRect(-3.4,-2.25,6.8,4.5)
- c.beginPath()
- for(const side of [-1,1]){c.moveTo(side*3.4,.35);c.lineTo(side*8,.35)}
- c.stroke()
- c.strokeStyle='#e2ded6'
+ c.fillStyle='#161615'
+ c.fillRect(-5.8,-2.45,11.6,.13)
+ c.fillRect(-5.8,2.15,11.6,.3)
  for(const side of [-1,1]){
-  c.save();c.scale(1,side)
-  // One C lies on its back. Its pointed middle and flared serifs are Cartier's own.
-  c.lineWidth=.3
-  c.beginPath();c.moveTo(-2.75,.95);c.bezierCurveTo(-2.2,.55,-1.9,-.9,0,-1.4);c.bezierCurveTo(1.9,-.9,2.2,.55,2.75,.95);c.stroke()
-  c.lineWidth=.16
-  c.beginPath();c.moveTo(-2.62,.62);c.lineTo(-2.85,1.42);c.moveTo(2.62,.62);c.lineTo(2.85,1.42);c.stroke()
+  c.fillRect(side*5.8-.05,side<0?-2.45:0,.1,2.45)
+  c.fillRect(side<0?-8:5.8,-.06,2.2,.12)
+ }
+ // Each C bulges to a point in the middle and ends in a flared serif.
+ c.fillStyle='#d9d7d3';c.strokeStyle='rgba(40,38,36,.75)';c.lineWidth=.045
+ for(const flip of [-1,1])for(const end of [-1,1]){
+  c.save();c.scale(end,flip)
+  c.beginPath()
+  c.moveTo(0,-1.6);c.bezierCurveTo(.6,-1.05,1.5,-.98,2.9,-.5)
+  c.bezierCurveTo(3.75,-.22,4.1,.35,3.95,1.18);c.lineTo(4.5,1.42);c.lineTo(2.75,1.5);c.lineTo(3.72,1.2)
+  c.bezierCurveTo(3.85,.5,3.6,.1,2.9,-.1);c.bezierCurveTo(1.9,-.42,1,-.55,0,-.55)
+  c.fill();c.stroke()
   c.restore()
  }
 }))
-export const apMark=once(()=>engraving(5.4,5.4,c=>{
- c.lineWidth=.17;c.strokeRect(-2.55,-2.55,5.1,5.1)
- signature(c,'AP',0,0,3.3,3.1,1)
+/** The Royal Oak's monogram, cut into a raised square plate of 8 mm. */
+export const apMark=once(()=>engraving(8,8,c=>{
+ c.fillStyle='rgba(38,38,38,.9)'
+ paintMonogram(c,2.45)
 }))

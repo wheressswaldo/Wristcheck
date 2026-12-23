@@ -58,8 +58,9 @@ export const MAT={
  lumeBlue:lume(0xeaf2f0,0x4b565c,0x94f3ff,0x1cd4ff,1.55),
  lumeCyan:lume(0xeaf1ed,0x545f5b,0x9cf8ff,0x2ce6f0,1.25),
  lumeGreen:lume(0xeef2e6,0x525d54,0xc8ffc4,0x46ff52,1.55),
- creamLume:lume(0xebe3cd,0x4c4534,0xc2ffc6,0x48ff62,1.65),
- blackLeather:sharedStd({color:0x151416,roughness:.62,metalness:.06,envMapIntensity:.36}),
+ // Omega's plots look pale green in daylight.
+ mintLume:lume(0xdde9d0,0x48523f,0xc8ffc4,0x46ff52,1.55),
+ creamLume:lume(0xe8e8c8,0x3a3a26,0xc2ffc6,0x48ff62,1.65),
  darkVoid:sharedBasic(0x07080a),
  blueCabochon:sharedStd({color:0x102c78,roughness:.18,metalness:.15,envMapIntensity:.95})
 }

@@ -3,7 +3,7 @@ import {grid,put} from './geometry.ts'
 import type {Pair,Point} from './geometry.ts'
 
 const {sin,cos,PI:pi,max,min,sqrt}=Math
-const {lerp,smoothstep}=T.MathUtils
+const {clamp,lerp,smoothstep}=T.MathUtils
 
 /** A smooth line through measured points, given as [y, half width]. */
 export function traced(points:Pair[]){
@@ -45,12 +45,14 @@ interface LugSpec {
  face:T.Material
  flank:T.Material
  edgeFinish?:T.Material
- /** Polished band on the inner side of the top, as a share of its width. */
- lyre?:{share:(y:number)=>number;finish:T.Material}
+ /** Polished facet beyond the given X, which falls toward the outer edge. */
+ lyre?:{from:(y:number)=>number;slope:number;finish:T.Material}
+ /** How much earlier the tip ends on the outside than on the inside. */
+ rake?:number
 }
 
 export function buildLugs(root:T.Object3D,spec:LugSpec){
- const {inner,length,clip,bevel=.14,fall=.2,belly=.12,tip=.7,face,flank,edgeFinish=flank,lyre,guard}=spec
+ const {inner,length,clip,bevel=.14,fall=.2,belly=.12,tip=.7,face,flank,edgeFinish=flank,lyre,rake=0,guard}=spec
  const straight=length-tip
  for(const sx of [-1,1])for(const sy of [-1,1]){
   const swell=sx>0?guard:undefined
@@ -69,43 +71,51 @@ export function buildLugs(root:T.Object3D,spec:LugSpec){
   const slice=(v:number)=>{
    const row=rows[Math.round(v*(rows.length-1))]
    const wing=swell?swell.width(row.at):0
-   const outer=spec.edge(row.y)+wing
+   // The outer edge is read where the raked slice meets it.
+   const back=rake*smoothstep(row.y,length-3*rake,length)
+   const outer=spec.edge(row.y-back)+wing
    const start=row.y<clip?max(inner,sqrt(clip*clip-row.y*row.y)):inner
    const table=max(start,outer-bevel)
-   return {...row,wing,outer:max(start,outer),start,table,top:spec.top(row.at)-row.drop,bottom:min(spec.bottom(row.at),spec.top(row.at)-row.drop-.4)}
+   return {...row,back,wing,outer:max(start,outer),start,table,floor:(u:number)=>min(spec.bottom(row.at-back*u),spec.top(row.at-back*u)-row.drop-.4)}
   }
   const n=rows.length-1
-  // Guards fall away from the case, so their tops stay below the lug line.
-  const height=(s:ReturnType<typeof slice>,x:number)=>{
-   const u=(x-s.start)/max(.01,s.outer-s.start)
-   const out=max(0,x-(s.outer-s.wing))
-   return s.top-fall*u*u-.24*out
+  type Slice=ReturnType<typeof slice>
+  const across=(s:Slice,x:number)=>(x-s.start)/max(.01,s.outer-s.start)
+  const split=(s:Slice)=>{
+   if(!lyre)return s.table
+   let x=s.start
+   for(let i=0;i<4;i++)x=clamp(lyre.from(s.y-s.back*across(s,x)),s.start,s.table)
+   return x
   }
-  const add3=(columns:number,point:(u:number,s:ReturnType<typeof slice>)=>Point,material:T.Material)=>
+  // Guards fall away from the case, so their tops stay below the lug line.
+  const height=(s:Slice,x:number)=>{
+   const u=across(s,x)
+   const out=max(0,x-(s.outer-s.wing))
+   return spec.top(s.at-s.back*u)-s.drop-fall*u*u-.24*out-(lyre?lyre.slope*max(0,x-split(s)):0)
+  }
+  const add3=(columns:number,point:(u:number,s:Slice)=>Point,material:T.Material)=>
    put(root,grid(columns,n,(u,v)=>{
-    const [x,y,z]=point(u,slice(v))
-    return [sx*x,sy*y,z]
+    const row=slice(v),[x,y,z]=point(u,row)
+    return [sx*x,sy*(y-row.back*max(0,across(row,x))),z]
    }),material)
-  const split=(s:ReturnType<typeof slice>)=>lyre?lerp(s.start,s.table,lyre.share(s.at)):s.start
-  if(lyre)add3(8,(u,s)=>{
-   const x=lerp(s.start,split(s),u)
-   return [x,s.y,height(s,x)-.4*(1-u)**1.4]
-  },lyre.finish)
-  add3(14,(u,s)=>{
-   const x=lerp(split(s),s.table,u)
-   return [x,s.y,height(s,x)]
-  },face)
+  const strip=(from:(s:Slice)=>number,to:(s:Slice)=>number,material:T.Material)=>
+   add3(12,(u,s)=>{
+    const x=lerp(from(s),to(s),u)
+    return [x,s.y,height(s,x)]
+   },material)
+  strip(s=>s.start,split,face)
+  if(lyre)strip(split,s=>s.table,lyre.finish)
   const corner=bevel*.85
   add3(4,(u,s)=>[lerp(s.table,s.outer,u),s.y,height(s,s.table)-corner*u],edgeFinish)
-  add3(10,(u,s)=>[s.outer+belly*sin(pi*u)*smoothstep(s.y,0,2),s.y,lerp(height(s,s.table)-corner,s.bottom,u)],flank)
-  add3(4,(u,s)=>[lerp(s.outer,s.start,u),s.y,s.bottom],flank)
-  add3(3,(u,s)=>[s.start,s.y,lerp(s.bottom,height(s,s.start)-(lyre?.4:0),u)],flank)
+  add3(10,(u,s)=>[s.outer+belly*sin(pi*u),s.y,lerp(height(s,s.table)-corner,s.floor(1),u)],flank)
+  add3(4,(u,s)=>[lerp(s.outer,s.start,u),s.y,s.floor(1-u)],flank)
+  add3(3,(u,s)=>[s.start,s.y,lerp(s.floor(0),height(s,s.start),u)],flank)
   // Close the tip.
   const end=slice(1)
   put(root,grid(8,3,(u,v)=>{
    const x=lerp(end.start,end.outer,u)
    const z=x>end.table?height(end,end.table)-corner*(x-end.table)/bevel:height(end,x)
-   return [sx*x,sy*length,lerp(z,end.bottom,v)]
+   return [sx*x,sy*(length-end.back*u),lerp(z,end.floor(u),v)]
   }),flank)
  }
 }

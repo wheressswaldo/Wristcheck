@@ -8,31 +8,46 @@ const {sin,cos,PI:pi,pow,abs,max,min,sign,round:nearest}=Math
 const {lerp,clamp,smoothstep}=T.MathUtils
 
 let cachedLeatherMat:T.MeshStandardMaterial|undefined
-/** Black grained calfskin with a stitched edge. */
+/** Black grained calfskin with a stitched edge. One tile covers the width of the strap and about 12 mm of its length. */
 export function blackCalf(){
  if(cachedLeatherMat)return cachedLeatherMat
- const leatherGrainTex=canvasTex(512,512,c=>{
-  c.fillStyle='#1b1a1a'; c.fillRect(0,0,512,512)
-  let seed=401
-  const rand=()=>(seed=seed*16807%2147483647)/2147483647
-  for(let i=0;i<7800;i++){
-   const x=rand()*512, y=rand()*512, r=1+rand()*4
-   const v=Math.round(10+rand()*35)
-   c.fillStyle=`rgb(${v},${v},${v+1})`
-   c.beginPath(); c.ellipse(x,y,r*1.6,r,rand()*pi,0,tau); c.fill()
+ const size=512
+ // Pebbles about a millimetre wide, with a soft crease between neighbours.
+ const cols=19,rows=13,points:[number,number][]=[]
+ let seed=401
+ const rand=()=>(seed=seed*16807%2147483647)/2147483647
+ for(let i=0;i<cols*rows;i++)points.push([rand(),rand()])
+ const height=canvasTex(size,size,c=>{
+  const image=c.createImageData(size,size)
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const gx=x/size*cols,gy=y/size*rows,cx=Math.floor(gx),cy=Math.floor(gy)
+   let first=9,second=9,near=0,next=0
+   for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){
+    const cell=(cy+j+rows)%rows*cols+(cx+i+cols)%cols,[px,py]=points[cell]
+    const d=Math.hypot(cx+i+px-gx,(cy+j+py-gy)*.85)
+    if(d<first){second=first;next=near;first=d;near=cell}else if(d<second){second=d;next=cell}
+   }
+   // Some creases are deep and others hardly show.
+   const depth=30+60*((near*next*7+near+next)%11)/10
+   const v=215-depth*(1-smoothstep(second-first,0,.38))-26*first
+   image.data.set([v,v,v,255],(y*size+x)*4)
   }
+  c.putImageData(image,0,0)
+  // Black thread lies in a pressed line.
   for(const x of [29,483]){
-   c.fillStyle='#0e0c0d'; c.fillRect(x-6,0,12,512)
-   for(let y=0;y<512;y+=32){
-    c.fillStyle='#494646'; c.fillRect(x-2,y+3,4,24)
+   c.fillStyle='rgba(60,60,60,.75)';c.fillRect(x-7,0,14,size)
+   for(let i=0;i<5;i++){
+    c.fillStyle='#e8e8e8'
+    c.beginPath();c.roundRect(x-5,(i+.12)*size/5,10,size/5*.76,5);c.fill()
    }
   }
  })
- leatherGrainTex.wrapT=T.RepeatWrapping
- leatherGrainTex.repeat.set(1,6)
+ height.wrapT=T.RepeatWrapping
+ height.repeat.set(1,6)
+ height.colorSpace=T.NoColorSpace
  cachedLeatherMat=sharedStd({
-  map:leatherGrainTex,bumpMap:leatherGrainTex,bumpScale:.48,
-  roughness:.49,metalness:0,envMapIntensity:.58
+  color:0x131314,bumpMap:height,bumpScale:1.35,
+  roughness:.44,metalness:0,envMapIntensity:.62
  })
  return cachedLeatherMat
 }
@@ -51,7 +66,9 @@ export interface StrapSpec {
  /** Wraps the end around the spring bar. */
  rolled?:boolean
  /** A second, textured face laid over the middle, inset from both edges. */
- panel?:{material:T.Material;inset:number;repeat:number}
+ panel?:{material:T.Material;inset:number;repeat:number;start?:number}
+ /** Length over which a strap narrows evenly from the case. Others ease to the buckle. */
+ taper?:number
  buckle:Buckle
 }
 export interface Buckle {
@@ -72,7 +89,8 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
  const {path,thick,width,buckleWidth,buckle,round=.42,padding=0,panel}=spec
  const length=path.length,tail=min(length*.62,40),last=buckleWidth/2
  const half=(s:number)=>{
-  const w=lerp(width,buckleWidth,smoothstep(s,4,min(52,length*.85)))/2
+  const share=spec.taper?1-max(0,1-s/spec.taper)**1.3:smoothstep(s,4,min(52,length*.85))
+  const w=lerp(width,buckleWidth,share)/2
   // The tail ends in a blunt point.
   const tip=clamp((s-length-tail+7)/7,0,1)
   return w*(1-tip*tip*.62)
@@ -85,10 +103,10 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
   return {y:-p.y,z:p.z}
  }
  const extra=spec.rolled?18:0
- const strip=(end:number,ny:number,nx:number,cross:(u:number,s:number,turn:number)=>[number,number,number])=>{
+ const strip=(end:number,ny:number,nx:number,cross:(u:number,s:number,turn:number)=>[number,number,number],from=0)=>{
   const station:number[]=[],grain:number[]=[]
   const g=grid(nx,ny+extra,(u,v)=>{
-   const step=nearest(v*(ny+extra))-extra,s=max(0,step)/ny*end
+   const step=nearest(v*(ny+extra))-extra,s=from+max(0,step)/ny*(end-from)
    const turn=step<0?-step*pi/(2*extra):0
    const [x,h,along]=cross(u,s,turn)
    const p=place(s,h),t=s<.01?path.above(0,0).slope:null
@@ -117,7 +135,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    const g=strip(end-(twelve?0:3.5),twelve?90:150,16,(u,s)=>{
     const w=max(1,half(s)-panel.inset),thin=lerp(1,.82,smoothstep(s,length*.6,length))
     return [(2*u-1)*w,thick*.5*thin+.04-.12*(2*u-1)**8,0]
-   })
+   },panel.start)
    const {uv}=g.attributes
    for(let i=0;i<uv.count;i++)uv.setXY(i,(i%17)/16,uv.getY(i)*length/panel.repeat)
    put(side,g,panel.material)

@@ -23,6 +23,8 @@ export interface Column {
  crown?:number
  bevel?:number
  shape?:Partial<LinkShape>
+ /** Part of the links only, not of the end link. */
+ loose?:boolean
 }
 
 export interface BandSpec extends LinkShape {
@@ -33,6 +35,8 @@ export interface BandSpec extends LinkShape {
  taper:number
  /** Distance over which the taper happens. */
  taperLength?:number
+ /** Half of the middle that keeps its width while the rest tapers. */
+ core?:number
  gap?:number
  /** Height of the end link where it leaves the case, or false without one. */
  endLink?:EndLink
@@ -48,6 +52,10 @@ interface EndLink {
  /** Y at which it starts to bend down to the first link. */
  bend:number
  thick?:number
+ /** Half width, when the end link is wider than the first link. */
+ half?:number
+ /** Y of a joint in the part that runs on over the start of the bracelet. */
+ joint?:number
 }
 
 /** Build both halves of a bracelet. */
@@ -58,17 +66,28 @@ export function buildBracelet(parent:T.Object3D,spec:BandSpec){
  const count=max(4,round(usable/spec.pitch)),pitch=usable/count
  const taperLength=spec.taperLength??min(48,usable*.85)
  const scale=(s:number)=>lerp(1,spec.taper,smoothstep(s,0,taperLength))
- const outer=max(...columns.map(c=>abs(c.x)))
+ const outer=max(...columns.map(c=>abs(c.x))),core=spec.core??0
+ const solid=max(...columns.map(c=>c.loose?0:abs(c.x)))
+ const edge=max(...columns.map(c=>abs(c.x)+c.width/2))
+ const across=(x:number,s:number)=>abs(x)<=core?x:Math.sign(x)*(core+(abs(x)-core)*(edge*scale(s)-core)/(edge-core))
  for(const [column,c] of columns.entries()){
   const shape={...spec,...c.shape}
   const phase=c.phase??0,lift=c.lift??0
   const bounds=(s0:number,s1:number)=>({
-   left:[(c.x-c.width/2)*scale(s0)+gap/2,(c.x-c.width/2)*scale(s1)+gap/2] as [number,number],
-   right:[(c.x+c.width/2)*scale(s0)-gap/2,(c.x+c.width/2)*scale(s1)-gap/2] as [number,number],
+   left:[across(c.x-c.width/2,s0)+gap/2,across(c.x-c.width/2,s1)+gap/2] as [number,number],
+   right:[across(c.x+c.width/2,s0)-gap/2,across(c.x+c.width/2,s1)-gap/2] as [number,number],
    face:c.face,edge:c.edge,side:c.side,bevel:c.bevel,crown:c.crown,
    open:[c.x===-outer,c.x===outer] as [boolean,boolean]
   })
-  if(spec.endLink)links.bar(caseFrame,endLinkProfile(path,spec.endLink,shape,phase*pitch-gap/2,lift),bounds(0,phase*pitch))
+  if(spec.endLink&&!c.loose){
+   const at=bounds(0,phase*pitch),{half}=spec.endLink
+   if(half&&abs(c.x)>solid-.01){
+    if(c.x<0)at.left=[-half,-half]
+    else at.right=[half,half]
+    at.open=[c.x<0,c.x>0]
+   }
+   links.bar(caseFrame,endLinkProfile(path,spec.endLink,shape,phase*pitch-gap/2,lift),at)
+  }
   for(let i=0;i<count;i++){
    const s0=(i+phase)*pitch,s1=min(s0+pitch,usable)
    // Half a link is left over at the end. A cover hides it, or one whole link
@@ -83,7 +102,7 @@ export function buildBracelet(parent:T.Object3D,spec:BandSpec){
   }
  }
  // Folded hinge plates fill the joints, so no skin shows between two links.
- const half=max(...columns.map(c=>abs(c.x)+c.width/2))-.5
+ const half=edge-.5
  const plate=metal('steel','frosted')
  for(let i=0;i<count*2;i++){
   const s0=i*pitch/2,s1=s0+pitch/2,frame=path.frame(s0,s1)
@@ -128,6 +147,8 @@ interface PlateSpec {
  width:number
  claspWidth:number
  taperLength?:number
+ /** Length over which the band narrows evenly from the case, in place of the eased taper. */
+ evenTaper?:number
  clasp:ClaspStyle
  plate:(links:Links,frame:Frame,plate:Plate)=>void
 }
@@ -146,7 +167,8 @@ export function buildPlates(parent:T.Object3D,spec:PlateSpec){
  const {path,thick,pitch:ideal,first=ideal}=spec
  const usable=path.length-spec.clasp.half
  const count=max(6,round((usable-first)/ideal)),pitch=(usable-first)/count
- const width=(s:number)=>lerp(spec.width,spec.claspWidth,smoothstep(s,0,spec.taperLength??52))
+ const share=(s:number)=>spec.evenTaper?1-max(0,1-s/spec.evenTaper)**1.3:smoothstep(s,0,spec.taperLength??52)
+ const width=(s:number)=>lerp(spec.width,spec.claspWidth,share(s))
  for(let index=0;index<=count;index++){
   const s0=index?first+(index-1)*pitch:0,s1=first+index*pitch
   const frame=path.frame(s0,s1)
@@ -176,6 +198,12 @@ function endLinkProfile(path:BandPath,end:EndLink,shape:LinkShape,reach:number,l
   top.push({y:y0+run*u,z:(2*u3-3*u2+1)*(z0+lift)+(u3-2*u2+u)*run*slope0+(3*u2-2*u3)*start.z+(u3-u2)*run*clamp(slope1,-1.5,0)})
  }
  for(let s=.6;s<reach-shape.roll*.4;s+=.6)top.push(path.above(s,half))
+ const {joint}=end
+ if(joint&&reach>0){
+  const i=top.findIndex(p=>p.y>joint),a=top[i-1],b=top[i]
+  const z=(y:number)=>lerp(a.z,b.z,(y-a.y)/(b.y-a.y))
+  top.splice(i,0,...[[-.2,0],[-.09,.12],[-.05,.5],[.05,.5],[.09,.12],[.2,0]].map(([dy,deep])=>({y:joint+dy,z:z(joint+dy)-deep,occlusion:deep*1.6})))
+ }
  const s=max(0,reach),r=min(shape.roll,.8)
  for(let i=1;i<=6;i++){
   const a=i/6*pi/2,p=path.above(s-r*.5+r*.5*sin(a),half-r*(1-cos(a)))

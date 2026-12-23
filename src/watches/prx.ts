@@ -3,7 +3,7 @@ import {interlocking} from './bracelet-styles.ts'
 import {forgedCarbon} from './carbon.ts'
 import {engraving} from './clasp.ts'
 import {inscription} from './dial-print.ts'
-import {box,coin,facets,grid,groupAt,polar,put,slab} from './geometry.ts'
+import {box,coin,facets,facing,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
 import type {Pair,Point} from './geometry.ts'
 import {MAT,canvasTex,sharedStd} from './materials.ts'
 import {BandPath} from './links.ts'
@@ -16,18 +16,25 @@ type PrxMaterialKind='steel'|'titanium'|'carbon'
 /** Height, width and cap height of a printed line, in mm from the centre. */
 type Line=[y:number,width:number,cap:number]
 interface PrxSpec {
- width: number
- caseLength: number
  thickness: number
- bezelOD: number
  dialRadius: number
- strapStartW: number
- strapEndW: number
+ /** Outline: half the width, slope of the straight flanks and radius of the curve between them. */
+ flank: [half:number,slope:number,radius:number]
+ /** Distance from the centre to the crease at 12, to the end of the case, and to the floor of the notch. */
+ crease: number
+ end: number
+ floor: number
  notchW: number
+ /** Height of the flat top and of the tip where the sloped end stops. */
+ deck: number
+ tip: number
+ /** Radii of the bezel: foot, two creases and opening. */
+ bezel: [number,number,number,number]
+ strapEndW: number
  linkPitch: number
  firstLinkLen: number
  crownR: number
- crownH: number
+ crownZ: number
  material: PrxMaterialKind
  /** Where the flat dial meets the sloped ring. */
  rim: number
@@ -45,34 +52,34 @@ interface PrxSpec {
  swiss: Line
 }
 
-// Measured on Tissot's 1680 px straight-on photos of each size, at 21.3 px per mm (38 mm: 19.4).
+// Measured on Tissot's 1680 px straight-on and profile photos of each size, at 21.3 px per mm (38 mm and Carbon: 19.4).
 // The squares, date window and hub are the same parts in every size. Markers, hands and print are not.
 const PRX_SPECS:Record<'35'|'38'|'40'|'carbon',PrxSpec>={
  '35':{
-  width:35.0, caseLength:35.0, thickness:10.93,
-  bezelOD:32.3, dialRadius:14.77, strapStartW:24.1, strapEndW:16.0,
-  notchW:11.0, linkPitch:3.15, firstLinkLen:3.1, crownR:2.4, crownH:2.55, material:'steel',
+  thickness:10.93, dialRadius:14.77, flank:[17.5,.333,16.5], crease:17.05, end:19.58, floor:17.55, notchW:11,
+  deck:7.25, tip:4.85, bezel:[16.55,15.85,15.35,15.02],
+  strapEndW:16, linkPitch:3.15, firstLinkLen:3.1, crownR:2.3, crownZ:4.6, material:'steel',
   rim:13.45, edge:13.2, markerLen:3.6, hour:[7.95,3.95,1.45], minute:[12.1,4.1,1.3], seconds:12.85,
   tissot:[6.55,7,1.22], year:[5.05,2.9,.9], prx:[-5.4,3.7,1.02], movement:[-6.8,9.2,.64], swiss:[-12.9,2.4,.5]
  },
  '38':{
-  width:38.0, caseLength:37.5, thickness:10.98,
-  bezelOD:34.6, dialRadius:15.60, strapStartW:26.2, strapEndW:17.0,
-  notchW:11.0, linkPitch:3.40, firstLinkLen:3.4, crownR:2.55, crownH:2.65, material:'titanium',
+  thickness:10.98, dialRadius:15.60, flank:[19,.362,19.5], crease:18.6, end:21.2, floor:19.06, notchW:11.1,
+  deck:7.3, tip:4.6, bezel:[17.82,17.05,16.45,15.9],
+  strapEndW:17, linkPitch:3.4, firstLinkLen:3.4, crownR:2.45, crownZ:4.75, material:'titanium',
   rim:14.65, edge:14.25, markerLen:3.8, hour:[9.2,4.6,1.5], minute:[13.75,4.7,1.38], seconds:14.2,
   tissot:[7.05,6.15,1.08], year:[5.75,2.5,.84], prx:[-5.7,3.75,1.06], movement:[-7.1,9,.63], swiss:[-13.85,2.9,.54]
  },
  '40':{
-  width:40.0, caseLength:39.5, thickness:10.93,
-  bezelOD:36.4, dialRadius:16.56, strapStartW:27.6, strapEndW:18.0,
-  notchW:12.0, linkPitch:3.55, firstLinkLen:3.6, crownR:2.7, crownH:2.75, material:'steel',
+  thickness:10.93, dialRadius:16.56, flank:[20,.332,16], crease:19.4, end:21.7, floor:19.9, notchW:12,
+  deck:7.25, tip:4.85, bezel:[18.8,18.05,17.43,16.8],
+  strapEndW:18, linkPitch:3.55, firstLinkLen:3.55, crownR:2.5, crownZ:4.6, material:'steel',
   rim:15.65, edge:15.2, markerLen:4.15, hour:[9.55,4.9,1.55], minute:[14.1,4.9,1.45], seconds:14.85,
   tissot:[7.6,7.05,1.18], year:[6.05,2.9,.9], prx:[-6.25,3.7,1], movement:[-7.68,8.8,.6], swiss:[-14.95,2.75,.52]
  },
  'carbon':{
-  width:40.5, caseLength:40.0, thickness:11.23,
-  bezelOD:37.3, dialRadius:16.55, strapStartW:28.0, strapEndW:20.0,
-  notchW:12.0, linkPitch:3.6, firstLinkLen:2.2, crownR:2.7, crownH:2.75, material:'carbon',
+  thickness:11.23, dialRadius:16.55, flank:[20.25,.352,19.1], crease:19.55, end:22.4, floor:20.1, notchW:11.7,
+  deck:7.8, tip:5.3, bezel:[19.3,18.58,17.67,16.8],
+  strapEndW:20, linkPitch:3.6, firstLinkLen:2.2, crownR:2.5, crownZ:5.05, material:'carbon',
   rim:15.65, edge:15.2, markerLen:4.15, hour:[9.55,4.9,1.55], minute:[14.1,4.9,1.45], seconds:14.85,
   tissot:[7.6,7.05,1.18], year:[6.05,2.9,.9], prx:[-6.25,3.7,1], movement:[-7.68,8.8,.6], swiss:[-14.95,2.75,.52]
  }
@@ -99,30 +106,14 @@ const DIALS:Record<PrxDial,DialPaint>={
 
 const {steel:steelMirror,steelSatin:steelBrushedV,titanium:tiMirror,titaniumSatin:tiBrushedV,crystal:sapphire,pvd:blackPvd}=MAT
 const rubberMat=sharedStd({color:0x191a1e,roughness:.84,metalness:.04,envMapIntensity:.28})
-const rubberSpineMat=sharedStd({color:0x22242a,roughness:.76,metalness:.06,envMapIntensity:.34})
 const seamDark=MAT.darkVoid
 
-// Photo-fitted angular PRX tonneau silhouette:
-// Smooth tangent curve only near 3/9 o'clock (|t| < 0.22), then straight linear angled flanks
-// tapering cleanly to lug corners at y = ±caseLength/2.
-function tonneauHalfW(spec:PrxSpec,y:number){
- const halfL=spec.caseLength/2
- const t=min(1,abs(y)/halfL)
- const k=.22
- const s=(hypot(t,k)-k)/(hypot(1,k)-k)
- return T.MathUtils.lerp(spec.width/2,spec.strapStartW/2,s)
+/** Half the width of the case. A wide curve at 3 and 9 runs into straight flanks. */
+function halfWidth({flank:[half,slope,radius]}:PrxSpec,y:number){
+ const secant=hypot(1,slope),turn=radius*slope/secant
+ return abs(y)<turn?half-radius+Math.sqrt(radius*radius-y*y):half+radius*(secant-1)-slope*abs(y)
 }
-
-function tonneauTopZ(spec:PrxSpec,y:number){
- const deck=spec.thickness-1.40
- const t=min(1,abs(y)/(spec.caseLength/2))
- return deck-.48*pow(t,3.0)
-}
-
-function tonneauBottomZ(spec:PrxSpec,y:number){
- const t=min(1,abs(y)/(spec.caseLength/2))
- return 2.55-.65*pow(t,2.4)
-}
+const endSlope=(spec:PrxSpec)=>(spec.deck-spec.tip)/(spec.end-spec.crease)
 
 /** The TISSOT wordmark in units of its cap height, 5.97 wide: heavy stems, thin bars and round letters with stress. */
 const TISSOT=[
@@ -135,7 +126,7 @@ const TISSOT=[
 ].map(path=>new Path2D(path))
 
 /** Print a dial. `pad` widens every stroke, for the flat ground that Tissot leaves around the print. */
-function printDial(c:CanvasRenderingContext2D,spec:PrxSpec,color:string,pad=0){
+function printDial(c:CanvasRenderingContext2D,spec:PrxSpec,color:string,pad=0,name=color){
  c.fillStyle=c.strokeStyle=color
  const line=(text:string,[y,w,h]:Line,stroke:number,slant=0)=>inscription(c,text,-y,w,h,(stroke+pad*2)/h*100,0,slant)
  // One mark a minute. The hour markers replace every fifth, and the print the ones beside six.
@@ -146,6 +137,7 @@ function printDial(c:CanvasRenderingContext2D,spec:PrxSpec,color:string,pad=0){
   c.restore()
  }
  const [y,w,h]=spec.tissot
+ c.fillStyle=c.strokeStyle=name
  c.save(); c.translate(-w/2,-y-h/2); c.scale(w/5.97,h)
  c.lineWidth=pad*2/h; c.lineJoin='round'
  for(const letter of TISSOT){
@@ -153,9 +145,10 @@ function printDial(c:CanvasRenderingContext2D,spec:PrxSpec,color:string,pad=0){
   if(pad)c.stroke(letter)
  }
  c.restore()
- line('1853',spec.year,.13)
- line('PRX',spec.prx,.22,.24)
- line('POWERMATIC 80',spec.movement,.1)
+ line('1853',spec.year,.14)
+ line('PRX',spec.prx,.26,.24)
+ c.fillStyle=c.strokeStyle=color
+ line('POWERMATIC 80',spec.movement,.12)
  const [r,sw,sh]=spec.swiss
  for(const sign of [-1,1]){
   c.save(); c.rotate(-sign*2.15/-r)
@@ -189,27 +182,42 @@ function paintPearl(c:CanvasRenderingContext2D,R:number,strength:number){
  }
 }
 
+/** Chopped tape of carbon: flat chips that lie every way in black resin, each with its own fibres. */
 function paintCarbon(c:CanvasRenderingContext2D,R:number){
- c.fillStyle='#101115'
+ c.fillStyle='#17171a'
  c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
  let seed=907
  const rand=()=>(seed=seed*16807%2147483647)/2147483647
- for(let i=0;i<780;i++){
-  const fx=(rand()*2-1)*R*1.05, fy=(rand()*2-1)*R*1.05
-  const fw=.9+rand()*3.2, fh=.38+rand()*1.45
-  const ang=rand()*pi
-  const lum=Math.round(14+rand()*42)
-  c.save()
-  c.translate(fx,fy); c.rotate(ang)
-  c.fillStyle=`rgba(${lum},${lum+1},${lum+4},${.38+rand()*.45})`
+ const spot=()=>(rand()*2-1)*R*1.05
+ // Loose fibres show between the chips.
+ c.lineWidth=.03
+ for(let i=0;i<5200;i++){
+  const x=spot(),y=spot(),turn=rand()*tau,length=.3+rand()*.9,tone=Math.round(30+rand()*60)
+  c.strokeStyle=`rgba(${tone},${tone},${tone+2},.55)`
+  c.beginPath(); c.moveTo(x,y); c.lineTo(x+length*cos(turn),y+length*sin(turn)); c.stroke()
+ }
+ for(let i=0;i<900;i++){
+  const w=1.3+rand()*rand()*4.4,h=.5+rand()*1.15,tone=Math.round(34+rand()*rand()*62)
+  c.save(); c.translate(spot(),spot()); c.rotate((rand()+rand()-1)*1.9)
   c.beginPath()
-  c.moveTo(-fw/2,-fh/2); c.lineTo(fw/2,-fh*.35); c.lineTo(fw*.42,fh/2); c.lineTo(-fw*.45,fh*.4)
-  c.closePath(); c.fill()
+  for(let k=0;k<7;k++){
+   const a=k/7*tau,r=.72+rand()*.5
+   const x=Math.sign(cos(a))*pow(abs(cos(a)),.55)*w/2*r,y=Math.sign(sin(a))*pow(abs(sin(a)),.55)*h/2*r
+   if(k)c.lineTo(x,y); else c.moveTo(x,y)
+  }
+  c.closePath()
+  c.fillStyle=`rgba(${tone},${tone},${tone+2},.93)`; c.fill()
+  c.lineWidth=.05; c.strokeStyle='rgba(8,8,9,.75)'; c.stroke()
+  c.clip(); c.lineWidth=.022
+  for(let y=-h/2;y<h/2;y+=.075){
+   c.strokeStyle=rand()<.5?'rgba(0,0,0,.32)':'rgba(200,202,206,.12)'
+   c.beginPath(); c.moveTo(-w,y-.06+rand()*.12); c.lineTo(w,y-.06+rand()*.12); c.stroke()
+  }
   c.restore()
  }
- const vig=c.createRadialGradient(0,0,R*.2,0,0,R*1.02)
- vig.addColorStop(0,'rgba(255,255,255,.02)'); vig.addColorStop(1,'rgba(0,0,0,.45)')
- c.fillStyle=vig; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
+ const shade=c.createRadialGradient(0,0,R*.82,0,0,R)
+ shade.addColorStop(0,'rgba(0,0,0,0)'); shade.addColorStop(1,'rgba(0,0,0,.6)')
+ c.fillStyle=shade; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
 }
 
 function paintSquares(c:CanvasRenderingContext2D,spec:PrxSpec,dial:PrxDial){
@@ -235,13 +243,13 @@ function paintSquares(c:CanvasRenderingContext2D,spec:PrxSpec,dial:PrxDial){
  // The ground around the print stands as high as the squares.
  printDial(c,spec,css(square[0]),.1)
  // The shell of the 35 mm dial shimmers, and that of the 40 mm dial is almost plain.
- if(dial==='white')paintPearl(c,R,spec.width<38?.9:.4)
+ if(dial==='white')paintPearl(c,R,spec.flank[0]<19?.9:.4)
 }
 
 const dialCache=new Map<string,T.Material>()
 function getDialMaterial(spec:PrxSpec,dial:PrxDial){
  const isCarbon=spec.material==='carbon',R=spec.dialRadius
- const key=isCarbon?'carbon':spec.width+dial
+ const key=isCarbon?'carbon':spec.flank[0]+dial
  if(dialCache.has(key))return dialCache.get(key)!
  const draw=(paint:(c:CanvasRenderingContext2D)=>void)=>canvasTex(2048,2048,c=>{
   c.translate(1024,1024)
@@ -251,7 +259,7 @@ function getDialMaterial(spec:PrxSpec,dial:PrxDial){
  const map=draw(c=>{
   if(isCarbon)paintCarbon(c,R)
   else paintSquares(c,spec,dial)
-  printDial(c,spec,isCarbon?'#eff1f5':DIALS[dial].print)
+  printDial(c,spec,isCarbon?'#eff1f5':DIALS[dial].print,0,isCarbon?'#a4a6a9':undefined)
  })
  const bumpMap=isCarbon?null:draw(c=>{
   c.fillStyle='#303030'; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
@@ -263,21 +271,29 @@ function getDialMaterial(spec:PrxSpec,dial:PrxDial){
  const mat=sharedStd({
   map,bumpMap,
   bumpScale:isCarbon?0:pale?.5:.3,
-  roughness:isCarbon?.80:pale?.42:.50,
+  roughness:isCarbon?.6:pale?.42:.50,
   metalness:isCarbon?.06:pale?.12:.24,
-  envMapIntensity:isCarbon?.24:pale?.85:.58
+  envMapIntensity:isCarbon?.5:pale?.85:.58
  })
  dialCache.set(key,mat)
  return mat
 }
 
-const ringCache=new Map<PrxDial,T.Material>()
-/** The polished ring between dial and crystal, which mirrors the dial. */
-function getRingMaterial(dial:PrxDial){
- if(!ringCache.has(dial))ringCache.set(dial,sharedStd(dial==='blue'
-  ?{color:DIALS.blue.ring,roughness:.24,metalness:.72,envMapIntensity:.95}
-  :{color:DIALS[dial].ring,roughness:.3,metalness:.4,envMapIntensity:.95}))
- return ringCache.get(dial)!
+const ringCache=new Map<string,T.Material>()
+/** The polished ring between dial and crystal mirrors the dial and its minute marks. */
+function getRingMaterial(dial:PrxDial|'carbon'){
+ const known=ringCache.get(dial)
+ if(known)return known
+ const dark=dial==='blue'||dial==='carbon'
+ const map=canvasTex(3600,8,c=>{
+  c.fillStyle=dark?'#8a8d92':'#e6e6e6'; c.fillRect(0,0,3600,8)
+  c.fillStyle='#ffffff'
+  for(let i=0;i<60;i++){const w=i%5?7:i?26:52;for(const x of [i*60,i?NaN:3600])c.fillRect(x-w/2,0,w,8)}
+ })
+ const color=dial==='carbon'?0x3a3b3e:DIALS[dial].ring
+ const ring=sharedStd(dark?{color,map,roughness:.24,metalness:.72,envMapIntensity:.95}:{color,map,roughness:.3,metalness:.4,envMapIntensity:.95})
+ ringCache.set(dial,ring)
+ return ring
 }
 
 const dateTextures=new Map<boolean,T.MeshStandardMaterial>()
@@ -337,8 +353,8 @@ function buildDial(parent:T.Object3D,spec:PrxSpec,dial:PrxDial){
  put(p,new T.CircleGeometry(R*1.03,256),getDialMaterial(spec,dial)).receiveShadow=true
 
  // Sloped ring up to the crystal, and the dark gasket around it
- put(p,polar([[rim,.01],[rim+.9,2.1]]),isCarbon?blackPvd:getRingMaterial(dial))
- put(p,polar([[rim+.9,2.1],[R*1.025,2.12]]),blackPvd)
+ put(p,polar([[rim,.01],[rim+.9,1.9]]),getRingMaterial(isCarbon?'carbon':dial))
+ put(p,polar([[rim+.9,1.9],[spec.bezel[3]+.05,1.92]]),blackPvd)
 
  for(let i=0;i<12;i++){
   const holder=groupAt(p,0,0,0,-i*pi/6)
@@ -361,170 +377,144 @@ function buildDial(parent:T.Object3D,spec:PrxSpec,dial:PrxDial){
  coin(p,MAT.steelHand,.17,.3,1.42)
  put(p,new T.RingGeometry(.17,.24,48),seamDark,0,0,1.69)
 
- // Flat sapphire crystal
- put(p,new T.CircleGeometry(R*1.025,256),sapphire,0,0,2.18).renderOrder=1
+ // Flat sapphire with a chamfer, just proud of the bezel
+ const glass=spec.bezel[3]-.06
+ put(p,polar([[glass,1.7],[glass,2.06],[glass-.14,2.2],[0,2.2]]),sapphire).renderOrder=1
 }
 
 function buildCase(parent:T.Object3D,spec:PrxSpec){
- const isCarbon=spec.material==='carbon'
- const mirror=isCarbon?forgedCarbon:(spec.material==='titanium'?tiMirror:steelMirror)
- const brushed=isCarbon?forgedCarbon:(spec.material==='titanium'?tiBrushedV:steelBrushedV)
- const halfL=spec.caseLength/2
- const chamferW=.72, chamferH=.78
- const rHole=spec.bezelOD*.488
+ const isCarbon=spec.material==='carbon',titanium=spec.material==='titanium'
+ const mirror=isCarbon?forgedCarbon:titanium?tiMirror:steelMirror
+ const brushed=isCarbon?forgedCarbon:titanium?tiBrushedV:steelBrushedV
+ const {thickness,deck,tip,crease,end,floor,bezel:[foot,flank,lip,opening]}=spec
+ const {lerp}=T.MathUtils,notch=spec.notchW/2,chamfer=.6,drop=.36,back=1.95
+ const fall=endSlope(spec),outside=crease+drop/fall,heel=end-1
+ const across=(y:number)=>halfWidth(spec,y)
+ // Heights of the sloped end, of the underside and of the lower edge, which climbs to the tip.
+ const slope=(y:number)=>deck-(y-crease)*fall
+ const under=(y:number)=>2.6-pow(y/heel,3)
+ const lower=(y:number)=>y<heel?under(y):lerp(under(heel),tip,y-heel)
+ const edge=(y:number)=>across(y)-chamfer/drop*Math.max(0,min(deck,slope(y))-(deck-drop))
 
- // Perimeter of one quadrant of the angular tonneau top deck:
- // s in [0, 0.72] traces the angled flank from 3 o'clock to the sharp lug corner;
- // s in [0.72, 1] traces the flat straight horizontal lug edge to 12 o'clock.
- function deckEdge(s:number):Pair{
-  const split=.72
-  if(s<=split){
-   const v=s/split
-   const y=halfL*v
-   return [tonneauHalfW(spec,y)-chamferW,y]
-  }
-  const v=(s-split)/(1-split)
-  return [(spec.strapStartW/2-chamferW)*(1-v),halfL]
+ // One quarter of the case, mirrored four ways. The rows stand at the given heights along the case.
+ const sheet=(nx:number,rows:number[],[dx,dy,dz]:Point,material:T.Material,point:(u:number,y:number,v:number)=>Point)=>{
+  for(const sx of [-1,1])for(const sy of [-1,1])put(parent,facing(grid(nx,rows.length-1,(u,v)=>{
+   const [x,y,z]=point(u,rows[Math.round(v*(rows.length-1))],v)
+   return [sx*x,sy*y,z]
+  }),[sx*dx,sy*dy,dz]),material)
  }
+ const steps=(from:number,to:number,count:number)=>Array.from({length:count+1},(_,i)=>lerp(from,to,i/count))
+ const along=steps(0,crease,40),ends=[crease,min(outside,floor),floor],arms=[floor,Math.max(outside,floor)+.001,end]
 
- for(const sy of [-1,1])for(const sx of [-1,1]){
-  // Flat vertically brushed angular tonneau top deck with circular dial opening
-  put(parent,grid(18,96,(u,v)=>{
-   const [bx,by]=deckEdge(v)
-   const theta=atan2(by,bx)
-   const ix=rHole*cos(theta), iy=rHole*sin(theta)
-   const x=T.MathUtils.lerp(ix,bx,u)
-   const y=T.MathUtils.lerp(iy,by,u)
-   return [sx*x,sy*y,tonneauTopZ(spec,y)]
-  }),brushed)
+ // The flat top runs from the bezel to the flanks and, past the corner, to the crease.
+ const hole=foot-.4,split=.8
+ sheet(6,steps(0,1,120),[0,0,1],brushed,(u,_,v)=>{
+  const s=min(1,v/split),y=crease*s,x=(across(y)-chamfer)*(1-Math.max(0,(v-split)/(1-split)))
+  const turn=atan2(y,x)
+  return [lerp(hole*cos(turn),x,u),lerp(hole*sin(turn),y,u),deck]
+ })
+ sheet(1,[...along,outside],[1,0,1],mirror,(u,y)=>[lerp(edge(y),across(y),u),y,lerp(min(deck,slope(y)),deck-drop,u)])
+ sheet(1,[...along,outside,...steps(outside,heel,4).slice(1),end],[1,0,0],brushed,(u,y)=>[across(y),y,lerp(min(deck-drop,slope(y)),lower(y),u)])
+ sheet(1,ends,[0,1,1],brushed,(u,y)=>[u*edge(y),y,slope(y)])
+ sheet(1,arms,[0,1,1],brushed,(u,y)=>[lerp(notch,edge(y),u),y,slope(y)])
+ sheet(1,[end,heel],[0,1,-.3],brushed,(u,y)=>[lerp(notch,across(y),u),y,lower(y)])
+ sheet(1,[floor,heel,end],[-1,0,0],brushed,(u,y)=>[notch,y,lerp(slope(y),lower(y),u)])
+ sheet(1,[0,1],[0,1,0],brushed,(u,v)=>[u*notch,floor,lerp(slope(floor),lower(floor),v)])
+ sheet(1,steps(0,floor,20),[0,0,-1],brushed,(u,y)=>[u*across(y),y,lower(y)])
+ sheet(1,steps(floor,heel,2),[0,0,-1],brushed,(u,y)=>[lerp(notch,across(y),u),y,lower(y)])
 
-  // 45-degree mirror-polished outer chamfer along the straight-tapered flank
-  put(parent,grid(10,72,(u,v)=>{
-   const y=halfL*v
-   const outer=tonneauHalfW(spec,y)
-   const zTop=tonneauTopZ(spec,y)
-   return [sx*(outer-chamferW*(1-u)),sy*y,zTop-chamferH*u]
-  }),mirror)
+ // A tall bezel: steep flank, chamfer and narrow flat top. The sapphire stands above it.
+ const top=thickness-.36
+ for(const [a,b] of [[[foot,deck-.1],[foot,deck+.28]],[[foot,deck+.28],[flank,top-.42]],[[flank,top-.42],[lip,top-.1]],[[lip,top-.1],[opening+.04,top]],[[opening+.04,top],[opening,top-.05]],[[opening,top-.05],[opening,top-1]]] as Pair[][])
+  put(parent,polar([a,b]),mirror)
+ put(parent,polar([[foot+.02,deck+.005],[foot+.14,deck+.005]]),seamDark)
 
-  // Vertical brushed mid-case flank
-  put(parent,grid(8,72,(u,v)=>{
-   const y=halfL*v
-   const outer=tonneauHalfW(spec,y)
-   const zTop=tonneauTopZ(spec,y)-chamferH
-   const zBot=tonneauBottomZ(spec,y)
-   return [sx*(outer-.58*pow(u,7)),sy*y,T.MathUtils.lerp(zTop,zBot,u)]
-  }),brushed)
+ // Screwed back with a window on the rotor.
+ const seat=foot-1.3,pane=seat*.66,g=groupAt(parent)
+ g.rotation.y=pi
+ put(g,polar([[seat-.5,-3],[seat-.5,-back],[seat,-back],[seat,-.5],[seat-.55,0],[pane+.5,0],[pane,-.3]]),isCarbon?blackPvd:steelMirror)
+ put(g,new T.CircleGeometry(pane,96),movement(),0,0,-.3)
 
-  // Underside bevel
-  put(parent,grid(8,72,(u,v)=>{
-   const y=halfL*v
-   const outer=tonneauHalfW(spec,y)
-   const zBot=tonneauBottomZ(spec,y)
-   return [sx*T.MathUtils.lerp(outer-.58,0,u),sy*y,zBot-.35*u]
-  }),isCarbon?blackPvd:mirror)
-
-  // flat lug end cap at y = ±halfL
-  put(parent,grid(12,6,(u,v)=>{
-   const endW=spec.strapStartW/2
-   const x=(endW-.58*pow(v,7))*u
-   const zTop=tonneauTopZ(spec,halfL)
-   const zBot=tonneauBottomZ(spec,halfL)
-   return [sx*x,sy*halfL,T.MathUtils.lerp(zTop,zBot,v)]
-  }),isCarbon?blackPvd:mirror)
- }
-
- // Stepped exhibition caseback resting on the wrist at z = 0
- const cbR=spec.bezelOD*.47
- put(parent,polar([
-  [.01,0],[cbR*.86,0],[cbR*.96,.65],[cbR,1.45],[cbR*1.03,2.50],[.01,2.50]
- ]),isCarbon?blackPvd:brushed)
-
- // Razor-slim circular raised bezel (~1.6 mm radial width, matching official PRX photo)
- const bOut=spec.bezelOD/2
- const bIn=spec.dialRadius*1.02
- const deckZ=spec.thickness-1.42
- const topZ=spec.thickness
- put(parent,polar([
-  [bOut+.06,deckZ-.12],
-  [bOut,deckZ+.25],
-  [bOut-.18,deckZ+.88],
-  [bIn+.32,topZ-.10],
-  [bIn+.10,topZ],
-  [bIn,topZ-.04],
-  [bIn,topZ-.38]
- ]),mirror)
-
- // Fluted cylindrical crown at 3 o'clock with raised 'T'
- const crownMat=isCarbon?blackPvd:(spec.material==='titanium'?tiMirror:steelMirror)
- const crown=groupAt(parent,spec.width/2-.32,0,deckZ*.58)
+ // Fluted crown with a domed cap and a raised T.
+ const {crownR:r}=spec,crownMat=isCarbon?blackPvd:titanium?tiMirror:steelMirror,length=2.3
+ const crown=groupAt(parent,across(0)-.05,0,spec.crownZ)
  crown.rotation.y=pi/2
- put(crown,polar([
-  [.01,0],[spec.crownR*.88,0],[spec.crownR*.88,.48],
-  [spec.crownR,.72],[spec.crownR,spec.crownH-.35],
-  [spec.crownR*.88,spec.crownH-.08]
- ],24,.145),crownMat)
- put(crown,polar([[spec.crownR*.88,spec.crownH-.13],[spec.crownR*.81,spec.crownH],[0,spec.crownH]]),isCarbon?blackPvd:brushed)
- box(crown,crownMat,0,spec.crownR*.26,spec.crownH+.08,spec.crownR*.92,spec.crownR*.20,.14,.03)
- box(crown,crownMat,0,-spec.crownR*.06,spec.crownH+.08,spec.crownR*.22,spec.crownR*.76,.14,.03)
+ put(crown,polar([[.01,0],[r*.84,0],[r,.4],[r,length-.35],[r*.86,length]],20,.2),crownMat)
+ put(crown,polar([[r*.9,length-.12],[r*.86,length],[r*.6,length+.34],[r*.3,length+.5],[0,length+.55]]),isCarbon?blackPvd:titanium?tiBrushedV:steelBrushedV)
+ box(crown,crownMat,0,r*.3,length+.5,r*.9,r*.2,.3,.03)
+ box(crown,crownMat,0,-r*.12,length+.5,r*.2,r*.72,.3,.03)
 }
+let powermatic:T.Material|undefined
+/** Powermatic 80: grey bridges, a gilt balance and a rotor with waves around the wordmark. */
+const movement=()=>powermatic??=sharedStd({map:canvasTex(1024,1024,c=>{
+ c.translate(512,512); c.scale(512,512)
+ const disc=(x:number,y:number,r:number,fill:string)=>{c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill()}
+ disc(0,0,1.01,'#a3a5a7')
+ disc(0,-.12,.8,'#b7b9ba'); disc(-.62,-.1,.2,'#8e9092'); disc(.55,-.22,.22,'#c39a45'); disc(.55,-.22,.15,'#a9abac')
+ c.lineWidth=.035; c.strokeStyle='#d3a23f'
+ c.beginPath(); c.arc(0,-.52,.36,0,tau); c.stroke()
+ c.beginPath(); c.moveTo(-.36,-.52); c.lineTo(.36,-.52); c.stroke()
+ disc(0,-.52,.13,'#cfd0d1'); disc(0,-.52,.05,'#a51640')
+ for(const [x,y] of [[-.6,-.5],[-.38,-.28],[.62,-.48],[.72,-.05],[-.84,-.28],[.36,-.75]]){
+  disc(x,y,.055,'#d8d9da'); c.fillStyle='#55575a'; c.save(); c.translate(x,y); c.rotate(x*4); c.fillRect(-.05,-.008,.1,.016); c.restore()
+ }
+ // The rotor covers the lower half.
+ c.save(); c.beginPath(); c.arc(0,0,.98,0,pi); c.closePath(); c.clip()
+ disc(0,0,1,'#77797b'); disc(0,0,.8,'#c2c4c5')
+ c.lineWidth=.007; c.strokeStyle='rgba(70,72,74,.7)'
+ for(let k=0;k<70;k++){
+  const t=k/69*pi
+  c.beginPath()
+  for(let i=0;i<=30;i++){const r=.2+.6*i/30,a=t+.05*sin(i*.55+k*.35);c.lineTo(r*cos(a),r*sin(a))}
+  c.stroke()
+ }
+ c.fillStyle='#c9cbcc'; c.fillRect(-.33,.33,.66,.17)
+ inscription(c,'TISSOT',.415,.54,.1,16); inscription(c,'1853',.58,.22,.075,12)
+ c.restore()
+ disc(0,0,.2,'#cfd1d2'); disc(0,0,.13,'#d08b52'); disc(0,0,.08,'#dfe0e1')
+}),roughness:.34,metalness:.45,envMapIntensity:.8})
 
-// Integrated Clous de Paris / waffle-textured black FKM rubber strap for the 40.5mm Forged Carbon PRX
-const carbonStrapTex=canvasTex(512,1024,c=>{
- c.fillStyle='#18191d'
- c.fillRect(0,0,512,1024)
- // Smooth matte outer borders + recessed Clous de Paris waffle grid in the center panel
- const xStart=84, xEnd=428, cols=11, rows=32
- const cw=(xEnd-xStart)/cols, ch=1024/rows
- c.fillStyle='#111215'
- c.fillRect(xStart-4,0,(xEnd-xStart)+8,1024)
- for(let r=0;r<rows;r++)for(let col=0;col<cols;col++){
-  const x=xStart+col*cw+2, y=r*ch+2, w=cw-4, h=ch-4
-  c.fillStyle='#24262c'
-  c.fillRect(x,y,w,h)
-  c.fillStyle='#41454d'
-  c.fillRect(x,y,w,h*.22)
-  c.fillRect(x,y,w*.22,h)
-  c.fillStyle='#0d0e11'
-  c.fillRect(x,y+h*.78,w,h*.22)
-  c.fillRect(x+w*.78,y,w*.22,h)
- }
-})
-carbonStrapTex.wrapS=carbonStrapTex.wrapT=T.RepeatWrapping
-const carbonStrapBump=canvasTex(512,1024,c=>{
- c.fillStyle='#787878'; c.fillRect(0,0,512,1024)
- const xStart=84, xEnd=428, cols=11, rows=32
- const cw=(xEnd-xStart)/cols, ch=1024/rows
- c.fillStyle='#202020'; c.fillRect(xStart-4,0,(xEnd-xStart)+8,1024)
- for(let r=0;r<rows;r++)for(let col=0;col<cols;col++){
-  c.fillStyle='#efefef'
-  c.fillRect(xStart+col*cw+3,r*ch+3,cw-6,ch-6)
- }
-})
-carbonStrapBump.wrapS=carbonStrapBump.wrapT=T.RepeatWrapping
-const carbonRubberWaffleMat=sharedStd({
- map:carbonStrapTex,
- bumpMap:carbonStrapBump,
- bumpScale:.45,
- roughness:.82,
- metalness:.05,
- envMapIntensity:.30
-})
+// Rubber with sunken squares, each holding a small stud. One tile is eleven squares wide and sixteen long.
+const wafflePitch=1.35
+const waffle=(relief:boolean)=>{
+ const texture=canvasTex(704,1024,c=>{
+  c.fillStyle=relief?'#c4c4c4':'#26272a'; c.fillRect(0,0,704,1024)
+  for(let y=0;y<1024;y+=64)for(let x=0;x<704;x+=64){
+   for(let i=0;i<5;i++){
+    const inset=8+i*2,v=relief?170-i*32:26-i*5
+    c.fillStyle=`rgb(${v},${v},${v+(relief?0:2)})`; c.fillRect(x+inset,y+inset,64-2*inset,64-2*inset)
+   }
+   for(let i=0;i<6;i++){
+    const inset=19+i*1.6,v=relief?70+i*26:9+i*5
+    c.fillStyle=`rgb(${v},${v},${v+(relief?0:2)})`; c.fillRect(x+inset,y+inset,64-2*inset,64-2*inset)
+   }
+  }
+ })
+ texture.wrapS=texture.wrapT=T.RepeatWrapping
+ if(relief)texture.colorSpace=T.NoColorSpace
+ return texture
+}
+const waffleMat=sharedStd({map:waffle(false),bumpMap:waffle(true),bumpScale:3.2,roughness:.62,metalness:.05,envMapIntensity:.42})
 
 const tissotPlate=()=>buckleMark??=engraving(11,2.4,c=>inscription(c,'TISSOT',0,8.4,1.4,18),0xf2f2f0)
 let buckleMark:T.Material|undefined
 function buildCarbonRubberStrap(root:T.Group,spec:PrxSpec,a:number,b:number){
- const halfL=spec.caseLength/2,thick=2.7,topZ=tonneauTopZ(spec,halfL)-.2
+ const thick=2.6,fall=endSlope(spec),length=hypot(1,fall),{end,tip}=spec
+ // The middle of the strap leaves the end of the case square to its slope.
+ const middle=(y:number,z:number,deep:number):Pair=>[y-fall/length*deep,z-deep/length]
+ const [y,z]=middle(end,tip,thick/2)
  buildStrap(root,{
-  path:new BandPath(integratedCurve(a,b,halfL-.28,topZ-thick*.5,thick*.5,.18)),
-  width:spec.strapStartW,buckleWidth:spec.strapEndW,thick,round:.56,material:rubberMat,
-  panel:{material:carbonRubberWaffleMat,inset:.9,repeat:38},
+  path:new BandPath(integratedCurve(a,b,y,z,thick*.5,min(.72,fall-.1))),
+  width:halfWidth(spec,end)*2,buckleWidth:spec.strapEndW,taper:20,thick,round:.4,material:rubberMat,
+  panel:{material:waffleMat,inset:2.9,start:2.2,repeat:16*wafflePitch},
   buckle:{metal:blackPvd,bow:()=>0,bar:3.4,depth:2,square:true,loop:rubberMat,mark:{material:tissotPlate(),w:11,h:2.4}}
  })
  for(const angle of [0,pi]){
-  // A rubber tongue locks the strap into the slot of the carbon case.
-  const p=groupAt(root,0,0,0,angle)
-  box(p,seamDark,0,halfL+.02,topZ-thick*.5,spec.strapStartW-.3,.16,thick*.95,.02)
-  box(p,rubberSpineMat,0,halfL-.55,topZ-thick*.5,spec.notchW,1.35,thick*.96,.08)
+  // A rubber tongue fills the notch of the case, flush with its slope.
+  const from=spec.floor+.06,to=end+.7,p=groupAt(root,0,0,0,angle),[my,mz]=middle((from+to)/2,spec.deck-((from+to)/2-spec.crease)*fall,1.25)
+  const tongue=groupAt(p,0,my,mz)
+  tongue.rotation.x=-Math.atan(fall)
+  box(tongue,rubberMat,0,0,0,spec.notchW-.12,(to-from)*length,2.44,.1)
  }
 }
 
@@ -533,9 +523,10 @@ export function prx(a:number,b:number,variant:'35'|'38'|'40'|'carbon',dial:PrxDi
  const root=new T.Group()
  buildCase(root,spec)
  buildDial(root,spec,dial)
+ const {end,tip}=spec
  fitBand(root,a,b,(band,a,b)=>spec.material==='carbon'?buildCarbonRubberStrap(band,spec,a,b):interlocking(band,a,b,{
-  y:spec.caseLength/2+.04,z:tonneauTopZ(spec,spec.caseLength/2)-.1,slope:.16,
-  width:spec.strapStartW,claspWidth:spec.strapEndW,pitch:spec.linkPitch,first:spec.firstLinkLen,alloy:spec.material as 'steel'|'titanium'
- },spec.notchW))
+  y:end+.02,z:tip,slope:endSlope(spec),width:halfWidth(spec,end)*2,claspWidth:spec.strapEndW,
+  pitch:spec.linkPitch,first:spec.firstLinkLen,alloy:spec.material as 'steel'|'titanium'
+ },spec.notchW,end-spec.floor))
  return root
 }

@@ -10,6 +10,8 @@ import {metal} from './metal.ts'
 import type {Alloy} from './metal.ts'
 import {integratedCurve,wristCurve} from './wrist.ts'
 
+const {abs,min,max}=Math
+
 export interface Fit {
  /** Height of the lugs along Y. The end link follows it. */
  top:(y:number)=>number
@@ -76,36 +78,43 @@ export function president(root:T.Object3D,a:number,b:number,fit:Fit){
  })
 }
 
-/** Tudor's take on a fifties folded bracelet. Rivet heads sit on the stepped flanks. */
-export function riveted(root:T.Object3D,a:number,b:number,fit:Fit,rivet:()=>T.BufferGeometry){
+/**
+ * Tudor's take on a fifties folded bracelet. The long middle links keep their
+ * width. The outer links end in a stepped flank with two rivet heads each.
+ */
+export function riveted(root:T.Object3D,a:number,b:number,fit:Fit){
  const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const rivet=new T.SphereGeometry(.85,18,6,0,Math.PI*2,0,Math.PI/2).rotateX(Math.PI/2).scale(1,1,.45)
  buildBracelet(root,{
-  path:path(a,b,fit,3),pitch:6.1,thick:3,arch:.3,roll:.6,taper:fit.claspWidth/fit.width,
-  columns:columns(fit.width,[.29,.42,.29],row=>row
-   ? {face:satin,side:satin}
-   : {face:satin,phase:.5,lift:.12}),
-  endLink:endLink(fit),
+  path:path(a,b,fit,3),pitch:9.7,thick:3,arch:.45,roll:.6,taper:fit.claspWidth/fit.width,taperLength:40,core:fit.width*.224,
+  columns:columns(fit.width,[.026,.25,.448,.25,.026],row=>!row
+   ? {face:satin,side:satin,phase:.33,lift:.12}
+   : Math.abs(row)===1?{face:satin,side:satin}:{face:satin,edge:polish,side:satin,lift:-.3,bevel:.16,loose:true}),
+  endLink:{...endLink(fit),joint:fit.startY-2,half:fit.width/2+.45},
   clasp:tudorClasp,
-  detail:(links,frame,{column,x,width})=>{
-   if(column===1)return
+  detail:(links,frame,{column,x,width,length})=>{
+   if(column%4)return
    const side=column?1:-1
-   links.part(frame,rivet().rotateY(side*Math.PI/2),polish,x+side*(width/2+.02))
+   for(const end of [-1,1]){
+    const head=rivet.clone().rotateY(side*Math.PI/2).translate(0,end*length*.36,0)
+    links.part(frame,head,polish,x+side*(width/2-.03))
+   }
   }
  })
 }
 
 /** Omega's Moonwatch bracelet. Each centre link is one piece with its two polished bars. */
-export function moonwatch(root:T.Object3D,a:number,b:number,fit:Fit,omega:Parameters<typeof moonwatchClasp>[0]){
+export function moonwatch(root:T.Object3D,a:number,b:number,fit:Fit,emblem:T.Shape){
  const satin=metal('steel','satin'),polish=metal('steel','polish')
  buildBracelet(root,{
-  path:path(a,b,fit,2.9),pitch:4.9,thick:2.9,arch:.4,roll:.95,gap:.06,taper:fit.claspWidth/fit.width,
-  columns:columns(fit.width,[.295,.068,.274,.068,.295],row=>Math.abs(row)===2
+  path:path(a,b,fit,2.9),pitch:4.9,thick:2.9,arch:.4,roll:.95,gap:.06,taper:fit.claspWidth/fit.width,core:fit.width*.214,
+  columns:columns(fit.width,[.286,.065,.298,.065,.286],row=>Math.abs(row)===2
    ? {face:satin,edge:polish,side:polish}
    : row
     ? {face:polish,phase:.5,lift:.08,bevel:.16}
     : {face:satin,edge:satin,phase:.5,lift:.05}),
-  endLink:endLink(fit),
-  clasp:moonwatchClasp(omega)
+  endLink:{...endLink(fit),joint:fit.startY-1.1},
+  clasp:moonwatchClasp(emblem)
  })
 }
 
@@ -113,12 +122,12 @@ export function moonwatch(root:T.Object3D,a:number,b:number,fit:Fit,omega:Parame
 export function grandSeikoFive(root:T.Object3D,a:number,b:number,fit:Fit,monogram:Parameters<typeof grandSeikoClasp>[0]){
  const satin=metal('titanium','satin'),polish=metal('titanium','polish')
  buildBracelet(root,{
-  path:path(a,b,fit,2.8),pitch:5.7,thick:2.8,arch:.24,roll:.6,taper:fit.claspWidth/fit.width,
-  columns:columns(fit.width,[.255,.07,.35,.07,.255],row=>Math.abs(row)===2
+  path:path(a,b,fit,2.8),pitch:8.1,thick:2.8,arch:.34,roll:.85,taper:fit.claspWidth/fit.width,
+  columns:columns(fit.width,[.248,.077,.35,.077,.248],row=>Math.abs(row)===2
    ? {face:satin,edge:polish,side:polish,bevel:.2}
    : row
-    ? {face:polish,phase:.5,lift:.05,bevel:.14}
-    : {face:satin,phase:.5,lift:.05}),
+    ? {face:polish,phase:.33,lift:.05,bevel:.14}
+    : {face:satin,phase:.33,lift:.05}),
   endLink:endLink(fit),clasp:grandSeikoClasp(monogram)
  })
 }
@@ -137,70 +146,128 @@ interface IntegratedFit {
 }
 const shade=(thick:number)=>(z:number)=>T.MathUtils.smoothstep(thick/2-z,.25,thick*.7)*.8
 
-/** Tissot PRX: one flat plate per link. A wide tongue sits in the notch of the next plate. */
-export function interlocking(root:T.Object3D,a:number,b:number,fit:IntegratedFit,tongue:number){
- const thick=2.3,alloy=fit.alloy??'steel',bevel=.17,gap=.05
+/**
+ * Tissot PRX: one flat plate per link. A wide tongue sits in the notch of the plate before it, and the
+ * first one in a notch of the case, `depth` long in plan. Edges toward the case have a wide polished chamfer.
+ */
+export function interlocking(root:T.Object3D,a:number,b:number,fit:IntegratedFit,tongue:number,depth:number){
+ const thick=2.3,alloy=fit.alloy??'steel',bevel=.15,gap=.04
  const satin=metal(alloy,'satin'),polish=metal(alloy,'polish')
+ const half=(w:number)=>tongue*.465*(w/fit.width)**.25
  buildPlates(root,{
-  ...fit,thick,path:new BandPath(integratedCurve(a,b,fit.y,fit.z,thick,fit.slope)),
+  ...fit,thick,path:new BandPath(integratedCurve(a,b,fit.y,fit.z,thick,min(.72,fit.slope-.1))),evenTaper:22,
   clasp:butterfly(fit.pitch,alloy),
   plate(links,frame,{index,last,length,start,end}){
-   const y=length/2-gap,reach=fit.pitch*.32,t=tongue/fit.width
-   const half=(w:number)=>w*t/2
-   const near=start/2,far=end/2
+   const y=length/2-gap,reach=fit.pitch*.34
+   const near=start/2,far=end/2,into=index?reach:depth*Math.hypot(1,fit.slope)-gap
+   const inner=(index?half(start):tongue/2)-gap,outer=half(end)
    const outline=[
     [near,-y],[far,y],
     // Notch for the next tongue. The halves meet in a plain line.
-    ...last?[]:[[half(end)+gap,y],[half(end)+gap,y-reach-gap],[-half(end)-gap,y-reach-gap],[-half(end)-gap,y]],
-    [-far,y],[-near,-y],
-    ...index?[[-half(start)+gap,-y],[-half(start)+gap,-y-reach],[half(start)-gap,-y-reach],[half(start)-gap,-y]]:[]
+    ...last?[]:[[outer,y],[outer,y-reach-gap],[-outer,y-reach-gap],[-outer,y]],
+    [-far,y],[-near,-y],[-inner,-y],[-inner,-y-into],[inner,-y-into],[inner,-y]
    ].map(([x,py])=>new T.Vector2(x,py))
-   const plate=new T.ExtrudeGeometry(rounded(outline,.3),{
-    depth:thick-2*bevel,curveSegments:4,bevelThickness:bevel,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:1
+   const plate=new T.ExtrudeGeometry(rounded(outline,.25),{
+    depth:thick-2*bevel,curveSegments:3,bevelThickness:bevel,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:1
    }).translate(0,0,bevel-thick/2)
+   reshape(plate,(x,py,z)=>{
+    if(z<thick/2-.001)return [x,py,z]
+    if(abs(x)>inner+.1)return [x,max(py,bevel+.2-y),z]
+    return [x,py<-y?max(py,bevel+.34-y-into):py,z]
+   })
+   if(!index){
+    // The first tongue follows the slope of the case, whatever the angle of its link.
+    const {position}=plate.attributes,run=Math.tan(Math.atan(fit.slope)-Math.atan2(frame.up.y,frame.up.z))
+    for(let i=0;i<position.count;i++)position.setZ(i,position.getZ(i)+run*max(0,-y-position.getY(i)))
+   }
    links.part(frame,plate,[satin,polish],0,shade(thick))
   }
  })
 }
 
-/** Royal Oak: broad plates with polished bevels, hinged on pairs of rounded studs. */
-export function royalOakLinks(root:T.Object3D,a:number,b:number,fit:IntegratedFit){
- const thick=2.65,bevel=.3,gap=.06,long=fit.pitch*1.9,stud=.62*fit.pitch
- const satin=metal('steel','satin'),polish=metal('steel','polish')
- const notch=(w:number,at:number,sign:number)=>[1,-1].flatMap(side=>{
-  const centre=side*sign*w*.225,half=sign*(w*.0725+gap),deep=at-sign*(stud/2-.02)
-  return [[centre+half,at],[centre+half,deep],[centre-half,deep],[centre-half,at]]
- })
- const plate=(links:Links,frame:Frame,length:number,start:number,end:number)=>{
-  const y=length/2-gap
-  const outline=[[start/2,-y],[end/2,y],...notch(end,y,1),[-end/2,y],[-start/2,-y],...notch(start,-y,-1)]
-   .map(([x,py])=>new T.Vector2(x,py))
-  links.part(frame,new T.ExtrudeGeometry(rounded(outline,.26),{
-   depth:thick-2*bevel,curveSegments:4,bevelThickness:bevel,bevelSize:bevel*.8,bevelOffset:-bevel*.8,bevelSegments:1
-  }).translate(0,0,bevel-thick/2),[satin,polish],0,shade(thick))
+/** How far the ends of a Royal Oak stud bow out, and the crescent left open beyond them. */
+const BOW=.42,SLOT=.28
+/** A stud with bowed ends, brushed on top. `hidden` is the end that lies flush in the case. */
+export function royalOakStud(length:number,half:number,thick:number,hidden=0){
+ const y=length/2,outline:T.Vector2[]=[]
+ for(const side of [1,-1])for(let i=0;i<=10;i++){
+  const u=side*(1-i/5)
+  outline.push(new T.Vector2(u*half,side*(y-BOW*u*u)))
  }
- const studs=(links:Links,frame:Frame,at:number,w:number,length=stud)=>{
-  const joint={...frame,origin:frame.origin.clone().addScaledVector(frame.along,at)}
-  for(const side of [-1,1]){
-   const x=side*w*.225,half=w*.0725
-   links.bar(joint,linkProfile(length,{thick:thick+.1,arch:.16,roll:.62}),
-    {left:[x-half,x-half],right:[x+half,x+half],face:polish,bevel:.26,open:[false,false]})
-  }
+ const g=new T.ExtrudeGeometry(new T.Shape(outline),{depth:thick-.08,bevelThickness:.04,bevelSize:.04,bevelOffset:-.04,bevelSegments:1}).translate(0,0,.04-thick/2)
+ // Both ends fall away in a polished chamfer.
+ return reshape(g,(x,py,z)=>{
+  const side=Math.sign(py),end=y-BOW*(x/half)**2-abs(py)
+  if(z<0||side===hidden||end>.5)return [x,py,z]
+  return z>thick/2-.01?[x,side*(y-BOW*(x/half)**2-.5),z]:[x,py,z-.34*(1-end/.5)]
+ })
+}
+/** Move the corners of a flat-shaded solid. */
+function reshape(g:T.BufferGeometry,move:(x:number,y:number,z:number)=>[number,number,number]){
+ const p=g.attributes.position
+ for(let i=0;i<p.count;i++)p.setXYZ(i,...move(p.getX(i),p.getY(i),p.getZ(i)))
+ g.computeVertexNormals()
+ // Slivers on the flat top would otherwise get a random normal.
+ const n=g.attributes.normal
+ for(let i=0;i<p.count;i+=3)if(p.getZ(i)>0&&p.getZ(i)===p.getZ(i+1)&&p.getZ(i)===p.getZ(i+2))
+  for(let k=0;k<3;k++)n.setXYZ(i+k,0,0,1)
+ return g
+}
+
+/** Royal Oak: broad plates with polished flanks, hinged on pairs of studs. The case carries the first pair. */
+export function royalOakLinks(root:T.Object3D,a:number,b:number,fit:IntegratedFit){
+ const thick=2.55,bevel=.14,gap=.09,stud=4.3,chamfer=.82,half=7.4
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const at=(w:number)=>w*.247,wide=(w:number)=>.6+w*.049
+ const notch=(w:number,y:number,sign:number)=>[1,-1].flatMap(side=>{
+  const centre=side*sign*at(w),h=wide(w)+.05,deep=y-sign*(stud/2+SLOT-gap)
+  return [new T.Vector2(centre+sign*h,y),...Array.from({length:9},(_,i)=>{
+   const u=1-i/4
+   return new T.Vector2(centre+sign*u*h,deep+sign*BOW*u*u)
+  }),new T.Vector2(centre-sign*h,y)]
+ })
+ const plate=(links:Links,frame:Frame,length:number,start:number,end:number,open=[true,true])=>{
+  const y=length/2-gap,edge=(py:number)=>T.MathUtils.lerp(start,end,py/length+.5)/2
+  const point=(x:number,py:number)=>new T.Vector2(x,py)
+  const outline=[
+   point(edge(-y),-y),point(edge(y),y),point(edge(y)-chamfer,y),...open[1]?notch(end,y,1):[],point(chamfer-edge(y),y),
+   point(-edge(y),y),point(-edge(-y),-y),point(chamfer-edge(-y),-y),...open[0]?notch(start,-y,-1):[],point(edge(-y)-chamfer,-y)
+  ]
+  const g=new T.ExtrudeGeometry(new T.Shape(outline),{
+   depth:thick-2*bevel,bevelThickness:bevel,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:1
+  }).translate(0,0,bevel-thick/2)
+  // The flanks lose a broad polished chamfer, the joints only a thin one.
+  links.part(frame,reshape(g,(x,py,z)=>{
+   const rim=edge(py),inside=rim-abs(x)
+   if(z<0||inside>chamfer)return [x,py,z]
+   return z>thick/2-.01?[Math.sign(x)*(rim-chamfer),py,z]:[x,py,z-.62*(1-inside/chamfer)]
+  }),[satin,polish],0,shade(thick))
+ }
+ const studs=(links:Links,frame:Frame,y:number,w:number)=>{
+  const joint={...frame,origin:frame.origin.clone().addScaledVector(frame.along,y)}
+  for(const side of [-1,1])links.part(joint,royalOakStud(stud,wide(w),thick),[satin,polish],side*at(w))
  }
  buildPlates(root,{
   ...fit,thick,path:new BandPath(integratedCurve(a,b,fit.y,fit.z,thick,fit.slope)),
-  // The clasp hides under one long link that carries the monogram.
-  clasp:{half:long/2,build:space=>middle(space,'clasp-cover',-thick/2,(piece,frame)=>{
-   const w=space.width
-   plate(piece.links,frame,long,w,w)
-   for(const end of [-1,1])studs(piece.links,frame,end*long/2,w)
-   piece.decal(apMark(),long*.68,long*.68,0,0)
-   base(space,-thick*.62,w/2+.1,[.8,4.6,1.5],polish)
-   foldTwice(space,long/2)
-  })},
+  // Two links meet under a square plate with the monogram, which covers the folding clasp.
+  clasp:{half,build:space=>{
+   const w=space.width,piece=space.piece('clasp-cover',6)
+   const spot=(s:number)=>{const {y,z}=space.surface(s,-thick/2);return new T.Vector3(0,y,z)}
+   for(const side of [-1,1]){
+    const from=spot(side<0?-half:0),to=spot(side<0?0:half),along=to.clone().sub(from).normalize()
+    const frame={origin:from.clone().lerp(to,.5),along,up:new T.Vector3(0,-along.z,along.y)}
+    plate(piece.links,frame,from.distanceTo(to),w,w,[side<0,side>0])
+    studs(piece.links,frame,side*half/2,w)
+   }
+   piece.tile({x:[-4,4],s:[-4,4],top:.34,low:-.6,face:satin,edge:polish,bevel:.16})
+   piece.decal(apMark(),8,8,0,.34)
+   piece.done()
+   base(space,-thick*.62,w/2+.1,[1.4,6.4,1.5],polish)
+   foldTwice(space,half)
+  }},
   plate(links,frame,{index,length,start,end}){
    plate(links,frame,length,start,end)
-   studs(links,frame,-length/2,start,index?stud:stud*1.1)
+   if(index)studs(links,frame,-length/2,start)
   }
  })
 }
@@ -214,14 +281,14 @@ export function screwed(root:T.Object3D,a:number,b:number,fit:Omit<Fit,'top'>,pi
   // A longer bar without screws covers the folding clasp.
   clasp:{half:long/2,build:space=>middle(space,'clasp-cover',0,(piece,frame)=>{
    const w=space.width/2
-   piece.links.bar(frame,linkProfile(long-.08,{thick,arch:.22,roll:.75}),{left:[-w,-w],right:[w,w],face:satin,edge:polish,side:polish,bevel:.3})
-   piece.decal(cartierMark(),space.width-.6,(space.width-.6)*5/16,0,thick/2)
-   base(space,-.1,w+.15,[.9,3.4,1.6],polish)
+   piece.links.bar(frame,linkProfile(long-.08,{thick,arch:.22,roll:.75}),{left:[-w,-w],right:[w,w],face:satin,edge:polish,side:satin,bevel:.3})
+   piece.decal(cartierMark(),space.width-.6,(space.width-.6)*4.7/16,0,thick/2)
+   base(space,-.1,w+.15,[1.3,4.2,2.1],polish)
    foldTwice(space,long/2)
   })},
   plate(links,frame,{index,length,start,end}){
    links.bar(frame,linkProfile(length-.08,{thick,arch:.3,roll:.75}),{
-    left:[-start/2,-end/2],right:[start/2,end/2],face:satin,edge:polish,side:polish,bevel:.3
+    left:[-start/2,-end/2],right:[start/2,end/2],face:satin,edge:polish,side:satin,bevel:.3
    })
    screws(links,frame,start,thick/2,index+1)
   }
@@ -230,9 +297,9 @@ export function screwed(root:T.Object3D,a:number,b:number,fit:Omit<Fit,'top'>,pi
 export function screws(links:Links,frame:Frame,width:number,top:number,index:number){
  for(const side of [-1,1]){
   const x=side*width*.345,ring=(radius:number,height:number,z:number)=>new T.CylinderGeometry(radius,radius,height,40).rotateX(Math.PI/2).translate(0,0,z)
-  links.part(frame,ring(1.06,.1,top-.055),MAT.darkVoid,x)
-  links.part(frame,ring(.99,.1,top-.02),MAT.steel,x)
-  links.part(frame,new T.BoxGeometry(1.86,.18,.02).rotateZ((index%3-.8)*.58).translate(0,0,top+.035),MAT.darkVoid,x)
+  links.part(frame,ring(1.2,.1,top-.036),MAT.darkVoid,x)
+  links.part(frame,ring(1.13,.1,top-.02),MAT.steel,x)
+  links.part(frame,new T.BoxGeometry(2.14,.18,.02).rotateZ((index%3-.8)*.58).translate(0,0,top+.035),MAT.darkVoid,x)
  }
 }
 

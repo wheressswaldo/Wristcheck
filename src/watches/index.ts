@@ -1,4 +1,5 @@
 import type {Group} from 'three'
+import {mergeParts} from './merge.ts'
 import type {WatchId} from '../catalog.ts'
 import type {PrxDial} from './prx.ts'
 
@@ -96,5 +97,6 @@ export async function buildWatch(id:WatchId,a:number,b:number){
  const build=await watches[id]()
  const watch=build(a,b)
  watch.name='watch'
+ mergeParts(watch)
  return watch
 }

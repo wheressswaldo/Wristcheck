@@ -2,8 +2,8 @@ import * as T from 'three'
 import {sceneLight} from './materials.ts'
 import {metalLight} from './metal.ts'
 
-// Forged carbon: chopped fibre pressed into resin. Every flake has its own
-// direction and catches the studio lights like a tiny brushed surface.
+// Forged carbon: long tows of fibre pressed into resin. They swirl over the
+// case like the grain of wood, and the lighter ones catch the studio lights.
 export const forgedCarbon=new T.ShaderMaterial({
  uniforms:{tint:sceneLight.tint,...metalLight},
  side:T.DoubleSide,
@@ -37,39 +37,22 @@ export const forgedCarbon=new T.ShaderMaterial({
     f.z
    );
   }
-  vec2 voronoiCarbon(vec3 p){
-   vec3 i=floor(p), f=fract(p);
-   float d1=8.;
-   vec3 bestId=vec3(0.);
-   for(int z=-1;z<=1;z++)
-    for(int y=-1;y<=1;y++)
-     for(int x=-1;x<=1;x++){
-      vec3 o=vec3(float(x),float(y),float(z));
-      vec3 h=hash33(i+o);
-      vec3 r=o+h-f;
-      float d=dot(r,r);
-      if(d<d1){d1=d;bestId=i+o;}
-     }
-   vec3 cellH=hash33(bestId);
-   return vec2(cellH.x,cellH.y);
-  }
   void main(){
    vec3 v=normalize(-P),n=normalize(N),r=reflect(-v,n);
    vec3 sp=L+vec3(17.3,-9.1,4.7);
-   vec3 warp=vec3(noise3(sp*.28),noise3(sp*.28+vec3(7.1,2.3,5.9)),noise3(sp*.28+vec3(3.4,9.2,1.7)))*2.4-1.2;
-   vec3 wp=sp+warp;
-   vec2 c1=voronoiCarbon(wp*vec3(.36,.58,.45));
-   vec2 c2=voronoiCarbon(wp*vec3(.74,.42,.55)+vec3(4.2,8.1,1.9));
-   float wMix=smoothstep(.30,.70,noise3(wp*.48+vec3(2.1,6.4,3.3)));
-   float tone=mix(c1.x,c2.y,wMix);
-   float phi=mix(c1.y,c2.x,wMix)*6.28318;
-   vec2 fDir=vec2(cos(phi),sin(phi));
-   float fiber=sin(dot(wp.xy,fDir)*14.+tone*10.)*.5+.5;
-   vec3 light=textureLod(studio,inverseTransformDirection(r,viewMatrix),studioLods*.8).rgb;
-   float aniso=pow(abs(dot(fDir,normalize(r.xy+vec2(.001)))),2.8);
+   // The tows flow like the grain of wood: lines of equal height in a smooth field, broken where two chips meet.
+   float chip=smoothstep(.485,.515,noise3(sp*vec3(.3,.19,.3)+vec3(2.1,6.4,3.3)));
+   vec3 q=mix(sp,sp.yxz*vec3(.8,1.2,1.)+vec3(5.7,1.3,8.8),chip);
+   float field=q.x*.42+noise3(q*vec3(.1,.075,.1))*9.+noise3(q*vec3(.34,.2,.3))*1.6+noise3(q*vec3(1.1,.5,1.))*.22;
+   float tone=noise3(vec3(field*1.3,sp.xy*.16));
+   float strand=noise3(vec3(field*7.,sp.yx*.3));
+   float fine=noise3(vec3(field*26.,sp.xy*.8));
+   float hair=pow(noise3(vec3(field*15.,sp.xy*.45)+9.),7.);
+   vec3 light=textureLod(studio,inverseTransformDirection(r,viewMatrix),studioLods*.72).rgb;
    float rim=pow(max(0.,1.-abs(dot(n,v))),2.6)*.06;
-   vec3 color=vec3(1.,1.01,1.04)*mix(.012,.036,tone)*(.86+.24*fiber);
-   color+=light*(.012+.07*aniso*(.35+.65*tone)+rim);
+   vec3 color=vec3(1.,1.01,1.03)*(.007+.012*tone+.009*strand+.006*fine+.05*hair);
+   color*=.75;
+   color+=light*(.04+.045*tone+.04*strand+.02*fine+.13*hair+rim);
    gl_FragColor=vec4(color*tint,1.);
    #include <colorspace_fragment>
   }`

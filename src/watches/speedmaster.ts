@@ -1,17 +1,30 @@
 import * as T from 'three'
 import {moonwatch} from './bracelet-styles.ts'
-import {buildLugs} from './case.ts'
+import {printWide} from './bezel-type.ts'
+import {buildLugs,traced} from './case.ts'
 import {inscription} from './dial-print.ts'
-import {box,coin,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
+import {box,coin,flutes,grid,groupAt,polar,put,slab,tau} from './geometry.ts'
+import type {Pair} from './geometry.ts'
 import {MAT,canvasTex,sharedStd} from './materials.ts'
 import {fitBand} from './wrist.ts'
 
-const {sin,cos,PI:pi,min,pow}=Math
+const {sin,cos,PI:pi}=Math
 
 function omega(c:CanvasRenderingContext2D,x:number,y:number,w:number){
  c.save();c.translate(x-w/2,y-w*.44);c.scale(w/100,w/100)
  c.fill(new Path2D('M0 70H10V77H29C-16 54 2 0 50 0S116 54 71 77H90V70H100L96 88H58V74C93 53 82 10 50 10S7 53 42 74V88H4Z'))
  c.restore()
+}
+// The same letter as an outline, for the emblem on the clasp.
+const emblem=(w:number)=>{
+ const k=w/100,at=(...v:number[])=>v.map((n,i)=>i%2?(44-n)*k:(n-50)*k),s=new T.Shape()
+ const go=(...to:number[][])=>{for(const [x,y] of to.map(p=>at(...p)))s.lineTo(x,y)}
+ const curve=(...v:number[])=>{const [a,b,c,d,e,f]=at(...v);s.bezierCurveTo(a,b,c,d,e,f)}
+ const [x,y]=at(0,70);s.moveTo(x,y)
+ go([10,70],[10,77],[29,77]);curve(-16,54,2,0,50,0);curve(98,0,116,54,71,77)
+ go([90,77],[90,70],[100,70],[96,88],[58,88],[58,74]);curve(93,53,82,10,50,10);curve(18,10,7,53,42,74)
+ go([42,88],[4,88])
+ return s
 }
 const logo=canvasTex(256,256,c=>{
  c.fillStyle='#44474b'
@@ -21,300 +34,215 @@ const crownMark=new T.MeshBasicMaterial({map:logo,transparent:true})
 crownMark.userData.shared=true
 const whiteLacquer=sharedStd({color:0xf4f6f8,roughness:.36,metalness:.06,envMapIntensity:.45})
 
-// 3861 Moonwatch stepped matte-black dial
-const subR=4.22, subDist=7.45
-const registers=[[-subDist,0,.45],[subDist,0,0],[0,-subDist,0]] as const
-const speedyDialTex=canvasTex(2048,2048,c=>{
- const R=16.5, half=1024, sc=half/(R*1.04)
- c.translate(half,half); c.scale(sc,sc)
+// Dial of the 3861 Moonwatch, measured on Omega's picture at 26.9 px/mm.
+const DIAL=16.2,STEP=12.45,subR=4.57
+const registers=[[-6.85,0,-pi/3],[6.85,0,0],[0,-6.85,0]] as const
+const dialPrint=canvasTex(2048,2048,c=>{
+ c.translate(1024,1024);c.scale(1024/DIAL,1024/DIAL)
+ const ground=c.createRadialGradient(-3,-4,0,0,0,DIAL)
+ ground.addColorStop(0,'#1a1b1e');ground.addColorStop(1,'#0e0f11')
+ c.fillStyle=ground;c.fillRect(-DIAL,-DIAL,DIAL*2,DIAL*2)
 
- // Deep matte black dial
- const bg=c.createRadialGradient(-3,-4,0,0,0,R*1.06)
- bg.addColorStop(0,'#18191d'); bg.addColorStop(.78,'#111216'); bg.addColorStop(1,'#090a0d')
- c.fillStyle=bg; c.fillRect(-R*1.1,-R*1.1,R*2.2,R*2.2)
-
- // 3861 stepped dial drop-off ring at r = 13.7 mm
- c.strokeStyle='rgba(0,0,0,.80)'; c.lineWidth=.26
- c.beginPath(); c.arc(0,0,R*.845,0,tau); c.stroke()
- c.strokeStyle='rgba(255,255,255,.11)'; c.lineWidth=.14
- c.beginPath(); c.arc(0,0,R*.832,0,tau); c.stroke()
-
- // Outer 1/3-second chronograph/minute track
+ // Four divisions to a second, as the movement beats.
  c.fillStyle='#eef1f5'
- for(let i=0;i<180;i++){
-  // Each word extends to 0.085 + atan(0.925/15.44) radians from six.
-  if(Math.abs(i-90)<=4)continue
-  c.save(); c.rotate(i*tau/180)
-  const major=i%15===0, sec=i%3===0
-  if(major) c.fillRect(-.10,-R*.978,.20,1.65)
-  else if(sec) c.fillRect(-.065,-R*.978,.13,1.25)
-  else c.fillRect(-.038,-R*.978,.076,.82)
-  c.restore()
+ for(let i=0;i<240;i++){
+  if(i%20===0)c.fillRect(-.09,-15,.18,.55)
+  else if(i%4===0)c.fillRect(-.036,-14.95,.072,2.37)
+  else c.fillRect(-.035,-14.95,.07,.54)
+  c.rotate(tau/240)
  }
 
- // Bold painted white/luminous hour batons + twin dots flanking 12 o'clock
- for(let i=0;i<12;i++){
-  c.save(); c.rotate(i*pi/6)
-  const isSub=(i===3||i===6||i===9)
-  const len=isSub?1.55:2.75
-  const yStart=-R*.885
-  c.fillStyle='#eef2e6'
-  c.fillRect(-.32,yStart,.64,len)
-  if(i===0){
-   // Speedmaster twin dots near the inner end of the 12 o'clock baton
-   c.beginPath(); c.arc(-.82,yStart+len-.32,.34,0,tau); c.fill()
-   c.beginPath(); c.arc(.82,yStart+len-.32,.34,0,tau); c.fill()
-  }
-  c.restore()
- }
-
- // 3 large recessed snailed subdials
- const subs:[number,number,string[],number,number][]=[
-  [-subDist,0,['60','20','40'],60,5],     // 9h running seconds
-  [subDist,0,['30','10','20'],30,5],      // 3h 30-min recorder
-  [0,subDist,['12','3','6','9'],24,2]     // 6h 12-hour recorder
+ const print='#e9ecef'
+ // Labels: text and place. Lines beside a label are cut short.
+ const subs:[number,number,number,[string,number,number][]][]=[
+  [-6.85,0,12,[['60',0,-2.83],['20',1.99,1.24],['40',-1.99,1.24]]],
+  [6.85,0,30,[['30',0,-2.6],['10',2,1.14],['20',-1.75,1.14]]],
+  [0,6.85,12,[['12',0,-2.83],['3',2.86,0],['6',0,2.93],['9',-2.88,0]]]
  ]
- for(const [sx,sy,labels,ticks,majorStep] of subs){
-  c.save(); c.translate(sx,sy)
-  // Recessed dark bowl with outer shadow bevel
-  const sg=c.createRadialGradient(-.5,-.6,0,0,0,subR)
-  sg.addColorStop(0,'#0e0f13'); sg.addColorStop(.84,'#16181e'); sg.addColorStop(.96,'#08090c'); sg.addColorStop(1,'#040406')
-  c.fillStyle=sg; c.beginPath(); c.arc(0,0,subR,0,tau); c.fill()
-  // Fine concentric snailed grooves
-  c.strokeStyle='rgba(255,255,255,.075)'; c.lineWidth=.035
-  for(let r=.75;r<subR-.18;r+=.125){c.beginPath(); c.arc(0,0,r,0,tau); c.stroke()}
-  // Subtle bright lip on bottom-right edge of recess
-  c.strokeStyle='rgba(255,255,255,.13)'; c.lineWidth=.10
-  c.beginPath(); c.arc(0,0,subR+.04,.15*pi,.85*pi); c.stroke()
-
-  // subdial ticks
-  c.fillStyle='#edf1f5'
+ for(const [x,y,ticks,labels] of subs){
+  c.save();c.translate(x,y)
+  c.fillStyle='#0d0e10';c.beginPath();c.arc(0,0,subR,0,tau);c.fill()
+  c.strokeStyle='rgba(255,255,255,.05)';c.lineWidth=.035
+  for(let r=.75;r<subR-.1;r+=.125){c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
+  c.fillStyle=print
   for(let i=0;i<ticks;i++){
-   c.save(); c.rotate(i*tau/ticks)
-   const big=i%majorStep===0
-   const isLabeled=(ticks===30)?(i%10===0):(i%(ticks/labels.length)===0)
-   const tLen=isLabeled?.85:(big?.77:.39)
-   const tW=big?.13:.065
-   c.fillRect(-tW/2,-subR+.12,tW,tLen)
+   const label=i%(ticks/labels.length)===0
+   c.save();c.rotate(i*tau/ticks)
+   if(label)c.fillRect(-.04,-4.34,.08,.42)
+   else c.fillRect(-.035,-4.34,.07,ticks===12||i%5===0?1:.8)
    c.restore()
   }
-  // Large, upright subdial numerals
-  c.fillStyle='#f3f6fa'
-  labels.forEach((lbl,idx)=>{
-   const a=idx*tau/labels.length-pi/2
-   const nr=subR-1.45
-   c.save(); c.translate(cos(a)*nr,sin(a)*nr)
-   inscription(c,lbl,0,.58*lbl.length,.77,13); c.restore()
-  })
+  for(const [label,lx,ly] of labels){
+   c.save();c.translate(lx,ly)
+   printWide(c,label,label==='12'?26:40,label.length===1?.92:label[0]==='1'?1.38:1.99,.92)
+   c.restore()
+  }
   c.restore()
  }
 
- // OMEGA Speedmaster PROFESSIONAL text below 12 o'clock
- c.fillStyle='#f3f6fa'; c.textAlign='center'; c.textBaseline='middle'
- omega(c,0,-9.01,1.88)
- inscription(c,'OMEGA',-7.40,5.18,.95,16)
- // Connected italic Speedmaster lettering in a 300-unit writing space.
- c.save(); c.translate(-3.86,-6.49); c.transform(.026,0,-.008,.026,0,0)
- c.strokeStyle=c.fillStyle;c.lineWidth=3.5;c.lineJoin='round';c.lineCap='round'
+ const line=(text:string,y:number,w:number,h:number,weight:number)=>{
+  const stroke=h*weight/(100+weight)
+  inscription(c,text,y,w-stroke,h-stroke,weight)
+ }
+ c.fillStyle=print
+ omega(c,0,-9.46,1.64)
+ line('OMEGA',-7.77,6.13,1.17,15)
+ // Connected script, drawn with one stroke in a field 300 wide.
+ c.save();c.translate(-4.02,-6.87);c.transform(.0284,0,-.0085,.0284,0,0)
+ c.strokeStyle=print;c.lineWidth=3.3;c.lineJoin=c.lineCap='round'
  c.stroke(new Path2D('M35 12C39 -3 7 0 7 12S39 20 33 33S-3 44 4 29M38 56L42 20L40 33C56 3 67 42 43 39L60 35Q85 25 72 20C61 17 54 49 79 36Q104 24 91 20C80 17 73 48 99 35C111 8 126 22 113 34Q94 49 100 30M121 4L115 39L128 22L127 39Q141 8 139 39Q157 8 151 39L161 33C171 7 187 24 173 35Q155 48 162 29M179 21L176 39L194 19Q209 43 185 39L210 32L216 8L209 39L225 30M202 20H225M221 34Q246 23 234 20C221 16 212 51 242 34L247 21L244 39Q258 13 264 23L261 29L279 18'))
  c.restore()
- inscription(c,'PROFESSIONAL',-4.55,6.22,.55,13)
- for(const sign of [-1,1]){
-  c.save(); c.rotate(-sign*.085)
-  inscription(c,sign<0?'SWISS':'MADE',15.44,1.85,.41,14)
-  c.restore()
- }
+ line('PROFESSIONAL',-4.99,8.54,.6,16)
+ for(const side of [-1,1]){c.save();c.rotate(-side*.085);line(side<0?'SWISS':'MADE',15.62,2.05,.46,14);c.restore()}
 })
-const speedyDialMat=sharedStd({side:T.DoubleSide,map:speedyDialTex,roughness:.74,metalness:.06,envMapIntensity:.24})
+const dialFace=sharedStd({side:T.DoubleSide,map:dialPrint,roughness:.78,metalness:.04,envMapIntensity:.24})
 
-// Black aluminum tachymeter bezel texture
-const tachyTex=canvasTex(2048,2048,c=>{
- const half=1024, bOut=19.85, sc=half/bOut
- c.translate(half,half); c.scale(sc,sc)
- c.fillStyle='#0c0d10'; c.fillRect(-20,-20,40,40)
- c.fillStyle='#eef1f6'; c.textAlign='center'; c.textBaseline='middle'
-
- // Fine inner & outer ring hairline
- c.strokeStyle='rgba(255,255,255,.16)'; c.lineWidth=.08
- c.beginPath(); c.arc(0,0,19.45,0,tau); c.stroke()
-
- // Exact 3861 tachymeter scale: 60 at 12h, TACHYMÈTRE from 12:10 to 1:10, 500 at 7.2s (43.2 deg)
- const rates=[500,400,350,300,275,250,225,200,190,180,170,160,150,140,130,120,110,100,90,85,80,75,70,65,60]
- // Intermediate tachymeter marks follow reciprocal elapsed time.
- for(let rate=61;rate<200;rate++){
-  if(rate%5===0&&rate<=100 || rate>100&&rate%10===0)continue
-  if(rate>130&&rate%5!==0 || rate>100&&rate<=130&&rate%2!==0)continue
-  c.save(); c.rotate(tau*60/rate)
-  c.fillRect(-.038,-19.22,.076,rate%5===0?.50:.29)
-  c.restore()
+// Tachymeter of the aluminium insert. The rates stand upright all the way
+// round, outside their dots, so each one has its own place: X and Y in mm.
+const RATES:[number,number,number][]=[
+ [60,.05,18.77],[65,-8.86,16.61],[70,-14.7,11.8],[75,-17.94,5.87],[80,-19.03,.21],[85,-18.2,-5.02],[90,-16.23,-9.59],
+ [100,-10.77,-15.32],[110,-5.16,-17.98],[120,-.2,-18.87],[130,4.47,-18.23],[140,8.14,-16.89],[150,10.82,-15.3],[160,12.98,-13.46],
+ [170,14.59,-11.7],[180,15.93,-9.79],[190,16.95,-8],[200,17.47,-6.39],[225,18.36,-2.84],[250,18.44,1.95],[275,18.11,4.35],
+ [300,17.57,6.26],[350,16.18,9.12],[400,14.79,11.15],[500,12.63,13.71]
+]
+const RIM=19.6
+const tachymeter=canvasTex(2048,2048,c=>{
+ c.translate(1024,1024);c.scale(1024/RIM,1024/RIM)
+ c.fillStyle='#0b0c0e';c.fillRect(-RIM,-RIM,RIM*2,RIM*2)
+ c.fillStyle='#e8ebee'
+ const angle=(rate:number)=>60/rate*tau
+ for(let rate=61;rate<=135;rate++){
+  if(rate<100?rate%5===0&&rate<=90:rate%10!==5)continue
+  c.save();c.rotate(angle(rate));c.fillRect(-.04,-18.28,.08,.62);c.restore()
  }
- for(const rate of rates){
-  const sec=3600/rate, lbl=String(rate), isDot=rate>=65&&rate<=90
-  const ang=(sec/60)*tau-pi/2
-  const rTxt=18.03
-  if(isDot){
-   // Dot Over 90 (DON) & dots for 85..65
-   const rDot=lbl==='90'?19.05:18.95
-   const aDot=lbl==='90'?ang:ang+(lbl==='70'?.022:0)
-   c.beginPath(); c.arc(cos(aDot)*rDot,sin(aDot)*rDot,.18,0,tau); c.fill()
-  } else if(lbl!=='60'){
-   // radial tick mark outside/beside numerals
-   c.save(); c.rotate(ang+pi/2)
-   c.fillRect(-.045,-19.25,.09,.55)
-   c.restore()
-  }
-  c.save(); c.translate(cos(ang)*rTxt,sin(ang)*rTxt)
-  // Keep the base of every number facing the dial center
-  const rot=ang+pi/2
-  c.rotate(rot)
-  const advance=rate>=160&&rate<=200?.46:.56
-  inscription(c,lbl,0,advance*lbl.length,.99,13)
-  c.restore()
+ for(const rate of [...RATES.map(([rate])=>rate),450]){
+  c.beginPath();c.arc(sin(angle(rate))*17.95,-cos(angle(rate))*17.95,.15,0,tau);c.fill()
  }
-
- // TACHYMÈTRE arc cleanly between 60 (12:00) and 500 (1:26)
- const word='TACHYMÈTRE'
- for(let i=0;i<word.length;i++){
-  const ang=(.018+i*.0088)*tau-pi/2
-  c.save(); c.translate(cos(ang)*18.28,sin(ang)*18.28); c.rotate(ang+pi/2)
-  inscription(c,i===6?'E':word[i],0,.70,.79,14)
-  if(i===6){c.save();c.translate(-.06,-.55);c.rotate(-.65);c.fillRect(-.05,-.13,.10,.26);c.restore()}
-  c.restore()
+ for(const [rate,x,y] of RATES){
+  // The one is a plain bar.
+  const text=String(rate).replace('1','I'),w=text.length===2?1.23:text[0]==='I'?1.52:1.72
+  inscription(c,text,-y,w-.12,.88,13.5,x)
  }
+ ;[...'TACHYMÈTRE'].forEach((letter,i)=>{
+  c.save();c.rotate(.142+i*.0498)
+  inscription(c,letter==='È'?'E':letter,-18.42,letter==='M'?.86:.66,.8,13)
+  if(letter==='È'){c.translate(-.05,-19.02);c.rotate(-.75);c.fillRect(-.05,-.17,.1,.34)}
+  c.restore()
+ })
 })
-const tachyMat=sharedStd({map:tachyTex,roughness:.34,metalness:.20,envMapIntensity:.52})
+const insert=sharedStd({map:tachymeter,roughness:.36,metalness:.2,envMapIntensity:.5})
+
+const side=traced([[-2,20.85],[0,20.95],[2,20.85],[3.5,20.6],[5,20.25],[6.5,19.8],[8,19.27],[9.5,18.7],[11,18.13],[12.5,17.55],[14,16.9],[15.5,16.27],[17,15.65],[18.5,15.02],[20,14.37],[21.5,13.68],[23.75,12.45]])
+// Where the brushed top of a lug meets the polished facet beside it.
+const facet=traced([[8,19.2],[11.4,16.87],[13.4,15.8],[16.7,14.2],[18.4,13.2],[20,12.05],[22.5,10.1],[24,8.9]])
+const outline=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().filter(([x])=>x).map(([x,y]):Pair=>[-x,y])]
 
 export function speedmaster(a:number,b:number){
  const root=new T.Group()
- const R=16.5, thickness=13.58
-
- // Asymmetric Moonwatch case. The right flank swells around the crown and
- // pushers, with a shallow relief at each of them.
- const swell=(y:number)=>{
-  const angle=Math.asin(min(1,y/20.02))
-  if(angle>pi*.4)return 0
-  const relief=.32*Math.exp(-((angle/.14)**2))+.45*Math.exp(-(((angle-27*pi/180)/.11)**2))
-  return 1.65*pow(cos(angle/.8),1.6)-relief
- }
+ const thickness=13.58,steel=MAT.steel
  put(root,polar([[.01,0],[13.2,0],[16.8,1.4],[19.3,2.6],[19.6,4.4],[19.6,8.2],[19.6,9.15],[.01,9.15]]),MAT.steelSatin)
+ put(root,polar([[19.75,8.75],[20.1,8.95],[19.95,9.35],[19.62,9.45]]),steel)
 
- // Polished upper case chamfer ring right under the bezel
- put(root,polar([[19.75,8.75],[20.08,8.95],[19.92,9.35],[19.62,9.45]]),MAT.steel)
-
- // Lyre lugs. A polished inner bevel twists outward along the brushed top.
+ // Lyre lugs. The brushed top narrows toward the tip while a polished facet
+ // widens beside it. The right flank steps back for the crown and swells
+ // beside it, with a shallow relief at each pusher.
  const halfL=23.75
  const lugTop=(y:number)=>{
-  const t=min(1,y/halfL)
-  return 9.15-4.45*t*t-.45*pow(t,12)
+  const t=Math.min(1,y/halfL)
+  return 9.15-4.45*t*t-.45*t**12
  }
+ const {lerp,smoothstep}=T.MathUtils
  buildLugs(root,{
-  inner:10,length:halfL,clip:19.55,
-  edge:y=>T.MathUtils.lerp(20.02,12.45,pow(min(1,y/halfL),1.48)),
+  inner:10,length:halfL,clip:19.55,edge:side,
   top:lugTop,bottom:y=>2.75-1.35*(y/halfL)**1.9,
-  guard:{shoulder:.01,width:swell},
-  fall:.2,face:MAT.steelSatin,flank:MAT.steelSatin,edgeFinish:MAT.steel,
-  lyre:{share:y=>T.MathUtils.lerp(.78,.36,pow(min(1,y/halfL),1.25)),finish:MAT.steel}
+  guard:{shoulder:3.35,width:y=>lerp(-.95,.9*(1-smoothstep(y,5,21)),smoothstep(y,3.3,3.5))-.5*Math.exp(-(((y-8.7)/1.7)**2))},
+  fall:.2,face:MAT.steelSatin,flank:MAT.steelSatin,edgeFinish:steel,
+  rake:1.5,lyre:{from:facet,slope:.42,finish:steel}
  })
 
- // Fluted crown at 3 o'clock + mushroom-capped pump chronograph pushers at ±27°
- // Crown recessed neatly into the right-side crescent guard (protruding ~2.2 mm past guard)
- const crown=groupAt(root,20.45,0,5.75); crown.rotation.y=pi/2
- put(crown,polar([[.01,0],[2.85,0],[3.10,.45],[3.10,2.35],[2.65,2.75]],24,.17),MAT.steel)
- put(crown,polar([[2.65,2.71],[2.52,2.80],[2.36,2.84],[0,2.84]]),MAT.steel)
+ const crown=groupAt(root,19.6,0,5.75);crown.rotation.y=pi/2
+ put(crown,polar([[.01,0],[2.9,0],[2.9,.6]]),steel)
+ const rib=(edge:number,z:number,rise:number)=>({valley:[edge-.32,z+rise] as Pair,ridge:[edge,z] as Pair})
+ flutes(crown,24,[rib(3.05,.4,-.1),rib(3.33,.75,-.22),rib(3.33,3,.22),rib(3.05,3.4,.1)],steel)
+ put(crown,polar([[2.9,3.1],[2.88,3.5],[2.7,3.66],[2.4,3.7],[2.3,3.86],[0,3.88]]),steel)
+ put(crown,new T.PlaneGeometry(3.6,3.6),crownMark,0,0,3.9).castShadow=false
 
- put(crown,new T.PlaneGeometry(3.9,3.9),crownMark,0,0,2.87).castShadow=false
-
- // Two cylindrical pump pushers angled radially outward at ±27° (2h start/stop & 4h reset)
- // NOTE: rotation.order='ZYX' ensures Ry(pi/2) aligns +Z->+X FIRST, then Rz(ang) angles them radially at ±27°
- for(const ang of [27*pi/180,-27*pi/180]){
-  const pusher=groupAt(root,19.35*cos(ang),19.35*sin(ang),5.85)
+ // Pump pushers with wide plain caps. They lean out by 19 degrees.
+ for(const sign of [1,-1]){
+  const pusher=groupAt(root,19.3,sign*8.4,5.85)
   pusher.rotation.order='ZYX'
-  pusher.rotation.z=ang; pusher.rotation.y=pi/2
-  // Narrow cylindrical collar/stem (r=1.35, len=2.35mm) + wide mushroom cap (r=2.32, len=1.65mm)
+  pusher.rotation.z=sign*19*pi/180;pusher.rotation.y=pi/2
   put(pusher,polar([
-   [.01,0],[1.55,0],[1.55,.90],[1.32,.95],[1.32,2.35],
-   [2.30,2.40],[2.34,3.85],[2.08,4.10],[.01,4.14]
-  ]),MAT.steel)
+   [.01,-2],[1.85,-2],[1.85,-.55],[1.72,-.42],[1.35,-.4],[1.35,0],
+   [2.2,0],[2.32,.12],[2.35,.3],[2.33,2.6],[2.2,2.82],[1.95,2.9],[.01,3]
+  ]),steel)
  }
 
- // Black aluminum tachymeter bezel (39.7 mm OD) with thin polished steel outer rim
- put(root,polar([[19.85,9.35],[19.95,10.25],[19.62,10.95],[19.45,11.08],[16.65,11.12],[16.55,10.75]]),MAT.steel)
- const bezelRing=new T.RingGeometry(16.65,19.52,192)
- const bPos=bezelRing.attributes.position, bUv=bezelRing.attributes.uv
- for(let i=0;i<bPos.count;i++){
-  bUv.setXY(i,bPos.getX(i)/(19.85*2)+.5,bPos.getY(i)/(19.85*2)+.5)
- }
- put(root,bezelRing,tachyMat,0,0,11.14)
+ put(root,polar([[19.85,9.35],[19.98,9.6],[19.98,10.3],[19.85,10.8],[RIM,11.1]]),steel)
+ const bezelRing=new T.RingGeometry(16.4,RIM,192),{position,uv}=bezelRing.attributes
+ for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i)/(RIM*2)+.5,position.getY(i)/(RIM*2)+.5)
+ put(root,bezelRing,insert,0,0,11.14)
+ put(root,polar([[16.42,11.13],[16.4,10.75]]),MAT.pvd)
 
- // Stepped matte black dial, 3 subdial hands, tapered baton hands, spear chrono seconds, domed crystal
+ // Stepped dial with three recessed registers.
  const dialZ=9.45
- const p=groupAt(root,0,0,dialZ)
- // Project the same print across the stepped chapter and recessed bowls.
+ const p=groupAt(root,0,0,dialZ),lume=MAT.mintLume
  function printed(g:T.BufferGeometry,x=0,y=0){
   const {position,uv}=g.attributes
   for(let i=0;i<position.count;i++)
-   uv.setXY(i,.5+(position.getX(i)+x)/(R*2.08),.5+(position.getY(i)+y)/(R*2.08))
-  put(p,g,speedyDialMat,x,y).receiveShadow=true
+   uv.setXY(i,.5+(position.getX(i)+x)/(DIAL*2),.5+(position.getY(i)+y)/(DIAL*2))
+  put(p,g,dialFace,x,y).receiveShadow=true
  }
  const dial=new T.Shape()
- dial.absarc(0,0,13.75,0,tau,false)
+ dial.absarc(0,0,STEP,0,tau,false)
  for(const [x,y] of registers){
   const hole=new T.Path()
   hole.absarc(x,y,subR,0,tau,true)
   dial.holes.push(hole)
  }
  printed(new T.ShapeGeometry(dial,128))
- printed(polar([[13.75,0],[13.85,-.13],[R,-.13]]))
- put(p,polar([[R*.985,-.13],[16.62,1.69]]),MAT.pvd)
+ printed(polar([[STEP,0],[STEP+.12,-.13],[DIAL,-.13]]))
+ put(p,polar([[16.05,-.13],[16.3,1.69]]),MAT.pvd)
  for(let i=0;i<12;i++){
   const holder=groupAt(p,0,0,0,-i*pi/6)
-  const len=i%3===0&&i!==0?1.55:2.75
-  box(holder,MAT.lumeGreen,0,R*.885-len/2,.035,.58,len,.08,.035)
-  if(i===0){
-   coin(holder,MAT.lumeGreen,.34,.02,.07,-.82,R*.885-len+.32)
-   coin(holder,MAT.lumeGreen,.34,.02,.07,.82,R*.885-len+.32)
-  }
+  box(holder,lume,0,12.95,-.03,.65,2.72,.13,.05)
+  if(!i)for(const x of [-.82,.82])coin(holder,lume,.33,.0,.07,x,11.87)
  }
- for(const [sx,sy,ang] of registers){
-  printed(polar([[0,-.22],[subR-.32,-.22],[subR-.16,-.18],[subR,0]]),sx,sy)
-  const sh=groupAt(p,sx,sy,.24,ang)
-  if(sx<0){
-   sh.name='seconds-hand'
-   sh.userData.baseAngle=ang
+ for(const [x,y,angle] of registers){
+  printed(polar([[0,-.22],[subR-.32,-.22],[subR-.16,-.18],[subR,0]]),x,y)
+  const hand=groupAt(p,x,y,.24,angle)
+  if(x<0){
+   hand.name='seconds-hand'
+   hand.userData.baseAngle=angle
   }
-  slab(sh,[[-.18,-.55],[.18,-.55],[.07,3.35],[-.07,3.35]],whiteLacquer,.02,.10,.015)
-  coin(p,whiteLacquer,.34,-.22,.60,sx,sy)
-  coin(p,MAT.steel,.13,.38,.04,sx,sy)
+  slab(hand,outline([[.15,0],[.15,3.45],[0,3.97]]),whiteLacquer,.02,.1,.015)
+  coin(p,whiteLacquer,.67,-.22,.6,x,y)
+  coin(p,steel,.24,.38,.05,x,y)
+  coin(p,MAT.darkVoid,.1,.43,.02,x,y)
  }
 
- // Slender tapered white-lacquered baton hour & minute hands with pointed tips
- const hour=groupAt(p,0,0,.68,58*pi/180)
- slab(hour,[[-.52,-1.6],[.52,-1.6],[.48,8.1],[0,9.5],[-.48,8.1]],whiteLacquer,.02,.16,.02)
- box(hour,MAT.lumeGreen,0,4.2,.18,.44,6.4,.04,.01)
+ // White hands with a narrow channel of lume and a bare point.
+ for(const [z,angle,tip,half,lume1] of [[.68,55.1,9.7,.45,8.5],[1.12,-60,14.5,.38,13.3]] as const){
+  const hand=groupAt(p,0,0,z,angle*pi/180)
+  slab(hand,outline([[half*.82,0],[half,tip-1.1],[0,tip]]),whiteLacquer,.02,.15,.02)
+  box(hand,lume,0,(2.3+lume1)/2,.21,half*.9,lume1-2.3,.05,.01)
+  coin(hand,whiteLacquer,1.4,0,.17)
+ }
+ const chrono=groupAt(p,0,0,1.58,136.5*pi/180)
+ slab(chrono,outline([[.17,0],[.42,-3.5],[0,-4.2]]),whiteLacquer,.02,.09,.015)
+ slab(chrono,outline([[.13,0],[.1,8.35],[.63,9.05],[.08,11],[.045,14.6]]),whiteLacquer,.02,.09,.015)
+ slab(chrono,[[-.42,9.12],[0,8.72],[.42,9.12],[0,10.55]],lume,.1,.035,.01)
+ coin(p,whiteLacquer,.87,.44,1.29)
+ coin(p,steel,.35,1.73,.06)
+ coin(p,MAT.darkVoid,.1,1.79,.02)
 
- const minute=groupAt(p,0,0,1.12,-58*pi/180)
- slab(minute,[[-.44,-2.0],[.44,-2.0],[.36,13.0],[0,14.8],[-.36,13.0]],whiteLacquer,.02,.15,.02)
- box(minute,MAT.lumeGreen,0,6.6,.17,.36,10.2,.04,.01)
-
- // Spear-tipped central chronograph seconds hand with teardrop counterweight (parked at 12 o'clock)
- const chrono=groupAt(p,0,0,1.58,0)
- slab(chrono,[[-.13,-4.4],[.13,-4.4],[.09,15.0],[-.09,15.0]],whiteLacquer,.02,.09,.015)
- slab(chrono,[[-.58,10.8],[0,13.6],[.58,10.8],[0,9.9]],whiteLacquer,.02,.10,.015)
- slab(chrono,[[-.36,10.9],[0,12.85],[.36,10.9],[0,10.25]],MAT.lumeGreen,.11,.035,.01)
- slab(chrono,[[-.42,-3.6],[0,-4.9],[.42,-3.6],[0,-2.6]],whiteLacquer,.02,.09,.015)
- coin(p,whiteLacquer,.73,.44,1.29)
- coin(p,MAT.steel,.23,1.73,.05)
-
- // Domed Hesalite box crystal rising to 13.58 mm total thickness
+ // Domed Hesalite rises to the full thickness.
  const dome=grid(320,40,(u,v)=>{
-  const t=u*tau, r=16.63*v
-  const z=(thickness-dialZ)-1.04*v*v-1.41*pow(v,18)
-  return [sin(t)*r,cos(t)*r,z]
+  const t=u*tau,r=16.38*v
+  return [sin(t)*r,cos(t)*r,thickness-dialZ-1.04*v*v-1.41*v**18]
  })
  put(p,dome,MAT.crystal).renderOrder=1
 
- // Tapered 3861 5-row Moonwatch bracelet
- fitBand(root,a,b,(band,a,b)=>moonwatch(band,a,b,{top:y=>lugTop(y)-.35,startY:22.7,startZ:2.5,width:20,claspWidth:15,from:15},omega))
-
+ fitBand(root,a,b,(band,a,b)=>moonwatch(band,a,b,{top:y=>lugTop(y)-.35,startY:22.7,startZ:2.5,width:20,claspWidth:15,from:15},emblem(4.7)))
  return root
 }
