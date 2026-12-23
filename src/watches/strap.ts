@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {ClaspSpace} from './clasp.ts'
 import {grid,groupAt,put,tau} from './geometry.ts'
+import {deployantLift,foldingPlate,lifted} from './deployant.ts'
+import type {Deployant} from './deployant.ts'
 import type {BandPath} from './links.ts'
 import {MAT,canvasTex,sharedStd} from './materials.ts'
 
@@ -70,6 +72,8 @@ export interface StrapSpec {
  /** Length over which a strap narrows evenly from the case. Others ease to the buckle. */
  taper?:number
  buckle:Buckle
+ /** Folding steel under the buckle, which joins both halves. The strap then stays closed when it comes off. */
+ deployant?:Deployant
 }
 export interface Buckle {
  metal:T.Material
@@ -82,11 +86,18 @@ export interface Buckle {
  square?:boolean
  loop?:T.Material
  mark?:{material:T.Material;w:number;h:number}
+ /**
+  * A frame of another shape, for half the width between its arms. It is drawn from outside with Y toward
+  * 6 o'clock and the bar that it turns on at -5, and has a hole for the strap. `reach` is where the prong ends.
+  */
+ frame?:{shape:(inner:number)=>T.Shape;reach:number}
 }
 
 /** A strap in two halves. The tail runs through the buckle and lies over the other half. */
 export function buildStrap(root:T.Object3D,spec:StrapSpec){
- const {path,thick,width,buckleWidth,buckle,round=.42,padding=0,panel}=spec
+ const {thick,width,buckleWidth,buckle,round=.42,padding=0,panel,deployant}=spec
+ // The folded steel lies between the strap and the wrist.
+ const path=deployant?lifted(spec.path,deployantLift):spec.path
  const length=path.length,tail=min(length*.62,40),last=buckleWidth/2
  const half=(s:number)=>{
   const share=spec.taper?1-max(0,1-s/spec.taper)**1.3:smoothstep(s,4,min(52,length*.85))
@@ -124,7 +135,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
   side.name=twelve?'band-12':'band-6'
   side.userData.path=path
   // The buckle half stops at the bar that the pin turns on.
-  const end=twelve?length-5:length+tail
+  const end=twelve?length-(deployant?7.4:5):length+tail
   put(side,strip(end,twelve?90:150,72,(u,s,turn)=>{
    const a=-u*tau,c=cos(a),d=sin(a),thin=lerp(1,.82,smoothstep(s,length*.6,length))
    const x=sign(c)*pow(abs(c),round*.86),flat=sign(d)*pow(abs(d),round*1.14)
@@ -161,25 +172,29 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    put(side,hole,MAT.darkVoid,0,p.y,p.z)
   }
  }
- buildBuckle(root,new ClaspSpace(path,buckleWidth,thick/2,-thick/2),buckle)
+ const space=new ClaspSpace(path,buckleWidth,thick/2,-thick/2)
+ buildBuckle(root,space,buckle,deployant?6:12)
+ if(deployant)foldingPlate(space,deployant)
 }
 
-function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark}:Buckle){
+function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark,frame:drawn}:Buckle,half:12|6){
  root.add(space.group)
  const inner=space.width/2+.35,outer=inner+bar*.62,near=-5,far=5.2
- const shape=new T.Shape(),across=Array.from({length:25},(_,i)=>i/12-1)
+ const shape=drawn?.shape(inner)??new T.Shape(),across=Array.from({length:25},(_,i)=>i/12-1)
  // An open frame: the tail enters under the far bar and hides the hinge.
- shape.moveTo(-inner,near);shape.lineTo(-outer,near)
- for(const x of across)shape.lineTo(x*outer,far+bar+bow(abs(x)))
- shape.lineTo(outer,near);shape.lineTo(inner,near)
- for(const x of [...across].reverse())shape.lineTo(x*inner,far+bow(abs(x))*.92)
- shape.closePath()
- const frame=space.piece('clasp-cover',12,near,0,-.9),base=space.top+.05
+ if(!drawn){
+  shape.moveTo(-inner,near);shape.lineTo(-outer,near)
+  for(const x of across)shape.lineTo(x*outer,far+bar+bow(abs(x)))
+  shape.lineTo(outer,near);shape.lineTo(inner,near)
+  for(const x of [...across].reverse())shape.lineTo(x*inner,far+bow(abs(x))*.92)
+  shape.closePath()
+ }
+ const frame=space.piece('clasp-cover',half,near,0,-.9),base=space.top+.05
  const rim=.32,seat=frame.mount(0,base-.5)
  put(seat,new T.ExtrudeGeometry(shape,{depth:depth-2*rim,bevelThickness:rim,bevelSize:rim,bevelOffset:-rim,bevelSegments:6}),metal,0,0,rim)
  if(mark)put(seat,new T.PlaneGeometry(mark.w,mark.h),mark.material,0,far+bar/2,depth+.02)
  frame.done()
- const pin=space.piece('buckle-pin',12,near,0,-1.4),reach=far+(square?.9:bar*.75)
+ const pin=space.piece('buckle-pin',half,near,0,-1.4),reach=drawn?.reach??far+(square?.9:bar*.75)
  const seatPin=pin.mount(0,base)
  const line=new T.CatmullRomCurve3([[0,-1.2,.7],[0,.2,1.9],[0,2.4,2.25],[0,reach-1,depth-.1],[0,reach,depth-.75]].map(p=>new T.Vector3(...p)))
  const body=new T.TubeGeometry(line,28,square?.62:.5,square?4:14)
