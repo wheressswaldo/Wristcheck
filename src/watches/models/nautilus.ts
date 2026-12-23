@@ -6,6 +6,7 @@ import {bore,box,coin,facing,grid,groupAt,patch,pierced,polar,put,tau} from '../
 import type {Pair,Point,Surface} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import type {Frame,Links} from '../links.ts'
+import {capitals,mask} from '../dial-print.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {fitBand,integratedCurve} from '../wrist.ts'
@@ -450,39 +451,6 @@ function dialMaterial(){
  })
  dialMat=sharedStd({map,bumpMap:relief,bumpScale:.5,metalness:.42,roughness:.42,envMapIntensity:.85})
  return dialMat
-}
-/** Print as an alpha mask over one solid colour. A colour map with clear areas turns grey as it shrinks. */
-function mask(size:number,span:number,paint:(c:CanvasRenderingContext2D)=>void){
- const map=canvasTex(size,size,c=>{
-  c.fillStyle='#000';c.fillRect(0,0,size,size)
-  c.translate(size/2,size/2);c.scale(size/span,size/span)
-  c.fillStyle=c.strokeStyle='#fff'
-  paint(c)
- })
- map.colorSpace=T.NoColorSpace
- return map
-}
-// Skeletons of the grotesque capitals on this dial, as width and path. The cap height is 1.
-const CAPITALS:Record<string,[number,string]>={
- A:[.66,'M0 1L.28 0H.38L.66 1M.12 .66H.54'],E:[.4,'M.4 0H0V1H.4M0 .49H.37'],G:[.68,'M.64 .2C.5 -.08 0 -.1 0 .5S.52 1.1 .66 .84V.54H.36'],
- H:[.6,'M0 0V1M.6 0V1M0 .49H.6'],I:[0,'M0 0V1'],K:[.56,'M0 0V1M.54 0L.06 .55M.2 .4L.57 1'],L:[.44,'M0 0V1H.44'],N:[.6,'M0 1V0L.6 1V0'],
- P:[.5,'M0 1V0H.26C.58 0 .58 .55 .26 .55H0'],S:[.5,'M.48 .17C.38 -.06 .02 -.06 .02 .25C.02 .58 .5 .4 .5 .74C.5 1.07 .06 1.07 0 .8'],
- T:[.6,'M0 0H.6M.3 0V1'],V:[.62,'M0 0L.26 1H.36L.62 0'],W:[.92,'M0 0L.23 1L.46 0L.69 1L.92 0']
-}
-/** One centred line with an even pen, in millimetres. `gaps` is the clear space after each letter, measured in the photo. */
-function capitals(c:CanvasRenderingContext2D,text:string,y:number,width:number,height:number,pen:number,gaps:number[]){
- const letters=[...text].map(l=>CAPITALS[l]),sum=(values:number[])=>values.reduce((a,b)=>a+b,0)
- const h=height-pen,scale=(width-sum(gaps)-pen*letters.length)/sum(letters.map(([w])=>w)),line=new Path2D()
- let x=(pen-width)/2
- for(const [i,[w,path]] of letters.entries()){
-  line.addPath(new Path2D(path),new DOMMatrix([scale,0,0,h,x,y-h/2]))
-  x+=w*scale+pen+(gaps[i]??0)
- }
- c.save()
- c.beginPath();c.rect(-width,y-height/2,2*width,height);c.clip()
- c.lineWidth=pen;c.lineJoin='miter';c.miterLimit=3;c.lineCap='square'
- c.stroke(line)
- c.restore()
 }
 let printMat:T.Material|undefined
 /** White print sits on the lacquer, so it must not pick up its metallic sheen. */

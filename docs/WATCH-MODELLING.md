@@ -123,7 +123,8 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
 - **Model the backs that you can see from the front.** The gap behind a crown, the neck and the start of its scallops show in the plain front view.
 - **Mirrored parts must face outward.** Never mirror with a negative scale. Compute the mirrored points and wrap the sheet in `facing`, because reversing one axis turns it inside out. A sheet that faces inward looks right until shadows fall on it, because the shadow offset follows the normal.
 - **Polished surfaces show every shortcut.** Give domes and cushions normals from their formula, add points along straight edges of a swelling part, and give each rolled edge its own four or five rows. Averaged normals on long triangles show as creases.
-- **Rolled corners.** The corner radius of an outline has to be larger than the roll or bevel that runs around it, or the edge folds over itself.
+- **Rolled corners.** The corner radius of an outline has to be larger than the roll or bevel that runs around it, or the edge folds over itself. In `ExtrudeGeometry`, a corner radius smaller than an inward `bevelOffset` even lays a triangle across the hole: draw the outline of the flat top instead and leave the offset at zero.
+- **Put a row of points on every fold.** When a surface changes slope along a curve, let the grid start or have a row there. A fold that crosses the cells shows as a white sawtooth.
 
 ### Bracelets, Straps & End-Links
 - **Look at one joint in an oblique macro.** Real joints usually step down to a rounded knuckle that tucks under the next link. Two equal rounded ends read as a hairline.
@@ -154,7 +155,8 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [merge.ts](../src/watches/merge.ts) | `mergeParts` runs on every finished watch and joins its unnamed still parts by material, to save draw calls. Name a part that has to move or be found later, or it is merged |
 | [bracelet.ts](../src/watches/bracelet.ts) | `buildBracelet` for rows of links, `buildPlates` for links that span the full width |
 | [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets, some with a fixed first link or stud (`royalOakStud`): Oyster, Jubilee, President, riveted, Moonwatch, Grand Seiko, PRX, Royal Oak, Santos |
-| [strap.ts](../src/watches/strap.ts) | Leather and rubber straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `blackCalf` is a pebbled leather |
+| [strap.ts](../src/watches/strap.ts) | Leather and rubber straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `lining` colors the inside, `blackCalf` is a pebbled leather |
+| [sunray.ts](../src/watches/sunray.ts), [dial-print.ts](../src/watches/dial-print.ts) | `sunray` for a brushed dial whose shine moves with the light, with an optional plain centre. `spaced` prints a word from the measured edges of each letter in `capitals` |
 | [cartier.ts](../src/watches/cartier.ts), [monogram.ts](../src/watches/monogram.ts), [tapisserie.ts](../src/watches/tapisserie.ts) | Cartier dials, the `AP` monogram and the squares of a Royal Oak |
 | [deployant.ts](../src/watches/deployant.ts) | The folding steel of a deployant on a strap, and Vacheron's buckle |
 | [clasp.ts](../src/watches/clasp.ts) | `ClaspSpace` and `Piece` for clasps with hinged parts, and every finished clasp |
@@ -166,7 +168,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Round diver or GMT, rotating bezel with ceramic insert and pip | `submariner.ts`, `blackbay.ts` |
 | Round sport or dress watch on a bracelet | `datejust.ts`, `grandseiko.ts` |
 | Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
-| Round dress watch on leather | `calatrava.ts` |
+| Round dress watch on leather | `calatrava.ts`, `fiftysix.ts` (deployant) |
 | Rectangular or square case | `tank.ts`, `santos.ts` |
 | Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts` |
 
@@ -261,7 +263,7 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | `npm test` | Catalogue structure, counts and unique IDs, valid `pinionHeight` and `beatRate`, one thumbnail per watch, limits and direction of wrist rotation, and wrist circumference. |
 | `npm run build` | TypeScript compilation (`tsc --noEmit`) and production Vite bundle (`dist/`). |
 | `node tests/preview.mjs` | Run `npm run build` first. Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. |
-| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. All 32 watches take about four minutes without a graphics card. |
+| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. All 33 watches take about four minutes without a graphics card. |
 | `node tests/validity.mjs` | Plants faults in good watches and expects the checks to find each one. Run it after a change to `scripts/checks/`. |
 | `node scripts/review-watches.mjs --watch <id>` | Generates `reviews.local/<id>-*/dial.png`, `fit.png`, and `review.md` (**Pending comparison**) and checks the built 3D mesh for a live `seconds-hand` (when `beatRate !== null`), finite vertex positions (no `NaN`), and non-negative scales. |
 | `node scripts/review-watches.mjs --look <id> <view …>` | Close-ups from a product photo's distance, in any scene, with or without the arm. |

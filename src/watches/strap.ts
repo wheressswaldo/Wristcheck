@@ -69,6 +69,8 @@ export interface StrapSpec {
  rolled?:boolean
  /** A second, textured face laid over the middle, inset from both edges. */
  panel?:{material:T.Material;inset:number;repeat:number;start?:number}
+ /** Leather of another colour on the side of the wrist. One tile covers its width and 12 mm of its length. */
+ lining?:T.Material
  /** Length over which a strap narrows evenly from the case. Others ease to the buckle. */
  taper?:number
  buckle:Buckle
@@ -95,7 +97,7 @@ export interface Buckle {
 
 /** A strap in two halves. The tail runs through the buckle and lies over the other half. */
 export function buildStrap(root:T.Object3D,spec:StrapSpec){
- const {thick,width,buckleWidth,buckle,round=.42,padding=0,panel,deployant}=spec
+ const {thick,width,buckleWidth,buckle,round=.42,padding=0,panel,lining,deployant}=spec
  // The folded steel lies between the strap and the wrist.
  const path=deployant?lifted(spec.path,deployantLift):spec.path
  const length=path.length,tail=min(length*.62,40),last=buckleWidth/2
@@ -150,6 +152,12 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    const {uv}=g.attributes
    for(let i=0;i<uv.count;i++)uv.setXY(i,(i%17)/16,uv.getY(i)*length/panel.repeat)
    put(side,g,panel.material)
+  }
+  if(lining){
+   const g=strip(end-(twelve?.4:7),twelve?90:150,8,(u,s)=>[(1-2*u)*(half(s)-.75),-thick*.5*lerp(1,.82,smoothstep(s,length*.6,length))-.04,0])
+   const {uv}=g.attributes
+   for(let i=0;i<uv.count;i++)uv.setXY(i,(i%9)/8,uv.getY(i)*length/12)
+   put(side,g,lining)
   }
   if(twelve)for(const at of [13,20]){
    // Keepers hold both layers together.

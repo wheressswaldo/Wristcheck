@@ -1,0 +1,33 @@
+{
+ "reference": "4600E/000A-B487",
+ "size": {
+  "width": 40,
+  "length": 47.4,
+  "height": 9.6
+ },
+ "estimated": [
+  "length"
+ ],
+ "band": [20, 18.2],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://www.vacheron-constantin.com/gb/en/collections/fiftysix/4600e-000a-b487.html"
+ },
+ "front": {
+  "url": "https://images.europeanwatch.com/images/59/59169-1.jpg",
+  "face": 15.5,
+  "seconds": 75,
+  "x": 540,
+  "y": 430.8,
+  "scale": 14.898
+ },
+ "accepted": [
+  {
+   "check": "joint",
+   "upTo": 10,
+   "why": "The real watch has the same gap between the straight strap and the case, as the front photo shows."
+  }
+ ]
+}

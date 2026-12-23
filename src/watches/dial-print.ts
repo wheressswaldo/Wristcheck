@@ -1,3 +1,6 @@
+import * as T from 'three'
+import {canvasTex} from './materials.ts'
+
 // Lettering traced by proportions from the 12–14 second macro sequence.
 const glyph:Record<string,string>={
  G:'M77 21C60 -14 3 -6 3 50S62 109 78 84V57H46',
@@ -69,4 +72,53 @@ export function signature(c:CanvasRenderingContext2D,text:string,x:number,y:numb
   c.translate(advance(ch)+tracking,0)
  }
  c.restore()
+}
+
+/** Print as an alpha mask over one solid colour. A colour map with clear areas turns grey as it shrinks. */
+export function mask(size:number,span:number,paint:(c:CanvasRenderingContext2D)=>void){
+ const map=canvasTex(size,size,c=>{
+  c.fillStyle='#000';c.fillRect(0,0,size,size)
+  c.translate(size/2,size/2);c.scale(size/span,size/span)
+  c.fillStyle=c.strokeStyle='#fff'
+  paint(c)
+ })
+ map.colorSpace=T.NoColorSpace
+ return map
+}
+
+// Skeletons of grotesque capitals, as width and path. The cap height is 1.
+const CAPITALS:Record<string,[number,string]>={
+ A:[.66,'M0 1L.28 0H.38L.66 1M.12 .66H.54'],C:[.6,'M.6 .27C.56 -.1 0 -.12 0 .5S.56 1.1 .6 .72'],D:[.6,'M0 0V1H.2C.73 1 .73 0 .2 0Z'],
+ E:[.4,'M.4 0H0V1H.4M0 .49H.37'],G:[.68,'M.64 .2C.5 -.08 0 -.1 0 .5S.52 1.1 .66 .84V.54H.36'],
+ H:[.6,'M0 0V1M.6 0V1M0 .49H.6'],I:[0,'M0 0V1'],K:[.56,'M0 0V1M.54 0L.06 .55M.2 .4L.57 1'],L:[.44,'M0 0V1H.44'],
+ M:[.8,'M0 1V0L.4 .95L.8 0V1'],N:[.6,'M0 1V0L.6 1V0'],O:[.7,'M.35 0C-.117 0 -.117 1 .35 1S.817 0 .35 0Z'],
+ P:[.5,'M0 1V0H.26C.58 0 .58 .55 .26 .55H0'],R:[.56,'M0 1V0H.3C.63 0 .63 .53 .3 .53H0M.3 .53Q.52 .55 .52 .78L.56 1'],
+ S:[.5,'M.48 .17C.38 -.06 .02 -.06 .02 .25C.02 .58 .5 .4 .5 .74C.5 1.07 .06 1.07 0 .8'],
+ T:[.6,'M0 0H.6M.3 0V1'],V:[.62,'M0 0L.26 1H.36L.62 0'],W:[.92,'M0 0L.23 1L.46 0L.69 1L.92 0']
+}
+type Span=[letter:string,from:number,to:number]
+/** A line of capitals with an even pen, in millimetres. Each letter lies between the edges measured in the photo. */
+export function spaced(c:CanvasRenderingContext2D,spans:Span[],y:number,height:number,pen:number){
+ const h=height-pen,line=new Path2D(),from=spans[0][1],to=spans.at(-1)![2]
+ for(const [letter,left,right] of spans){
+  if(!CAPITALS[letter])throw new Error('Missing capital '+letter)
+  const [w,path]=CAPITALS[letter],x=w?left+pen/2:(left+right)/2
+  line.addPath(new Path2D(path),new DOMMatrix([w?(right-left-pen)/w:1,0,0,h,x,y-h/2]))
+ }
+ c.save()
+ c.beginPath();c.rect(from-height,y-height/2,to-from+2*height,height);c.clip()
+ c.lineWidth=pen;c.lineJoin='miter';c.miterLimit=3;c.lineCap='square'
+ c.stroke(line)
+ c.restore()
+}
+/** The same, centred, from the clear space after each letter. */
+export function capitals(c:CanvasRenderingContext2D,text:string,y:number,width:number,height:number,pen:number,gaps:number[]){
+ const sum=(values:number[])=>values.reduce((a,b)=>a+b,0),widths=[...text].map(l=>CAPITALS[l][0])
+ const scale=(width-sum(gaps)-pen*text.length)/sum(widths)
+ let x=-width/2
+ spaced(c,[...text].map((l,i):Span=>{
+  const from=x,to=x+widths[i]*scale+pen
+  x=to+(gaps[i]??0)
+  return [l,from,to]
+ }),y,height,pen)
 }
