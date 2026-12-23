@@ -5,7 +5,7 @@ import {ALLOYS,box,canvasTex,coin,grid,groupAt,metalShader,put,sharedStd,tau} fr
 
 const {sin,cos,PI:pi}=Math
 function president(alloy:number){
- return {rehaut:rolexRehaut(alloy),polish:metalShader(0,alloy),satin:metalShader(1,alloy),rim:metalShader(11,alloy),hand:metalShader(13,alloy)}
+ return {rehaut:rolexRehaut(alloy),polish:metalShader(0,alloy),satin:metalShader(1,alloy),linkSatin:metalShader(16,alloy),linkPolish:metalShader(19,alloy),rim:metalShader(11,alloy),hand:metalShader(13,alloy)}
 }
 export const dayDates={
  '36':{size:36,width:36,lugToLug:43.4,thickness:12,bezelOD:35.6,dialRadius:14.70,lugW:20,claspW:16,hasFiveMinNums:false,metal:president(ALLOYS.ROLEX_YELLOW_GOLD)},

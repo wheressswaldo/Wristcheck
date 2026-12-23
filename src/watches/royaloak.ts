@@ -183,7 +183,7 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
   for(const sx of [-1,1]){
    const bridge=groupAt(p,sx*p0Off,halfL-.15,spec.thickness-4.91)
    bridge.rotation.x=-.28
-   braceletLink(bridge,MAT.flatMirror,p0W,2.55,linkThick,.54,.24)
+   braceletLink(bridge,MAT.linkPolish,p0W,2.55,linkThick,.54,.24)
   }
 
   for(let i=0;i<n;i++){
@@ -197,10 +197,10 @@ function buildRoyalOakBracelet(root:T.Group,spec:RoyalOakSpec,a:number,b:number)
    o.rotation.x=tilt
 
    // Wide, shallow barrels with paired connectors spanning the hinges.
-   braceletLink(o,MAT.steelBrushedV,w,h-.09,linkThick,.43,.44)
+   braceletLink(o,MAT.linkSatin,w,h-.09,linkThick,.28,.36)
    for(const sx of [-1,1]){
     const bridge=groupAt(o,sx*w*.225,h*.5,.15)
-    braceletLink(bridge,MAT.flatMirror,w*.145,h*.62,linkThick,.55,.24)
+    braceletLink(bridge,MAT.linkPolish,w*.145,h*.62,linkThick,.55,.24)
    }
   }
  }

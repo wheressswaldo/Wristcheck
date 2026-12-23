@@ -199,8 +199,9 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
     const zTop=T.MathUtils.lerp(7.6,3.55,pow(v,1.45))+(row===0?.18:0)+.18*sin(v*pi)-.21*pow(2*u-1,4)-.36*pow(v,9)
     return [xPos+(u-.5)*w,y,zTop]
    })
-   put(p,elG,MAT.linkSatin)
-   box(p,MAT.linkSatin,xPos,20.1,1.98,w,6.8,2.8,.44)
+   const linkMat=isThin?MAT.linkPolish:MAT.linkSatin
+   put(p,elG,linkMat)
+   box(p,linkMat,xPos,20.1,1.98,w,6.8,2.8,.44)
   }
 
   const pitch=4.6
@@ -221,7 +222,7 @@ function buildSpeedyBracelet(root:T.Group,a:number,b:number){
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.04):(centerW*.5+thinW+outerW*.5+.08)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.10:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    braceletLink(o,MAT.linkSatin,w,max(.4,h-.06),2.85,.74,isThin?.14:.3)
+    braceletLink(o,isThin?MAT.linkPolish:MAT.linkSatin,w,max(.4,h-.06),2.85,.74,isThin?.14:.3)
    }
   }
  }

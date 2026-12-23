@@ -290,8 +290,8 @@ function buildGsFivePieceBracelet(root:T.Group,spec:GrandSeikoSpec,a:number,b:nu
     const zTop=T.MathUtils.lerp(7.65,3.68,pow(v,1.58))+(row===0?.12:0)-.21*pow(2*u-1,4)-.56*pow(v,10)
     return [xPos+(u-.5)*w,y,zTop]
    })
-   put(p,elG,isThin?MAT.flatMirror:MAT.tiBrushedV)
-   box(p,isThin?MAT.flatMirror:MAT.tiBrushedV,xPos,(spec.dialRadius*.98+halfL+.15)/2,2.16,w,(halfL+.35)-spec.dialRadius*.98,2.45,.44)
+   put(p,elG,isThin?MAT.linkPolish:MAT.tiLinkSatin)
+   box(p,isThin?MAT.linkPolish:MAT.tiLinkSatin,xPos,(spec.dialRadius*.98+halfL+.15)/2,2.16,w,(halfL+.35)-spec.dialRadius*.98,2.45,.44)
   }
 
   const pitch=5.6
@@ -312,7 +312,7 @@ function buildGsFivePieceBracelet(root:T.Group,spec:GrandSeikoSpec,a:number,b:nu
     const xPos=row===0?0:(Math.sign(row)*(isThin?(centerW*.5+thinW*.5+.03):(centerW*.5+thinW+outerW*.5+.06)))
     const o=groupAt(p,xPos,mid.y,mid.z+(row===0?.08:0))
     o.rotation.x=atan2(to.z-from.z,to.y-from.y)
-    braceletLink(o,isThin?MAT.flatMirror:MAT.tiBrushedV,w,Math.max(.4,h-.06),2.85,.64,isThin?.14:.39)
+    braceletLink(o,isThin?MAT.linkPolish:MAT.tiLinkSatin,w,Math.max(.4,h-.06),2.85,.28,isThin?.14:.30)
    }
   }
  }

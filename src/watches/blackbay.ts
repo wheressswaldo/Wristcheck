@@ -232,7 +232,7 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
  put(p,dome,MAT.crystal).renderOrder=1
 
  // 4. Riveted 3-link Oyster bracelet
- buildThreeLinkBracelet(root,a,b,halfL-1.0,2.2,spec.lugW,spec.claspW,MAT.steelBrushedV,MAT.steelBrushedV,MAT.steelMirror,6.1,3.0,true)
+ buildThreeLinkBracelet(root,a,b,halfL-1.0,2.2,spec.lugW,spec.claspW,MAT.linkSatin,MAT.linkSatin,MAT.steelMirror,6.1,3.0,true)
 
  return root
 }

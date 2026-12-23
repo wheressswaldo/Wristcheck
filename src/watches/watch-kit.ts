@@ -90,19 +90,19 @@ export function metalShader(kind:number,alloy=0xffffff){
 
     #if MK == 1 || MK == 4
      float g=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
-     // Rich metallic anisotropic brushed steel: deep steel shadows + broad softbox sweep (no chalky floor, no water ripples).
-     float br=.045+.66*band(y,.32,.28,.26)+.44*band(x,-.36,.30,.28)+.22*band(y,-.54,.32,.30)+.06*smoothstep(-.5,.9,r.y);
+     // Rich opaque metallic brushed steel: solid mid-dark steel shadows + broad softbox sweep (no chalky white, no glassy dark outlines).
+     float br=.105+.58*band(y,.32,.30,.28)+.38*band(x,-.36,.32,.30)+.22*band(y,-.54,.34,.32)+.06*smoothstep(-.5,.9,r.y);
      float face=smoothstep(.08,.55,abs(normalize(cross(dFdx(L),dFdy(L))).z));
      l=mix(l,br*(1.+.20*(g-.5)/(1.+30.*fwidth(L.x))),.90*face);
      vec3 base=MK==4?vec3(.84,.82,.79):vec3(.96,.98,1.);
-     vec3 color=vec3(.016)+base*l*(MK==4?.64:.70);
+     vec3 color=vec3(.02)+base*l*(MK==4?.64:.70);
      color=mix(color,color*(MK==4?.72:.74)+env*(MK==4?.26:.30),locationMix);
     #elif MK == 16
-     // Matches brushed steel case lugs exactly: deep metallic shadows + broad satin softbox sweep, zero mirror-ripple bleed.
+     // Matches brushed steel case lugs with solid opaque metallic body and zero mirror-outlined edges.
      float grain=fract(sin(dot(floor(L.xy*vec2(140.,1.8)),vec2(.357,51.13)))*4321.);
-     float satin=.045+.66*band(y,.32,.28,.26)+.44*band(x,-.36,.30,.28)+.22*band(y,-.54,.32,.30)+.06*smoothstep(-.5,.9,r.y);
+     float satin=.105+.58*band(y,.32,.30,.28)+.38*band(x,-.36,.32,.30)+.22*band(y,-.54,.34,.32)+.06*smoothstep(-.5,.9,r.y);
      satin*=1.+.20*(grain-.5)/(1.+28.*fwidth(L.x));
-     vec3 color=vec3(.016)+vec3(.96,.98,1.)*satin*.70;
+     vec3 color=vec3(.02)+vec3(.96,.98,1.)*satin*.70;
      color=mix(color,color*.74+env*.30,locationMix);
     #elif MK == 2 || MK == 18
      float g=fract(sin(dot(floor(L.xy*vec2(2.,120.)),vec2(51.13,.357)))*4321.);
@@ -152,6 +152,12 @@ export function metalShader(kind:number,alloy=0xffffff){
      float ml=mix(l,strip,.69);
      vec3 color=vec3(.014)+vec3(.97,.98,1.)*ml*.78;
      color=mix(color,color*.53+env*.38,locationMix);
+    #elif MK == 19
+     // Liquid mirror-polished bracelet links (Jubilee center beads, Oyster PCLs): bright silvery lustre without noisy black zebra static.
+     float broad=.16+.54*band(y,.34,.32,.26)+.38*band(x,-.32,.34,.28)+.24*band(y,-.48,.34,.28)+.10*smoothstep(-.5,.9,r.y);
+     float pl=mix(broad,l,.36);
+     vec3 color=vec3(.022)+vec3(.97,.98,1.)*pl*.78;
+     color=mix(color,color*.56+env*.36,locationMix);
     #elif MK == 11
      // Flat mirror-polished steel with subtle room bounce so flat bezels (Santos, Tank) stay metallic silver without turning black or chalky.
      float roomFill=.13+.16*smoothstep(-.4,.8,r.y)+.08*band(x,.0,.65,.45);
@@ -182,6 +188,7 @@ export const snow=sharedStd({color:0xcbd3d3,emissive:0x474c4d,roughness:.68,envM
 export const MAT={
  steelMirror: metalShader(0),
  linkSatin: metalShader(16),
+ linkPolish: metalShader(19),
  handMetal: metalShader(13),
  goldHand: metalShader(14),
  bluedHand: metalShader(15),
@@ -191,6 +198,7 @@ export const MAT={
  steelBrushedH: metalShader(2),
  tiMirror: metalShader(3),
  tiBrushedV: metalShader(4),
+ tiLinkSatin: metalShader(16, 0xd8d5d0),
  tiBrushedH: metalShader(18),
  tiSatin: metalShader(5),
  bluedSteel: metalShader(6),
@@ -309,17 +317,21 @@ export function slab(parent:T.Object3D,points:Pair[],mat:T.Material,z:number,h:n
  return put(parent,new T.ExtrudeGeometry(path,{depth:h,bevelThickness:bevel,bevelSize:bevel,bevelSegments:4}),mat,0,0,z)
 }
 
-// Builds a smooth wrist-hugging curve from a lug attachment point (0, startY, startZ)
-// down around the wrist ellipse (a, b) to the underside clasp.
+// Builds a smooth wrist-draping curve from a lug attachment point (0, startY, startZ)
+// down around the wrist ellipse (a, b) to the underside clasp, curving naturally on any wrist size.
 export function wristCurve(a:number,b:number,startY:number,startZ:number,clearance=1.5){
- const startPt=new T.Vector3(0,startY,startZ)
  const ry=a+clearance, rz=b+clearance
- const startTheta=atan2(startPt.y/ry,(startPt.z+b)/rz)
- const join=startTheta+Math.acos(min(1,1/hypot(startPt.y/ry,(startPt.z+b)/rz)))
- const pts=[startPt]
- for(let j=0;j<=100;j++){
-  const t=join+(pi-join)*j/100
-  pts.push(new T.Vector3(0,ry*sin(t),rz*cos(t)-b))
+ const ny=startY/ry, nz=(startZ+b)/rz
+ const r0=hypot(ny,nz), theta0=atan2(ny,nz)
+ const blendArc=T.MathUtils.clamp(.28+.48*abs(r0-1),.28,.58)
+ const join=min(pi*.72,theta0+blendArc)
+ const pts:T.Vector3[]=[]
+ const steps=120
+ for(let j=0;j<=steps;j++){
+  const t=theta0+(pi-theta0)*j/steps
+  const u=T.MathUtils.clamp((t-theta0)/Math.max(1e-4,join-theta0),0,1)
+  const r=1+(r0-1)*pow(1-u,2.2)
+  pts.push(new T.Vector3(0,r*ry*sin(t),r*rz*cos(t)-b))
  }
  return new T.CatmullRomCurve3(pts)
 }

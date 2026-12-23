@@ -167,8 +167,8 @@ function buildBracelet(root:T.Group,spec:JubileeFit & Pick<DressSpec,'metal'>,a:
  const jubilee=style==='jubilee',president=style==='president'
  const rows=jubilee?[-2,-1,0,1,2]:[-1,0,1]
  const edge=jubilee?2:1, centerShare=jubilee?.166:.434
- const satin=spec.metal?.satin??MAT.steelBrushedV
- const polish=spec.metal?.rim??MAT.flatMirror
+ const satin=spec.metal?.linkSatin??MAT.linkSatin
+ const polish=spec.metal?.linkPolish??MAT.linkPolish
  const halfL=spec.lugToLug/2
  const bOut=spec.bezelOD/2
  const capZ=spec.thickness-2.85
@@ -190,12 +190,12 @@ function buildBracelet(root:T.Group,spec:JubileeFit & Pick<DressSpec,'metal'>,a:
    // Smoothly curved top surface from lug deck height down to first articulating link
    const topSurf=grid(8,24,(u,v)=>{
     const y=T.MathUtils.lerp(elStartY,elEndY,v)
-    const z=T.MathUtils.lerp(capZ-.36,4.85,pow(v,1.65))+(isOuter?0:.16)-.28*pow(abs(u*2-1),4)-.25*pow(v,9)
+    const z=T.MathUtils.lerp(capZ-.68,4.62,pow(v,1.5))+(isOuter?0:.12)-.22*pow(abs(u*2-1),4)-.20*pow(v,9)
     return [xPos+(u-.5)*w,y,z]
    })
    put(p,topSurf,isOuter?satin:polish)
    // Solid 3D end-link core filling completely down to wrist clearance (zero see-through gaps!)
-   box(p,isOuter?satin:spec.metal?.polish??MAT.steelMirror,xPos,(elStartY+elEndY)*.5,2.78,w,elEndY-elStartY,3.35,isOuter?.35:.65)
+   box(p,isOuter?satin:polish,xPos,(elStartY+elEndY)*.5,2.68,w,elEndY-elStartY,3.15,isOuter?.35:.55)
   }
 
   const pitch=jubilee?3.45:president?4.28:6.28
