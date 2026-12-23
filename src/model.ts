@@ -128,29 +128,31 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
  const pos=geometry.attributes.position,uv=[],colors=[]
  // MCP joints in the baked hand, pinky through index, in millimetres.
  const joints=[[106,31,22],[117,16,13],[124,-2,-3],[124,-23,-12]]
- for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
-  const mix=T.MathUtils.smoothstep(x,18,95)
-  const scale=T.MathUtils.lerp(a/30.76,1+(a/31-1)*.31,mix)
-  const u=Math.atan2(z,y)
-  let relief=0,flush=0
-  if(x>25 && x<149 && z>-6){
-   const back=T.MathUtils.smoothstep(z,-6,5)*T.MathUtils.smoothstep(x,25,62)
-   for(const [kx,ky,base] of joints){
-    const dx=x-kx,dy=y-ky
-    const joint=Math.exp(-dx*dx/101-dy*dy/42)*back
-    const offset=y-T.MathUtils.lerp(base,ky,T.MathUtils.smoothstep(x,35,kx))
-    relief+=joint*2.35+back*Math.exp(-offset*offset/12)*(1-T.MathUtils.smoothstep(dx,-12,3))*1.02
-    flush+=joint
+  const wristShift=12
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+   const mix=T.MathUtils.smoothstep(x,18,95)
+   const scale=T.MathUtils.lerp(a/30.76,1+(a/31-1)*.31,mix)
+   const u=Math.atan2(z,y)
+   let relief=0,flush=0
+   if(x>25 && x<149 && z>-6){
+    const back=T.MathUtils.smoothstep(z,-6,5)*T.MathUtils.smoothstep(x,25,62)
+    for(const [kx,ky,base] of joints){
+     const dx=x-kx,dy=y-ky
+     const joint=Math.exp(-dx*dx/101-dy*dy/42)*back
+     const offset=y-T.MathUtils.lerp(base,ky,T.MathUtils.smoothstep(x,35,kx))
+     relief+=joint*2.35+back*Math.exp(-offset*offset/12)*(1-T.MathUtils.smoothstep(dx,-12,3))*1.02
+     flush+=joint
+    }
    }
+   const sx=x+wristShift
+   pos.setXYZ(i,sx,scale*y,scale*z+relief)
+   uv.push(sx/320,T.MathUtils.lerp(u/(2*pi),.25-y/161,mix))
+   const width=10.5+8.7*(1-T.MathUtils.smoothstep(Math.abs(y),6,24))*T.MathUtils.smoothstep(z,0,12)
+   const shade=.96-.78*(1-T.MathUtils.smoothstep(Math.abs(sx),width-3,width+6))-(outfit?.42:0)*Math.exp(-(((sx+40)/5.5)**2))
+   const blush=.86*flush+.22*mix
+   colors.push(shade+.09*blush,shade-.083*blush,shade-.062*blush)
   }
-  pos.setXYZ(i,x,scale*y,scale*z+relief)
-  uv.push(x/320,T.MathUtils.lerp(u/(2*pi),.25-y/161,mix))
-  const width=10.5+8.7*(1-T.MathUtils.smoothstep(Math.abs(y),6,24))*T.MathUtils.smoothstep(z,0,12)
-  const shade=.96-.78*(1-T.MathUtils.smoothstep(Math.abs(x),width-3,width+6))-(outfit?.42:0)*Math.exp(-(((x+34)/5.5)**2))
-  const blush=.86*flush+.22*mix
-  colors.push(shade+.09*blush,shade-.083*blush,shade-.062*blush)
- }
  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  geometry.computeVertexNormals()
@@ -169,7 +171,7 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
   const V=(i:number)=>new T.Vector3().fromBufferAttribute(pos,idx.getX(i))
   for(let i=0;i<idx.count;i+=3){
    const v=V(i)
-   if(v.x<(outfit?-40:-340)||v.x>104||v.z<-6)continue
+   if(v.x<(outfit?-46:-340)||v.x>116||v.z<-6)continue
    // Keep hairs from poking straight through the watch caseback/bracelet seat.
    if(Math.abs(v.x)<10&&v.z>b*.4)continue
    const tri=new T.Triangle(v,V(i+1),V(i+2))
@@ -251,7 +253,7 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
    const nx=cuffOnly?44:180, nt=180
    const p:number[]=[],uv:number[]=[],cols:number[]=[],index:number[]=[]
    const isWhite=color==='#f6f5f1'
-   const startX=cuffOnly?-31:-32
+   const startX=cuffOnly?-37:-38
    const cuffEnd=-startX+64
    for(let i=0;i<=nx;i++)for(let j=0;j<=nt;j++){
     const t=j*tau/nt
@@ -320,13 +322,12 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
    shirtMesh.castShadow=false
    shirtMesh.receiveShadow=true
    if(!cuffOnly){
-    // 3D luxury bevelled cufflink (brushed metal frame + onyx/pearl center inlay + stitched buttonhole + shank)
-    // placed prominently on the outer-top edge of the French cuff so it catches light from wrist-shot angles.
+    // Luxury turned round cufflink (polished bezel rim + fine inner ring + domed onyx cabochon + shank)
     const frameMat=new T.MeshStandardMaterial({
-     color:isWhite?0xdce0e6:0xe8c47c,metalness:.92,roughness:.18,envMapIntensity:1.35
+     color:isWhite?0xe2e6ec:0xedd08a,metalness:.94,roughness:.14,envMapIntensity:1.45
     })
     const inlayMat=new T.MeshPhysicalMaterial({
-     color:isWhite?0x111216:0x1b1d22,roughness:.12,metalness:.15,clearcoat:.9,clearcoatRoughness:.08,envMapIntensity:1.1
+     color:isWhite?0x0f1014:0x17181d,roughness:.08,metalness:.12,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.25
     })
     const holeMat=new T.MeshStandardMaterial({color:isWhite?0x9a968e:0x0b0c0e,roughness:.95})
     const cx=startX-32, ca=2.26
@@ -341,19 +342,22 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
     slit.position.y=-.5
     cl.add(slit)
     // Metallic shank post
-    const post=new T.Mesh(new T.CylinderGeometry(1.15,1.15,2.2,16),frameMat)
+    const post=new T.Mesh(new T.CylinderGeometry(1.15,1.15,2.2,20),frameMat)
     post.position.y=.5
     cl.add(post)
-    // Bevelled rectangular cufflink head (outer metal bezel + recessed polished onyx inlay)
-    const headBase=new T.Mesh(new T.BoxGeometry(12.6,1.6,8.4),frameMat)
-    headBase.position.y=1.9
-    cl.add(headBase)
-    const headTop=new T.Mesh(new T.BoxGeometry(11.4,.9,7.2),frameMat)
-    headTop.position.y=2.95
-    cl.add(headTop)
-    const inlay=new T.Mesh(new T.BoxGeometry(8.8,.6,4.8),inlayMat)
-    inlay.position.y=3.25
-    cl.add(inlay)
+    // Tapered round metallic base + rolled outer bezel ring + fine inner rim + domed onyx cabochon
+    const cup=new T.Mesh(new T.CylinderGeometry(6.2,5.0,1.6,48),frameMat)
+    cup.position.y=1.9
+    cl.add(cup)
+    const outerRim=new T.Mesh(new T.TorusGeometry(5.65,.68,24,48),frameMat)
+    outerRim.rotation.x=pi/2; outerRim.position.y=2.65
+    cl.add(outerRim)
+    const innerRim=new T.Mesh(new T.TorusGeometry(4.65,.24,16,48),frameMat)
+    innerRim.rotation.x=pi/2; innerRim.position.y=2.92
+    cl.add(innerRim)
+    const cabochon=new T.Mesh(new T.SphereGeometry(4.6,48,24,0,tau,0,pi*.5),inlayMat)
+    cabochon.scale.y=.30; cabochon.position.y=2.62
+    cl.add(cabochon)
     root.add(cl)
 
     // Smaller mother-of-pearl gauntlet placket button with cross-stitch thread
@@ -379,12 +383,12 @@ export async function build(cm:number,tone:string,outfit:OutfitSpec,entry:WatchE
    }
   }
 
-  if(outfit.kind==='knit')addKnitSleeve(outfit.color,-33,3.4)
+  if(outfit.kind==='knit')addKnitSleeve(outfit.color,-39,3.4)
   else if(outfit.kind==='shirt')addShirtSleeve(outfit.color,false)
   else{
    // Layered: crisp white shirt cuff peeking 21 mm out from under a ribbed knit sweater!
    addShirtSleeve(outfit.shirt??'#f6f5f1',true)
-   addKnitSleeve(outfit.color,-52,6.8)
+   addKnitSleeve(outfit.color,-58,6.8)
   }
  }
  root.position.z=-b
