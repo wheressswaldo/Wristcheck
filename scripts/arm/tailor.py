@@ -167,6 +167,9 @@ for name in sys.argv[1:]:
                     for j in range(m):
                         h_, _n, _i, d_ = tree.find_nearest(Vector(Q[i, j]))
                         out_ = (Q[i, j] - np.array(h_)) @ NN[i, j]
+                        if abs(out_) < d_ / 2:
+                            # past the end of the shirt cuff, with nothing below to clear
+                            continue
                         sd = d_ if out_ > 0 else -d_
                         need = th + (0.9 if v_ is arm else 0.7)
                         if sd < need:
@@ -269,16 +272,21 @@ for name in sys.argv[1:]:
             + off[None] * (1 - ss(dk, 0, 34))[:, None, None]
             - N0[keep] * (1.5 * (1 - ss(dk, 1, 9)))[:, None, None]
         )
+    dd, along, length = D[keep], X[keep], XR[keep]
+    if name != "shirt":
+        # Reach on under the cuff, so the two overlap rather than only touch.
+        lead = P[:1] + [4, 0, 0] - 2 * N0[keep[:1]]
+        P = np.concatenate([lead, P])
+        dd, along, length = (np.insert(a, 0, a[0] + by) for a, by in ((dd, -4), (along, 4), (length, 4)))
     P = np.concatenate([P, P[:, :1]], 1)
-    dd = D[keep]
     tw, thh, cnt = (41.6, 41.0, 6) if name != "shirt" else (142, 142, 2)
-    U = np.tile(np.arange(n + 1) / n * cnt, (len(keep), 1))
-    V = np.tile((XR[keep] / thh)[:, None], (1, n + 1))
+    U = np.tile(np.arange(n + 1) / n * cnt, (len(P), 1))
+    V = np.tile((length / thh)[:, None], (1, n + 1))
     out.append(
         dict(
             name=name + "-body",
             P=P,
-            X=np.tile(X[keep][:, None], (1, n + 1)),
+            X=np.tile(along[:, None], (1, n + 1)),
             U=U,
             V=V,
             D=np.tile(dd[:, None], (1, n + 1)),

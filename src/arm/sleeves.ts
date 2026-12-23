@@ -86,6 +86,19 @@ function sew(name:string){
  return g
 }
 
+// How far up the arm the shirt runs on under a sweater.
+const TUCKED=-65
+/** The shirt cuff as far as a sweater leaves it in view, so white can't glint through the dark knit. */
+function tuckedCuff(){
+ const cuff=sew('shirt-cuff'),{rings,sides}=pieces.get('shirt-cuff')!,{position}=cuff.attributes
+ let shown=0
+ while(shown<rings-1&&position.getX(shown*sides)>TUCKED)shown++
+ const g=new T.BufferGeometry()
+ g.attributes=cuff.attributes
+ g.setIndex(new T.BufferAttribute(cuff.index!.array.slice(0,shown*(sides-1)*6),1))
+ return g
+}
+
 /** Shell buttons with four holes, sewn on with crossed thread. */
 function sewButtons(shirt:string):Part[]{
  const disc=new T.LatheGeometry([[0,.55],[2.6,.55],[3.2,1.05],[4.3,1.15],[4.7,.8],[4.6,.1],[0,0]].reverse().map(([x,y])=>new T.Vector2(x,y)),40)
@@ -113,7 +126,7 @@ export function buildSleeves(outfit:Outfit):Part[]{
  const add=(name:string,material:T.Material)=>parts.push({geometry:sew(name),material})
  if(kind!=='knit'){
   const shirt=kind==='shirt'?color:WHITE
-  add('shirt-cuff',fabric('cotton',shirt))
+  parts.push({geometry:kind==='shirt'?sew('shirt-cuff'):tuckedCuff(),material:fabric('cotton',shirt)})
   if(kind==='shirt'){
    add('shirt-body',fabric('cotton',shirt))
    parts.push(...sewButtons(shirt))
