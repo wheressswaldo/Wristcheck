@@ -59,6 +59,66 @@ export const presets:ScenePreset[]=[
   sun:-.35,power:.32,color:0x7aa4e8,fill:.22,softness:10,
   hemiSky:0x263a66,hemiGround:0x070910,hemiPower:.14,metalExposure:.17,lume:1.0,
   image:'night.jpg',blur:.0026,brightness:.78
+ },
+ {
+  title:'Paris café',pose:0,height:138,width:130,angle:.28,roll:-.14,tilt:.12,
+  sun:-.30,power:2.55,color:0xffe8cc,fill:1.18,softness:3.2,
+  hemiSky:0xfff0dc,hemiGround:0x9c9286,hemiPower:.48,metalExposure:1.05,lume:0,
+  image:'paris-cafe.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Corner office',pose:0,height:140,width:130,angle:.26,roll:-.12,tilt:.10,
+  sun:.80,power:2.20,color:0xf0f6ff,fill:.98,softness:4.5,
+  hemiSky:0xdcecff,hemiGround:0x5c4a3c,hemiPower:.46,metalExposure:1.04,lume:0,
+  image:'office.jpg',blur:.0032,brightness:.94
+ },
+ {
+  title:'Art gallery',pose:0,height:146,width:132,angle:.30,roll:-.15,tilt:.08,
+  sun:-.10,power:2.24,color:0xfff8f2,fill:1.25,softness:6.5,
+  hemiSky:0xf7f5f0,hemiGround:0x8f887d,hemiPower:.46,metalExposure:1.02,lume:0,
+  image:'gallery.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Wood library',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:-.30,power:1.38,color:0xffd092,fill:.72,softness:8.0,
+  hemiSky:0x855c34,hemiGround:0x16241a,hemiPower:.28,metalExposure:.52,lume:.28,
+  image:'library.jpg',blur:.0030,brightness:.84
+ },
+ {
+  title:'Watch boutique',pose:2,height:144,width:132,angle:.28,roll:-.14,tilt:.10,
+  sun:.25,power:2.38,color:0xfff0dc,fill:1.22,softness:5.0,
+  hemiSky:0xfff2e2,hemiGround:0x7d6d5d,hemiPower:.45,metalExposure:1.04,lume:0,
+  image:'boutique.jpg',blur:.0028,brightness:.94
+ },
+ {
+  title:'Vintage Ferrari',pose:1,height:133,width:125,angle:.08,roll:-.085,tilt:.06,
+  sun:.60,power:2.65,color:0xffe4bc,fill:1.05,softness:3.5,
+  hemiSky:0xe6eeff,hemiGround:0x5c3c24,hemiPower:.46,metalExposure:1.04,lume:0,
+  image:'vintage-ferrari.jpg',blur:.0022,brightness:.93
+ },
+ {
+  title:'First class',pose:0,height:140,width:130,angle:.26,roll:-.13,tilt:.10,
+  sun:-.35,power:2.50,color:0xfff6ea,fill:1.05,softness:4.0,
+  hemiSky:0xdceaff,hemiGround:0x7a6855,hemiPower:.46,metalExposure:1.05,lume:0,
+  image:'first-class.jpg',blur:.0028,brightness:.94
+ },
+ {
+  title:'Sleeper train',pose:0,height:142,width:128,angle:.24,roll:-.12,tilt:.10,
+  sun:-.35,power:1.25,color:0xffc684,fill:.62,softness:8.5,
+  hemiSky:0x4b5c78,hemiGround:0x26160d,hemiPower:.24,metalExposure:.46,lume:.45,
+  image:'train.jpg',blur:.0030,brightness:.82
+ },
+ {
+  title:'Yacht deck',pose:2,height:134,width:132,angle:.34,roll:-.11,tilt:.20,
+  sun:.90,power:2.85,color:0xfff6e8,fill:.82,softness:1.8,
+  hemiSky:0xcce8ff,hemiGround:0x6b5b43,hemiPower:.52,metalExposure:1.20,lume:0,
+  image:'yacht.jpg',blur:.0032,brightness:.94
+ },
+ {
+  title:'Coral reef',pose:2,height:138,width:130,angle:.32,roll:-.12,tilt:.14,
+  sun:.55,power:2.05,color:0x9ae2ee,fill:.75,softness:6.5,
+  hemiSky:0x4bc0d6,hemiGround:0x0b3a4a,hemiPower:.44,metalExposure:.84,lume:.30,
+  image:'coral-reef.jpg',blur:.0030,brightness:.93
  }
 ]
 
