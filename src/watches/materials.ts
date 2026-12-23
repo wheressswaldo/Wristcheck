@@ -41,14 +41,57 @@ function sharedBasic(color:number){
  return m
 }
 
+/** Painted textures whose canvas is empty, and how to paint each one. */
+const painters=new WeakMap<T.Texture,()=>void>(),freed=new WeakSet<T.Texture>()
+
+/** A painted texture. `paint` runs again when a watch comes back, so it has to give the same picture each time. */
 export function canvasTex(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
  const el=document.createElement('canvas')
- el.width=w; el.height=h
- paint(el.getContext('2d')!)
+ const fill=()=>{
+  el.width=w; el.height=h
+  paint(el.getContext('2d')!)
+ }
+ fill()
  const tex=new T.CanvasTexture(el)
  tex.colorSpace=T.SRGBColorSpace
  tex.anisotropy=16
+ painters.set(tex,fill)
  return tex
+}
+
+/** The painted textures of a watch. */
+function painted(root:T.Object3D){
+ const found=new Set<T.Texture>()
+ root.traverse(o=>{
+  if(!(o instanceof T.Mesh))return
+  for(const m of [o.material].flat() as T.Material[]){
+   const uniforms=m instanceof T.ShaderMaterial?Object.values(m.uniforms).map(u=>u.value as unknown):[]
+   for(const value of [...Object.values(m),...uniforms])if(value instanceof T.Texture&&painters.has(value))found.add(value)
+  }
+ })
+ return found
+}
+
+/** Textures of the watch on the wrist and the one before it. */
+let recent:Set<T.Texture>[]=[]
+/**
+ * Call when a watch goes on. Paints what it needs again, and frees what neither it nor the
+ * watch before it uses. One dial takes up to 90 MB, so a phone can't keep every watch it has shown.
+ */
+export function holdTextures(watch:T.Object3D){
+ const own=painted(watch),before=recent
+ recent=[own,...before.slice(0,1)]
+ for(const tex of before.flatMap(set=>[...set])){
+  if(recent.some(set=>set.has(tex))||freed.has(tex))continue
+  const {image}=tex as T.CanvasTexture
+  tex.dispose()
+  image.width=image.height=0
+  freed.add(tex)
+ }
+ for(const tex of own)if(freed.delete(tex)){
+  painters.get(tex)!()
+  tex.needsUpdate=true
+ }
 }
 
 interface Glow {material:T.MeshStandardMaterial;colors:T.Color[];boost:number}

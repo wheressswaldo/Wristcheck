@@ -159,19 +159,22 @@ function strapFinish(){
  const row=Array.from({length:rows},(_,i)=>({y:(i+.5+(random()-.5)*.3)/rows,phase:random()*tau}))
  // Each row of plates has its own upright creases, so they step sideways at the row's edge.
  const cuts=Array.from({length:rows},(_,i)=>[.16,.47,.8].map(x=>({x:x+(random()-.5)*.13+(i%2)*.05,phase:random()*tau})))
+ // The waves depend on one direction each, so a table of them saves most of the work.
+ const rowWave=row.map(({phase})=>Array.from({length:w},(_,x)=>.011*wave(phase,x/w)))
+ const cutWave=cuts.map(list=>list.map(({phase})=>Array.from({length:h},(_,y)=>.008*wave(phase,y/h))))
  const paint=(relief:boolean)=>canvasTex(w,h,c=>{
   const image=c.createImageData(w,h)
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const u=x/w,v=y/h
    let near=9,index=0,below=9
    for(let i=0;i<rows;i++){
-    const d=v-row[i].y-.011*wave(row[i].phase,u),turn=d-Math.round(d),past=d-Math.floor(d)
+    const d=v-row[i].y-rowWave[i][x],turn=d-Math.round(d),past=d-Math.floor(d)
     if(Math.abs(turn)*2<Math.abs(near))near=turn*2
     if(past<below){below=past;index=i}
    }
    let side=9
-   for(const cut of cuts[index]){
-    const d=u-cut.x-.008*wave(cut.phase,v)
+   for(const [i,cut] of cuts[index].entries()){
+    const d=u-cut.x-cutWave[index][i][y]
     if(Math.abs(d)<Math.abs(side))side=d
    }
    const d=Math.min(Math.abs(near)*1.05,Math.abs(side))*21

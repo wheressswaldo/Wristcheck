@@ -4,7 +4,7 @@ import {loadPhoto,presets,showBackdrop,updateBackdrop} from './environments.ts'
 import {Pace} from './pace.ts'
 import {keyDirection,lightMetals} from './reflections.ts'
 import {PALM_UP,limitRoll,limitTilt,turned,wristDelta} from './rotation.ts'
-import {sceneLight,setLumePower,setSceneTint} from './watches/materials.ts'
+import {holdTextures,sceneLight,setLumePower,setSceneTint} from './watches/materials.ts'
 import {viewHeight} from './arm/skin.ts'
 import type {Arm} from './arm/index.ts'
 import type {WatchEntry} from './catalog.ts'
@@ -161,6 +161,7 @@ export class Viewer {
   if(watch&&entry){
    this.retire(this.watch)
    this.mount.add(this.watch=watch)
+   holdTextures(watch)
    this.entry=entry
    this.seconds=watch.getObjectByName('seconds-hand')??null
    this.beat=-1

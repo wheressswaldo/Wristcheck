@@ -103,32 +103,27 @@ function dialFace(variant:Variant){
  const known=dials.get(variant)
  if(known)return known
  const pink=variant==='shunbun',radius=R[variant],S=2048,k=S/2/(radius*1.03)
- const relief=document.createElement('canvas')
- relief.width=relief.height=S
- const b=relief.getContext('2d')!
- b.setTransform(k,0,0,k,S/2,S/2)
- b.fillStyle='#808080'; b.fillRect(-20,-20,40,40)
- const map=canvasTex(S,S,c=>{
+ const paint=(relief:boolean,print:(c:CanvasRenderingContext2D)=>void)=>canvasTex(S,S,c=>{
   c.setTransform(k,0,0,k,S/2,S/2)
-  c.fillStyle=pink?'#f2e5e3':'#f0f1f1'; c.fillRect(-20,-20,40,40)
-  c.lineCap=b.lineCap='round'
+  c.fillStyle=relief?'#808080':pink?'#f2e5e3':'#f0f1f1'; c.fillRect(-20,-20,40,40)
+  c.lineCap='round'
+  const share=relief?1:pink?.62:.3,dark=relief?'0,0,0':pink?'158,130,134':'128,136,146'
   const stroke:Stroke=(x0,y0,x1,y1,w,light)=>{
-   for(const ctx of [c,b]){
-    const strength=Math.abs(light)*(ctx===b?1:pink?.62:.3)
-    ctx.strokeStyle=light>0?`rgba(255,255,255,${strength})`:ctx===b?`rgba(0,0,0,${strength})`:pink?`rgba(158,130,134,${strength})`:`rgba(128,136,146,${strength})`
-    ctx.lineWidth=w
-    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke()
-   }
+   c.strokeStyle=`rgba(${light>0?'255,255,255':dark},${Math.abs(light)*share})`
+   c.lineWidth=w
+   c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.stroke()
   }
   if(pink)blossom(stroke,random(7)); else snow(stroke,random(3))
-  drawReserve(c,b,pink)
-
+  drawReserve(c,relief,pink)
   // Minutes: on the Shunbun they have a smooth ring of their own.
   if(pink){
-   for(const [ctx,fill] of [[c,'#fbf2f0'],[b,'#b0b0b0']] as const){
-    ctx.fillStyle=fill
-    ctx.beginPath(); ctx.arc(0,0,radius*1.03,0,tau); ctx.arc(0,0,14.68,0,tau,true); ctx.fill()
-   }
+   c.fillStyle=relief?'#b0b0b0':'#fbf2f0'
+   c.beginPath(); c.arc(0,0,radius*1.03,0,tau); c.arc(0,0,14.68,0,tau,true); c.fill()
+  }
+  print(c)
+ })
+ const map=paint(false,c=>{
+  if(pink){
    c.strokeStyle='rgba(150,112,114,.55)'; c.lineWidth=.06
    c.beginPath(); c.arc(0,0,14.68,0,tau); c.stroke()
   }
@@ -157,48 +152,45 @@ function dialFace(variant:Variant){
    arc('JAPAN',-3.75,.5,.34,15.45); arc('9R65-0BL0',-.85,.36,.25,15.5); arc('T 2',2.8,.36,.25,15.5)
   }
  })
- const bumpMap=new T.CanvasTexture(relief)
- bumpMap.anisotropy=16
+ const bumpMap=paint(true,()=>{})
+ bumpMap.colorSpace=T.NoColorSpace
  const material=sharedStd({map,bumpMap,bumpScale:pink?.5:.42,roughness:.5,metalness:.1,envMapIntensity:.62})
  dials.set(variant,material)
  return material
 }
 
 /** A sunken fan with a grooved rim, turned rings around the pivot and a slot at both ends. */
-function drawReserve(c:CanvasRenderingContext2D,b:CanvasRenderingContext2D,pink:boolean){
+function drawReserve(ctx:CanvasRenderingContext2D,relief:boolean,pink:boolean){
  const {x,y,r,band}=RESERVE,first=pi*1.055,last=pi*1.5
- for(const ctx of [c,b]){
-  const relief=ctx===b
-  ctx.save(); ctx.translate(x,-y)
-  ctx.beginPath()
-  ctx.arc(0,0,r,-(tau-first)-tau*0,last-tau)
-  ctx.arc(.55,-r+.35,.35,-pi/2,0); ctx.lineTo(.9,0); ctx.arc(0,0,.9,0,pi*.75)
-  ctx.closePath()
-  ctx.save(); ctx.clip()
-  ctx.fillStyle=relief?'#5c5c5c':pink?'#ecd0cd':'#e8e9e9'; ctx.fillRect(-6,-6,12,12)
-  ctx.lineWidth=.05
-  for(let q=1;q<band;q+=.12){
-   ctx.strokeStyle=relief?'rgba(200,200,200,.35)':'rgba(255,255,255,.4)'
-   ctx.beginPath(); ctx.arc(0,0,q,0,tau); ctx.stroke()
-  }
-  const n=30
-  for(let i=0;i<n;i++){
-   const a=lerp(pi*1.02,last-.02,i/n)-tau,step=(last-pi*1.02)/n
-   for(const [from,to,tone] of [[0,.42,relief?'#383838':pink?'rgba(158,112,112,.62)':'rgba(120,124,128,.55)'],[.42,1,relief?'#c8c8c8':'rgba(255,255,255,.6)']] as const){
-    ctx.fillStyle=tone
-    ctx.beginPath(); ctx.arc(0,0,r-.1,a+from*step,a+to*step); ctx.arc(0,0,band,a+to*step,a+from*step,true); ctx.fill()
-   }
-  }
-  ctx.restore()
-  if(!relief){
-   ctx.strokeStyle=pink?'rgba(120,78,82,.9)':'rgba(84,88,94,.85)'; ctx.lineWidth=.09; ctx.stroke()
-   ctx.fillStyle='#2a2b2d'
-   for(const [a,l] of [[pi*1.035,.95],[last-.03,.75]]){
-    ctx.save(); ctx.rotate(a-tau); ctx.fillRect(r-.35-l,-.12,l,.24); ctx.restore()
-   }
-  }
-  ctx.restore()
+ ctx.save(); ctx.translate(x,-y)
+ ctx.beginPath()
+ ctx.arc(0,0,r,-(tau-first)-tau*0,last-tau)
+ ctx.arc(.55,-r+.35,.35,-pi/2,0); ctx.lineTo(.9,0); ctx.arc(0,0,.9,0,pi*.75)
+ ctx.closePath()
+ ctx.save(); ctx.clip()
+ ctx.fillStyle=relief?'#5c5c5c':pink?'#ecd0cd':'#e8e9e9'; ctx.fillRect(-6,-6,12,12)
+ ctx.lineWidth=.05
+ for(let q=1;q<band;q+=.12){
+  ctx.strokeStyle=relief?'rgba(200,200,200,.35)':'rgba(255,255,255,.4)'
+  ctx.beginPath(); ctx.arc(0,0,q,0,tau); ctx.stroke()
  }
+ const n=30
+ for(let i=0;i<n;i++){
+  const a=lerp(pi*1.02,last-.02,i/n)-tau,step=(last-pi*1.02)/n
+  for(const [from,to,tone] of [[0,.42,relief?'#383838':pink?'rgba(158,112,112,.62)':'rgba(120,124,128,.55)'],[.42,1,relief?'#c8c8c8':'rgba(255,255,255,.6)']] as const){
+   ctx.fillStyle=tone
+   ctx.beginPath(); ctx.arc(0,0,r-.1,a+from*step,a+to*step); ctx.arc(0,0,band,a+to*step,a+from*step,true); ctx.fill()
+  }
+ }
+ ctx.restore()
+ if(!relief){
+  ctx.strokeStyle=pink?'rgba(120,78,82,.9)':'rgba(84,88,94,.85)'; ctx.lineWidth=.09; ctx.stroke()
+  ctx.fillStyle='#2a2b2d'
+  for(const [a,l] of [[pi*1.035,.95],[last-.03,.75]]){
+   ctx.save(); ctx.rotate(a-tau); ctx.fillRect(r-.35-l,-.12,l,.24); ctx.restore()
+  }
+ }
+ ctx.restore()
 }
 
 const appliedGold=sharedStd({color:0xcfa23a,roughness:.3,metalness:.55,envMapIntensity:1.2})
