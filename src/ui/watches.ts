@@ -29,8 +29,6 @@ export function describe(choose:(watch:WatchEntry)=>void){
  fitName()
 }
 
-const priceOf=({price,retired}:WatchEntry)=>(retired?'Was $':'$')+price.toLocaleString('en-US')
-
 /** The strip and grid of watches, search and brand filter. Returns a function that marks the current watch. */
 export function setupWatches(choose:(watch:WatchEntry)=>void){
  const list=$('#models'),query=$<HTMLInputElement>('#query'),notes=$('#models footer')
@@ -45,7 +43,7 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
   image.decoding='async'
   image.width=image.height=180
   image.src='./watches/'+watch.id+'.webp'
-  button.append(image,el('b',name),el('span',detail),el('span',priceOf(watch)))
+  button.append(image,el('b',name),el('span',detail),el('span','$'+watch.price.toLocaleString('en-US')))
   button.title=watch.brand+' '+watch.name+', '+watch.reference
   button.onclick=()=>choose(watch)
   return button

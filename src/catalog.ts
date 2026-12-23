@@ -42,10 +42,8 @@ export interface WatchEntry {
  title: string
  /** Two short lines under the thumbnail: the model, then what sets it apart. About 13 letters each, and no two watches alike. */
  caption: [string, string]
- /** US retail price in dollars before tax. Sources and dates are in docs/WATCH-CATALOGUE.md. */
+ /** US retail price in dollars before tax; for a watch no longer made, the price it came out at. Sources and dates are in docs/WATCH-CATALOGUE.md. */
  price: number
- /** No longer made, so `price` is the last one it had. */
- retired?: true
  reference: string
  size: string
  material: string
@@ -234,8 +232,7 @@ export const WATCHES: WatchEntry[] = [
   label: 'Pepsi · 40 mm · Jubilee',
   title: 'Rolex GMT “Pepsi”',
   caption: ['Pepsi', 'GMT-Master II'],
-  price: 12000,
-  retired: true,
+  price: 9250,
   reference: '126710BLRO',
   size: '40 mm',
   material: 'Oystersteel',
@@ -411,8 +408,7 @@ export const WATCHES: WatchEntry[] = [
   label: 'Tank Must Small · 22 mm',
   title: 'Cartier Tank',
   caption: ['Tank', 'Small'],
-  price: 3300,
-  retired: true,
+  price: 2480,
   reference: 'WSTA0042',
   size: '29.5 × 22 mm',
   material: 'Steel · Calfskin',
@@ -431,8 +427,7 @@ export const WATCHES: WatchEntry[] = [
   label: 'Tank Must Large · 25.5 mm',
   title: 'Cartier Tank',
   caption: ['Tank', 'Large'],
-  price: 3450,
-  retired: true,
+  price: 2610,
   reference: 'WSTA0041',
   size: '33.7 × 25.5 mm',
   material: 'Steel · Calfskin',
@@ -506,8 +501,7 @@ export const WATCHES: WatchEntry[] = [
   label: 'Black Bay 58 · 39 mm',
   title: 'Tudor Black Bay 58',
   caption: ['Black Bay 58', '39 mm'],
-  price: 4700,
-  retired: true,
+  price: 3575,
   reference: 'M79030N',
   size: '39 mm',
   material: 'Steel · Gilt',
@@ -630,8 +624,7 @@ export const WATCHES: WatchEntry[] = [
   label: 'Nautilus 5711 · 40 mm',
   title: 'Patek Philippe Nautilus',
   caption: ['Nautilus', 'Steel, blue'],
-  price: 34890,
-  retired: true,
+  price: 17000,
   reference: '5711/1A-010',
   size: '40 mm',
   material: 'Steel · Blue dial',
