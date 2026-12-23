@@ -1,9 +1,9 @@
 // Keeps movement smooth. It watches how many pictures the graphics card really
-// finishes, and draws moving pictures with fewer pixels when it falls behind.
+// finishes. Where pictures have more pixels than the screen, it leaves out the
+// extra ones when the card falls behind. It never goes below the screen's own
+// pixels: a moving watch has to stay sharp, so then the frame rate gives way.
 // A wrist at rest is always drawn in full.
 
-/** Share of the full width and height for moving pictures. */
-const SHARES=[1,.85,.72,.6,.5]
 /** Milliseconds for one picture at 60 a second. */
 const GOAL=1000/60
 /** Pictures to time before judging, and how many may wait for the card at once. */
@@ -14,9 +14,10 @@ const KEY='wristcheck-pace'
 
 export class Pace {
  private gl:WebGL2RenderingContext
- private level:number
- /** The coarsest level that still looks right in this window. */
- private last=SHARES.length-1
+ /** Whether moving pictures leave out the extra pixels. */
+ private lean:boolean
+ /** The share of the full width and height that fills every pixel of the screen. */
+ private least=1
  private sent:{sync:WebGLSync;at:number;run:number}[]=[]
  /** Counts movements, so that pictures of an earlier one are left out. */
  private run=0
@@ -25,20 +26,22 @@ export class Pace {
  private smooth=0
  private stayUp=0
  private stayDown=0
- private before:{level:number;time:number}|null=null
+ /** Time for one picture before the extra pixels were left out, until it is known whether that helped. */
+ private before=0
 
  constructor(gl:WebGL2RenderingContext){
   this.gl=gl
   // Phones have many small pixels and warm up quickly, so they start lower.
-  let level=matchMedia('(pointer:coarse)').matches?2:0
-  try{level=Number(localStorage.getItem(KEY)??level)}catch{/* Private windows may refuse. */}
-  this.level=SHARES[level]?level:0
+  let lean=matchMedia('(pointer:coarse)').matches
+  try{lean=Boolean(Number(localStorage.getItem(KEY)??lean))}catch{/* Private windows may refuse. */}
+  this.lean=lean
  }
- get share(){return SHARES[this.level]}
- /** Never go below this share of the full size. */
+ /** Share of the full width and height for moving pictures. */
+ get share(){return this.lean?this.least:1}
+ /** Set the share that matches the screen pixel for pixel. Nothing is drawn with less. */
  limit(share:number){
-  this.last=Math.max(0,SHARES.filter(s=>s>=share-1e-6).length-1)
-  this.level=Math.min(this.level,this.last)
+  this.least=Math.min(1,share)
+  this.before=0
   this.idle()
  }
  /** Whether the card can take another picture. Pictures that pile up would show old movements late. */
@@ -68,28 +71,27 @@ export class Pace {
  /** A movement begins. After a long smooth time, try a finer picture. */
  start(now:number){
   this.idle()
-  if(this.smooth<10||!this.level||now<this.stayDown)return
-  this.move(this.level-1)
+  if(this.smooth<10||!this.lean||now<this.stayDown)return
+  this.move(false)
  }
  private judge(now:number){
-  const time=(now-this.from)/this.done,{before,level}=this
+  const time=(now-this.from)/this.done,{before}=this
   this.idle()
-  this.before=null
-  if(before&&time>before.time*.9){
+  this.before=0
+  if(before&&time>before*.9){
    // Fewer pixels did not help, so something else sets the speed.
    this.stayUp=now+PATIENCE
-   this.move(before.level)
+   this.move(false)
   }else if(time<GOAL*1.12)this.smooth++
-  else if(level<this.last&&now>this.stayUp){
-   const enough=SHARES.findIndex((s,i)=>i>level&&s*s<=SHARES[level]**2*GOAL/time)
-   this.before={level,time}
+  else if(!this.lean&&this.least<1&&now>this.stayUp){
+   this.before=time
    this.stayDown=now+PATIENCE
-   this.move(enough<0?this.last:Math.min(enough,this.last))
+   this.move(true)
   }
  }
- private move(level:number){
-  this.level=level
+ private move(lean:boolean){
+  this.lean=lean
   this.smooth=0
-  try{localStorage.setItem(KEY,String(level))}catch{/* Private windows may refuse. */}
+  try{localStorage.setItem(KEY,String(Number(lean)))}catch{/* Private windows may refuse. */}
  }
 }

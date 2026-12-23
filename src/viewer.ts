@@ -473,8 +473,8 @@ export class Viewer {
   this.share=1
   this.renderer.setDrawingBufferSize(innerWidth,innerHeight,this.ratio)
   viewHeight.value=this.canvas.height
-  // Moving pictures may be softer, but never coarser than this.
-  this.pace?.limit(Math.max(.75,devicePixelRatio/2)/this.ratio)
+  // Moving pictures may leave out the extra pixels, never the screen's own.
+  this.pace?.limit(devicePixelRatio/this.ratio)
   this.queue()
  }
  /** Draw with a share of the full number of pixels each way. */

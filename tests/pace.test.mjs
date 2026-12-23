@@ -32,10 +32,11 @@ test('a fast card keeps every pixel',()=>{
  assert.equal(share,1)
  assert.ok(fps>58)
 })
-test('a card that is too slow gets fewer pixels until it keeps up',()=>{
+test('a card that is too slow leaves out the extra pixels',()=>{
  for(const cost of [22,30,45]){
   const {share,fps}=play({cost})
-  assert.ok(share<1&&fps>54,`${cost}: ${share} ${fps}`)
+  assert.equal(share,.5)
+  assert.ok(fps>54,`${cost}: ${fps}`)
  }
 })
 test('pixels are only given up where that helps',()=>{
@@ -44,8 +45,11 @@ test('pixels are only given up where that helps',()=>{
  assert.ok(fps>30)
 })
 test('pictures never pile up',()=>assert.ok(play({cost:200}).delay<200))
-test('it never goes below the limit',()=>assert.equal(play({cost:200,limit:.72}).share,.72))
-test('a quick phone works its way up from a low start',()=>{
- assert.equal(play({touch:true,cost:8}).share,.72)
+test('it never draws less than the screen shows, however slow the card',()=>{
+ assert.equal(play({cost:200,limit:2/3}).share,2/3)
+ for(const touch of [true,false])for(const cost of [30,200])assert.equal(play({touch,cost,limit:1,moves:4}).share,1)
+})
+test('a quick phone soon draws every pixel',()=>{
+ assert.equal(play({touch:true,cost:8}).share,.5)
  assert.equal(play({touch:true,cost:8,seconds:4,moves:6}).share,1)
 })
