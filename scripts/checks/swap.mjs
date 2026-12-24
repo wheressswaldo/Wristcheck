@@ -6,8 +6,10 @@ export const MOST=700,BEHIND=40,SLOW=2
 export const SIDEWAYS=30,DASH=1300
 /** How far the band may sink into the wrist that wears it, in mm. */
 export const DEEP=4
+/** How high above the middle of the watch an open strap may stand while hanging free, in mm. */
+export const HIGH=55
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(behind<=BEHIND))return `The watch is left ${behind.toFixed(0)} mm behind the hand that carries it`
@@ -15,6 +17,7 @@ export function fault({off,on,behind,slow,lost,bent,dash,inside}){
  if(!(bent<=SIDEWAYS))return `The wrist of the hand that changes the watch bends ${bent.toFixed(0)} degrees to a side, and ${SIDEWAYS} is the most a wrist can do`
  if(!(dash<=DASH))return `The hand that changes the watch jumps, at ${dash.toFixed(0)} mm/s`
  if(!(inside<=DEEP))return `The band goes ${inside.toFixed(0)} mm through the wrist while it is opened or closed`
+ if(!(high<=HIGH))return `The open strap stands ${high.toFixed(0)} mm above the watch instead of hanging`
  if(!(rise<=MOST))return `The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`
 }
 
@@ -28,7 +31,7 @@ export async function measure([id,speed,cm,wait=0]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,{tone:'#d6a07e',hair:0,outfit:null,cm})
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0}
  let now=performance.now(),before=null,at=null,over=false
  performance.now=()=>now
  void done.then(()=>{over=true})
@@ -66,6 +69,13 @@ export async function measure([id,speed,cm,wait=0]){
     for(const {middle} of rig.band){
      const {y,z}=middle.clone().applyMatrix4(back)
      most.inside=Math.max(most.inside,wall.depth(y,z)[0])
+    }
+   }
+   // An open strap should hang under gravity rather than stand up above the watch (excluding fast downward exit lag).
+   if(rig.opens&&drive.time>=score.back[1]+.1&&(drive.direction<0||drive.time<=score.out[0])){
+    for(const {middle:at} of rig.band){
+     const above=at.clone().applyMatrix4(space).y-middle.y
+     if(above>most.high)most.high=above
     }
    }
    if(before){

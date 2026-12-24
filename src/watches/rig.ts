@@ -42,15 +42,15 @@ class Half {
   this.side=group.name==='band-6'?-1:1
   const path=group.userData.path as Path
   this.length=group.userData.reach??path.length
-  this.back=path.length>this.length+20
   this.count=Math.ceil(this.length)
   this.step=this.length/this.count
   this.start=path.at(0)
-  let end=path.length
+  let end=this.length
   for(const mesh of group.children){
    const station=mesh instanceof T.Mesh&&mesh.geometry.attributes.station as T.BufferAttribute|undefined
    if(station)for(let i=0;i<station.count;i++)end=max(end,station.getX(i))
   }
+  this.back=path.length>this.length+20&&end>this.length+20
   this.total=Math.ceil(end/this.step-1e-3)
   // The tail lies over the other half, which is this one mirrored.
   const at=(s:number)=>{
@@ -235,9 +235,6 @@ const TAIL=30
 interface Tuck {from:number;to:number;slack:number;hold:number}
 /** Distance from the tip of a strap that sticks to itself to the fingers that peel it off. */
 const END=6
-/** A strap that sticks to itself is so long that it would swing in under the watch, and be shut in there. It is held out
- *  over the far side of the wrist until the watch is down: at this angle, and this firmly. Other straps need less. */
-const OUTWARD=-.65,BRACE={velcro:.06,other:.005}
 /** The fastest a link turns against the case, in radians per second. */
 const SWING=14
 
@@ -480,15 +477,16 @@ export class BandRig {
  private soften(){
   this.drape.drag=this.opens?9:6
   if(this.opens)this.braced=this.strands.flatMap(({half,nodes,stations})=>{
-   const open=half.trace(half.rest.map(a=>half.back?OUTWARD:lerp(half.rest[0],a,.35)))
+   if(half.back)return []
+   const open=half.trace(half.rest.map(a=>lerp(half.rest[0],a,.35)))
    return stations.slice(1).map((s,k)=>{
     const {y,z}=open[half.bone(s)]
     return {point:nodes[k+2],at:[half.side*y,z] as Point,firm:0}
    })
   })
   for(const {half,nodes,stations,rest} of this.strands)for(let k=2;k<nodes.length;k++){
-   const turn=wrap(rest[k-1]-rest[k-2])*(stations[k-1]>half.length?.15:.4)
-   this.drape.joint(nodes[k-2],nodes[k-1],nodes[k],-.7,.7,turn,.12)
+   const turn=half.back?0:wrap(rest[k-1]-rest[k-2])*(stations[k-1]>half.length?.15:.4)
+   this.drape.joint(nodes[k-2],nodes[k-1],nodes[k],-.7,.7,turn,half.back?.03:.12)
   }
  }
  /** The folded steel that joins both halves. */
@@ -583,6 +581,21 @@ export class BandRig {
   return {width:width*2,normal,point:point.clone().addScaledVector(normal,height*.45)}
  }
 
+ /** Let an open strap start hanging down along `fall`, instead of uncoiling from a closed loop. */
+ hang(fall:T.Vector3){
+  if(!this.opens)return
+  const down=atan2(fall.z,fall.y)
+  for(const {half,nodes,stations} of this.strands){
+   let y=this.drape.y[nodes[1]],z=this.drape.z[nodes[1]]
+   const out=half.side>0?half.rest[0]:pi-half.rest[0]
+   for(let k=1;k<stations.length;k++){
+    const step=stations[k]-stations[k-1],t=clamp(stations[k]/30,0,1)
+    const angle=out+wrap(down-out)*t
+    y+=cos(angle)*step;z+=sin(angle)*step
+    this.drape.y[nodes[k+1]]=y;this.drape.z[nodes[k+1]]=z
+   }
+  }
+ }
  /** Move the clasp and let everything loose hang from it. */
  update(clasp:Clasp,room:Room){
   const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.back?peeled(h,clasp):h.side<0&&this.leather&&this.kind!=='velcro'?tailShape(h,clasp,this.kind==='deployant',this.tuck):h.rest)
@@ -615,12 +628,12 @@ export class BandRig {
     {point:held,at:this.raised(clasp.lift),firm:clasp.hold},
     // Springs push the other wing of a butterfly clasp open as well.
     ...(this.kind==='butterfly'?[{point:this.hinges[3],at:this.sprung(clasp.lift),firm:clasp.hold*.5}]:[])
-   ]:this.braced.map(hold=>({...hold,firm:BRACE[this.kind==='velcro'?'velcro':'other']*clasp.brace}))
+   ]:this.braced.map(hold=>({...hold,firm:.005*clasp.brace}))
   })
   strands.forEach(({half,pieces},i)=>{
-   let last=0
+   let last=half.back?half.rest[0]:0
    const before=this.bends[i],most=SWING*room.seconds,bend=this.bends[i]=pieces.map(({a,b,rest},k)=>{
-    const raw=drape.angle(a,b)-rest
+    const raw=half.back?drape.angle(a,b):drape.angle(a,b)-rest
     last=raw+2*pi*Math.round((last-raw)/(2*pi))
     // A long clasp plate on a short link would whip around when the link snaps over.
     const far=before?last-before[k]:0
@@ -632,10 +645,11 @@ export class BandRig {
    half.pose(half.rest.map((angle,b)=>{
     const s=b*half.step
     while(k<at.length-2&&at[k+1]<s)k++
-    const free=lerp(turns[k],turns[k+1],clamp((s-at[k])/(at[k+1]-at[k]),0,1))*half.side
-    return lerp(angle+free,shapes[i][b],closed)
+    const value=lerp(turns[k],turns[k+1],clamp((s-at[k])/(at[k+1]-at[k]),0,1))
+    const free=half.back?value:angle+value*half.side
+    return lerp(free,shapes[i][b],closed)
    }))
-   if(!i)this.coverTurn=(bend[bend.length-1]*(1-closed))
+   if(!i)this.coverTurn=((half.back?bend[bend.length-1]-half.rest[half.rest.length-1]:bend[bend.length-1])*(1-closed))
   })
   this.follow(clasp)
   this.unfold(clasp)

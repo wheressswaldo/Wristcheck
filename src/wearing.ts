@@ -274,6 +274,11 @@ export class Wearing {
   const {score:{slide,out:[a,b]},other}=this,out=span(t,a,b)
   if(this.strap){
    const up=span(t,slide[0],slide[1])
+   // Bring a long velcro strap in from the far side so it hangs clear of the hand and drapes over the far side of the wrist.
+   if(arriving&&this.rig.kind==='velcro')return {
+    position:V(300*out,48*up-20*out,48*up+24*out),
+    quaternion:new T.Quaternion().setFromEuler(new T.Euler(-.12*sin(up*pi),-.2*up,.1*up))
+   }
    return {position:V(300*out,-190*out,62*up+30*out),quaternion:new T.Quaternion().setFromEuler(new T.Euler(-.12*sin(up*pi),-.2*up,.1*up))}
   }
   const x=this.along(t),on=span(x,0,30),{top,side}=other.at(x),slope=atan2(other.at(x+20).middle-other.at(x-20).middle,40)*on
@@ -311,6 +316,9 @@ export class Wearing {
  /** Get the next watch ready out of sight: clasp unfolded, and the band hanging still. Returns the last moment before it comes into the picture. */
  prepare(){
   const {length,viewer:{mount}}=this
+  mount.updateWorldMatrix(true,false)
+  const space=new T.Quaternion().setFromRotationMatrix(mount.matrixWorld).invert()
+  this.rig.hang(GRAVITY.clone().applyQuaternion(space))
   for(let i=0;i<48;i++)this.act(length,.025,true,i<20)
   mount.updateWorldMatrix(true,false)
   const turned=mount.getWorldQuaternion(new T.Quaternion()),place=(t:number)=>this.aim(t,true).position
