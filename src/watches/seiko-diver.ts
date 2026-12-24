@@ -31,7 +31,7 @@ const foot=(y:number)=>2.1-1.5*(abs(y)/L)**2
 /** A point beside the crown: along its axis from the pinion, and across it toward 12. */
 const beside=(t:number,n:number):Pair=>[t*cos(CROWN)+n*sin(CROWN),-t*sin(CROWN)+n*cos(CROWN)]
 /** A smooth line through points. */
-const curve=(points:Pair[],n:number):Pair[]=>new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x,y)),false,'centripetal').getPoints(n).map(({x,y}):Pair=>[x,y])
+export const curve=(points:Pair[],n:number):Pair[]=>new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x,y)),false,'centripetal').getPoints(n).map(({x,y}):Pair=>[x,y])
 
 /** One side of the case, from the lug at 12 to the lug at 6: its outer edge, seen from above. */
 function outline(crown:boolean,slanted:boolean):Pair[]{
@@ -56,9 +56,19 @@ function outline(crown:boolean,slanted:boolean):Pair[]{
  ]
 }
 
+export interface CaseSkin {
+ /** Half of the space between the lugs, half of the length, and the radius hidden below the bezel. */
+ inner:number;length:number;clip:number
+ /** Half width without crown guards, height of the top and of the underside, along Y. */
+ flank:(y:number)=>number;deck:(y:number)=>number;foot:(y:number)=>number
+ /** Where the wall beside a crown stands upright. */
+ steep:(x:number,y:number)=>boolean
+ /** Width of a polished facet on the inner edge of each lug. */
+ facet?:number
+}
 /** One skin around each side of the case. Brushed on top, polished on the flank, open under the bezel. */
-function caseSide(root:T.Object3D,side:1|-1,slanted:boolean){
- const edge=outline(side>0,slanted),n=edge.length-1
+export function caseSkin(root:T.Object3D,side:1|-1,edge:Pair[],{inner:INNER,length:L,clip:CLIP,flank,deck,foot,steep,facet=0}:CaseSkin){
+ const n=edge.length-1
  const rows=edge.map(([x,y])=>{
   // Each slice starts under the bezel, or at the inner wall of the lug.
   const r=hypot(x,y),inside:Pair=abs(y)>sqrt(CLIP**2-INNER**2)-.01?[INNER,y]:[x*CLIP/r,y*CLIP/r]
@@ -74,7 +84,7 @@ function caseSide(root:T.Object3D,side:1|-1,slanted:boolean){
   for(let k=max(0,i-4);k<min(n,i+4);k++){const [a,b]=edge[k],[c,d]=edge[k+1],l=hypot(c-a,d-b)||1;x+=(b-d)/l;y+=(c-a)/l}
   const l=hypot(x,y)||1;return [x/l,y/l] as Pair
  })
- const near=edge.map(([x,y])=>side>0&&abs(x*sin(CROWN)+y*cos(CROWN))<4.3?.12:1.5*smoothstep(L-abs(y),.2,3.5)+.35)
+ const near=edge.map(([x,y])=>side>0&&steep(x,y)?.12:1.5*smoothstep(L-abs(y),.2,3.5)+.35)
  const tuck=near.map((_,i)=>{let sum=0,count=0;for(let k=max(0,i-4);k<=min(n,i+4);k++){sum+=near[k];count++}return sum/count})
  const turned=(row:Row,t:number):Pair=>{const i=rows.indexOf(row),[a,b]=outward[i],d=tuck[i]*t;return [max(INNER,row.x-a*d),row.y-b*d]}
  const between=({x,y,inside:[a,b]}:Row,t:number):Pair=>[lerp(a,x,t),lerp(b,y,t)]
@@ -90,7 +100,10 @@ function caseSide(root:T.Object3D,side:1|-1,slanted:boolean){
    return [side*x,y,z]
   }),material)
  const rim=(row:Row)=>1-min(.5,BEVEL/reach(row))
- strip(10,(row,u)=>{const t=u*rim(row);return [...between(row,t),top(row,t)]},MAT.steelSatin)
+ // A narrow polished facet falls to the space between the lugs.
+ const inset=(row:Row)=>facet&&row.inside[0]===INNER?min(.4,facet/reach(row))*smoothstep(abs(row.y),sqrt(CLIP**2-INNER**2),sqrt(CLIP**2-INNER**2)+2.5):0
+ if(facet)strip(2,(row,u)=>{const t=u*inset(row);return [...between(row,t),top(row,t)-.55*facet*(1-u)*min(1,inset(row)*reach(row)/facet)]},MAT.steel)
+ strip(10,(row,u)=>{const t=lerp(inset(row),rim(row),u);return [...between(row,t),top(row,t)]},MAT.steelSatin)
  strip(3,(row,u)=>{const t=lerp(rim(row),1,u);return [...between(row,t),top(row,rim(row))-.13*u]},MAT.steel)
  // The flank stands upright, bulges a little and turns under toward the wrist.
  const low=(row:Row)=>foot(row.y)+.55*row.out
@@ -99,8 +112,11 @@ function caseSide(root:T.Object3D,side:1|-1,slanted:boolean){
   return [...turned(row,(1-cos(a))**1.35),lerp(high,low(row),sin(a)**.9)]
  },MAT.steel)
  strip(4,(row,u)=>{const [a,b]=turned(row,1);return [lerp(a,row.inside[0],u),lerp(b,row.inside[1],u),low(row)]},MAT.steelSatin)
- strip(3,(row,u)=>[...row.inside,lerp(low(row),top(row,0),u)],MAT.steel)
+ strip(3,(row,u)=>[...row.inside,lerp(low(row),top(row,0)-.55*facet*min(1,inset(row)*reach(row)/(facet||1)),u)],MAT.steel)
 }
+
+const caseSide=(root:T.Object3D,side:1|-1,slanted:boolean)=>caseSkin(root,side,outline(side>0,slanted),
+ {inner:INNER,length:L,clip:CLIP,flank,deck,foot,steep:(x,y)=>abs(x*sin(CROWN)+y*cos(CROWN))<4.3})
 
 /** The screw-in back, with a ring of text and a wave in the middle. `text` runs clockwise from 12. */
 function caseBack(root:T.Object3D,text:string){

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {ClaspSpace} from './clasp.ts'
+import type {Piece} from './clasp.ts'
 import {grid,groupAt,put,tau} from './geometry.ts'
 import type {Pair} from './geometry.ts'
 import {deployantLift,foldingPlate,lifted} from './deployant.ts'
@@ -100,7 +101,9 @@ export interface StrapSpec {
  /** Loose end beyond the buckle. */
  tail?:number
  /** Holes at an even distance. One lies under the pin, with `before` toward the case and `after` toward the tip. */
- holes?:{pitch:number;before:number;after:number;shape:()=>T.BufferGeometry;/** The buckle half has the same ones. */both?:boolean}
+ holes?:{pitch:number;before:number;after:number;shape:()=>T.BufferGeometry;/** Distance of the hole under the pin from the end of the buckle half. */from?:number;/** The buckle half has the same ones. */both?:boolean}
+ /** The two leather loops for the tail, in mm from the end of the buckle half to the middle of each. */
+ loops?:number[]
  /** Loops for the tail, from the end of the buckle half to the middle of each. A resin one is `thick`. */
  keepers?:{at:number;length:number;thick?:number;slot?:Pair;/** Round holes, as X and the way along from the middle. */dots?:{r:number;at:Pair[]}}[]
 }
@@ -135,6 +138,8 @@ export interface Buckle {
   * 6 o'clock and the bar that it turns on at -5, and has a hole for the strap. `reach` is where the prong ends.
   */
  frame?:{shape:(inner:number)=>T.Shape;reach:number}
+ /** A buckle that bends with the wrist, laid on the strap in place of a flat frame. Its prong is a peg `at` mm from the middle, hidden under the bar. */
+ bent?:{at:number;build:(cover:Piece,inner:number,base:number)=>void}
 }
 
 /** A strap in two halves. The tail runs through the buckle and lies over the other half. */
@@ -203,7 +208,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    put(side,g,lining)
   }
   if(twelve&&spec.keepers)for(const {at,length:long,thick:wall=.6,slot,dots} of spec.keepers)keeper(side,path,length-at,long,wall,last+.3,thick,slot,buckle.loop??spec.material,dots)
-  else if(twelve)for(const at of [13,20]){
+  else if(twelve)for(const at of spec.loops??[13,20]){
    // Keepers hold both layers together.
    const s0=length-at,loop=grid(64,6,(u,v)=>{
     const a=-u*tau,c=cos(a),d=sin(a),swell=.12*(1-(2*v-1)**2)
@@ -216,9 +221,11 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/(buckleWidth+1.6),.37+uv.getY(i)*4.4/length)
    put(side,loop,buckle.loop??spec.material)
   }
-  const row=holes?Array.from({length:holes.before+holes.after+1},(_,i)=>6.5+(i-holes.before)*holes.pitch):[-19.5,-13,6.5]
+  // Height of the outer face in the middle of the strap.
+  const crest=(s:number)=>thick*.5*lerp(1,.82,smoothstep(s,length*.6,length))+padding*smoothstep(s,1,5)*(1-smoothstep(s,length*.45,length*.95))
+  const row=holes?Array.from({length:holes.before+holes.after+1},(_,i)=>(holes.from??6.5)+(i-holes.before)*holes.pitch):[-19.5,-13,6.5]
   if(!twelve||holes?.both)for(const at of row){
-   const s=length+at,high=resin?thick*.5+resin.relief(0,s,twelve)+.03:thick*.5*.82+.06,p=place(s,high),q=place(s+.5,high)
+   const s=length+at,high=resin?thick*.5+resin.relief(0,s,twelve)+.03:crest(s)+.06,p=place(s,high),q=place(s+.5,high)
    if(holes&&(s<16||s>end-3||twelve&&at>-26))continue
    const hole=holes?holes.shape():buckle.square?new T.PlaneGeometry(2.6,1.7):new T.CircleGeometry(.8,24)
    hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
@@ -304,9 +311,18 @@ export function slotShape(w:number,h:number){
  return new T.ShapeGeometry(s,10)
 }
 
-export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark,prong,frame:drawn}:Buckle,half:12|6){
+export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark,prong,frame:drawn,bent}:Buckle,half:12|6){
  root.add(space.group)
  const inner=space.width/2+.35,outer=inner+bar*.62,near=-5,far=5.2
+ if(bent){
+  const cover=space.piece('clasp-cover',half,near,0,-.9)
+  bent.build(cover,inner,space.top+.05);cover.done()
+  // The peg stands in its hole, below the outer face of the strap.
+  const pin=space.piece('buckle-pin',half,near,0,-1.4)
+  pin.tile({x:[-.55,.55],s:[bent.at-.55,bent.at+.55],top:space.top-.15,low:0,face:metal,bevel:.15})
+  pin.done()
+  return
+ }
  const shape=drawn?.shape(inner)??new T.Shape(),across=Array.from({length:25},(_,i)=>i/12-1)
  // An open frame: the tail enters under the far bar and hides the hinge.
  if(!drawn){

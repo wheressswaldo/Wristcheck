@@ -20,6 +20,8 @@ export interface Deployant {
  length:number
  /** Buttons at both ends of the buckle's bar, squeezed to free its blade. Without them the blades snap in and are pulled open. */
  buttons:boolean
+ /** Square buttons in a housing on the buckle's blade, this far from its bar, in place of round ones on the bar. */
+ housing?:number
  /** Wings of a cross on each rail of the plate, as Vacheron has them. */
  cross?:boolean
 }
@@ -46,7 +48,7 @@ const mirrored=(piece:Piece,tile:Parameters<Piece['tile']>[0])=>{
  piece.tile({...tile,x:[minus(to),minus(from)]})
 }
 
-export function foldingPlate(space:ClaspSpace,{metal,matt,folds,length,buttons,cross=false}:Deployant){
+export function foldingPlate(space:ClaspSpace,{metal,matt,folds,length,buttons,housing,cross=false}:Deployant){
  const under=space.low-GAP,seam=under-BLADE,floor=seam-PLATE,double=folds===2,half=length/2,w=space.width/2
  const ends=double?[MIDDLE-half,MIDDLE+half]:[STRAP+length],pins=[STRAP,...ends,BUCKLE],fore=ends[ends.length-1]
  // `fold` counts heights from the inner face of the links.
@@ -86,7 +88,10 @@ export function foldingPlate(space:ClaspSpace,{metal,matt,folds,length,buttons,c
   // A knuckle rises from its end to the bar.
   blade.tile({x:[-wide*.8,wide*.8],s:[bar-.95,bar+.95],top:side===12?-.2:.3,low:seam+.05,face:metal,bevel:.3})
   axle(blade,metal,bar,0,side===12?w-.1:w+1.2,side===12?.7:.95)
-  if(buttons&&side===6)blade.buttons(bar,0,w+1.55,1.15,.95,metal)
+  if(housing!==undefined&&side===6){
+   blade.tile({x:[-w*.92,w*.92],s:[bar+housing-2.6,bar+housing+2.6],top:under+.05,low:seam-.05,face:metal,bevel:.15})
+   blade.pushers(bar+housing,under-.3,w+.75,[1.5,3.4,1.5],metal)
+  }else if(buttons&&side===6)blade.buttons(bar,0,w+1.55,1.15,.95,metal)
   blade.done()
  }
 }
