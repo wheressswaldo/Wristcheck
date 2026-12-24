@@ -91,9 +91,9 @@ async function desktop(){
  assert.equal(await tiles(),0)
  await page.getByRole('button',{name:'Show all watches'}).click()
  assert.equal(await tiles(),WATCHES.length)
- for(const [name,count] of [['Tissot',4],['Patek Philippe',2],['Rolex',15]]){
+ for(const name of ['Tissot','Patek Philippe','Rolex']){
   await brand.selectOption(name)
-  assert.equal(await tiles(),count,name)
+  assert.equal(await tiles(),WATCHES.filter(w=>w.brand===name).length,name)
  }
 
  // A range of sizes, together with the brand, by dragging and by key

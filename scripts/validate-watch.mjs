@@ -77,7 +77,7 @@ async function validate({id,ticking,facts,photo,locating,entry}){
   front.cutout=cutout
   front.small=unknown
   if(width&&!front.tilted){
-   const wide=2*P.leftReach(canvas,front.x,front.y)/front.scale
+   const wide=2*P.leftReach(canvas,front.x,front.y,front.rows)/front.scale
    report.measure('photo scale',wide,width,.9,`The case in the photo measures ${wide.toFixed(2)} mm at the saved scale, the real one ${width}`)
   }
   const {marks}=P.comparePhoto(canvas,model,SPAN,front,facts.size,report)

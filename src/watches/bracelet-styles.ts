@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {buildBracelet,buildPlates} from './bracelet.ts'
 import type {Column} from './bracelet.ts'
-import {apMark,butterfly,cartierMark,crownclasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,tudorClasp} from './clasp.ts'
+import {apMark,butterfly,cartierMark,crownclasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,seamasterClasp,tudorClasp} from './clasp.ts'
 import type {ClaspStyle} from './clasp.ts'
 import {BandPath,linkProfile} from './links.ts'
 import type {Frame,Links} from './links.ts'
@@ -115,6 +115,30 @@ export function moonwatch(root:T.Object3D,a:number,b:number,fit:Fit,emblem:T.Sha
     : {face:satin,edge:satin,phase:.5,lift:.05}),
   endLink:{...endLink(fit),joint:fit.startY-1.1},
   clasp:moonwatchClasp(emblem)
+ })
+}
+
+/** Omega's Diver 300M: broad brushed links, and between them narrower ones with a polished bar along each side. */
+export function diver300(root:T.Object3D,a:number,b:number,fit:Fit){
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const ring=new T.CylinderGeometry(.72,.72,.06,20).rotateZ(Math.PI/2),slot=new T.BoxGeometry(.08,1.2,.2)
+ const inner=(row:number):Omit<Column,'x'|'width'>=>row===2
+  ? {face:satin,phase:.74,lift:.02,bevel:.1}
+  : {face:polish,phase:.74,lift:.08,crown:.04,bevel:.07}
+ buildBracelet(root,{
+  path:path(a,b,fit,3.1),pitch:7.6,thick:3.1,arch:.3,roll:.75,gap:.07,taper:fit.claspWidth/fit.width,
+  columns:columns(fit.width,[3.45,.68,2,.72,6.3,.72,2,.68,3.45],row=>row===0||abs(row)===4
+   ? {face:satin,edge:polish,side:satin,bevel:.16}
+   : inner(abs(row))),
+  endLink:{...endLink(fit),joint:fit.startY},
+  clasp:seamasterClasp,
+  // A slotted screw in the flank of every outer link.
+  detail:(links,frame,{column,x,width,length})=>{
+   if(column%8)return
+   const side=column?1:-1,at=x+side*(width/2+.03),y=length/2-1.35
+   links.part(frame,ring.clone().translate(0,y,0),polish,at)
+   links.part(frame,slot.clone().rotateX(.6).translate(0,y,0),MAT.darkVoid,at+side*.03)
+  }
  })
 }
 

@@ -40,6 +40,20 @@ export function polar(profile:Pair[],flutes=0,depth=0,segments?:number,sharpness
  return g
 }
 
+/** A soft line through the middles between points, as script and rounded strokes need. */
+export function smooth(points:Pair[],steps=6):Pair[]{
+ const mid=([a,b]:Pair,[c,d]:Pair):Pair=>[(a+c)/2,(b+d)/2],out:Pair[]=[points[0]]
+ for(let i=1;i<points.length-1;i++){
+  const from=i>1?mid(points[i-1],points[i]):points[0],by=points[i],to=i<points.length-2?mid(by,points[i+1]):points[i+1]
+  for(let k=1;k<=steps;k++){
+   const t=k/steps,u=1-t
+   out.push([u*u*from[0]+2*u*t*by[0]+t*t*to[0],u*u*from[1]+2*u*t*by[1]+t*t*to[1]])
+  }
+ }
+ if(points.length===2)out.push(points[1])
+ return out
+}
+
 export function put(parent:T.Object3D,g:T.BufferGeometry,m:T.Material|T.Material[],x=0,y=0,z=0){
  const mesh=new T.Mesh(g,m); mesh.position.set(x,y,z); parent.add(mesh)
  mesh.castShadow=mesh.receiveShadow=Array.isArray(m)||!m.userData.noShadow

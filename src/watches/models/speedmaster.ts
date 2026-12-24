@@ -6,16 +6,12 @@ import {inscription} from '../dial-print.ts'
 import {box,coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {omega} from '../omega.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi}=Math
 
-function omega(c:CanvasRenderingContext2D,x:number,y:number,w:number){
- c.save();c.translate(x-w/2,y-w*.44);c.scale(w/100,w/100)
- c.fill(new Path2D('M0 70H10V77H29C-16 54 2 0 50 0S116 54 71 77H90V70H100L96 88H58V74C93 53 82 10 50 10S7 53 42 74V88H4Z'))
- c.restore()
-}
 // The same letter as an outline, for the emblem on the clasp.
 const emblem=(w:number)=>{
  const k=w/100,at=(...v:number[])=>v.map((n,i)=>i%2?(44-n)*k:(n-50)*k),s=new T.Shape()

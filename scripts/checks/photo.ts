@@ -33,6 +33,8 @@ export interface Front {
  /** The photo has a transparent background, so its outline is exact. Read from the photo. */
  cutout?:boolean
  /** The photo is not quite straight, so its outline says little. */
+ /** Share of the photo's height, above and below the pinion, in which the case is measured. */
+ rows?:number
  tilted?:boolean
 }
 

@@ -1,0 +1,29 @@
+{
+ "reference": "210.30.42.20.03.001",
+ "size": {
+  "width": 42,
+  "length": 49.9,
+  "height": 13.6
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://omegawatches.com/media/pdf/watches/product-sheet/dk/en-gb/21030422003001-en-gb.pdf"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0278/9723/3501/files/Untitled-1_5bba26bc-7fe1-4f7a-8c4f-c4ab84cc7af4.jpg",
+  "face": 19.6,
+  "seconds": 223,
+  "x": 500,
+  "y": 462.8,
+  "scale": 10.249,
+  "rows": 0.05
+ }
+}

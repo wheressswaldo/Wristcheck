@@ -186,7 +186,8 @@ function sizes(parts:Part[],{size,under=0,band,tolerance={},estimated=[]}:Facts,
  }
  const along=[...widths].sort((a,b)=>a[0]-b[0]).map(([,w])=>w)
  if(!along.length)return
- const start=max(...along.slice(0,3)),end=along.at(-1)!
+ // Rows may be staggered, so that the last station holds the inner links alone.
+ const start=max(...along.slice(0,3)),end=max(...along.slice(-3))
  for(const [name,value,target] of [['start',start,band[0]],['end',end,band[1]]] as const)
   judge('band '+name,'band '+name,value,target,tolerance.band??1,`The band is ${value.toFixed(1)} mm wide at its ${name}, the real one ${target}`)
 }

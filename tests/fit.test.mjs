@@ -11,7 +11,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])
- assert.deepEqual(typesForBrand('Omega'),['Chronograph'])
+ assert.deepEqual(typesForBrand('Omega'),['Chronograph','Diver'])
  assert.deepEqual(typesForBrand('Tudor'),['Diver'])
  assert.deepEqual(typesForBrand('Audemars Piguet'),['Sport'])
  assert.deepEqual(typesForBrand('Grand Seiko'),['Dress','Sport'])
@@ -39,7 +39,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
   }
   assert.ok(Number.isInteger(w.price)&&w.price>0,w.id+' missing price')
   assert.ok(w.pinionHeight>5 && w.pinionHeight<14)
-  assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===3600 || w.beatRate===21600 || w.beatRate===28800)
+  assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===3600 || w.beatRate===21600 || w.beatRate===25200 || w.beatRate===28800)
  }
  const thumbs=readdirSync('public/watches').filter(f=>f.endsWith('.webp')).sort()
  assert.deepEqual(thumbs,WATCHES.map(w=>w.id+'.webp').sort())

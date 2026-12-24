@@ -7,6 +7,7 @@ import {metal} from './metal.ts'
 import type {Alloy} from './metal.ts'
 import {appliedCoronet} from './rolex.ts'
 import {inscription} from './dial-print.ts'
+import {omega,wordmark} from './omega.ts'
 import {paintMonogram} from './monogram.ts'
 
 const {abs,ceil,max,min}=Math
@@ -247,6 +248,24 @@ export const moonwatchClasp=(emblem:T.Shape):ClaspStyle=>({half:12.4,build(space
  cover.done()
  foldOver(space,end)
 }})
+
+const seamasterMark=once(()=>engraving(15,8,c=>{
+ c.fillStyle='#8a8988'
+ omega(c,0,-1.05,3.7)
+ wordmark(c,0,2.1,13)
+}))
+/** Omega Seamaster: one long brushed cover whose ends bow out, with the name cut into it and a button on each flank. */
+export const seamasterClasp:ClaspStyle={half:17.6,build(space){
+ const w=space.width/2+.65,{top}=space,low=space.low+.4,end=17.9
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const bow=(x:number)=>end+1.6*(1-(x/w)**2)
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ cover.tile({x:[-w,w],s:[x=>-bow(x),bow],top:top+.75,low,face:satin,edge:polish,bevel:.3})
+ cover.decal(seamasterMark(),15,8,5.6,top+.75)
+ cover.pushers(9.8,(top+low)/2+.15,w+.35,[1.8,4.1,2.6],polish)
+ cover.done()
+ foldOver(space,end)
+}}
 
 /** Grand Seiko: a flat cover with a framed monogram and two push buttons. */
 export const grandSeikoClasp=(monogram:(c:CanvasRenderingContext2D)=>void):ClaspStyle=>({half:10.6,build(space){
