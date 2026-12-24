@@ -1,0 +1,28 @@
+{
+ "reference": "GB743-S26",
+ "size": {
+  "width": 34,
+  "length": 39.2,
+  "height": 8.75
+ },
+ "band": [
+  20,
+  15.3
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://swatch.com/en-us/once-again-gb743-s26/GB743-S26.html"
+ },
+ "front": {
+  "url": "https://static.swatch.com/images/product/GB743-S26/sa000/GB743-S26_sa000_ec004.png",
+  "face": 13.4,
+  "seconds": 31.4,
+  "hands": [
+   56.8,
+   308.9
+  ],
+  "x": 1012.3,
+  "y": 689.1,
+  "scale": 39.457
+ }
+}
