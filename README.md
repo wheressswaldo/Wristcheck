@@ -2,7 +2,7 @@
 
 [Try on a watch](https://wheressswaldo.github.io/Wristcheck/)
 
-Interactive 3D wrist shots of watches from Rolex, Omega, Tudor, Cartier, Tissot, Audemars Piguet, Grand Seiko and Patek Philippe. Choose a wrist size, skin tone, outfit and scene. Drag to rotate the wrist and scroll or pinch to zoom. Each scene controls its own lighting.
+Interactive 3D wrist shots of real watches, from Casio, Seiko and Swatch to Rolex, Omega and Patek Philippe. Choose a wrist size, skin tone, outfit and scene. Drag to rotate the wrist and scroll or pinch to zoom. Each scene controls its own lighting.
 
 ![A Rolex Submariner on the wrist at golden hour, with the watch list on the right](docs/screenshots/desktop.jpg)
 
