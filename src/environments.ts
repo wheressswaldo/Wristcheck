@@ -240,6 +240,66 @@ export const presets:ScenePreset[]=[
   sun:-.38,power:2.78,color:0xffd8a4,fill:1.04,softness:2.5,
   hemiSky:0xffe4bc,hemiGround:0x6b5b38,hemiPower:.48,metalExposure:1.06,lume:0,
   image:'vineyard.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Northern lights',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:.45,power:.44,color:0xaccfdc,fill:.28,softness:10,
+  hemiSky:0x2a525c,hemiGround:0x0a161c,hemiPower:.18,metalExposure:.24,lume:1.0,
+  image:'aurora.jpg',blur:.0024,brightness:.84
+ },
+ {
+  title:'Venice canal',pose:0,height:138,width:130,angle:.28,roll:-.13,tilt:.12,
+  sun:-.35,power:2.60,color:0xffe8cc,fill:1.02,softness:2.8,
+  hemiSky:0xe6f0ff,hemiGround:0x566b64,hemiPower:.48,metalExposure:1.08,lume:0,
+  image:'venice.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Clay court',pose:2,height:134,width:132,angle:.32,roll:-.12,tilt:.16,
+  sun:.60,power:2.82,color:0xfff0da,fill:.88,softness:1.8,
+  hemiSky:0xd8ecff,hemiGround:0x8f4e32,hemiPower:.50,metalExposure:1.15,lume:0,
+  image:'tennis.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Opera box',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:-.35,power:1.16,color:0xffcc8a,fill:.60,softness:8.5,
+  hemiSky:0x7a5428,hemiGround:0x2a0e10,hemiPower:.24,metalExposure:.46,lume:.40,
+  image:'opera.jpg',blur:.0030,brightness:.84
+ },
+ {
+  title:'Santorini cliff',pose:2,height:134,width:132,angle:.34,roll:-.11,tilt:.18,
+  sun:-.35,power:2.95,color:0xf8fbff,fill:.96,softness:1.7,
+  hemiSky:0xcce8ff,hemiGround:0xd0d4d8,hemiPower:.58,metalExposure:1.20,lume:0,
+  image:'santorini.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Volcanic coast',pose:2,height:138,width:130,angle:.28,roll:-.13,tilt:.12,
+  sun:-.35,power:2.16,color:0xe6eff8,fill:1.08,softness:8.0,
+  hemiSky:0xd6e2ee,hemiGround:0x26292e,hemiPower:.46,metalExposure:.96,lume:0,
+  image:'iceland.jpg',blur:.0030,brightness:.92
+ },
+ {
+  title:'Classic Riva',pose:1,height:133,width:125,angle:.08,roll:-.085,tilt:.06,
+  sun:.55,power:2.4,color:0xfff2dc,fill:1.02,softness:2.4,
+  hemiSky:0xd8eeff,hemiGround:0x704220,hemiPower:.48,metalExposure:1.14,lume:0,
+  image:'riva-boat.jpg',blur:.0022,brightness:.94
+ },
+ {
+  title:'Bamboo grove',pose:2,height:136,width:132,angle:.30,roll:-.13,tilt:.14,
+  sun:.25,power:2.24,color:0xf8faee,fill:1.06,softness:5.5,
+  hemiSky:0xecf4e6,hemiGround:0x425634,hemiPower:.46,metalExposure:.98,lume:0,
+  image:'bamboo.jpg',blur:.0030,brightness:.92
+ },
+ {
+  title:'Desert canyon',pose:2,height:138,width:132,angle:.28,roll:-.14,tilt:.12,
+  sun:.20,power:2.48,color:0xffd2a4,fill:1.12,softness:5.0,
+  hemiSky:0xffe4c8,hemiGround:0x8f4424,hemiPower:.50,metalExposure:1.02,lume:0,
+  image:'canyon.jpg',blur:.0030,brightness:.92
+ },
+ {
+  title:'Vinyl lounge',pose:0,height:142,width:128,angle:.24,roll:-.12,tilt:.10,
+  sun:-.35,power:1.12,color:0xffc078,fill:.56,softness:8.5,
+  hemiSky:0x7c4e24,hemiGround:0x1e120a,hemiPower:.24,metalExposure:.46,lume:.55,
+  image:'vinyl-room.jpg',blur:.0028,brightness:.84
  }
 ]
 
