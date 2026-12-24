@@ -132,12 +132,13 @@ export interface Buckle {
  /** Width of a tongue cut from a flat strip. */
  prong?:number
  loop?:T.Material
- mark?:{material:T.Material;w:number;h:number}
+ /** A name on the far bar, or at another place along Y. */
+ mark?:{material:T.Material;w:number;h:number;y?:number}
  /**
   * A frame of another shape, for half the width between its arms. It is drawn from outside with Y toward
   * 6 o'clock and the bar that it turns on at -5, and has a hole for the strap. `reach` is where the prong ends.
   */
- frame?:{shape:(inner:number)=>T.Shape;reach:number}
+ frame?:{shape:(inner:number)=>T.Shape;reach:number;/** Bends it round the wrist: how much a place along Y sinks toward it. */sink?:(y:number)=>number}
  /** A buckle that bends with the wrist, laid on the strap in place of a flat frame. Its prong is a peg `at` mm from the middle, hidden under the bar. */
  bent?:{at:number;build:(cover:Piece,inner:number,base:number)=>void}
 }
@@ -202,7 +203,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    put(side,g,panel.material)
   }
   if(lining){
-   const g=strip(end-(twelve?.4:7),twelve?90:150,8,(u,s)=>[(1-2*u)*(half(s)-.75),-thick*.5*lerp(1,.82,smoothstep(s,length*.6,length))-.04,0])
+   const g=strip(end-(twelve?.4:7),twelve?90:150,8,(u,s)=>[(1-2*u)*(half(s)-.75),-thick*.5*(resin?1:lerp(1,.82,smoothstep(s,length*.6,length)))-.04,0])
    const {uv}=g.attributes
    for(let i=0;i<uv.count;i++)uv.setXY(i,(i%9)/8,uv.getY(i)*length/12)
    put(side,g,lining)
@@ -334,12 +335,21 @@ export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,dept
  }
  const frame=space.piece('clasp-cover',half,near,0,-.9),base=space.top+.05
  const rim=.32,seat=frame.mount(0,base-.5)
- put(seat,new T.ExtrudeGeometry(shape,{depth:depth-2*rim,bevelThickness:rim,bevelSize:rim,bevelOffset:-rim,bevelSegments:6}),metal,0,0,rim)
- if(mark)put(seat,new T.PlaneGeometry(mark.w,mark.h),mark.material,0,far+bar/2,depth+.02)
+ const body=new T.ExtrudeGeometry(shape,{depth:depth-2*rim,bevelThickness:rim,bevelSize:rim,bevelOffset:-rim,bevelSegments:6}),sink=drawn?.sink
+ if(sink){
+  const {position}=body.attributes
+  for(let i=0;i<position.count;i++)position.setZ(i,position.getZ(i)-sink(position.getY(i)))
+  body.computeVertexNormals()
+ }
+ put(seat,body,metal,0,0,rim)
+ if(mark){
+  const y=mark.y??far+bar/2,plate=put(seat,new T.PlaneGeometry(mark.w,mark.h),mark.material,0,y,depth+.02-(sink?.(y)??0))
+  if(sink)plate.rotation.x=Math.atan(sink(y-.5)-sink(y+.5))
+ }
  frame.done()
  const pin=space.piece('buckle-pin',half,near,0,-1.4),reach=drawn?.reach??far+(square?.9:bar*.75)
  const seatPin=pin.mount(0,base)
- const line=new T.CatmullRomCurve3([[0,-1.2,.7],[0,.2,1.9],[0,2.4,2.25],[0,reach-1,depth-.1],[0,reach,depth-.75]].map(p=>new T.Vector3(...p)))
+ const line=new T.CatmullRomCurve3([[0,-1.2,.7],[0,.2,1.9],[0,2.4,2.25],[0,reach-1,depth-.1],[0,reach,depth-.75]].map(([x,y,z])=>new T.Vector3(x,y,z-(sink?.(y)??0))))
  if(prong){
   // A flat tongue, bent from a strip a millimetre thick.
   const points=line.getPoints(24),side=points.map((p,i)=>{const t=line.getTangent(i/24);return {p,n:new T.Vector2(-t.z,t.y).multiplyScalar(.5)}})
@@ -348,8 +358,8 @@ export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,dept
   pin.done()
   return
  }
- const body=new T.TubeGeometry(line,28,square?.62:.5,square?4:14)
- if(square)body.scale(1.9,1,.9)
- put(seatPin,body,metal)
+ const tongue=new T.TubeGeometry(line,28,square?.62:.5,square?4:14)
+ if(square)tongue.scale(1.9,1,.9)
+ put(seatPin,tongue,metal)
  pin.done()
 }
