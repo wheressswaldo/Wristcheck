@@ -27,8 +27,8 @@ const limits=(f:FingerName)=>f==='thumb'?[THUMB_LOW,THUMB_HIGH]:[LOW,HIGH]
 const PAD=.62
 const {max,min}=Math,{clamp}=T.MathUtils
 
-/** How far a wrist bends before the forearm has to follow, in radians. */
-const MAX_WRIST=.75
+/** How far a wrist bends before the forearm has to follow, in radians: into the palm or back, and to a side, where a wrist gives much less. */
+export const WRIST={bend:.75,side:.35}
 
 interface Chain {
  bones:T.Bone[]
@@ -154,10 +154,11 @@ export class PosableHand {
   * as a wrist can bend, and the hand stays where the pose wants it.
   */
  apply({position,quaternion,bends}:HandPose,elbow:T.Vector3){
-  const along=this.out(this.forward.clone()).applyQuaternion(quaternion)
-  const full=new T.Quaternion().setFromUnitVectors(along,elbow.clone().negate().normalize())
-  const angle=2*Math.acos(min(1,Math.abs(full.w)))
-  const swing=new T.Quaternion().slerp(full,min(1,MAX_WRIST/Math.max(angle,1e-6)))
+  const along=this.out(this.forward.clone()).applyQuaternion(quaternion),back=this.out(this.back.clone()).applyQuaternion(quaternion),side=along.clone().cross(back)
+  const wanted=elbow.clone().negate().normalize(),pitch=clamp(Math.asin(clamp(wanted.dot(back),-1,1)),-WRIST.bend,WRIST.bend)
+  const yaw=clamp(Math.atan2(wanted.dot(side),wanted.dot(along)),-WRIST.side,WRIST.side)
+  const toward=along.clone().multiplyScalar(Math.cos(yaw)).addScaledVector(side,Math.sin(yaw)).multiplyScalar(Math.cos(pitch)).addScaledVector(back,Math.sin(pitch))
+  const swing=new T.Quaternion().setFromUnitVectors(along,toward)
   const wrist=this.out(this.wrist.clone())
   const {arm,carpus}=this,held=wrist.clone().applyQuaternion(quaternion).add(position)
   arm.quaternion.copy(swing).multiply(quaternion)
