@@ -1,0 +1,37 @@
+{
+ "reference": "SRPD51K1",
+ "size": {
+  "width": 41,
+  "length": 46,
+  "height": 13.4
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  22,
+  20
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.seikowatches.com/us-en/products/5sports/srpd51"
+ },
+ "front": {
+  "url": "https://www.seikowatches.com/us-en/-/media/Images/Product--Image/All/Seiko/2022/02/20/02/14/SRPD51K1/SRPD51K1.png",
+  "face": 14.6,
+  "seconds": 252.9,
+  "hands": [
+   303.8,
+   52.7,
+   72.9
+  ],
+  "x": 532.3,
+  "y": 513.6,
+  "scale": 16
+ },
+ "accepted": [
+  {"check": "outline", "near": "crown side, 21 mm below", "upTo": 2.4, "why": "The open clasp stands behind the lug in the photo."},
+  {"check": "case length", "why": "The case is shared with the SKX007, which reviews measure at 45.5 to 46 mm. The front photo gives 45.1 to 45.5."}
+ ]
+}

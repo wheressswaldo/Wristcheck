@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {buildBracelet,buildPlates} from './bracelet.ts'
 import type {Column} from './bracelet.ts'
-import {apMark,butterfly,cartierMark,crownclasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,seamasterClasp,tudorClasp} from './clasp.ts'
+import {apMark,butterfly,cartierMark,crownclasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,seamasterClasp,seikoClasp,tudorClasp} from './clasp.ts'
 import type {ClaspStyle} from './clasp.ts'
 import {BandPath,linkProfile} from './links.ts'
 import type {Frame,Links} from './links.ts'
@@ -51,6 +51,18 @@ export function oyster(root:T.Object3D,a:number,b:number,fit:Fit,clasp:ClaspStyl
    : {face:metal(centre,polishedCentre?'polish':'satin'),edge:metal(centre,'polish'),phase:.5,lift:.06}),
   endLink:endLink(fit),
   clasp
+ })
+}
+
+/** Seiko 5 Sports: long brushed links with a broad middle. The end link closes in a plain line before the first one. */
+export function seikoThree(root:T.Object3D,a:number,b:number,fit:Fit){
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ buildBracelet(root,{
+  path:path(a,b,fit,3.1),pitch:9.3,thick:3.1,arch:.3,roll:.75,taper:fit.claspWidth/fit.width,
+  columns:columns(fit.width,[.242,.516,.242],row=>row
+   ? {face:satin,edge:polish,side:polish,bevel:.14}
+   : {face:satin,edge:polish,phase:.5,lift:.05,bevel:.14}),
+  endLink:{...endLink(fit),joint:fit.startY+.35},clasp:seikoClasp
  })
 }
 

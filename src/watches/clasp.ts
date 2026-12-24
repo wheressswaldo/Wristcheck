@@ -231,6 +231,22 @@ export const tudorClasp:ClaspStyle={half:14.8,build(space){
  foldOver(space,end)
 }}
 
+const seikoStamp=once(()=>engraving(11,4,c=>inscription(c,'SEIKO',0,6.4,1.25,16)))
+/** Seiko: a plain brushed cover between two buttons, with a second flap that folds over its end. */
+export const seikoClasp:ClaspStyle={half:17,build(space){
+ const w=space.width/2+.4,{top}=space,low=space.low+.4,joint=4.6,end=18
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ cover.tile({x:[-w,w],s:[-end,end-.5],top:top+.55,low,face:satin,edge:polish,bevel:.22})
+ cover.pushers(8.4,(top+low)/2+.05,w+.1,[.8,4.6,1.5],polish)
+ cover.done()
+ const lock=space.piece('clasp-lock',6,end,top+.6,1.9)
+ lock.tile({x:[-w-.05,w+.05],s:[x=>joint+1.5*T.MathUtils.smoothstep(abs(x),w*.55,w),end],top:top+1.35,low:top+.6,face:satin,edge:polish,bevel:.24})
+ lock.decal(seikoStamp(),11,4,11.6,top+1.35)
+ lock.done()
+ foldOver(space,end)
+}}
+
 /** Omega: a ribbed cover with the emblem standing in a recess at its end, released by round buttons. */
 export const moonwatchClasp=(emblem:T.Shape):ClaspStyle=>({half:12.4,build(space){
  const w=space.width/2+.45,{top}=space,low=space.low+.4,end=13.2,ribs=6,recess=end-4.5

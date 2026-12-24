@@ -34,13 +34,16 @@ const beside=(t:number,n:number):Pair=>[t*cos(CROWN)+n*sin(CROWN),-t*sin(CROWN)+
 const curve=(points:Pair[],n:number):Pair[]=>new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x,y)),false,'centripetal').getPoints(n).map(({x,y}):Pair=>[x,y])
 
 /** One side of the case, from the lug at 12 to the lug at 6: its outer edge, seen from above. */
-function outline(crown:boolean):Pair[]{
+function outline(crown:boolean,slanted:boolean):Pair[]{
  const down=(from:number,to:number,n:number)=>Array.from({length:n+1},(_,i):Pair=>{const y=lerp(from,to,i/n);return [flank(abs(y)),y]})
- // The ends of the lugs are cut straight, with a rounded corner.
- const tip:Pair[]=[[INNER,L],[INNER+.7,L],[12.4,L-.03],[12.85,L-.16],[13.15,L-.42]],end=tip.map(([x,y]):Pair=>[x,-y]).reverse()
- if(!crown)return [...tip,...down(L-.75,.75-L,90),...end]
+ // The ends of the lugs are cut straight, with a rounded corner, or at a slant.
+ const tip:Pair[]=slanted
+  ? [[INNER,L],[INNER+.25,L-.06],[11.9,L-.46],[12.6,L-.91],[13.3,L-1.37],[13.75,L-1.72],[13.93,L-2.02]]
+  : [[INNER,L],[INNER+.7,L],[12.4,L-.03],[12.85,L-.16],[13.15,L-.42]]
+ const start=slanted?L-2.4:L-.75,end=tip.map(([x,y]):Pair=>[x,-y]).reverse()
+ if(!crown)return [...tip,...down(start,-start,90),...end]
  return [
-  ...tip,...down(L-.75,5,36),
+  ...tip,...down(start,5,36),
   // The upper guard swells out of the flank, and both guards are cut square beside the crown.
   ...curve([[flank(4.6),4.6],[20.45,2.4],[20.85,.4],[21.5,-2],[22.15,-4.3],[22.3,-5.1]],26),
   ...curve([[22.28,-5.4],beside(22.75,3.62),beside(22.3,3.5)],6),
@@ -49,13 +52,13 @@ function outline(crown:boolean):Pair[]{
   ...[18.6,19.4,20.4,21.4].map(t=>beside(t,-3.5)),
   ...curve([beside(22.4,-3.5),beside(22.85,-3.66),[19.35,-13.15]],6),
   ...curve([[19.15,-13.5],[18.2,-14.55],[17,-15.9],[15.95,-17.4],[flank(18.9),-18.9]],26),
-  ...down(-19.2,.75-L,10),...end
+  ...down(-19.2,-start,10),...end
  ]
 }
 
 /** One skin around each side of the case. Brushed on top, polished on the flank, open under the bezel. */
-function caseSide(root:T.Object3D,side:1|-1){
- const edge=outline(side>0),n=edge.length-1
+function caseSide(root:T.Object3D,side:1|-1,slanted:boolean){
+ const edge=outline(side>0,slanted),n=edge.length-1
  const rows=edge.map(([x,y])=>{
   // Each slice starts under the bezel, or at the inner wall of the lug.
   const r=hypot(x,y),inside:Pair=abs(y)>sqrt(CLIP**2-INNER**2)-.01?[INNER,y]:[x*CLIP/r,y*CLIP/r]
@@ -73,7 +76,7 @@ function caseSide(root:T.Object3D,side:1|-1){
  })
  const near=edge.map(([x,y])=>side>0&&abs(x*sin(CROWN)+y*cos(CROWN))<4.3?.12:1.5*smoothstep(L-abs(y),.2,3.5)+.35)
  const tuck=near.map((_,i)=>{let sum=0,count=0;for(let k=max(0,i-4);k<=min(n,i+4);k++){sum+=near[k];count++}return sum/count})
- const turned=(row:Row,t:number):Pair=>{const i=rows.indexOf(row),[a,b]=outward[i],d=tuck[i]*t;return [row.x-a*d,row.y-b*d]}
+ const turned=(row:Row,t:number):Pair=>{const i=rows.indexOf(row),[a,b]=outward[i],d=tuck[i]*t;return [max(INNER,row.x-a*d),row.y-b*d]}
  const between=({x,y,inside:[a,b]}:Row,t:number):Pair=>[lerp(a,x,t),lerp(b,y,t)]
  const reach=({x,y,inside:[a,b]}:Row)=>max(.01,hypot(x-a,y-b))
  const top=(row:Row,t:number)=>{
@@ -130,11 +133,13 @@ function crown(root:T.Object3D){
  put(p,polar([[3.07,23.02],[3.04,23.2],[2.75,23.55],[2.5,23.68],[2.2,23.74],[0,23.8]]),MAT.steel)
 }
 
-export function diverCase(root:T.Object3D,backText:string){
- caseSide(root,1);caseSide(root,-1)
+/** `back` is the text on a solid back, or a function that builds another one. `slanted` cuts the ends of the lugs at an angle. */
+export function diverCase(root:T.Object3D,back:string|((root:T.Object3D)=>void),slanted=false){
+ caseSide(root,1,slanted);caseSide(root,-1,slanted)
  // The barrel under the bezel, which also closes the case between the lugs.
  put(root,polar([[17.9,2.1],[18.35,2.4],[18.45,2.8],[18.45,7.2],[18.2,7.62],[14,7.7]]),MAT.steel)
- caseBack(root,backText)
+ if(typeof back==='string')caseBack(root,back)
+ else back(root)
  crown(root)
  for(const s of [-1,1])put(root,new T.CylinderGeometry(.75,.75,22.2,24).rotateZ(pi/2),MAT.steel,0,s*BAR.y,BAR.z)
 }
@@ -167,8 +172,8 @@ const DIGITS:Record<string,[number,string]>={
  3:[.76,'M.03 .24C.06 .05 .16 0 .38 0C.64 0 .73 .07 .73 .25C.73 .41 .64 .48 .3 .48M.38 .48C.66 .48 .76 .56 .76 .74C.76 .94 .64 1 .38 1C.14 1 .03 .94 0 .74'],
  4:[.84,'M.62 1V0H.56L0 .7V.76H.84'],5:[.76,'M.72 0H.1L.04 .5C.14 .4 .24 .38 .4 .38C.68 .38 .76 .48 .76 .68C.76 .92 .66 1 .38 1C.14 1 .04 .94 .01 .76']
 }
-/** A 60-minute insert with a triangle, bars, dots and numerals. Radii in mm. */
-export function minuteInsert(ground:string,ink:string,triangle=ink){
+/** A 60-minute insert with a triangle, bars, dots up to minute `dots`, and numerals. Radii in mm. */
+export function minuteInsert(ground:string,ink:string,{triangle=ink,dots=60}={}){
  const outer=19.05
  return sharedStd({map:canvasTex(2048,2048,c=>{
   c.translate(1024,1024);c.scale(1024/outer,1024/outer)
@@ -178,7 +183,7 @@ export function minuteInsert(ground:string,ink:string,triangle=ink){
   for(let i=1;i<60;i++){
    c.save();c.rotate(i*tau/60)
    // A numeral takes the place of the dots beside it, and the triangle does not.
-   if(i%5){if(i<5||i>55||(i+1)%10>2){c.beginPath();c.arc(0,-16.47,.31,0,tau);c.fill()}}
+   if(i%5){if(i<dots&&(i<5||i>55||(i+1)%10>2)){c.beginPath();c.arc(0,-16.47,.31,0,tau);c.fill()}}
    else if(i%10)c.fillRect(-.41,-18.42,.82,2.28)
    else{
     const pen=.43,h=2.24-pen,gap=.26,digits=[...String(i)].map(d=>DIGITS[d]),wide=digits.reduce((n,[w])=>n+w*h+pen,gap)
@@ -193,12 +198,13 @@ export function minuteInsert(ground:string,ink:string,triangle=ink){
  }),roughness:.46,metalness:.2,envMapIntensity:.42})
 }
 
-export function diverBezel(root:T.Object3D,insert:T.Material){
+export function diverBezel(root:T.Object3D,insert:T.Material,pip=true){
  skirt(root)
  const ring=polar([[15.75,HEIGHT.insert+.1],[19.02,HEIGHT.insert]]),{position:p,uv}=ring.attributes
  for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/38.1+.5,p.getY(i)/38.1+.5)
  put(root,ring,insert)
  put(root,polar([[15.76,HEIGHT.insert+.1],[15.7,HEIGHT.insert-.2],[15.62,HEIGHT.insert-.5]]),rubber)
+ if(!pip)return
  // The pip: a cup with a bead of lume.
  wire(root,MAT.steel,.72,.11,HEIGHT.insert+.06,0,17.25)
  coin(root,MAT.lumeGreen,.63,HEIGHT.insert-.1,.17,0,17.25)
@@ -208,8 +214,21 @@ export function diverBezel(root:T.Object3D,insert:T.Material){
 
 const rubber=sharedStd({color:0x0a0b0c,roughness:.55,envMapIntensity:.3})
 const DIAL=13.4
+type Outline=Pair[]
+/** A hand by the right half of its outline and of its lume, from tail to tip. */
+interface Hand {angle:number;outline:Outline;lume:Outline}
+export interface DiverHands {
+ hour:Hand
+ minute:Hand
+ /** Length of the pointer, half its width at the middle, and distance and radius of the round counterweight. */
+ seconds:{angle:number;length:number;half:number;counter:number;radius:number;lume:number}
+}
 export interface DiverDial {
+ /** Color of the dial, the walls of its window and the ring around it. */
  ground:string
+ /** Dial, markers and window with their print, when they are not painted like those of the SKX007. */
+ face?:{material:()=>T.Material;markers:(p:T.Object3D)=>void;radius:number;track:Track;window:Window}
+ hands?:DiverHands
  /** Wordmark and text, in mm from the pinion with Y down. Markers and their stems are painted already. */
  print:(c:CanvasRenderingContext2D)=>void
  day:string
@@ -250,9 +269,11 @@ function dialFace({ground,print}:DiverDial){
  }),roughness:.7,metalness:0,envMapIntensity:.24})
 }
 
-const WINDOW={x:[4.77,11.5] as Pair,y:[-1.1,1.14] as Pair,lip:.27,deep:.32,split:8.42}
-function calendar(p:T.Object3D,{day,dayColor,date,ground}:DiverDial){
- const {x:[x0,x1],y:[y0,y1],lip,deep,split}=WINDOW,w=x1-x0+.4,h=y1-y0+.4
+/** The opening, its sloped lip, the line between the wheels, and where day and date start and end. */
+interface Window {x:Pair;y:Pair;lip:number;split:number;day:Pair;date:Pair}
+const WINDOW:Window={x:[4.77,11.5],y:[-1.1,1.14],lip:.27,split:8.42,day:[4.98,8.02],date:[8.72,11.14]}
+function calendar(p:T.Object3D,{day,dayColor,date,ground,face}:DiverDial){
+ const {x:[x0,x1],y:[y0,y1],lip,split,day:[d0,d1],date:[n0,n1]}=face?.window??WINDOW,deep=.32,w=x1-x0+.4,h=y1-y0+.4
  const wall=sharedStd({color:ground,roughness:.6,envMapIntensity:.3})
  const rect=(k:number):Pair[]=>[[x0-k,y0-k],[x1+k,y0-k],[x1+k,y1+k],[x0-k,y1+k]],a=rect(lip),b=rect(0)
  // Four sloped lips lead down to the wheels.
@@ -268,35 +289,41 @@ function calendar(p:T.Object3D,{day,dayColor,date,ground}:DiverDial){
   const text=(s:string,from:number,to:number,color:string,weight:number)=>{
    c.fillStyle=c.strokeStyle=color;c.font=`${weight} 200px Arial, Helvetica, sans-serif`;c.textBaseline='alphabetic'
    const m=c.measureText(s),wide=m.actualBoundingBoxLeft+m.actualBoundingBoxRight
-   c.save();c.translate(from,.8);c.scale((to-from)/wide,1.42/m.actualBoundingBoxAscent);c.lineWidth=7;c.fillText(s,m.actualBoundingBoxLeft,0);c.strokeText(s,m.actualBoundingBoxLeft,0);c.restore()
+   c.save();c.translate(from,.8);c.scale((to-from)/wide,1.42/m.actualBoundingBoxAscent);c.lineWidth=face?.1:7;c.fillText(s,m.actualBoundingBoxLeft,0);c.strokeText(s,m.actualBoundingBoxLeft,0);c.restore()
   }
-  text(day,4.98,8.02,dayColor,400);text(date,8.72,11.14,'#141517',400)
+  text(day,d0,d1,dayColor,400);text(date,n0,n1,'#141517',400)
  }),roughness:.75})
  put(p,new T.PlaneGeometry(w,h),paper,(x0+x1)/2,(y0+y1)/2,-deep)
 }
 
 const mirror=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().filter(([x])=>x).map(([x,y]):Pair=>[-x,y])]
-/** The sloped ring with the minute track. */
-function chapter(p:T.Object3D,ground:string){
- const R0=13.18,R1=14.75,ring=polar([[R0,.02],[R1,1.5]]),{position:q,uv}=ring.attributes,span=15
+/** The sloped ring with the minute track: its edges, start and length of the marks, half widths and ink. */
+interface Track {ring:Pair;from:number;length:number;half:Pair;ink:string;wall?:T.Material}
+const TRACK:Track={ring:[13.18,14.75],from:13.44,length:.86,half:[.075,.21],ink:'#e6ebed'}
+function chapter(p:T.Object3D,ground:string,{ring:[R0,R1],from,length,half,ink,wall=rubber}:Track){
+ const ring=polar([[R0,.02],[R1,1.5]]),{position:q,uv}=ring.attributes,span=15
  for(let i=0;i<q.count;i++)uv.setXY(i,q.getX(i)/(2*span)+.5,q.getY(i)/(2*span)+.5)
  put(p,ring,sharedStd({map:canvasTex(2048,2048,c=>{
   c.translate(1024,1024);c.scale(1024/span,1024/span)
-  c.fillStyle=ground;c.fillRect(-span,-span,2*span,2*span);c.fillStyle='#e6ebed'
-  for(let i=0;i<60;i++){const w=i%5?.15:.42;c.fillRect(-w/2,-14.3,w,.86);c.rotate(tau/60)}
+  c.fillStyle=ground;c.fillRect(-span,-span,2*span,2*span);c.fillStyle=ink
+  for(let i=0;i<60;i++){const w=half[i%5?0:1];c.fillRect(-w,-from-length,2*w,length);c.rotate(tau/60)}
  }),roughness:.6,envMapIntensity:.25})).receiveShadow=true
- put(p,polar([[R1,1.5],[14.95,1.62],[15.1,2.5],[15.55,3.3]]),rubber)
+ put(p,polar([[R1,1.5],[14.95,1.62],[15.1,2.5],[15.55,3.3]]),wall)
 }
 
-export function diverDial(root:T.Object3D,spec:DiverDial){
- const p=groupAt(root,0,0,HEIGHT.dial),{x:[x0,x1],y:[y0,y1],lip}=WINDOW,lume=MAT.lumeGreen,frame=MAT.steelHand
- const plate=new T.Shape();plate.absarc(0,0,DIAL,0,tau)
- const cut=new T.Path();cut.moveTo(x0-lip,y0-lip);cut.lineTo(x0-lip,y1+lip);cut.lineTo(x1+lip,y1+lip);cut.lineTo(x1+lip,y0-lip);cut.closePath();plate.holes.push(cut)
- const g=new T.ShapeGeometry(plate,128),{position:q,uv}=g.attributes
- for(let i=0;i<q.count;i++)uv.setXY(i,.5+q.getX(i)/(2*DIAL),.5+q.getY(i)/(2*DIAL))
- put(p,g,dialFace(spec)).receiveShadow=true
- calendar(p,spec);chapter(p,spec.ground)
+const HANDS:DiverHands={
+ hour:{angle:54.8,
+  outline:[[0,-1.6],[.62,-1.32],[1,-.6],[1,.7],[.45,1.5],[.42,1.74],[.72,1.95],[1.17,6.55],[.2,7.5],[.1,7.7],[.09,8.25]],
+  lume:[[.5,2.12],[.93,6.45],[.02,7.36]]},
+ minute:{angle:-62.6,
+  outline:[[0,-1.75],[.62,-1.47],[1,-.7],[.95,3.05],[.57,3.75],[.57,7.98],[1.66,8.24],[.2,10.95],[.1,11.2],[.09,11.85]],
+  lume:[[.74,1.25],[.74,2.95],[.37,3.68],[.37,8.2],[1.3,8.42],[.02,10.85]]},
+ seconds:{angle:131.8,length:11.85,half:.075,counter:6.6,radius:.92,lume:.74}
+}
 
+/** The painted plots of the SKX007. */
+function plots(p:T.Object3D){
+ const lume=MAT.lumeGreen
  for(let i=0;i<12;i++){
   if(i===3)continue
   const at=groupAt(p,0,0,0,-i*pi/6)
@@ -304,25 +331,33 @@ export function diverDial(root:T.Object3D,spec:DiverDial){
   else if(i%3)put(at,new T.SphereGeometry(.99,48,12,0,tau,0,pi/2).rotateX(pi/2).scale(1,1,.13),lume,0,DOT,.005)
   else put(at,new T.ExtrudeGeometry(pill(.27),{depth:.05,bevelThickness:.03,bevelSize:.03,bevelSegments:3}),lume,0,0,.01)
  }
+}
+
+export function diverDial(root:T.Object3D,spec:DiverDial){
+ const {face,hands=HANDS}=spec,radius=face?.radius??DIAL
+ const p=groupAt(root,0,0,HEIGHT.dial),{x:[x0,x1],y:[y0,y1],lip}=face?.window??WINDOW,lume=MAT.lumeGreen,frame=MAT.steelHand
+ const plate=new T.Shape();plate.absarc(0,0,radius,0,tau)
+ const cut=new T.Path();cut.moveTo(x0-lip,y0-lip);cut.lineTo(x0-lip,y1+lip);cut.lineTo(x1+lip,y1+lip);cut.lineTo(x1+lip,y0-lip);cut.closePath();plate.holes.push(cut)
+ const g=new T.ShapeGeometry(plate,128),{position:q,uv}=g.attributes
+ for(let i=0;i<q.count;i++)uv.setXY(i,.5+q.getX(i)/(2*radius),.5+q.getY(i)/(2*radius))
+ put(p,g,face?face.material():dialFace(spec)).receiveShadow=true
+ calendar(p,spec);chapter(p,spec.ground,face?.track??TRACK)
+ ;(face?.markers??plots)(p)
 
  // Both hands have a pointed foot behind the pinion and a raised rim around the lume.
- const hand=(name:'hour'|'minute',z:number,angle:number,shape:Pair[],fill:Pair[])=>{
-  const h=handAt(p,name,z,angle),s=new T.Shape(mirror(shape).map(([x,y])=>new T.Vector2(x,y)))
+ for(const [name,z] of [['hour',.5],['minute',.95]] as const){
+  const {angle,outline,lume:fill}=hands[name]
+  const h=handAt(p,name,z,angle*pi/180),s=new T.Shape(mirror(outline).map(([x,y])=>new T.Vector2(x,y)))
   s.holes.push(new T.Path(mirror(fill).map(([x,y])=>new T.Vector2(x,y))))
   put(h,new T.ExtrudeGeometry(s,{depth:.12,bevelThickness:.05,bevelSize:.05,bevelOffset:-.05,bevelSegments:3}),frame,0,0,.05)
   slab(h,mirror(fill.map(([x,y]):Pair=>[max(0,x),y])),lume,.04,.07,.02)
  }
- hand('hour',.5,54.8*pi/180,
-  [[0,-1.6],[.62,-1.32],[1,-.6],[1,.7],[.45,1.5],[.42,1.74],[.72,1.95],[1.17,6.55],[.2,7.5],[.1,7.7],[.09,8.25]],
-  [[.5,2.12],[.93,6.45],[.02,7.36]])
- hand('minute',.95,-62.6*pi/180,
-  [[0,-1.75],[.62,-1.47],[1,-.7],[.95,3.05],[.57,3.75],[.57,7.98],[1.66,8.24],[.2,10.95],[.1,11.2],[.09,11.85]],
-  [[.74,1.25],[.74,2.95],[.37,3.68],[.37,8.2],[1.3,8.42],[.02,10.85]])
- const seconds=handAt(p,'seconds',1.45,2.3),black=rubber
- slab(seconds,mirror([[.1,.4],[.045,11.85]]),spec.seconds,0,.07,.02)
- slab(seconds,mirror([[.07,-5.8],[.09,-.4]]),black,0,.07,.02)
- coin(seconds,black,.92,0,.12,0,-6.6)
- coin(seconds,lume,.74,.12,.05,0,-6.6)
+ const {angle,length,half,counter,radius:weight,lume:bead}=hands.seconds
+ const seconds=handAt(p,'seconds',1.45,angle*pi/180),black=rubber
+ slab(seconds,mirror([[half*1.35,.4],[half*.6,length]]),spec.seconds,0,.07,.02)
+ slab(seconds,mirror([[.07,.8-counter],[.09,-.4]]),black,0,.07,.02)
+ coin(seconds,black,weight,0,.12,0,-counter)
+ coin(seconds,lume,bead,.12,.05,0,-counter)
  coin(seconds,black,.82,-.02,.22)
  coin(p,MAT.steelHand,.24,1.62,.14)
  coin(p,frame,.6,.05,1.35)
@@ -350,6 +385,8 @@ export function seikoMark(c:CanvasRenderingContext2D,x=0,y=-5.83,width=5.8){
  c.lineWidth=46;c.beginPath();c.ellipse(1266,184,120,112,0,0,tau);c.stroke()
  c.restore()
 }
+/** The S-shaped 5 of the Seiko 5 Sports, in mm from the pinion with Y up. */
+export const FIVE:Pair[]=[[-1.54,4],[-.15,4],[-1,3.6],[-1.08,3.45],[-.98,3.32],[.74,4],[1.48,4.02],[1.8,3.17],[0,2.47],[-.46,2.7],[1.05,3.28],[1.17,3.42],[1.06,3.56],[-.94,2.81],[-1.8,3.15]]
 /** AUTOMATIC, as printed under the wordmark. */
 export function automatic(c:CanvasRenderingContext2D,y=-4.56){
  const at=(px:number)=>px/228-3.29

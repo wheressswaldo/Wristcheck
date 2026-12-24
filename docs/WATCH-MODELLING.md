@@ -161,9 +161,9 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [links.ts](../src/watches/links.ts) | `Links` collects link geometry into one mesh per material. `BandPath` places links around the wrist |
 | [merge.ts](../src/watches/merge.ts) | `mergeWatch` runs on every finished watch and joins its unnamed still parts by material, and those of each hand, to save draw calls. Name a part that has to move or be found later, or it is merged |
 | [bracelet.ts](../src/watches/bracelet.ts) | `buildBracelet` for rows of links, `buildPlates` for links that span the full width |
-| [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets, some with a fixed first link or stud (`royalOakStud`): Oyster, Jubilee, President, riveted, Moonwatch, Diver 300M, Grand Seiko, PRX, Royal Oak, Santos |
+| [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets, some with a fixed first link or stud (`royalOakStud`): Oyster, Jubilee, President, riveted, Moonwatch, Diver 300M, Grand Seiko, Seiko 5, PRX, Royal Oak, Santos |
 | [strap.ts](../src/watches/strap.ts) | Leather, rubber and molded resin straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `lining` colors the inside, `blackCalf` is a pebbled leather. For resin, `resin.relief` (which also says whether it is the buckle half) gives the ribs and grooves, `resin.half` a free outline and `resin.steps` the places that need more points; `holes`, `keepers` and `tail` replace the leather defaults, and `blackResin` is the material. `resin.hollow` lifts the back under a wave, and `dots` puts round holes in a keeper |
-| [seiko-diver.ts](../src/watches/seiko-diver.ts) | Case, bezel, dial, hands and wordmark of the 42.5 mm Seiko divers (SKX007, Seiko 5 Sports 5KX) |
+| [seiko-diver.ts](../src/watches/seiko-diver.ts) | Case, bezel, dial, hands and wordmark of the 42.5 mm Seiko divers. A 5KX takes everything from `seiko5.ts` and changes `face` (markers, track, window), `hands`, the insert and the band. `diverCase` takes a text or a function for the back |
 | [nato.ts](../src/watches/nato.ts) | `buildNato` for a NATO strap that runs behind the case, with `webbing` for woven nylon and `strapLeather` for its leather parts |
 | [digital.ts](../src/watches/digital.ts) | `buildScreen` for liquid crystal: rows of digits or letters and signs such as PM, which the app keeps at the time |
 | [square-type.ts](../src/watches/square-type.ts) | The wide square capitals on Casio's faces, from the measured edges of each letter |
@@ -178,7 +178,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Closest relative | Start from |
 | --- | --- |
 | Round diver or GMT, rotating bezel with ceramic insert and pip | `submariner.ts`, `blackbay.ts`, `seamaster.ts` (enamel scale, skeleton hands, scalloped bezel) |
-| Seiko diver, or a round case with the crown at 4 o'clock (`outline` in `seiko-diver.ts`) | `skx.ts` |
+| Seiko diver, or a round case with the crown at 4 o'clock (`outline` in `seiko-diver.ts`) | `skx.ts` (painted dial, rubber), `seiko5.ts` (applied markers, bracelet, glass back) |
 | Round sport or dress watch on a bracelet | `datejust.ts`, `grandseiko.ts` |
 | Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
 | Round dress watch on leather | `calatrava.ts`, `fiftysix.ts` (deployant) |
