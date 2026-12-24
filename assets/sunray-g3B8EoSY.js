@@ -1,4 +1,4 @@
-import{Vt as e,o as t}from"./materials-9p6stFFX.js";function n(n,{shade:r,highlight:i,lettering:a},o=0){let s=new e({uniforms:{printMap:{value:n},angle:t.angle,tint:t.tint,plain:{value:o},shade:{value:r},highlight:{value:i},lettering:{value:a}},vertexShader:`
+import{Ht as e,o as t}from"./materials-CfefpgmB.js";function n(n,{shade:r,highlight:i,lettering:a},o=0){let s=new e({uniforms:{printMap:{value:n},angle:t.angle,tint:t.tint,plain:{value:o},shade:{value:r},highlight:{value:i},lettering:{value:a}},vertexShader:`
    varying vec2 coord,axis;
    uniform float angle;
    void main(){
