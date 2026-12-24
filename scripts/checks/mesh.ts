@@ -119,6 +119,9 @@ const beside=(side:number)=>[new T.Vector3(0,side,0),new T.Vector3(0,0,1),new T.
 const place=(x:number,y:number)=>`x ${x.toFixed(1)}, y ${y.toFixed(1)}`
 export const clock=(x:number,y:number)=>((round(Math.atan2(x,y)/pi*6)+11)%12+1)+" o'clock"
 
+/** Whether the band is a strap: one with a pin, or one that sticks to itself behind a ring. */
+const strapped=(o:T.Object3D)=>['buckle-pin','clasp-ring'].some(name=>o.getObjectByName(name))
+
 /** What the animation and the wrist size slider need from every watch. */
 function structure(watch:T.Object3D,ticking:boolean,report:Report){
  const missing=['band-12','band-6','clasp',...ticking&&!watch.getObjectByName('screen-seconds')?['seconds-hand']:[]].filter(name=>!watch.getObjectByName(name))
@@ -132,10 +135,10 @@ function structure(watch:T.Object3D,ticking:boolean,report:Report){
  }
  const clasp=watch.getObjectByName('clasp')
  if(clasp){
-  const hinged=clasp.children.filter(o=>/^(clasp-(cover|lock|link|base|blade)|buckle-pin)$/.test(o.name))
+  const hinged=clasp.children.filter(o=>/^(clasp-(cover|lock|link|base|blade|ring)|buckle-pin)$/.test(o.name))
   if(!hinged.length)report.fail('structure','The clasp has no hinged part')
   for(const part of hinged)if(part.name!=='clasp-base'&&typeof part.userData.open!=='number')report.fail('structure',part.name+' has no open angle')
-  if(!clasp.getObjectByName('buckle-pin')&&!(clasp.userData.fold?.length>1))report.fail('structure','The folding clasp has no pins')
+  if(!strapped(clasp)&&!(clasp.userData.fold?.length>1))report.fail('structure','The folding clasp has no pins')
   if(clasp.getObjectByName('buckle-pin')&&clasp.userData.fold&&!clasp.getObjectByName('clasp-blade'))report.fail('structure','The deployant has pins but no blades')
  }
  watch.traverse(o=>{
@@ -339,8 +342,9 @@ export function smallHands(watch:T.Object3D){return findSmallHands(read(watch))}
 function findSmallHands(parts:Part[]){
  // Still parts are joined into few meshes, so the pieces are found by the points they share.
  const long:{points:number[];own:number[];mesh:T.Mesh}[]=[],hubs:{x:number;y:number;r:number}[]=[]
- for(const {zone,position:p,index,mesh} of parts){
-  if(zone!=='case'&&zone!=='seconds')continue
+ for(const {zone,line,position:p,index,mesh} of parts){
+  // The hour hand may end right on the pivot of a register.
+  if(zone!=='case'&&zone!=='seconds'||/hour-hand|minute-hand/.test(line.join()))continue
   for(const own of pieces(p,index)){
    const points=own.flatMap(i=>[p[i*3],p[i*3+1]])
    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity
@@ -467,7 +471,7 @@ function wrists(watch:T.Object3D,report:Report){
  report.above('wrist',deepest.depth,[.1,.3],`The watch sinks ${deepest.depth.toFixed(2)} mm into a ${deepest.cm} cm wrist`)
  if(gap.area)report.above('gap',gap.area,[1,3],`Skin shows through a gap of ${gap.area.toFixed(2)} mm² ${gap.text}`)
  // The search is 8 mm wide. A straight strap leaves about a millimetre to a round case, a bracelet does not.
- if(joint.area)report.above('joint',joint.area,watch.getObjectByName('buckle-pin')?[10,20]:[4,10],`The band ends ${(joint.area/8).toFixed(1)} mm away from its neighbour, so skin shows ${joint.text}`)
+ if(joint.area)report.above('joint',joint.area,strapped(watch)?[10,20]:[4,10],`The band ends ${(joint.area/8).toFixed(1)} mm away from its neighbour, so skin shows ${joint.text}`)
  if(poke.area)report.above('clipping',poke.area,[.5,1.5],`The band comes through the case over ${poke.area.toFixed(2)} mm² ${poke.text}`)
 }
 
@@ -494,7 +498,7 @@ export interface Facts {
  under?:number
  band?:[number,number]
  /** How the real watch is fastened, and where that is stated. `folds` counts the turns of a deployant: 1 for a single fold, 2 for a centre plate with a blade at each end. A `tuck` is a pin through a hole, with the tail through a slot to the inside. */
- clasp?:{kind:'buckle'|'tuck'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
+ clasp?:{kind:'buckle'|'tuck'|'velcro'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
  /** Sizes that nobody published or measured, such as 'height' or 'band end'. They can only raise a doubt. */
  estimated?:string[]
  /** Small hands with their own pivot: where it is in mm, where the scale starts and ends in degrees clockwise from
@@ -507,12 +511,12 @@ export interface Facts {
 function fastening(watch:T.Object3D,known:Facts['clasp'],report:Report){
  const clasp=watch.getObjectByName('clasp')
  if(!clasp)return
- const pins=(clasp.userData.fold as unknown[]|undefined)?.length??0,strap=!!clasp.getObjectByName('buckle-pin'),buttons=!!clasp.getObjectByName('pusher')
+ const pins=(clasp.userData.fold as unknown[]|undefined)?.length??0,strap=strapped(clasp),buttons=!!clasp.getObjectByName('pusher')
  if(!known){
   if(strap)report.doubt('clasp','The facts do not say which clasp the real strap has: a pin buckle, a deployant or a pin and tuck')
   return
  }
- const kind=!strap?'bracelet':pins?'deployant':clasp.userData.tuck?'tuck':'buckle',folds=pins-2
+ const kind=!strap?'bracelet':clasp.getObjectByName('clasp-ring')?'velcro':pins?'deployant':clasp.userData.tuck?'tuck':'buckle',folds=pins-2
  if(kind!==known.kind)report.fail('clasp',`The model has a ${kind}, the real watch a ${known.kind}`)
  else if(kind==='deployant'&&known.folds!==undefined&&folds!==known.folds)report.fail('clasp',`The deployant folds ${folds===1?'once':'twice'}, the real one ${known.folds===1?'once':'twice'}`)
  if(known.buttons!==undefined&&buttons!==known.buttons)report.fail('clasp',buttons?'The real clasp has no buttons':'The buttons of the clasp are missing')

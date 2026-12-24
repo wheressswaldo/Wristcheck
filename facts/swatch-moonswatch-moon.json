@@ -1,0 +1,70 @@
+{
+ "reference": "SO33M100",
+ "size": {
+  "width": 42,
+  "length": 47.3,
+  "height": 13.25
+ },
+ "band": [
+  20,
+  20
+ ],
+ "clasp": {
+  "kind": "velcro",
+  "source": "https://www.swatch.com/mission-to-the-moon-so33m100/SO33M100.html"
+ },
+ "front": {
+  "url": "https://static.swatch.com/images/product/SO33M100/sa000/SO33M100_sa000_ec001.png",
+  "face": 15.1,
+  "seconds": 0,
+  "hands": [
+   221.2
+  ],
+  "x": 960,
+  "y": 648.4,
+  "scale": 25.205
+ },
+ "dials": [
+  {
+   "at": [
+    -6.68,
+    3.86
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    6.68,
+    3.86
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    0,
+    -7.71
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  }
+ ],
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "5 mm from the centre toward 12 o'clock",
+   "upTo": 8,
+   "why": "the chronograph hand rests at 12 in the model and covers the wordmarks, in the photo it points toward 7"
+  },
+  {
+   "check": "outline",
+   "near": "crown side",
+   "upTo": 0.5,
+   "why": "The camera was tilted: the lower half of the case is 0.3 mm wider in the photo than the upper one. The model has the mean."
+  }
+ ]
+}

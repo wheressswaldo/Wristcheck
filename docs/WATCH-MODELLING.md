@@ -165,6 +165,8 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [strap.ts](../src/watches/strap.ts) | Leather, rubber and molded resin straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `lining` colors the inside, `blackCalf` is a pebbled leather. For resin, `resin.relief` (which also says whether it is the buckle half) gives the ribs and grooves, `resin.half` a free outline and `resin.steps` the places that need more points; `holes`, `keepers` and `tail` replace the leather defaults, and `blackResin` is the material. `resin.hollow` lifts the back under a wave, and `dots` puts round holes in a keeper |
 | [seiko-diver.ts](../src/watches/seiko-diver.ts) | Case, bezel, dial, hands and wordmark of the 42.5 mm Seiko divers. A 5KX takes everything from `seiko5.ts` and changes `face` (markers, track, window), `hands`, the insert and the band. `diverCase` takes a text or a function for the back |
 | [nato.ts](../src/watches/nato.ts) | `buildNato` for a NATO strap that runs behind the case, with `webbing` for woven nylon and `strapLeather` for its leather parts |
+| [velcro.ts](../src/watches/velcro.ts) | `buildVelcro` for a one-sided hook and loop strap through a ring, with `canvasFabric`, `loopPile` and printed `label`s |
+| [moonwatch-print.ts](../src/watches/moonwatch-print.ts) | The Speedmaster `SCRIPT` and `tachymeter`, shared by the Speedmaster and the MoonSwatches |
 | [digital.ts](../src/watches/digital.ts) | `buildScreen` for liquid crystal: rows of digits or letters and signs such as PM, which the app keeps at the time |
 | [square-type.ts](../src/watches/square-type.ts) | The wide square capitals on Casio's faces, from the measured edges of each letter |
 | [lit.ts](../src/watches/lit.ts) | `buildLit` for a screen that glows: a painted face and fields such as the date, which the app keeps at the time. `lit` for colors that ignore the light, `litHand` for drawn hands, `glassDome` for the curved glass over it |
@@ -186,6 +188,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
 | Round dress watch on leather | `calatrava.ts`, `fiftysix.ts` (deployant) |
 | Field or pilot watch, or any watch on a NATO strap | `khakifield.ts` |
+| MoonSwatch, plastic or ceramic case, or any Velcro strap | `moonswatch.ts` |
 | Rectangular or square case | `tank.ts`, `santos.ts` |
 | Digital watch in resin | `f91w.ts`, `dw5600.ts` (case as one skin with a shaped bezel) |
 | Hands and a small screen, or a weekday hand | `ga2100.ts` |
@@ -224,6 +227,7 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 | --- | --- | --- | --- |
 | Pin buckle | `buildStrap` | Draws the tail out of the keepers, bends it back, frees the pin, pulls the strap out | The strap opens flat, and the watch is lifted off |
 | Pin buckle on a NATO | `buildNato` | The same as a pin buckle | The strap opens flat, and the watch is lifted off with the strap still behind it |
+| Velcro strap (`velcro` in the facts) | `buildVelcro` | None | The free end peels off from its tip, slides back through the ring, and the strap falls open |
 | Deployant, two folds | `deployant` with `folds: 2` | Draws the tail out of the keepers, squeezes the buttons, lifts the buckle with its blade, then pulls the other blade off the plate | A closed loop, 7 to 8 cm longer |
 | Deployant, one fold | `deployant` with `folds: 1` | The same, but the buckle's blade swings off one long blade | A closed loop, 5 to 6 cm longer |
 | Folding cover on a bracelet | `clasp-cover`, with `clasp-lock` for a safety catch and `pusher` for buttons | Lifts the catch or squeezes the buttons, then lifts the cover | A closed loop |

@@ -7,7 +7,7 @@ import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.t
 import {presets} from '../src/environments.ts'
 import {WATCHES,WIDTHS,brands,findWatches,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
- assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe','Vacheron Constantin','Hamilton','Casio','Seiko','Apple'])
+ assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe','Vacheron Constantin','Hamilton','Casio','Seiko','Apple','Swatch'])
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])

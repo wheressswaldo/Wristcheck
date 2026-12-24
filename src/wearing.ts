@@ -23,6 +23,8 @@ const span=(t:number,from:number,to:number)=>smootherstep(t,from,to)
 const CATCH=.5
 /** Seconds to draw the tail of a deployant strap out of its keepers, and to move on to the buckle. */
 const UNTUCK=.95,REGRIP=.45
+/** Extra seconds to peel off a strap that sticks to itself. */
+const RIP=.9
 /** The wearer looks down at the wrist at an angle. In mm/s². */
 const GRAVITY=V(0,-.7,-.71).multiplyScalar(9810)
 /** Palm up, stopping a little short so the clasp leans toward the wearer. */
@@ -192,6 +194,8 @@ export class Wearing {
  readonly length:number
  /** Opens flat, with a tail that comes out of its buckle. Everything else stays a loop that has to pass the hand. */
  private strap:boolean
+ /** Extra time that the strap takes to open. */
+ private rip:number
  /** A loop too, but its tail has to come out of the keepers before the clasp opens. */
  private threaded:boolean
  private viewer:Viewer
@@ -219,10 +223,11 @@ export class Wearing {
   this.hand=hand
   this.other=other
   const rig=this.rig=new BandRig(watch)
-  this.strap=rig.kind==='buckle'
+  this.strap=rig.opens
+  const rip=this.rip=rig.kind==='velcro'?RIP:0,late=rip*1.7
   this.threaded=rig.kind==='deployant'
   const freed=1.1+UNTUCK,from=this.from=this.strap?1.2:this.threaded?freed+REGRIP+(rig.buttons?.2:.05):1.25+(rig.latched||rig.buttons?CATCH:0)
-  this.score=this.strap?{turn:[0,.9],come:[.2,1.15],over:[9,9.1],back:[2.45,3.3],take:[2.8,3.6],slide:[3.65,4.5],out:[4,4.9],end:5}
+  this.score=this.strap?{turn:[0,.9],come:[.2,1.15],over:[9,9.1],back:[2.45+rip,3.3+late],take:[2.8+late,3.6+late],slide:[3.65+late,4.5+late],out:[4+late,4.9+late],end:5+late}
    :{turn:[0,.9],come:[.2,1.05],over:this.threaded?[freed,freed+REGRIP]:from>1.3?[1.35,from]:[-1,0],back:[from+.95,from+1.8],take:[from+.95,from+1.85],slide:[from+1.9,from+4.5],out:[from+4.1,from+4.85],end:from+4.9}
   this.length=this.score.end
   const {start}=rig,still={seconds:0,moved:new T.Matrix4(),wall:null,fall:V(0,0,0)}
@@ -282,10 +287,10 @@ export class Wearing {
   return lerp(lerp(rests,levelled(this.viewer),span(t,0,.7)),TURNED,span(t,...turn)-span(t,...back))+sway
  }
  private clasp(t:number,arriving:boolean):Clasp{
-  const {from,rig}=this,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0}
+  const {from,rig,rip}=this,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0}
   if(this.strap)return {
-   ...none,tail:span(t,from,from+.6),peel:span(t,from+.55,from+.9),pin:span(t,from+.85,from+1.1),draw:span(t,from+1.05,from+1.5),
-   closed:1-span(t,from+1.5,from+2.1),brace:arriving?span(t,3.2,3.7):0
+   ...none,tail:span(t,from,from+.6+rip*.6),peel:span(t,from+.55+rip*.4,from+.9+rip*.6),pin:span(t,from+.85+rip*.5,from+1.1+rip*.7),draw:span(t,from+1.05+rip*.55,from+1.5+rip*.8),
+   closed:1-span(t,from+1.5+rip*.8,from+2.1+rip*1.8),brace:arriving?span(t,3.2+rip*1.7,3.7+rip*1.7):0
   }
   return {
    ...none,

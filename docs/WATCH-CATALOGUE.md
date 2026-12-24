@@ -53,6 +53,7 @@ Band widths run from the case toward the clasp; the second value is the target w
 | [Seiko 5 Sports SRPD51K1](https://www.seikowatches.com/us-en/products/5sports/srpd51) | 41 × 45.5 × 13.25 | 22 to ~20 | Published as 42.5 × 46 × 13.4. The case is the SKX007's, so its sizes are kept. [This review](https://twobrokewatchsnobs.com/seiko-5-sports-5kx-review-ref-srpd51/) gives the taper. |
 | [G-Shock GA-2100-1A1](https://www.casio.com/intl/watches/gshock/product.GA-2100-1A1/) | 45.4 × 48.5 × 11.8 | 25 to ~18 | Casio publishes the size and 51 g, module 5611 on the back. Strap widths are measured on its photos. |
 | [Apple Watch 42 mm, 1st generation](https://support.apple.com/112009) | 35.9 × 42 × 10.5 | 31 to 22.3 | Apple publishes the size. Band widths are measured on photos. |
+| [MoonSwatch Mission to the Moon SO33M100](https://www.swatch.com/mission-to-the-moon-so33m100/SO33M100.html) | 42 × 47.3 × 13.25 | 20 | Swatch publishes the size and the Velcro strap. The strap is measured on its photo of the whole watch. |
 
 ---
 
@@ -80,6 +81,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 | G-Shock DW-5600UE, sold in the US as DW5600E-1V | $99.95 in its [specifications](https://www.g-central.com/specs/g-shock-dw-5600/), rounded to $100 |
 | G-Shock GA-2100-1A1 | $110 in its [specifications](https://www.g-central.com/specs/g-shock-ga-2100/) and at a [US dealer](https://teddybaldassarre.com/products/ga2100-1a1) |
 | Apple Watch 42 mm in steel with Sport Band (2015) | $599 [at release](https://www.macrumors.com/2015/03/09/apple-watch-pricing-549-1049/) |
+| MoonSwatch Mission to the Moon | $300 on [Swatch's US page](https://www.swatch.com/en-us/bioceramic-moonswatch/mission-to-the-moon.html) |
 
 ---
 
@@ -148,3 +150,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 
 ### Apple
 - **Apple Watch, 1st generation (`MJ3V2`, A1554):** 42 mm in stainless steel with the white Sport Band, on the Utility face, which Apple used in most of its first pictures. Screen of 312 × 390 pixels. The face is measured on a [screenshot](https://sixcolors.com/post/2015/05/apple-watch-face-off-utility/), the front of the case on [Apple's template](https://9to5mac.com/2015/01/14/mockup-apple-watch-apps-and-compare-screen-sizes-with-these-official-bezel-templates/) at 12.82 px/mm, sides, crown and back on [photos of this version](https://gori.me/apple-watch/76118), the closed band on [Apple's press pictures](https://www.gsmarena.com/apple_watch_42mm_(1st_gen)-pictures-7696.php), and the open one in [Engadget's review](https://www.engadget.com/2015-04-30-apple-watch-review.html). No straight photo of the lit watch was found, so the check photo is put together: crop the 42 mm case out of the template `side-by-side.png` (580, 30 to 1104, 650), cut 10 px of border off the screenshot, paste it at 92, 90 and save it as `reviews.local/photos/apple-watch-1.png`. The date and the hands follow the clock. Temperature, rings and the calendar line are painted; that line comes from Apple's press picture and differs from the screenshot, which the facts accept. Estimates: heights of the sections of the case, dome of the back, size of the sensors, thickness of the band, sizes of slot and holes. Left out: the serial number on the back, the pores of the speaker.
+
+### Swatch
+
+- **MoonSwatch Mission to the Moon (`SO33M100`):** Plan and print are measured on Swatch's [front photo](https://static.swatch.com/images/product/SO33M100/sa000/SO33M100_sa000_ec001.png) at 25.2 px/mm (a cut-out, so the outline can be measured on its transparency), the strap on its [whole watch](https://static.swatch.com/images/product/SO33M100/sa000/SO33M100_sa000_er003.png) at 9.8 px/mm. It is not a grey Speedmaster: the registers are 7.7 from the pinion, running seconds are at 6, a counter to 60 at 10 and one to 10 at 2, and the pushers point to the center. The short strap half is 25 long and ends in a ring, the long one is 196. Profile, crown and back follow [dealer photos](https://thewatchpreserve.com/products/omega-x-swatch-mission-to-the-moon-so33m100) and [wrist photos](https://bespokeunit.com/articles/watches/omega-moonswatch-mission-moon/). Estimates: heights of the single parts, depth of the dial, thickness of the strap, layout of the back, and the grey of the case. The other MoonSwatches share the case, dial layout and strap.

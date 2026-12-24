@@ -22,6 +22,8 @@ class Half {
  readonly group:T.Object3D
  /** To the middle of the clasp. */
  readonly length:number
+ /** The end of a strap turns back round a ring at `length` and lies on its own half. */
+ readonly back:boolean
  /** Bones up to there. A strap's tail has more. */
  readonly count:number
  readonly total:number
@@ -39,9 +41,10 @@ class Half {
   this.group=group
   this.side=group.name==='band-6'?-1:1
   const path=group.userData.path as Path
-  this.length=path.length
-  this.count=Math.ceil(path.length)
-  this.step=path.length/this.count
+  this.length=group.userData.reach??path.length
+  this.back=path.length>this.length+20
+  this.count=Math.ceil(this.length)
+  this.step=this.length/this.count
   this.start=path.at(0)
   let end=path.length
   for(const mesh of group.children){
@@ -51,7 +54,7 @@ class Half {
   this.total=Math.ceil(end/this.step-1e-3)
   // The tail lies over the other half, which is this one mirrored.
   const at=(s:number)=>{
-   if(s<=path.length)return path.at(max(0,s))
+   if(s<=path.length||this.back)return path.at(max(0,s))
    const p=path.at(2*path.length-s)
    return new T.Vector3(p.x,-p.y,p.z)
   }
@@ -188,8 +191,9 @@ interface Blade {mesh:T.Mesh;length:number}
  * is a buckle on the blade of a folding clasp, so the strap stays threaded and
  * opens into a loop. It folds once, with two blades, or twice, with a centre plate.
  * A `buckle` can also be the pin and tuck of a soft strap, see `Tuck`.
+ * A `velcro` strap runs through a ring and sticks to its own outside.
  */
-export type Fastening='fold'|'butterfly'|'buckle'|'deployant'
+export type Fastening='fold'|'butterfly'|'buckle'|'velcro'|'deployant'
 
 /** Where the clasp is in its movement. Everything runs from 0, closed, to 1. */
 export interface Clasp {
@@ -229,6 +233,8 @@ const TAIL=30
 /** A strap that tucks its tail through a slot to the inside, in mm beyond the pin: where it lies free between the pin and
  *  the slot, how much comes out of the slot, and where the fingers hold it. The clasp has it in `userData.tuck`. */
 interface Tuck {from:number;to:number;slack:number;hold:number}
+/** Distance from the tip of a strap that sticks to itself to the fingers that peel it off. */
+const END=6
 /** The fastest a link turns against the case, in radians per second. */
 const SWING=14
 
@@ -279,7 +285,7 @@ export class BandRig {
   const find=(name:string)=>this.rides.find(r=>r.piece.name===name)
   this.tuck=clasp.userData.tuck as Tuck|undefined
   this.pins=(clasp.userData.fold as T.Vector3[]|undefined)?.map(p=>p.clone())??[]
-  this.kind=find('buckle-pin')?this.pins.length?'deployant':'buckle':this.pins.length===3?'fold':'butterfly'
+  this.kind=find('clasp-ring')?'velcro':find('buckle-pin')?this.pins.length?'deployant':'buckle':this.pins.length===3?'fold':'butterfly'
   const cover=find('clasp-cover')
   this.cover=this.kind==='fold'&&cover?.half===this.halves[0]?cover:undefined
   const lock=find('clasp-lock')
@@ -293,10 +299,17 @@ export class BandRig {
   if(this.leather)this.soften()
   if(this.pins.length)this.fold(clasp)
   this.tailGrip=this.leather?this.findGrip(true):null
-  this.grip=this.kind==='buckle'?this.tailGrip!:this.findGrip()
+  this.grip=this.opens?this.tailGrip!:this.findGrip()
   this.enclose()
  }
- private get leather(){return this.kind==='buckle'||this.kind==='deployant'}
+ private get leather(){return this.opens||this.kind==='deployant'}
+ /** A strap whose halves come apart. */
+ get opens(){return this.kind==='buckle'||this.kind==='velcro'}
+ /** The half with the loose end, and the place on it that the fingers take. */
+ private get loose(){
+  const half=this.halves[this.kind==='velcro'?0:1]
+  return {half,at:half.back?half.total*half.step-END:half.length+(this.tuck?.hold??TAIL)}
+ }
  /** Stand-ins for every part that a hand can touch. */
  private enclose(){
   const {watch,shell}=this,still=new T.Matrix4(),slabs:T.Vector3[][]=[[],[],[]],points:T.Vector3[]=[]
@@ -406,7 +419,7 @@ export class BandRig {
  get girth(){return 2*this.start.y+this.halves.reduce((sum,h)=>sum+h.length,0)+this.pins.reduce((sum,p,i,all)=>i?sum+p.distanceTo(all[i-1]):0,0)}
 
  private string(half:Half,i:number):Strand{
-  const {drape,cover,leather}=this,strap=this.kind==='buckle'
+  const {drape,cover,leather}=this,strap=this.opens
   const end=strap?half.total*half.step:i||!cover?half.nearest(this.pins[i?this.pins.length-1:0])-2.5:cover.at
   const count=Math.round(end/PITCH),stations=Array.from({length:count+1},(_,k)=>end*k/count)
   const {start,rest,side,restPoints}=half
@@ -455,9 +468,9 @@ export class BandRig {
  }
  /** Leather keeps some of its curl and bends evenly. */
  private soften(){
-  this.drape.drag=this.kind==='buckle'?9:6
-  if(this.kind==='buckle')this.braced=this.strands.flatMap(({half,nodes,stations})=>{
-   const open=half.trace(half.rest.map(a=>lerp(half.rest[0],a,.35)))
+  this.drape.drag=this.opens?9:6
+  if(this.opens)this.braced=this.strands.flatMap(({half,nodes,stations})=>{
+   const open=half.trace(half.rest.map((a,i)=>lerp(half.rest[0],half.back?half.rest[min(i,half.count-4)]:a,.35)))
    return stations.slice(1).map((s,k)=>{
     const {y,z}=open[half.bone(s)]
     return {point:nodes[k+2],at:[half.side*y,z] as Point,firm:0}
@@ -539,14 +552,15 @@ export class BandRig {
   this.watch.updateMatrixWorld(true)
   const inverse=this.watch.matrixWorld.clone().invert(),p=new T.Vector3()
   // On a strap they take the end of the tail, on a cover its lip, and else the middle.
-  const {point,normal}=six.at(tail?six.length+(this.tuck?.hold??TAIL):six.length-(this.lock&&this.cover?9:this.cover?5:0))
+  const {half,at}=this.loose,{point,normal}=tail?half.at(at):six.at(six.length-(this.lock&&this.cover?9:this.cover?5:0))
+  if(tail&&half.back)normal.negate()
   let width=0,height=0
   if(this.buttons&&!tail){
    const [a,b]=this.pushers.map(({mesh})=>new T.Box3().setFromObject(mesh)),center=a.union(b).getCenter(new T.Vector3()).applyMatrix4(inverse)
    width=this.pushers.reduce((w,{mesh})=>max(w,Math.abs(mesh.getWorldPosition(new T.Vector3()).applyMatrix4(inverse).x)),0)+.5
    return {width:width*2,normal,point:center.setX(0)}
   }
-  for(const part of on?[on.piece]:tail?[six.group]:[twelve.group,six.group])part.traverse(o=>{
+  for(const part of on?[on.piece]:tail?[half.group]:[twelve.group,six.group])part.traverse(o=>{
    if(!(o instanceof T.Mesh))return
    const {position}=o.geometry.attributes,m=inverse.clone().multiply(o.matrixWorld)
    for(let i=0;i<position.count;i++){
@@ -561,7 +575,7 @@ export class BandRig {
 
  /** Move the clasp and let everything loose hang from it. */
  update(clasp:Clasp,room:Room){
-  const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.side<0&&this.leather?tailShape(h,clasp,this.kind==='deployant',this.tuck):h.rest)
+  const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.back?peeled(h,clasp):h.side<0&&this.leather&&this.kind!=='velcro'?tailShape(h,clasp,this.kind==='deployant',this.tuck):h.rest)
   strands.forEach(({half,nodes,stations,tail},i)=>{
    if(shapes[i]===half.rest&&!tail.length)return
    const path=half.trace(shapes[i])
@@ -579,7 +593,7 @@ export class BandRig {
   })
   const e=room.moved.elements,held=this.hinges[0]??0,last=this.pins.length-1
   // Leather is light for how stiff it is.
-  const weight=this.kind==='buckle'?.3:this.leather?.7:1,{latch}=this
+  const weight=this.opens?.3:this.leather?.7:1,{latch}=this
   if(latch)for(const end of ['low','high'] as const)latch.joint[end]=lerp(latch.shut+(end==='low'?-.02:.02),latch[end],clasp.wing)
   drape.move({
    seconds:room.seconds,turn:Math.atan2(e[6],e[5]),shift:[e[13],e[14]],fall:[room.fall.y*weight,room.fall.z*weight],
@@ -647,7 +661,7 @@ export class BandRig {
   return [pin.y-5*lift,pin.z-13*lift]
  }
  private follow(clasp:Clasp){
-  const strap=this.kind==='buckle'
+  const strap=this.opens
   for(const ride of this.rides){
    const {piece,half,at,position,quaternion}=ride
    const open=(piece.userData.open as number|undefined)??0
@@ -696,8 +710,8 @@ export class BandRig {
  }
  /** Where the tail of a strap has gone, from the place it has when worn. */
  get tail(){
-  const [,six]=this.halves
-  return six.carry(six.length+(this.tuck?.hold??TAIL))
+  const {half,at}=this.loose
+  return half.carry(at)
  }
  /** How the buckle has moved from the place it has when worn. */
  get buckle(){
@@ -739,6 +753,15 @@ function tailShape(half:Half,{tail,peel,draw}:Pick<Clasp,'tail'|'peel'|'draw'>,t
  }
  // At last the strap is pushed back through the buckle, or bulges until its hole comes off the pin.
  return arch(half,out,0,length,draw*(tuck?5:24),.35)
+}
+/** The half of a strap that sticks to itself: peeled off from its tip on, straightened and drawn back through the ring. */
+function peeled(half:Half,{tail,peel,pin,draw}:Pick<Clasp,'tail'|'peel'|'pin'|'draw'>):Shape{
+ const {length,step,total,rest}=half
+ if(!tail&&!peel)return rest
+ // Behind this place the strap is free. It keeps part of its curl and bends away over a few millimetres.
+ const root=length+4,front=lerp(total*step+8,root,tail*.75+peel*.25),i0=clamp(Math.round(front/step),0,total),out=new Float32Array(rest)
+ for(let i=i0;i<=total;i++)out[i]=lerp(rest[i0],rest[i],.35)-lerp(1.7,2.5,pin)*(1-Math.exp(-(i-i0)*step/11))
+ return arch(half,out,0,length,draw*36,.35)
 }
 /**
  * A band with `slack` millimetres pushed in between two stations, which stay where they are. Both ends lift

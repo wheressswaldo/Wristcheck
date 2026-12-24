@@ -3,6 +3,7 @@ import {moonwatch} from '../bracelet-styles.ts'
 import {printWide} from '../bezel-type.ts'
 import {buildLugs,traced} from '../case.ts'
 import {inscription} from '../dial-print.ts'
+import {SCRIPT,tachymeter} from '../moonwatch-print.ts'
 import {box,coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
@@ -87,47 +88,15 @@ const dialPrint=canvasTex(2048,2048,c=>{
  // Connected script, drawn with one stroke in a field 300 wide.
  c.save();c.translate(-4.02,-6.87);c.transform(.0284,0,-.0085,.0284,0,0)
  c.strokeStyle=print;c.lineWidth=3.3;c.lineJoin=c.lineCap='round'
- c.stroke(new Path2D('M35 12C39 -3 7 0 7 12S39 20 33 33S-3 44 4 29M38 56L42 20L40 33C56 3 67 42 43 39L60 35Q85 25 72 20C61 17 54 49 79 36Q104 24 91 20C80 17 73 48 99 35C111 8 126 22 113 34Q94 49 100 30M121 4L115 39L128 22L127 39Q141 8 139 39Q157 8 151 39L161 33C171 7 187 24 173 35Q155 48 162 29M179 21L176 39L194 19Q209 43 185 39L210 32L216 8L209 39L225 30M202 20H225M221 34Q246 23 234 20C221 16 212 51 242 34L247 21L244 39Q258 13 264 23L261 29L279 18'))
+ c.stroke(new Path2D(SCRIPT))
  c.restore()
  line('PROFESSIONAL',-4.99,8.54,.6,16)
  for(const side of [-1,1]){c.save();c.rotate(-side*.085);line(side<0?'SWISS':'MADE',15.62,2.05,.46,14);c.restore()}
 })
 const dialFace=sharedStd({side:T.DoubleSide,map:dialPrint,roughness:.78,metalness:.04,envMapIntensity:.24})
 
-// Tachymeter of the aluminium insert. The rates stand upright all the way
-// round, outside their dots, so each one has its own place: X and Y in mm.
-const RATES:[number,number,number][]=[
- [60,.05,18.77],[65,-8.86,16.61],[70,-14.7,11.8],[75,-17.94,5.87],[80,-19.03,.21],[85,-18.2,-5.02],[90,-16.23,-9.59],
- [100,-10.77,-15.32],[110,-5.16,-17.98],[120,-.2,-18.87],[130,4.47,-18.23],[140,8.14,-16.89],[150,10.82,-15.3],[160,12.98,-13.46],
- [170,14.59,-11.7],[180,15.93,-9.79],[190,16.95,-8],[200,17.47,-6.39],[225,18.36,-2.84],[250,18.44,1.95],[275,18.11,4.35],
- [300,17.57,6.26],[350,16.18,9.12],[400,14.79,11.15],[500,12.63,13.71]
-]
 const RIM=19.6
-const tachymeter=canvasTex(2048,2048,c=>{
- c.translate(1024,1024);c.scale(1024/RIM,1024/RIM)
- c.fillStyle='#0b0c0e';c.fillRect(-RIM,-RIM,RIM*2,RIM*2)
- c.fillStyle='#e8ebee'
- const angle=(rate:number)=>60/rate*tau
- for(let rate=61;rate<=135;rate++){
-  if(rate<100?rate%5===0&&rate<=90:rate%10!==5)continue
-  c.save();c.rotate(angle(rate));{const length=rate%10===5&&rate>90?.95:.61;c.fillRect(-.04,-17.52-length,.08,length)};c.restore()
- }
- for(const rate of [...RATES.map(([rate])=>rate),450]){
-  c.beginPath();c.arc(sin(angle(rate))*17.82,-cos(angle(rate))*17.82,.15,0,tau);c.fill()
- }
- for(const [rate,x,y] of RATES){
-  // The ones are plain bars.
-  const text=String(rate).replaceAll('1','I'),w=text.length===2?1.23:text[0]==='I'?1.52:1.72
-  inscription(c,text,-y,w-.12,.88,13.5,x)
- }
- ;[...'TACHYMÈTRE'].forEach((letter,i)=>{
-  c.save();c.rotate(.142+i*.0498)
-  inscription(c,letter==='È'?'E':letter,-18.42,letter==='M'?.86:.66,.8,13)
-  if(letter==='È'){c.translate(-.05,-19.02);c.rotate(-.75);c.fillRect(-.05,-.17,.1,.34)}
-  c.restore()
- })
-})
-const insert=sharedStd({map:tachymeter,roughness:.36,metalness:.2,envMapIntensity:.5})
+const insert=sharedStd({map:tachymeter(RIM),roughness:.36,metalness:.2,envMapIntensity:.5})
 
 const side=traced([[-2,20.85],[0,20.95],[2,20.85],[3.5,20.6],[5,20.25],[6.5,19.8],[8,19.27],[9.5,18.7],[11,18.13],[12.5,17.55],[14,16.9],[15.5,16.27],[17,15.65],[18.5,15.02],[20,14.37],[21.5,13.68],[23.75,12.45]])
 // Where the brushed top of a lug meets the polished facet beside it.
