@@ -1,4 +1,4 @@
-import{n as e}from"./bracelet-styles-BEvp7Tev.js";import{Ht as t,O as n,Rt as r,U as i,ft as a,kt as o,l as s,o as c,p as l,r as u,t as d,zt as f}from"./materials-CfefpgmB.js";import{B as p,G as m,J as h,L as g,M as ee,O as _,U as te,V as ne,W as v,X as y,Y as b,Z as x,n as S,t as C,u as w,z as re}from"./wrist-B58ZQH_3.js";import{r as T}from"./strap-xQI407nQ.js";var ie=new t({uniforms:{tint:c.tint,...l},side:2,vertexShader:`
+import{n as e}from"./bracelet-styles-DBoAjWqM.js";import{Ht as t,O as n,Rt as r,U as i,ft as a,kt as o,l as s,o as c,p as l,r as u,t as d,zt as f}from"./materials-4EF7yxrR.js";import{B as p,G as m,J as h,L as g,M as ee,O as _,U as te,V as ne,W as v,X as y,Y as b,Z as x,n as S,t as C,u as w,z as re}from"./wrist-D_fAp9nS.js";import{i as T}from"./strap-BoUCp799.js";var ie=new t({uniforms:{tint:c.tint,...l},side:2,vertexShader:`
   centroid varying vec3 N;
   varying vec3 P,L;
   void main(){
