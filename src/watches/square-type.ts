@@ -37,6 +37,7 @@ const LETTERS:Record<string,Skeleton>={
  },
  T:(w,h)=>`M0 0H${w}M${w/2} 0V${h}`,
  U:(w,h,r)=>`M0 0V${h-r}${turn(r,r,h,0)}H${w-r}${turn(r,w,h-r,0)}V0`,
+ V:(w,h)=>`M0 0L${w/2} ${h}L${w} 0`,
  W:(w,h)=>`M0 0L${w*.27} ${h}L${w/2} 0L${w*.73} ${h}L${w} 0`,
  '-':(w,h)=>`M0 ${h/2}H${w}`,'/':(w,h)=>`M0 ${h}L${w} 0`,
  '.':(w,h)=>`M${w/2} ${h-.01}V${h}`,

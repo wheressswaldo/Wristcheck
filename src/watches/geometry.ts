@@ -51,7 +51,7 @@ export function groupAt(parent:T.Object3D,x=0,y=0,z=0,angle=0){
 }
 
 /** A hand that the app turns, about the origin of `parent` or another pivot. `angle` is its pose in photos, which stand near ten past ten. At 0 it points to 12. */
-export function handAt(parent:T.Object3D,name:'hour'|'minute'|'seconds'|'gmt',z:number,angle:number,x=0,y=0){
+export function handAt(parent:T.Object3D,name:'hour'|'minute'|'seconds'|'gmt'|'day',z:number,angle:number,x=0,y=0){
  const hand=groupAt(parent,x,y,z,angle)
  hand.name=name+'-hand'
  hand.userData.baseAngle=angle

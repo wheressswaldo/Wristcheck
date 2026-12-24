@@ -8,6 +8,8 @@ const server=process.env.VIEW_URL?null:await preview({preview:{host:'127.0.0.1',
 const url=process.env.VIEW_URL||server.resolvedUrls.local[0]
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--no-proxy-server']})
 const errors=[]
+/** Where a size stands on the line, as a share of its length. */
+const place=mm=>(mm-WIDTHS[0])/(WIDTHS.at(-1)-WIDTHS[0])
 const span=`${WIDTHS[0]}–${WIDTHS.at(-1)} mm`
 /** A window with the app loaded, and shorthands for what the checks ask most. */
 async function open(options,path=''){
@@ -106,7 +108,7 @@ async function desktop(){
   await settled()
  }
  assert.equal(await size.innerText(),span)
- await slide(1,.66)
+ await slide(1,place(36))
  assert.equal(await size.innerText(),'22–36 mm')
  assert.equal(await tiles(),3)
  await brand.selectOption('')
@@ -115,7 +117,7 @@ async function desktop(){
  // The ends meet, and come apart again the way they are pulled
  await slide(0,1)
  assert.equal(await size.innerText(),'36 mm')
- await slide(.66,.85)
+ await slide(place(36),place(40))
  assert.equal(await size.innerText(),'36–40 mm')
  await page.keyboard.press('ArrowLeft')
  await settled()
@@ -276,7 +278,7 @@ async function phone(){
  await picture('picker')
  await page.locator('#brand').selectOption('Rolex')
  const line=await page.locator('#range').boundingBox()
- await page.touchscreen.tap(line.x+line.width*.8,line.y+line.height/2)
+ await page.touchscreen.tap(line.x+11+(line.width-22)*place(39),line.y+line.height/2)
  assert.equal(await page.locator('#span').innerText(),'22–39 mm')
  await picture('picker-filters')
  await page.locator('#clear').tap()

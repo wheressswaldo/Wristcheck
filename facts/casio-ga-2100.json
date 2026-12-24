@@ -1,0 +1,39 @@
+{
+ "reference": "GA-2100-1A1",
+ "size": {
+  "width": 45.4,
+  "length": 48.5,
+  "height": 11.8
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  25,
+  18.2
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.casio.com/intl/watches/gshock/product.GA-2100-1A1/"
+ },
+ "front": {
+  "url": "https://www.casio.com/content/dam/casio/product-info/locales/jp/ja/timepiece/product/watch/G/GA/GA2/GA-2100-1A1/assets/GA-2100-1A1.png",
+  "face": 15.9,
+  "tilted": true,
+  "reading": {
+   "date": " 630",
+   "seconds": "36"
+  },
+  "x": 985,
+  "y": 996,
+  "scale": 27.8
+ },
+ "accepted": [
+  {
+   "check": "position",
+   "near": "4 o'clock",
+   "upTo": 0.45,
+   "why": "The camera stood to the right, which moves the high wall around the dial against the print. The model has it round the middle."
+  }
+ ]
+}

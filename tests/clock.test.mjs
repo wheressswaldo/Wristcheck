@@ -36,6 +36,13 @@ test('watches of any beat show the same second',()=>{
   }
  }
 })
+test('a weekday hand points to Sunday at ten past ten, and to today in local time',()=>{
+ const thursday=new Date(2026,11,24,9).getTime(),clock=new Clock(0,()=>thursday),step=TAU/15
+ assert.equal(clock.angle('day-hand',-.3,3600,0,step),-.3)
+ clock.set(true,0,false)
+ close(clock.angle('day-hand',-.3,3600,0,step),-.3-4*step)
+})
+
 test('the hands wind there and back without a jump, and turn around on the way',()=>{
  for(const time of [[0,0,1],[4,11],[10,10,20],[16,9],[23,59,50]]){
   const {clock,at}=clockAt(...time),before={}

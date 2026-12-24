@@ -4,18 +4,19 @@ import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
-import {blackResin,buildStrap,slotShape} from '../strap.ts'
+import {blackResin} from '../strap.ts'
 import {SAYS,buildScreen,isPm} from '../digital.ts'
 import {mask} from '../dial-print.ts'
 import {squareType} from '../square-type.ts'
-import type {Letter} from '../square-type.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
+import {dimple,gShockStrap,line,outline,reach} from '../gshock.ts'
+import type {Corner,Ribs} from '../gshock.ts'
 import type {Models} from '../index.ts'
 
 // G-Shock DW-5600UE-1, sold in the US as DW5600E-1V. Plan and print are measured on Casio's straight front photos
 // at 23.3 and 51.9 px/mm, heights on its oblique photos. The bezel is one skin of resin from the glass to the back.
 
-const {PI:pi,abs,sin,cos,tan,atan2,hypot,min,max,floor}=Math
+const {PI:pi,abs,sin,cos,atan2,hypot,min,max,floor}=Math
 const {lerp,clamp,smoothstep}=T.MathUtils
 
 const GLASS=12.25
@@ -24,34 +25,6 @@ const DECK:Pair=[12.85,12.55],STEP=11.2
 /** How far the two lettered panels stand above the rest. */
 const PANEL=.5
 
-/** A quarter of an outline as corners from 3 to 12 o'clock with a radius each, mirrored into a whole one. */
-type Corner=[x:number,y:number,r:number]
-function outline(quarter:Corner[]){
- const back=[...quarter].reverse(),flip=(c:Corner[],x:number,y:number)=>c.map(([a,b,r]):Corner=>[a*x,b*y,r])
- const all=[...quarter,...flip(back,-1,1),...flip(quarter,-1,-1),...flip(back,1,-1)],out:Pair[]=[]
- all.forEach(([x,y,r],i)=>{
-  const [px,py]=all.at(i-1)!,[qx,qy]=all[(i+1)%all.length],p=hypot(px-x,py-y),q=hypot(qx-x,qy-y)
-  const a=new T.Vector2((px-x)/p,(py-y)/p),b=new T.Vector2((qx-x)/q,(qy-y)/q)
-  const half=Math.acos(clamp(a.dot(b),-1,1))/2,back=min(r/tan(half),p*.49,q*.49)
-  const n=back<.02?0:Math.ceil((pi-2*half)*max(r,.2)/.16)+1
-  for(let k=0;k<=n;k++){
-   const t=n?k/n:0,u=1-t
-   out.push([x+back*(a.x*u*u+b.x*t*t),y+back*(a.y*u*u+b.y*t*t)])
-  }
- })
- return out
-}
-/** Radius of an outline in each direction, clockwise from 12. */
-function reach(points:Pair[]){
- const at=points.map(([x,y])=>({a:(atan2(x,y)+tau)%tau,x,y})).sort((p,q)=>p.a-q.a)
- return (angle:number):Pair=>{
-  const a=(angle+tau)%tau
-  let i=at.findIndex(p=>p.a>a)
-  if(i<0)i=0
-  const p=at.at(i-1)!,q=at[i],dx=q.x-p.x,dy=q.y-p.y,s=sin(a),c=cos(a),r=(p.x*dy-p.y*dx)/(s*dy-c*dx)
-  return [s*r,c*r]
- }
-}
 const octagon=(x:number,y:number,sideY:number,topX:number,r:number):Corner[]=>[[x,sideY,r],[topX,y,r]]
 
 const DECK_EDGE=octagon(19,17.3,9.6,12.1,7.5),OPENING=octagon(14.97,12.6,8.3,10.5,3.2)
@@ -66,9 +39,6 @@ const shoulder=(y:number)=>{
  const i=clamp(SHOULDER.findIndex(([at])=>at>y),1,SHOULDER.length-1)||SHOULDER.length-1,[a,p]=SHOULDER[i-1],[b,q]=SHOULDER[i]
  return lerp(p,q,clamp((y-a)/(b-a),0,1))
 }
-/** The dimples of case and strap: a ring-shaped hollow around a flat stud. */
-const dimple=(d:number,r:number,deep:number)=>-deep*smoothstep(r-d,0,.4)*smoothstep(d,r*.52,r*.74)
-
 function buildShell(root:T.Object3D){
  const corners=outline(PLAN),deck=reach(outline(DECK_EDGE)),open=reach(outline(OPENING))
  // Even steps along the outline.
@@ -203,7 +173,6 @@ function printedFace(){
   c.fillStyle=INK.red;c.beginPath();for(const [x,y] of [[-2.02,10.5],[2.12,10.5],[.03,11.3]])c.lineTo(x,y);c.fill()
  })})
 }
-const line=(text:string,edges:Pair[])=>edges.map(([a,b],i):Letter=>[text[i],a,b])
 /** The SHOCK RESIST shield, as on the face and the back. */
 function badge(c:CanvasRenderingContext2D,scale:number,pen:number){
  c.save();c.scale(scale,scale)
@@ -332,39 +301,8 @@ function buildEngraving(back:T.Object3D){
  plate.castShadow=false
 }
 
-/** Ends of the two thick ribs of the strap and the start of its flat part, from the case. */
-const RIBS=[2.6,8,8.5,13.6,14.2]
-function relief(x:number,s:number){
- const [a,b,c,d,e]=RIBS,rib=(from:number,to:number)=>s<from-.3||s>to+.3?-1.1:-1.1+(.35+.75*smoothstep(s,from+.9,from+1.6))*smoothstep(s,from-.2,from+.1)-1.05*(1-Math.sqrt(1-clamp((s-to+.9)/.95,0,1)**2*.999))
- if(s<(b+c)/2)return max(-1.1,rib(a,b)+.75)+dimple(hypot(abs(x)-8.8,s-a-3.2),1.45,.4)
- if(s<(d+e)/2)return max(-1.1,rib(c,d)+.7)+dimple(hypot(abs(x)-7.8,s-c-3.1),1.4,.4)
- // The flat part has a raised border.
- const start=-1.1+(.35+.75*smoothstep(s,e+.8,e+1.5))*smoothstep(s,e-.2,e+.1),panel=smoothstep(6.1-abs(x),0,.25)*smoothstep(s,e+4.3,e+4.6)
- return max(-1.1,start+.35)-.22*panel
-}
-const corner=(s:number,end:number)=>.75*(1-Math.sqrt(1-clamp((s-end+1.1)/1.1,0,1)**2*.999))
-function halfWidth(s:number){
- const [a,b,c,d,e]=RIBS
- if(s<a)return 8+4*smoothstep(s,a-.25,a)
- if(s<(b+c)/2)return lerp(12.65,12.2,(s-a)/(b-a))-corner(s,b)
- if(s<(d+e)/2)return lerp(11.65,11.15,(s-c)/(d-c))-corner(s,d)
- return lerp(10.5,9,smoothstep(s,e-6,e+26))
-}
-
-/** The buckle is a wide bar whose arms sweep in to the pin. */
-function buckleFrame(inner:number){
- const s=new T.Shape(),far=5.4,bar=3.9,out=inner+2.6
- s.moveTo(-inner-.9,-5.6)
- s.bezierCurveTo(-inner-1,-2.6,-out,-1,-out,2)
- s.lineTo(-out,far+bar-3.4);s.quadraticCurveTo(-out,far+bar,-out+3.6,far+bar)
- s.lineTo(out-3.6,far+bar);s.quadraticCurveTo(out,far+bar,out,far+bar-3.4)
- s.lineTo(out,2);s.bezierCurveTo(out,-1,inner+1,-2.6,inner+.9,-5.6)
- s.lineTo(inner,-5.6);s.bezierCurveTo(inner,-2.4,inner+.2,-1.4,inner+.2,1)
- s.lineTo(inner+.2,far-2.6);s.quadraticCurveTo(inner+.2,far,inner-2.4,far)
- s.lineTo(-inner+2.4,far);s.quadraticCurveTo(-inner-.2,far,-inner-.2,far-2.6)
- s.lineTo(-inner-.2,1);s.bezierCurveTo(-inner-.2,-1.4,-inner,-2.4,-inner,-5.6);s.closePath()
- return s
-}
+/** The ribs of the strap, see `Ribs`. */
+const RIBS:Ribs=[2.6,8,8.5,13.6,14.2]
 
 function dw5600(a:number,b:number){
  const root=new T.Group()
@@ -374,14 +312,7 @@ function dw5600(a:number,b:number){
  buildBack(root)
  coin(root,blackResin(),17.3,1.1,.4)
  buildLettering(root)
- const thick=2.9
- fitBand(root,a,b,(band,a,b)=>buildStrap(band,{
-  path:new BandPath(wristCurve(a,b,21.8,4.6,1.75)),width:25.2,buckleWidth:18,thick,material:blackResin(),
-  resin:{relief,half:halfWidth,steps:[RIBS[0],...[4.7,5.8,6.9,10.5,11.6,12.7],RIBS[0]+1.2,RIBS[1]-.3,8.25,RIBS[2]+1.2,RIBS[3]-.3,13.9,RIBS[4]+1.1,RIBS[4]+4.4]},
-  tail:33,holes:{pitch:6.6,before:8,after:3,shape:()=>slotShape(3.6,2),both:true},
-  keepers:[{at:12.4,length:12.4,thick:1,slot:[11,1.9]}],
-  buckle:{metal:BRUSHED,bow:()=>0,bar:3.9,depth:1.9,square:true,prong:2.6,frame:{shape:buckleFrame,reach:7.4}}
- }))
+ fitBand(root,a,b,(band,a,b)=>gShockStrap(band,new BandPath(wristCurve(a,b,21.8,4.6,1.75)),RIBS))
  return root
 }
 

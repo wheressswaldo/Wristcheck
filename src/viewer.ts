@@ -327,7 +327,7 @@ export class Viewer {
     if((part.userData.show as (now:Reading)=>boolean)(reading??=this.clock.reading(now)))hand.moved=any=true
     continue
    }
-   const angle=this.clock.angle(name,part.userData.baseAngle as number,rate,now)
+   const angle=this.clock.angle(name,part.userData.baseAngle as number,rate,now,part.userData.step as number|undefined)
    if(angle===part.rotation.z)continue
    part.rotation.z=angle
    hand.moved=any=true

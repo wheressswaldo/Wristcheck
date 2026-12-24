@@ -26,6 +26,8 @@ export interface Field {
  slant?:number
  /** The bars meet from corner to corner and the middle one is a lens, as in newer G-Shock modules. */
  lens?:boolean
+ /** Digits of three by five blocks, as in a dot matrix. `gap` lies between the blocks and `stroke` is not used. */
+ blocks?:boolean
  /** What it says. One character for each place, or a space for an empty one. */
  text:(now:Reading)=>string
 }
@@ -35,6 +37,8 @@ export interface Sign {
  lines?:Pair[][]
  pen?:number
  dots?:[number,number,number][]
+ /** Solid shapes. */
+ areas?:Pair[][]
  on:(now:Reading)=>boolean
 }
 
@@ -57,6 +61,18 @@ const LIT:Record<string,string>={
  ' ':'','-':'g',
  0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg',
  A:'abcefg',E:'afged',F:'afge',H:'fgbce',M:'abcefhi',O:'abcdef',R:'abcefg',S:'afgcd',T:'ahi',U:'fbcde',W:'fbcdehi'
+}
+
+// The same for digits of blocks, row by row from the top left. The letters a to o name the blocks.
+const BLOCKS:Record<string,string>={
+ ' ':'',0:'abcdfgijlmno',1:'cfilo',2:'abcfghijmno',3:'abcfghilmno',4:'acdfghilo',5:'abcdghilmno',6:'abcdghijlmno',7:'abcfilo',8:'abcdfghijlmno',9:'abcdfghilmno'
+}
+function blocks({width:w,height:h,gap=.05}:Field):Record<string,Pair[]>{
+ const x=(w+gap)/3,y=(h+gap)/5
+ return Object.fromEntries([...'abcdefghijklmno'].map((name,i)=>{
+  const u=i%3*x,v=h-Math.floor(i/3)*y
+  return [name,[[u,v],[u,v-y+gap],[u+x-gap,v-y+gap],[u+x-gap,v]]]
+ }))
 }
 
 /** The nine segments of one place. */
@@ -150,22 +166,22 @@ export function buildScreen(parent:T.Object3D,z:number,fields:Field[],signs:Sign
   Object.assign(mesh.userData,{write,show:(now:Reading)=>write(says(now))})
  }
  for(const field of fields){
-  const {at:[x,y],places=[],slant=0,stroke,text}=field,own=Object.entries(segments(field)),count=own.length
-  const all=[0,...places].flatMap(left=>own.map(([,shape])=>rounded(shape.map(([u,v]):Pair=>[x+left+u+v*slant,y+v]),stroke*(field.lens?.05:.16))))
+  const {at:[x,y],places=[],slant=0,stroke,text}=field,own=Object.entries(field.blocks?blocks(field):segments(field)),count=own.length
+  const all=[0,...places].flatMap(left=>own.map(([,shape])=>rounded(shape.map(([u,v]):Pair=>[x+left+u+v*slant,y+v]),field.blocks?.02:stroke*(field.lens?.05:.16))))
   const lit=(text:string)=>(i:number)=>{
-   const letter=text[Math.floor(i/count)]??' ',on=LIT[letter]
+   const letter=text[Math.floor(i/count)]??' ',on=(field.blocks?BLOCKS:LIT)[letter]
    if(on===undefined)throw Error('No segments for '+letter)
    return on.includes(own[i%count][0])
   }
   add(field.name,shapes(all,ink),lit,text)
  }
- for(const {name,lines=[],pen=.2,dots=[],on} of signs){
+ for(const {name,lines=[],pen=.2,dots=[],areas=[],on} of signs){
   const bars=lines.flatMap(line=>line.slice(1).map((to,i):Pair[]=>{
    const [x,y]=line[i],[u,v]=to,d=hypot(u-x,v-y),a=(u-x)/d*pen/2,b=(v-y)/d*pen/2
    return [[x-a-b,y-b+a],[x-a+b,y-b-a],[u+a+b,v+b-a],[u+a-b,v+b+a]]
   }))
   const discs=dots.map(([x,y,r])=>Array.from({length:24},(_,i):Pair=>[x+r*Math.cos(i*Math.PI/12),y+r*Math.sin(i*Math.PI/12)]))
-  add(name,shapes([...bars,...discs],ink),text=>()=>!!text,now=>on(now)?name:'')
+  add(name,shapes([...bars,...discs,...areas],ink),text=>()=>!!text,now=>on(now)?name:'')
  }
  return screen
 }

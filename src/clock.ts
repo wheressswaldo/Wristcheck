@@ -2,7 +2,7 @@
 // One clock turns the hands of every watch and sets every screen, so the next watch carries on from the same second.
 
 /** The names of the parts that turn. Not every watch has them all. */
-export const HANDS=['hour-hand','minute-hand','seconds-hand','gmt-hand'] as const
+export const HANDS=['hour-hand','minute-hand','seconds-hand','gmt-hand','day-hand'] as const
 export type HandName=typeof HANDS[number]
 
 const TAU=2*Math.PI,HALF_DAY=43200,DAY=86400
@@ -74,8 +74,8 @@ export class Clock {
   this.length=turn?(1500+300*hours)*Math.abs(Number(local)-from):0
  }
 
- /** Where a hand stands, in radians. `base` is its place at ten past ten, and `rate` the beats of the watch per hour. */
- angle(name:HandName,base:number,rate:number|'continuous'|null,now:number){
+ /** Where a hand stands, in radians. A weekday hand moves on by `step` each day after Sunday. `base` is its place at ten past ten, and `rate` the beats of the watch per hour. */
+ angle(name:HandName,base:number,rate:number|'continuous'|null,now:number,step=0){
   const share=this.share(now),still=share===0||share===1
   if(name==='seconds-hand'){
    const posed=this.posed(now),at=share===1?this.today():posed+share*this.lag
@@ -83,6 +83,7 @@ export class Clock {
    return -mod(beats?Math.floor(at*beats+1e-6)/beats:at,60)/60*TAU
   }
   if(!share)return base
+  if(name==='day-hand')return base-share*step*new Date(this.read()+this.offset).getDay()
   // Once a second is often enough for these. It moves the tip of a minute hand by a fortieth of a millimeter.
   const today=still?Math.floor(this.today()):this.today()
   // The 24-hour hand is set by itself. It shows the same time as the others.

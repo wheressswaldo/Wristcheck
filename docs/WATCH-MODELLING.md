@@ -22,6 +22,7 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 - **Use a consistent dimension datum.** Exclude crowns, pushers, projecting guards, and magnifiers from case width. Measure total height from the caseback to the top of the crystal (and note if lug tips drop below the caseback).
 - **Measure in mm from straight-on photos.** Divide the width in pixels by the known width in mm. This is the `scale` for `--pair`. Divide other pixel distances by it to measure bezel OD, visible dial opening, case length, lug/attachment width, first visible band width, taper, subdial radii/centres, and window positions directly in the dial plane.
 - **Know what the published size measures.** Some makers measure an octagonal or cushion case across the diagonal (the Nautilus: 10 to 4 o'clock) and leave out the crown. Scale the photo by the true definition, then check it against a second known size.
+- **Undo a sideways camera.** If the front photo shows one flank, deeper parts are shifted toward it. Compare the middle of the dial print, the bezel and the case with the pinion, and take each shift back. Give the middle of the dial print as `x` in the facts, so that the check compares the dial.
 - **Cancel camera tilt.** Measure the 12 and 6 o'clock sides separately and use their average. A front photo also foreshortens links that curve away, so read their length from a photo of the closed clasp.
 - **Unroll the bezel.** Sample the photo by angle and radius, so that each ring becomes a straight band. Read the radius of every edge there and average it over the turn.
 - **Read a profile at its own scale.** A crown and lug tips stand nearer to the camera than the bezel and look larger. Scale by the published height, then check the length against the front photo.
@@ -122,6 +123,7 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
 - **A flat polished top looks grey from the front.** It reflects the dark room behind the camera. Real hands and markers are ridged or chamfered, and those slopes catch the light. Slopes of 25 to 40° shine from the front and slopes near 45° go black, so lower the drop of a chamfer before you change its width. Hands and markers get about 30° (`ridged` in [day-date.ts](../src/watches/day-date.ts), `chamfered`).
 - **Offset facetted bezels as true parallels.** Reduce the radius of every side and corner arc by the same amount and split the mesh at the corners. The mitres then stay sharp on every ring. Most bezels also have a stepped ring between the opening and the dial. Leaving it out makes the dial look too deep.
 - **Model the backs that you can see from the front.** The gap behind a crown, the neck and the start of its scallops show in the plain front view.
+- **`polar` faces up from the inside out.** On a one-sided material, list the profile from the axis outward and down. Listed the other way it is invisible from the front. The metals are two-sided and hide the mistake.
 - **Mirrored parts must face outward.** Never mirror with a negative scale. Compute the mirrored points and wrap the sheet in `facing`, because reversing one axis turns it inside out. A sheet that faces inward looks right until shadows fall on it, because the shadow offset follows the normal.
 - **Polished surfaces show every shortcut.** Give domes and cushions normals from their formula, add points along straight edges of a swelling part, and give each rolled edge its own four or five rows. Averaged normals on long triangles show as creases.
 - **Rolled corners.** The corner radius of an outline has to be larger than the roll or bevel that runs around it, or the edge folds over itself. In `ExtrudeGeometry`, a corner radius smaller than an inward `bevelOffset` even lays a triangle across the hole: draw the outline of the flat top instead and leave the offset at zero.
@@ -179,9 +181,14 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Field or pilot watch, or any watch on a NATO strap | `khakifield.ts` |
 | Rectangular or square case | `tank.ts`, `santos.ts` |
 | Digital watch in resin | `f91w.ts`, `dw5600.ts` (case as one skin with a shaped bezel) |
+| Hands and a small screen, or a weekday hand | `ga2100.ts` |
 | Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts` |
 
 **Digital watches.** Give `buildScreen` each row with its lower left corner and the width, height, stroke, gap and slant of a digit, measured on a straightened photo. The panel, window, glass and print belong to the watch. `SAYS` holds what the usual rows show. The default is Sunday, June 30, 10:10, and Local time also sets the real day and date. The digits of a switched watch run through the minutes as when a button is held. `lens` draws the closely fitted segments of newer G-Shock modules; compare the middle bar of an 8 with the photo. A change redraws only the box of its row, so keep every row in its own field. Put the panel about 0.6 mm under the print: deeper ones hide the lower digits when the wrist tilts. Name the group of side buttons `buttons`, so that they do not count toward the width.
+
+**Hands beside a screen.** Look up what the screen shows while the hands tell the time: often the date and the seconds, not the hour. `blocks` in a field draws digits of three by five blocks, and `areas` in a sign draws bars. A weekday hand is `handAt(root,'day',…)`, posed on Sunday, with the turn from day to day in `userData.step`.
+
+**G-Shocks.** [gshock.ts](../src/watches/gshock.ts) has outlines with rounded corners (`outline`, `reach`), and the ribbed strap with buckle and keeper (`gShockStrap`), which takes the length of its ribs.
 
 **Resin.** `blackResin` has a grain of 8 mm per tile. Set the UVs of case parts in mm for it, as `mold` in `f91w.ts` does. Turn each flat face of a pad outward from the pad's own middle, or its end faces vanish and skin shines through.
 
