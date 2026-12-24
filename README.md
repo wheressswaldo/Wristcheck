@@ -4,6 +4,18 @@
 
 Interactive 3D wrist shots of watches from Rolex, Omega, Tudor, Cartier, Tissot, Audemars Piguet, Grand Seiko and Patek Philippe. Choose a wrist size, skin tone, outfit and scene. Drag to rotate the wrist and scroll or pinch to zoom. Each scene controls its own lighting.
 
+![A Rolex Submariner on the wrist at golden hour, with the watch list on the right](docs/screenshots/desktop.jpg)
+
+| ![Close-up of a Patek Philippe Nautilus on a yacht](docs/screenshots/close-up.jpg) | ![A Cartier Tank with a dress shirt at a Paris café](docs/screenshots/paris-cafe.jpg) |
+| --- | --- |
+| ![The underside of the wrist, showing the clasp of a Datejust](docs/screenshots/clasp.jpg) | ![An Omega Seamaster glowing at night](docs/screenshots/night.jpg) |
+
+On a phone, the controls sit below the watch:
+
+| Watches | Wrist size | Scenes |
+| --- | --- | --- |
+| <img src="docs/screenshots/phone-watches.jpg" alt="Choosing a watch on a phone" width="250"> | <img src="docs/screenshots/phone-wrist.jpg" alt="Setting the wrist size on a phone" width="250"> | <img src="docs/screenshots/phone-scenes.jpg" alt="Choosing a scene on a phone" width="250"> |
+
 Watches stand at ten past ten until you switch on Local time. Then they show the time in your time zone. [src/clock.ts](src/clock.ts) turns the hands, and [src/time.ts](src/time.ts) corrects the device's clock by the clock of the server that hosts the site.
 
 This independent visual study estimates fit. Dimensions and finishes are approximate. No affiliation with any of the brands.
