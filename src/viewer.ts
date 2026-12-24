@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {loadPhoto,presets,showBackdrop,updateBackdrop} from './environments.ts'
-import {Clock,HANDS,type HandName} from './clock.ts'
+import {Clock,HANDS,type HandName,type Reading} from './clock.ts'
 import {Pace} from './pace.ts'
 import {keyDirection,lightMetals} from './reflections.ts'
 import {PALM_UP,limitRoll,limitTilt,turned,wristDelta} from './rotation.ts'
@@ -58,8 +58,10 @@ const EIGHT:Offsets=[
 export interface Inset {top:number;right:number;bottom:number;left:number}
 const NO_INSET:Inset={top:0,right:0,bottom:0,left:0}
 
-/** A hand of the watch: its box in its own space, where it was last drawn, and whether it has moved since. */
-interface Hand {name:HandName;part:T.Object3D;size:T.Box3;at:T.Box2|null;moved:boolean}
+/** A hand of the watch, or a row of digits on its screen: its box in its own space, where it was last drawn, and whether it has moved since. */
+interface Hand {name?:HandName;part:T.Object3D;size:T.Box3;at:T.Box2|null;moved:boolean}
+
+const handOf=(part:T.Object3D,name?:HandName):Hand=>({name,part,size:new T.Box3(),at:null,moved:false})
 
 /** Takes over the wrist for a while, one frame at a time. */
 export interface Drive {
@@ -174,8 +176,9 @@ export class Viewer {
    this.entry=entry
    this.hands=HANDS.flatMap(name=>{
     const part=watch.getObjectByName(name)
-    return part?{name,part,size:new T.Box3(),at:null,moved:false}:[]
+    return part?handOf(part,name):[]
    })
+   for(const part of watch.getObjectByName('screen')?.children??[])this.hands.push(handOf(part))
    this.moveHands(performance.now())
   }
   this.queue()
@@ -314,12 +317,17 @@ export class Viewer {
   if(!this.entry?.beatRate)return EIGHT
   return this.software?FOUR.slice(0,1):FOUR
  }
- /** Turn the hands to the time. Returns whether any of them moved. */
+ /** Turn the hands and set the screen to the time. Returns whether anything changed. */
  private moveHands(now:number){
   const rate=this.entry?.beatRate??null
-  let any=false
+  let any=false,reading:Reading|undefined
   for(const hand of this.hands){
-   const {name,part}=hand,angle=this.clock.angle(name,part.userData.baseAngle as number,rate,now)
+   const {name,part}=hand
+   if(!name){
+    if((part.userData.show as (now:Reading)=>boolean)(reading??=this.clock.reading(now)))hand.moved=any=true
+    continue
+   }
+   const angle=this.clock.angle(name,part.userData.baseAngle as number,rate,now)
    if(angle===part.rotation.z)continue
    part.rotation.z=angle
    hand.moved=any=true

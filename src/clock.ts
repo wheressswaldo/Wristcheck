@@ -1,5 +1,5 @@
 // What time the hands show: ten past ten, as in every watch photo, or the time where the viewer is.
-// One clock turns the hands of every watch, so the next watch carries on from the same second.
+// One clock turns the hands of every watch and sets every screen, so the next watch carries on from the same second.
 
 /** The names of the parts that turn. Not every watch has them all. */
 export const HANDS=['hour-hand','minute-hand','seconds-hand','gmt-hand'] as const
@@ -8,6 +8,12 @@ export type HandName=typeof HANDS[number]
 const TAU=2*Math.PI,HALF_DAY=43200,DAY=86400
 /** Ten past ten, in seconds since midnight, and where its seconds hand starts out: clear of the date and the lettering on most dials. */
 const POSED=(10*60+10)*60,FIRST=37
+/** The day that screens show at ten past ten, a Sunday as in Casio's photos. */
+const POSED_DAY=new Date(2024,5,30)
+/** What a digital watch reads. */
+export interface Reading {/** From 0 to 23. */hours:number;minutes:number;seconds:number;day:Date}
+/** What it reads at first, for thumbnails and photos. */
+export const POSED_READING:Reading={hours:10,minutes:10,seconds:FIRST,day:POSED_DAY}
 const mod=(a:number,b:number)=>((a%b)+b)%b
 /** The same place on a circle of `b`, from -b/2 to b/2. */
 const nearest=(a:number,b:number)=>mod(a+b/2,b)-b/2
@@ -84,5 +90,15 @@ export class Clock {
   const turn=name==='hour-hand'?HALF_DAY:3600,way=-(today-POSED-this.halfDays*HALF_DAY)/turn*TAU
   // In photos the hands stand a little off ten past ten.
   return base+share*(way+nearest(-today/turn*TAU-base-way,TAU))
+ }
+
+ /** What a screen reads. Between the two times the digits run through the minutes, as when a button is held to set them. */
+ reading(now:number):Reading{
+  const share=this.share(now),posed=this.posed(now),day=share<.5?POSED_DAY:new Date(this.read()+this.offset)
+  if(!share)return {...POSED_READING,seconds:Math.floor(mod(posed,60))}
+  const today=this.today(),seconds=Math.floor(share===1?mod(today,60):mod(posed+share*this.lag,60))
+  // The digits take the short way round, as the hands do. Morning turns into afternoon halfway.
+  const time=share===1?today:mod(POSED+share*(today-POSED-this.halfDays*HALF_DAY)+(share<.5?0:this.halfDays*HALF_DAY),DAY)
+  return {hours:Math.floor(time/3600),minutes:Math.floor(time/60)%60,seconds,day}
  }
 }

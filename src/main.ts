@@ -3,7 +3,7 @@ import {buildArm,loadArm} from './arm/index.ts'
 import {HAIR,OUTFITS,TONES} from './arm/outfits.ts'
 import type {Outfit} from './arm/index.ts'
 import type {WatchEntry} from './catalog.ts'
-import {HANDS} from './clock.ts'
+import {HANDS,POSED_READING} from './clock.ts'
 import {loadPhoto,presets} from './environments.ts'
 import {radii} from './fit.ts'
 import {choices} from './ui/choices.ts'
@@ -358,5 +358,6 @@ if(import.meta.env.DEV)Object.assign(window,{wristcheck:{
    const hand=worn!.watch.getObjectByName(name)
    if(hand)hand.rotation.z=hand.userData.baseAngle
   }
+  for(const field of worn!.watch.getObjectByName('screen')?.children??[])field.userData.show(POSED_READING)
  }
 }})

@@ -34,6 +34,7 @@ export interface WatchEntry {
  family?: string
  variant?: string
  pinionHeight: number
+ /** Steps of the seconds hand per hour: 3600 for quartz and digital watches. Null without seconds. */
  beatRate: number | 'continuous' | null
 }
 
