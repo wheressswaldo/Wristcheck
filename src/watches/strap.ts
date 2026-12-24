@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {ClaspSpace} from './clasp.ts'
 import {grid,groupAt,put,tau} from './geometry.ts'
+import type {Pair} from './geometry.ts'
 import {deployantLift,foldingPlate,lifted} from './deployant.ts'
 import type {Deployant} from './deployant.ts'
 import type {BandPath} from './links.ts'
@@ -54,6 +55,24 @@ export function blackCalf(){
  return cachedLeatherMat
 }
 
+let resinMat:T.MeshStandardMaterial|undefined
+/** Black molded resin with a fine matt grain. One tile covers 8 mm. */
+export function blackResin(){
+ if(resinMat)return resinMat
+ const size=256,grain=canvasTex(size,size,c=>{
+  const image=c.createImageData(size,size)
+  let seed=733
+  for(let i=0;i<size*size;i++){
+   const v=110+(seed=seed*16807%2147483647)/2147483647*70
+   image.data.set([v,v,v,255],i*4)
+  }
+  c.putImageData(image,0,0)
+ })
+ grain.wrapS=grain.wrapT=T.RepeatWrapping
+ grain.colorSpace=T.NoColorSpace
+ return resinMat=sharedStd({color:0x1a1a1b,bumpMap:grain,bumpScale:.35,roughness:.6,metalness:0,envMapIntensity:.62})
+}
+
 export interface StrapSpec {
  path:BandPath
  /** Width at the lugs and at the buckle. */
@@ -76,6 +95,25 @@ export interface StrapSpec {
  buckle:Buckle
  /** Folding steel under the buckle, which joins both halves. The strap then stays closed when it comes off. */
  deployant?:Deployant
+ /** Molded resin instead of leather. */
+ resin?:Resin
+ /** Loose end beyond the buckle. */
+ tail?:number
+ /** Holes at an even distance. One lies under the pin, with `before` toward the case and `after` toward the tip. */
+ holes?:{pitch:number;before:number;after:number;shape:()=>T.BufferGeometry;/** The buckle half has the same ones. */both?:boolean}
+ /** Loops for the tail, from the end of the buckle half to the middle of each. A resin one is `thick`. */
+ keepers?:{at:number;length:number;thick?:number;slot?:Pair}[]
+}
+/** A strap from a mold, with a flat back and square flanks. S runs in mm from the case, X across. */
+export interface Resin {
+ /** Height added to the top, in mm. */
+ relief:(x:number,s:number)=>number
+ /** Places along the strap with a step in the relief or the outline, which need more points. */
+ steps?:number[]
+ /** Half of the width, when it does not narrow evenly from `width` to `buckleWidth`. */
+ half?:(s:number)=>number
+ /** Radius of the edges. */
+ edge?:number
 }
 export interface Buckle {
  metal:T.Material
@@ -99,13 +137,13 @@ export interface Buckle {
 
 /** A strap in two halves. The tail runs through the buckle and lies over the other half. */
 export function buildStrap(root:T.Object3D,spec:StrapSpec){
- const {thick,width,buckleWidth,buckle,round=.42,padding=0,panel,lining,deployant}=spec
+ const {thick,width,buckleWidth,buckle,round=.42,padding=0,panel,lining,deployant,resin,holes}=spec
  // The folded steel lies between the strap and the wrist.
  const path=deployant?lifted(spec.path,deployantLift):spec.path
- const length=path.length,tail=min(length*.62,40),last=buckleWidth/2
+ const length=path.length,tail=spec.tail??min(length*.62,40),last=buckleWidth/2
  const half=(s:number)=>{
   const share=spec.taper?1-max(0,1-s/spec.taper)**1.3:smoothstep(s,4,min(52,length*.85))
-  const w=lerp(width,buckleWidth,share)/2
+  const w=resin?.half?.(s)??lerp(width,buckleWidth,share)/2
   // The tail ends in a blunt point.
   const tip=clamp((s-length-tail+7)/7,0,1)
   return w*(1-tip*tip*.62)
@@ -140,7 +178,8 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
   side.userData.path=path
   // The buckle half stops at the bar that the pin turns on.
   const end=twelve?length-(deployant?7.4:5):length+tail
-  put(side,strip(end,twelve?90:150,72,(u,s,turn)=>{
+  if(resin)put(side,molded(resin,thick,end,half,place),spec.material)
+  else put(side,strip(end,twelve?90:150,72,(u,s,turn)=>{
    const a=-u*tau,c=cos(a),d=sin(a),thin=lerp(1,.82,smoothstep(s,length*.6,length))
    const x=sign(c)*pow(abs(c),round*.86),flat=sign(d)*pow(abs(d),round*1.14)
    const pad=d>0?padding*(1-x*x)*smoothstep(s,1,5)*(1-smoothstep(s,length*.45,length*.95)):0
@@ -161,7 +200,8 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    for(let i=0;i<uv.count;i++)uv.setXY(i,(i%9)/8,uv.getY(i)*length/12)
    put(side,g,lining)
   }
-  if(twelve)for(const at of [13,20]){
+  if(twelve&&spec.keepers)for(const {at,length:long,thick:wall=.6,slot} of spec.keepers)keeper(side,path,length-at,long,wall,last+.3,thick,slot,buckle.loop??spec.material)
+  else if(twelve)for(const at of [13,20]){
    // Keepers hold both layers together.
    const s0=length-at,loop=grid(64,6,(u,v)=>{
     const a=-u*tau,c=cos(a),d=sin(a),swell=.12*(1-(2*v-1)**2)
@@ -174,9 +214,11 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/(buckleWidth+1.6),.37+uv.getY(i)*4.4/length)
    put(side,loop,buckle.loop??spec.material)
   }
-  if(!twelve)for(const at of [-19.5,-13,6.5]){
-   const s=length+at,p=place(s,thick*.5*.82+.06),q=place(s+.5,thick*.5*.82+.06)
-   const hole=buckle.square?new T.PlaneGeometry(2.6,1.7):new T.CircleGeometry(.8,24)
+  const row=holes?Array.from({length:holes.before+holes.after+1},(_,i)=>6.5+(i-holes.before)*holes.pitch):[-19.5,-13,6.5]
+  if(!twelve||holes?.both)for(const at of row){
+   const s=length+at,high=resin?thick*.5+resin.relief(0,s)+.03:thick*.5*.82+.06,p=place(s,high),q=place(s+.5,high)
+   if(holes&&(s<16||s>end-3||twelve&&at>-26))continue
+   const hole=holes?holes.shape():buckle.square?new T.PlaneGeometry(2.6,1.7):new T.CircleGeometry(.8,24)
    hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
    hole.setAttribute('station',new T.Float32BufferAttribute(new Array(hole.attributes.position.count).fill(s),1))
    put(side,hole,MAT.darkVoid,0,p.y,p.z)
@@ -185,6 +227,76 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
  const space=new ClaspSpace(path,buckleWidth,thick/2,-thick/2)
  buildBuckle(root,space,buckle,deployant?6:12)
  if(deployant)foldingPlate(space,deployant)
+}
+
+/** One closed skin of resin, from the case to the end of the strap. */
+function molded({relief,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s:number)=>number,place:(s:number,h:number)=>{y:number;z:number}){
+ const at=new Set<number>([0,end])
+ for(let s=.9;s<end-.3;s+=.9)at.add(s)
+ for(const step of steps)for(let i=-4;i<=4;i++)at.add(clamp(step+i*.14,0,end))
+ for(const back of [.05,.2,.45,1,1.6,2.4,3.4,4.6,6])at.add(end-back)
+ const rows=[...at].sort((a,b)=>a-b).filter((s,i,all)=>!i||s-all[i-1]>.02),ny=rows.length-1
+ // Around the section: along the top, over one edge, back along the wrist and over the other edge.
+ const TOP=56,ROLL=4,nx=TOP+4*ROLL+8+4,station:number[]=[]
+ const section=(i:number,s:number):Pair=>{
+  const w=half(s),close=1-(1-clamp((end-s)/.45,0,1))**2,low=-thick/2,high=(x:number)=>max(low+.3,thick/2+relief(x,s)*close)
+  const point=():Pair=>{
+   if(i<=TOP){const x=(2*i/TOP-1)*(w-edge);return [x,high(x)]}
+   i-=TOP
+   const roll=(k:number,side:1|-1,up:boolean):Pair=>{
+    const a=k/ROLL*pi/2,x=side*(w-edge+edge*sin(a)),top=high(side*(w-edge))
+    return [x,up?top-min(edge,(top-low)/2)*(1-cos(a)):low+.35*(1-cos(a))]
+   }
+   if(i<=ROLL)return roll(i,1,true)
+   i-=ROLL+2
+   if(i<=ROLL)return i<0?[w,lerp(roll(ROLL,1,true)[1],low+.35,.5)]:roll(ROLL-i,1,false)
+   i-=ROLL
+   if(i<8)return [(1-i/4)*(w-edge),low]
+   i-=8
+   if(i<=ROLL)return roll(i,-1,false)
+   i-=ROLL+2
+   return i<0?[-w,lerp(roll(ROLL,-1,true)[1],low+.35,.5)]:roll(ROLL-i,-1,true)
+  }
+  const [x,h]=point()
+  return [x,h*(.15+.85*close)]
+ }
+ const g=grid(nx,ny,(u,v)=>{
+  const s=rows[nearest(v*ny)],[x,h]=section(nearest(u*nx),s),p=place(s,h)
+  station.push(s)
+  return [x,p.y,p.z]
+ })
+ g.setAttribute('station',new T.Float32BufferAttribute(station,1))
+ const {uv,position}=g.attributes
+ // The grain of the mold has one size everywhere. One tile covers 8 mm.
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(position.getX(i)+position.getZ(i)*.3)/8,station[i]/8)
+ return g
+}
+/** A solid loop round both layers, with an optional slot across its top. */
+function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:number,inner:number,thick:number,slot:Pair|undefined,material:T.Material){
+ // From the inside of one end over the outside to the inside of the other.
+ const r=min(.45,wall/2),rows:Pair[]=[[-1,0],[-1,wall-r],...[1,2,3].map((k):Pair=>[-1+(1-cos(k*pi/6))*2*r/long,wall-r+r*sin(k*pi/6)]),[-.4,wall],[0,wall]]
+ const profile=[...rows,...rows.slice(0,-1).reverse().map(([a,h]):Pair=>[-a,h])]
+ const top=thick*1.5+.12,low=-thick/2-.1,corner=.8
+ const loop=grid(72,profile.length-1,(u,v)=>{
+  const [along,out]=profile[nearest(v*(profile.length-1))],a=-u*tau,c=cos(a),d=sin(a)
+  const x=sign(c)*pow(abs(c),.24)*(inner+out),h=(top+low)/2+sign(d)*pow(abs(d),.24)*((top-low)/2+(d<0?min(out,.35):out)*corner)
+  const p=path.above(middle+along*long/2,h)
+  return [x,p.y,p.z]
+ })
+ const still=(g:T.BufferGeometry)=>g.setAttribute('station',new T.Float32BufferAttribute(new Array(g.attributes.position.count).fill(middle),1))
+ const {uv}=loop.attributes
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*8,uv.getY(i)*long/8)
+ put(side,still(loop),material)
+ if(!slot)return
+ const h=top+wall*corner+.02,p=path.above(middle,h),q=path.above(middle+.5,h),hole=slotShape(...slot)
+ hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
+ put(side,still(hole),MAT.darkVoid,0,p.y,p.z)
+}
+/** A hole with round ends, `w` across the strap and `h` along it. */
+export function slotShape(w:number,h:number){
+ const s=new T.Shape(),r=min(w,h)/2,x=w/2-r,y=h/2-r
+ s.absarc(x,y,r,0,pi/2);s.absarc(-x,y,r,pi/2,pi);s.absarc(-x,-y,r,pi,1.5*pi);s.absarc(x,-y,r,1.5*pi,2*pi);s.closePath()
+ return new T.ShapeGeometry(s,10)
 }
 
 export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark,prong,frame:drawn}:Buckle,half:12|6){
