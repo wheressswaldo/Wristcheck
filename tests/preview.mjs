@@ -84,7 +84,7 @@ async function desktop(){
  await query.fill('1263340002')
  assert.equal(await page.locator('[data-model]').first().getAttribute('data-model'),'rolex-datejust-41')
  await query.fill('diver')
- assert.equal(await tiles(),4)
+ assert.equal(await tiles(),WATCHES.filter(w=>/diver/i.test([w.type,w.name,w.title,w.label].join())).length)
  await query.fill('no matching model')
  assert.equal(await tiles(),0)
  await page.getByRole('button',{name:'Show all watches'}).click()
