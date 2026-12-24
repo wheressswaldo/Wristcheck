@@ -146,7 +146,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
   const w=resin?.half?.(s)??lerp(width,buckleWidth,share)/2
   // The tail ends in a blunt point.
   const tip=clamp((s-length-tail+7)/7,0,1)
-  return w*(1-tip*tip*.62)
+  return w*(1-(resin?.45*(1-Math.sqrt(1-tip*tip)):tip*tip*.62))
  }
  // Past the middle of the wrist the band climbs onto the other half.
  const place=(s:number,h:number)=>{

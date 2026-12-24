@@ -8,10 +8,11 @@ import {WATCHES} from '../src/catalog.ts'
 //  --watch <id>         review pack for one watch
 //  --check [id …]       faults in the models of those watches, or of all
 //  --thumbnails [id …]  picker images for those watches, or for all
-//  --look <id> [cm=17] [span=50] [px=900] [scene=0] [lens=] [bare] <view …>
+//  --look <id> [cm=17] [span=50] [px=900] [scene=0] [lens=] [bare] [head] <view …>
 //                       close-ups for comparing with photos. A view is a name from
 //                       VIEWS or roll:tilt:span:down:right, in radians and mm. The camera
-//                       stands half a metre away. lens=1 gives the camera of the app
+//                       stands half a metre away. lens=1 gives the camera of the app,
+//                       bare hides the arm, and head the arm and the band, to see the caseback
 //  --pair <id> <photo> x=… y=… scale=… [span=20] [down=0] [right=0]
 //                       a straight-on photo beside the model at the same scale. x and y
 //                       are the pinion in photo pixels, scale is pixels per mm
@@ -36,7 +37,7 @@ const option=(name,value)=>{
 }
 
 /** Runs in the page. */
-function install({lens,bare}){
+function install({lens,bare,head}){
  const {viewer,show}=window.wristcheck
  viewer.pause()
  viewer.queue=()=>{}
@@ -63,7 +64,8 @@ function install({lens,bare}){
   // Closer up, the lens has to grow, or the lower parts of the watch shrink.
   factor=lens||Math.max(1,250/span)
   camera.fov=2*Math.atan(wide/factor)*180/Math.PI
-  if(bare)viewer.armModel.visible=false
+  if(bare||head)viewer.armModel.visible=false
+  if(head)viewer.scene.getObjectByName('band').visible=false
   viewer.renderer.setPixelRatio(1)
   viewer.renderer.setSize(px,px,false)
   viewer.draw(true)
@@ -159,7 +161,7 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(server.resolvedUrls.local[0])
  await page.waitForFunction(()=>window.wristcheck)
- await page.evaluate(install,{lens:closeUp?option('lens',0):1,bare:rest.includes('bare')})
+ await page.evaluate(install,{lens:closeUp?option('lens',0):1,bare:rest.includes('bare'),head:rest.includes('head')})
  if(option('scene',0))await page.evaluate(i=>window.wristcheck.viewer.setScene(i),option('scene',0))
  const check=({id,beatRate})=>page.evaluate(a=>window.check(...a),[id,beatRate!==null])
  const sheet=(...args)=>page.evaluate(a=>window.sheet(...a),args)

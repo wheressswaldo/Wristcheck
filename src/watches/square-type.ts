@@ -12,6 +12,10 @@ const bowl=(w:number,h:number,r:number)=>{
 }
 const LETTERS:Record<string,Skeleton>={
  A:(w,h)=>`M0 ${h}L${w*.42} 0H${w*.58}L${w} ${h}M${w*.16} ${h*.68}H${w*.84}`,
+ B:(w,h,r)=>{
+  const q=Math.min(r,h/4)
+  return `M0 0V${h}H${w-q}${turn(q,w,h-q,0)}V${h/2+q}${turn(q,w-q,h/2,0)}H0M0 0H${w*.95-q}${turn(q,w*.95,q)}V${h/2-q}${turn(q,w*.95-q,h/2)}`
+ },
  C:(w,h,r)=>`M${w} ${h*.34}V${r}${turn(r,w-r,0,0)}H${r}${turn(r,0,r,0)}V${h-r}${turn(r,r,h,0)}H${w-r}${turn(r,w,h-r,0)}V${h*.68}`,
  D:(w,h,r)=>`M0 0V${h}H${w-r}${turn(r,w,h-r,0)}V${r}${turn(r,w-r,0,0)}Z`,
  E:(w,h)=>`M${w} 0H0V${h}H${w}M0 ${h/2}H${w*.94}`,
@@ -19,6 +23,8 @@ const LETTERS:Record<string,Skeleton>={
  G:(w,h,r)=>`M${w} ${h*.3}V${r}${turn(r,w-r,0,0)}H${r}${turn(r,0,r,0)}V${h-r}${turn(r,r,h,0)}H${w-r}${turn(r,w,h-r,0)}V${h*.54}H${w*.5}`,
  H:(w,h)=>`M0 0V${h}M${w} 0V${h}M0 ${h/2}H${w}`,
  I:(w,h)=>`M${w/2} 0V${h}`,
+ J:(w,h,r)=>`M${w} 0V${h-r}${turn(r,w-r,h)}H${r}${turn(r,0,h-r)}V${h*.62}`,
+ K:(w,h)=>`M0 0V${h}M0 ${h*.52}H${w*.3}L${w*.94} 0M${w*.3} ${h*.52}L${w} ${h}`,
  L:(w,h)=>`M0 0V${h}H${w}`,
  M:(w,h)=>`M0 ${h}V0L${w/2} ${h}L${w} 0V${h}`,
  N:(w,h)=>`M0 ${h}V0L${w} ${h}V0`,
@@ -33,11 +39,14 @@ const LETTERS:Record<string,Skeleton>={
  U:(w,h,r)=>`M0 0V${h-r}${turn(r,r,h,0)}H${w-r}${turn(r,w,h-r,0)}V0`,
  W:(w,h)=>`M0 0L${w*.27} ${h}L${w/2} 0L${w*.73} ${h}L${w} 0`,
  '-':(w,h)=>`M0 ${h/2}H${w}`,'/':(w,h)=>`M0 ${h}L${w} 0`,
+ '.':(w,h)=>`M${w/2} ${h-.01}V${h}`,
+ 0:(w,h,r)=>LETTERS.O(w,h,r),
  1:(w,h)=>`M0 ${h*.26}H${w*.35}L${w} 0V${h}`,
  2:(w,h,r)=>`M0 ${h*.3}V${r}${turn(r,r,0)}H${w-r}${turn(r,w,r)}V${h*.35}Q${w} ${h*.52} ${w*.75} ${h*.56}L${w*.2} ${h*.66}Q0 ${h*.7} 0 ${h}H${w}`,
  3:(w,h)=>`M0 ${h*.25}V0H${w}V${h}H0V${h*.75}M${w*.3} ${h/2}H${w}`,
  4:(w,h)=>`M${w*.74} ${h}V0L0 ${h*.7}H${w}`,
  5:(w,h)=>`M${w} 0H0V${h*.45}H${w}V${h}H0V${h*.75}`,
+ 6:(w,h,r)=>`M${w} ${h*.24}V${r}${turn(r,w-r,0,0)}H${r}${turn(r,0,r,0)}V${h-r}${turn(r,r,h,0)}H${w-r}${turn(r,w,h-r,0)}V${h*.44+r}${turn(r,w-r,h*.44,0)}H0`,
  9:(w,h,r)=>`M${w} ${h*.56}H${r}${turn(r,0,h*.56-r)}V${r}${turn(r,r,0)}H${w-r}${turn(r,w,r)}V${h-r}${turn(r,w-r,h)}H${r}${turn(r,0,h-r)}V${h*.76}`
 }
 
@@ -63,7 +72,7 @@ export function squareType(c:CanvasRenderingContext2D,letters:Letter[],[top,bott
   c.save()
   c.translate((from+stem/2)/k,-h/2)
   // Open ends reach the edges of the letter.
-  c.lineCap='IHTNMAWLFEPR14/-'.includes(letter)?'square':'butt'
+  c.lineCap='IHTNMAWLFEPRKU14/-.'.includes(letter)?'square':'butt'
   c.stroke(new Path2D(draw(w,h,Math.min(h*.24,w/2.2))))
   c.restore()
  }

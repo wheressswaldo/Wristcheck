@@ -106,7 +106,7 @@ async function desktop(){
   await settled()
  }
  assert.equal(await size.innerText(),span)
- await slide(1,.7)
+ await slide(1,.66)
  assert.equal(await size.innerText(),'22–36 mm')
  assert.equal(await tiles(),3)
  await brand.selectOption('')
@@ -115,7 +115,7 @@ async function desktop(){
  // The ends meet, and come apart again the way they are pulled
  await slide(0,1)
  assert.equal(await size.innerText(),'36 mm')
- await slide(.7,.9)
+ await slide(.66,.85)
  assert.equal(await size.innerText(),'36–40 mm')
  await page.keyboard.press('ArrowLeft')
  await settled()
@@ -277,7 +277,7 @@ async function phone(){
  await page.locator('#brand').selectOption('Rolex')
  const line=await page.locator('#range').boundingBox()
  await page.touchscreen.tap(line.x+line.width*.8,line.y+line.height/2)
- assert.equal(await page.locator('#span').innerText(),'22–38 mm')
+ assert.equal(await page.locator('#span').innerText(),'22–39 mm')
  await picture('picker-filters')
  await page.locator('#clear').tap()
  await page.locator('#query').fill('olive')

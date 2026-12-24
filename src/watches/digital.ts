@@ -24,6 +24,8 @@ export interface Field {
  places?:number[]
  /** How far the top leans to the right, per mm of height. */
  slant?:number
+ /** The bars meet from corner to corner and the middle one is a lens, as in newer G-Shock modules. */
+ lens?:boolean
  /** What it says. One character for each place, or a space for an empty one. */
  text:(now:Reading)=>string
 }
@@ -58,7 +60,7 @@ const LIT:Record<string,string>={
 }
 
 /** The nine segments of one place. */
-function segments({width:w,height:h,stroke:s,gap=.08}:Field):Record<string,Pair[]>{
+function segments({width:w,height:h,stroke:s,gap=.08,lens}:Field):Record<string,Pair[]>{
  const m=h/2,u=gap/2
  // Upper left. The others are its mirror images. It meets the top in a slanted cut.
  const f:Pair[]=[[0,h-s*.4],[s*.14,h-s*.18],[s,h-s-gap*.7],[s,m+s/2+u],[0,m+u]]
@@ -68,6 +70,23 @@ function segments({width:w,height:h,stroke:s,gap=.08}:Field):Record<string,Pair[
  }
  const a:Pair[]=[[s*.2+gap*.7,h],[s+gap*.6,h-s],[w-s-gap*.6,h-s],[w-s*.2-gap*.7,h]]
  const post=.5*s+gap
+ if(lens){
+  // Upper left and lower right. The other two uprights differ at the foot, which has a flatter cut on the left.
+  const waist:Pair[]=[[s,m+s*.38+gap],[s*.6,m+s*.26+gap],[s*.22,m+gap],[s*.06,m+gap+s*.05],[0,m+gap+s*.25]]
+  const top:Pair[]=[[0,h-s*.42],[s*.07,h-s*.2],[s*.19,h-s*.07],[s,h-s-gap*.4],...waist]
+  const bar:Pair[]=[[s*.24,m],[s*.62,m+s*.26],[s*1.05,m+s*.38]],round:Pair[]=[...bar,...flip(bar,true,false)]
+  return {
+   a:[[s*.19+gap,h],[s+gap*.5,h-s*.94],[w-s-gap*.5,h-s*.94],[w-s*.4-gap,h]],
+   f:top,
+   b:flip([[0,h-s*.42],[s*.1,h-s*.14],[s*.4,h],[s,h-s-gap*.4],...waist],true,false),
+   e:flip([[0,h-s*.62-gap],[s,h-s-gap],...waist],false,true),
+   c:flip([[0,h-s*.42],[s*.1,h-s*.14],[s*.4,h-s*.02],[s,h-s-gap*.4],...waist],true,true),
+   d:[[0,s*.62],[s*.02,s*.35],[s*.14,s*.12],[s*.42,0],[w-s*.4-gap,0],[w-s-gap*.5,s*.94],[s,s*.94]],
+   g:[...round,...round.slice(1,-1).reverse().map(([x,y]):Pair=>[x,2*m-y])],
+   h:[[(w-s)/2,m+post],[(w+s)/2,m+post],[(w+s)/2,h-s-gap],[(w-s)/2,h-s-gap]],
+   i:[[(w-s)/2,s+gap],[(w+s)/2,s+gap],[(w+s)/2,m-post],[(w-s)/2,m-post]]
+  }
+ }
  return {
   a,d:flip(a,false,true),f,b:flip(f,true,false),e:flip(f,false,true),c:flip(f,true,true),
   g:[[s*.45+u,m],[s+u,m-s/2+u],[w-s-u,m-s/2+u],[w-s*.45-u,m],[w-s-u,m+s/2-u],[s+u,m+s/2-u]],
@@ -132,7 +151,7 @@ export function buildScreen(parent:T.Object3D,z:number,fields:Field[],signs:Sign
  }
  for(const field of fields){
   const {at:[x,y],places=[],slant=0,stroke,text}=field,own=Object.entries(segments(field)),count=own.length
-  const all=[0,...places].flatMap(left=>own.map(([,shape])=>rounded(shape.map(([u,v]):Pair=>[x+left+u+v*slant,y+v]),stroke*.16)))
+  const all=[0,...places].flatMap(left=>own.map(([,shape])=>rounded(shape.map(([u,v]):Pair=>[x+left+u+v*slant,y+v]),stroke*(field.lens?.05:.16))))
   const lit=(text:string)=>(i:number)=>{
    const letter=text[Math.floor(i/count)]??' ',on=LIT[letter]
    if(on===undefined)throw Error('No segments for '+letter)

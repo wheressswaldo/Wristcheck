@@ -18,5 +18,23 @@ export const casio: WatchEntry[] = [
   case: [35.2, 38.2, 8.5],
   pinionHeight: 6.65,
   beatRate: 3600
+ },
+ {
+  id: 'casio-dw-5600ue',
+  model: 'dw5600',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'G-Shock DW-5600',
+  label: 'G-Shock DW-5600 · Black',
+  title: 'Casio G-Shock 5600',
+  caption: 'G-Shock 5600',
+  price: 100,
+  reference: 'DW-5600UE-1 · DW5600E-1V',
+  size: '42.8 mm',
+  material: 'Resin',
+  metal: 'resin',
+  case: [42.8, 48.9, 13.4],
+  pinionHeight: 11.7,
+  beatRate: 3600
  }
 ]

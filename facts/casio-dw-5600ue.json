@@ -1,0 +1,22 @@
+{
+ "reference": "DW-5600UE-1",
+ "size": {
+  "width": 42.8,
+  "length": 48.9,
+  "height": 13.4
+ },
+ "estimated": ["band end"],
+ "band": [25.2, 18],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.casio.com/sg/watches/gshock/product.DW-5600UE-1/"
+ },
+ "front": {
+  "url": "https://www.casio.com/content/dam/casio/product-info/locales/sg/en/timepiece/product/watch/D/DW/DW5/dw-5600ue-1/assets/DW-5600UE-1_01.jpg",
+  "face": [14.5, 12.2],
+  "reading": {"hours": "10", "minutes": "58", "seconds": "50", "weekday": "SU", "date": " 6-30", "pm": "PM"},
+  "x": 1004,
+  "y": 846,
+  "scale": 23.27
+ }
+}

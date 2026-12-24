@@ -47,6 +47,7 @@ Band widths run from the case toward the clasp; the second value is the target w
 | [Vacheron Constantin Fiftysix 4600E/000A-B487](https://www.vacheron-constantin.com/gb/en/collections/fiftysix/4600e-000a-b487.html) | 40 × ~47.4 × 9.6 | 20 to 18.2 | Vacheron publishes diameter, height and the triple folding clasp. Its [strap](https://www.vacheron-constantin.com/jp/en/straps/vmxf082829---half-matte-dark-blue-alligator-strap.html) is 18.2 at the buckle. The length is measured on a front photo. |
 | [Hamilton Khaki Field Mechanical H69439931](https://www.hamiltonwatch.com/en-us/h69439931-khaki-field-mechanical.html) | 38 × 46.9 × 9.5 | 20 to 20 | Diameter, height and strap width from Hamilton, [47 mm lug to lug](https://teddybaldassarre.com/products/khaki-field-mechanical-black-dial) from a retailer. The NATO strap adds 2.6 mm below the case. |
 | [F-91W](https://www.casio.com/sg/watches/casio/product.F-91W-1/) | 35.2 × 38.2 × 8.5 | 22 to ~18.4 | Without the buttons. The strap is 18 mm wide between the lugs and steps out to 22 mm outside them. |
+| [G-Shock DW-5600UE-1](https://www.casio.com/sg/watches/gshock/product.DW-5600UE-1/) | 42.8 × 48.9 × 13.4 | 25.2 to ~18 | Casio publishes the size with the bezel, 52 g and module 3525. The first strap width is measured on the front photo, the width at the buckle is an estimate. |
 
 ---
 
@@ -68,6 +69,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 | Nautilus 5711/1A (2006 to 2021) | $17,000 [at release](https://quillandpad.com/2019/10/15/stainless-steel-patek-philippe-nautilus-market-madness-thoughts-on-the-current-market-situation/), given for the first version, 5711/1A-001 |
 | Fiftysix 4600E on folding clasp | $14,300 at an [authorized retailer](https://www.watchesofswitzerland.com/products/vacheron-constantin-fiftysix-4600e-000a-b487-17510313) |
 | Khaki Field Mechanical `H69439931` | $675 on [Hamilton's US page](https://www.hamiltonwatch.com/en-us/h69439931-khaki-field-mechanical.html) |
+| G-Shock DW-5600UE, sold in the US as DW5600E-1V | $99.95 in its [specifications](https://www.g-central.com/specs/g-shock-dw-5600/), rounded to $100 |
 
 ---
 
@@ -128,3 +130,4 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 ### Casio
 
 - **F-91W (`F-91W-1`, module 593):** Measured on a [front photo](https://cdn.shopify.com/s/files/1/0278/9723/3501/files/Casio-F91W--8.jpg) at 23.25 px/mm. The camera stood a little to one side, so the photo leans by 1.4° and shows the raised face 0.45 mm too high; the [profile](https://straphabit.com/en-gb/blogs/straphabit-reviews/the-worlds-best-selling-watch-reviewed-casio-f91w-1cr) shows that it is centred. The same two reviews ([second](https://teddybaldassarre.com/blogs/watches/casio-f-91w)) show the caseback, strap and buckle. The tables in `f91w.ts` hold measured edges of every letter on the face. The buttons are light and mode on the left, alarm on the right. The three grooves of the strap widen in the middle, away from the case. Estimates: height of the screen under the crystal, width of the strap past the holes, shape of the tail, outside of the buckle half. Left out: the lettering inside the strap, the light, the alarm and chime signs and the 24-hour mode.
+- **G-Shock 5600 (`DW-5600UE-1`, in the US `DW5600E-1V`):** The version with the LED light (module 3525) that replaced the `DW-5600E` with its glowing panel; the face says `LED BACKLIGHT`. Measured on Casio's [front photo](https://www.casio.com/sg/watches/gshock/product.DW-5600UE-1/) at 23.27 px/mm and its dial close-up at 51.9 px/mm. Case, bezel and shoulders are one skin of resin (`buildShell`). The screen shows Sunday June 30 and ten past ten, as in Casio's photos, and the real date with Local time on. The mark for the light and the signs for alarm and hourly signal stay on. Estimates, read from oblique photos: the heights of single parts, the color of the resin, the engraving of the back.
