@@ -380,13 +380,20 @@ export class BandRig {
   * index finger, with the thumb on its back.
   */
  private findSpots(){
-  const {lock,cover,halves:[twelve,six]}=this,inverse=this.watch.matrixWorld.clone().invert(),p=new T.Vector3()
+  const {lock,cover,halves:[twelve,six]}=this,inverse=this.watch.matrixWorld.clone().invert()
+  // A flat part has corners at its sides only, so its outline is cut across the middle as well.
   const edge=(root:T.Object3D,toward:1|-1)=>{
    const all:T.Vector3[]=[]
    root.traverse(o=>{
     if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh)return
-    const {position}=o.geometry.attributes,m=inverse.clone().multiply(o.matrixWorld)
-    for(let i=0;i<position.count;i++)if(Math.abs(p.fromBufferAttribute(position,i).applyMatrix4(m).x)<5)all.push(p.clone())
+    const {index,attributes:{position}}=o.geometry as T.BufferGeometry,m=inverse.clone().multiply(o.matrixWorld)
+    const points=Array.from({length:position.count},(_,i)=>new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(m))
+    all.push(...points.filter(q=>Math.abs(q.x)<5))
+    const corner=(i:number)=>points[index?index.getX(i):i]
+    for(let i=0,n=index?.count??position.count;i<n;i++){
+     const a=corner(i),b=corner(i%3<2?i+1:i-2)
+     if(a.x*b.x<0)all.push(a.clone().lerp(b,a.x/(a.x-b.x)))
+    }
    })
    const last=all.reduce((most,q)=>max(most,q.y*toward),-Infinity),lip=all.filter(q=>q.y*toward>last-1)
    return new T.Vector3(0,last*toward,lip.reduce((sum,q)=>sum+q.z,0)/lip.length)

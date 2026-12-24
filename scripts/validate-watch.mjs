@@ -1,6 +1,6 @@
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {WATCHES} from '../src/catalog.ts'
-import {BEHIND,MOST,SLOW,measure} from './checks/swap.mjs'
+import {MOST,fault,measure} from './checks/swap.mjs'
 import {openStudio} from './studio.mjs'
 
 // Says whether a model is right, and why not. Usage:
@@ -111,8 +111,8 @@ try{
    const {findings,picture}=result
    // A band that is built wrong cannot be animated.
    if(!findings.some(f=>f.check==='structure'&&f.level==='fail')){
-    const {off,on,behind,slow}=await page.evaluate(measure,[id,1,17.145]),rise=Math.max(off,on)
-    findings.push({check:'animation',level:rise>MOST||behind>BEHIND||slow>SLOW?'fail':'pass',value:rise,text:behind>BEHIND?`The watch is left ${behind.toFixed(0)} mm behind the hand that carries it`:slow>SLOW?`The watch gets caught, and holds the hands up for ${slow.toFixed(1)} s`:`The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`})
+    const found=await page.evaluate(measure,[id,1,17.145]),rise=Math.max(found.off,found.on),bad=fault(found)
+    findings.push({check:'animation',level:bad?'fail':'pass',value:rise,text:bad??`The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`})
    }
    if(!facts)findings.push({check:'facts',level:'doubt',text:'No facts/'+id+'.json, so the sizes are not checked against the real watch'})
    if(trouble)findings.push({check:'photo',level:'doubt',text:trouble})
