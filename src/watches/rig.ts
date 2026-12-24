@@ -235,6 +235,9 @@ const TAIL=30
 interface Tuck {from:number;to:number;slack:number;hold:number}
 /** Distance from the tip of a strap that sticks to itself to the fingers that peel it off. */
 const END=6
+/** A strap that sticks to itself is so long that it would swing in under the watch, and be shut in there. It is held out
+ *  over the far side of the wrist until the watch is down: at this angle, and this firmly. Other straps need less. */
+const OUTWARD=-.65,BRACE={velcro:.06,other:.005}
 /** The fastest a link turns against the case, in radians per second. */
 const SWING=14
 
@@ -477,7 +480,7 @@ export class BandRig {
  private soften(){
   this.drape.drag=this.opens?9:6
   if(this.opens)this.braced=this.strands.flatMap(({half,nodes,stations})=>{
-   const open=half.trace(half.rest.map((a,i)=>lerp(half.rest[0],half.back?half.rest[min(i,half.count-4)]:a,.35)))
+   const open=half.trace(half.rest.map(a=>half.back?OUTWARD:lerp(half.rest[0],a,.35)))
    return stations.slice(1).map((s,k)=>{
     const {y,z}=open[half.bone(s)]
     return {point:nodes[k+2],at:[half.side*y,z] as Point,firm:0}
@@ -612,7 +615,7 @@ export class BandRig {
     {point:held,at:this.raised(clasp.lift),firm:clasp.hold},
     // Springs push the other wing of a butterfly clasp open as well.
     ...(this.kind==='butterfly'?[{point:this.hinges[3],at:this.sprung(clasp.lift),firm:clasp.hold*.5}]:[])
-   ]:this.braced.map(hold=>({...hold,firm:.005*clasp.brace}))
+   ]:this.braced.map(hold=>({...hold,firm:BRACE[this.kind==='velcro'?'velcro':'other']*clasp.brace}))
   })
   strands.forEach(({half,pieces},i)=>{
    let last=0

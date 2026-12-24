@@ -4,18 +4,21 @@
 export const MOST=700,BEHIND=40,SLOW=2
 /** How far a wrist bends to a side in degrees, and the fastest that the hand which changes the watch may go, in mm/s. */
 export const SIDEWAYS=30,DASH=1300
+/** How far the band may sink into the wrist that wears it, in mm. */
+export const DEEP=4
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(behind<=BEHIND))return `The watch is left ${behind.toFixed(0)} mm behind the hand that carries it`
  if(!(slow<=SLOW))return `The watch gets caught, and holds the hands up for ${slow.toFixed(1)} s`
  if(!(bent<=SIDEWAYS))return `The wrist of the hand that changes the watch bends ${bent.toFixed(0)} degrees to a side, and ${SIDEWAYS} is the most a wrist can do`
  if(!(dash<=DASH))return `The hand that changes the watch jumps, at ${dash.toFixed(0)} mm/s`
+ if(!(inside<=DEEP))return `The band goes ${inside.toFixed(0)} mm through the wrist while it is opened or closed`
  if(!(rise<=MOST))return `The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`
 }
 
-/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. The next watch takes `wait` milliseconds to load. Steps the clock itself and draws nothing. */
+/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. Steps the clock itself and draws nothing. */
 export async function measure([id,speed,cm,wait=0]){
  const {viewer}=window.wristcheck,frame=1000/60,real=performance.now
  const load=path=>import(path),[{buildWatch},{radii},{WATCHES},swap]=await Promise.all(['watches/index','fit','catalog','swap'].map(f=>load(`/src/${f}.ts`)))
@@ -25,7 +28,7 @@ export async function measure([id,speed,cm,wait=0]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,{tone:'#d6a07e',hair:0,outfit:null,cm})
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0}
  let now=performance.now(),before=null,at=null,over=false
  performance.now=()=>now
  void done.then(()=>{over=true})
@@ -56,6 +59,15 @@ export async function measure([id,speed,cm,wait=0]){
    most.bent=Math.max(most.bent,Math.abs(Math.atan2(2*(x*y+w*z),1-2*(y*y+z*z)))*180/Math.PI)
    if(at)most.dash=Math.max(most.dash,place.distanceTo(at)*1000/frame/speed)
    at=place
+   // The band as it is drawn, against the outline of the wrist that wears it.
+   const {wall}=drive.wearing
+   if(wall&&drive.time<=score.slide[0]){
+    const back=rig.watch.matrix.clone().invert()
+    for(const {middle} of rig.band){
+     const {y,z}=middle.clone().applyMatrix4(back)
+     most.inside=Math.max(most.inside,wall.depth(y,z)[0])
+    }
+   }
    if(before){
     const [own,...rises]=heights.map((y,i)=>(y-before[i])*1000/frame/speed)
     for(const rise of rises)most[way]=Math.max(most[way],Math.min(rise,rise-own))
