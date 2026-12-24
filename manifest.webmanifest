@@ -7,12 +7,12 @@
  "theme_color": "#c3c5c8",
  "icons": [
   {
-   "src": "./home-180.png",
+   "src": "./dial-180.png",
    "sizes": "180x180",
    "type": "image/png"
   },
   {
-   "src": "./home-512.png",
+   "src": "./dial-512.png",
    "sizes": "512x512",
    "type": "image/png"
   }
