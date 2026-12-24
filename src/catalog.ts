@@ -10,6 +10,7 @@ import {hamilton} from './catalog/hamilton.ts'
 import {vacheronConstantin} from './catalog/vacheron-constantin.ts'
 import {casio} from './catalog/casio.ts'
 import {seiko} from './catalog/seiko.ts'
+import {apple} from './catalog/apple.ts'
 
 export interface WatchEntry {
  id: string
@@ -41,7 +42,7 @@ export interface WatchEntry {
 }
 
 /** One file per brand, in the order that the list shows them. */
-export const WATCHES: WatchEntry[] = [...rolex, ...tissot, ...cartier, ...omega, ...tudor, ...audemarsPiguet, ...grandSeiko, ...patekPhilippe, ...vacheronConstantin, ...hamilton, ...casio, ...seiko]
+export const WATCHES: WatchEntry[] = [...rolex, ...tissot, ...cartier, ...omega, ...tudor, ...audemarsPiguet, ...grandSeiko, ...patekPhilippe, ...vacheronConstantin, ...hamilton, ...casio, ...seiko, ...apple]
 
 const ids=new Map(WATCHES.map(w=>[w.id,w]))
 export const byId=(id:string)=>ids.get(id)

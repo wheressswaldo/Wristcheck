@@ -175,13 +175,17 @@ function sizes(parts:Part[],{size,under=0,band,tolerance={},estimated=[]}:Facts,
  if(!band)return
  // Width by distance along the band, without the clasp.
  const widths=new Map<number,number>()
+ let root:T.Object3D=parts[0].mesh
+ while(root.parent)root=root.parent
+ // A pin and tuck lies on a round end that goes on past the pin.
+ const last=root.getObjectByName('clasp')?.userData.tuck?(root.getObjectByName('band-12')!.userData.path as {length:number}).length:Infinity
  for(const {zone,line,mesh,position:p} of parts){
   const station=mesh.geometry.attributes.station
   // The other half of a strap ends in its pointed tail.
   if(zone!=='band'||!station||!line.includes('band-12'))continue
   for(let i=0;i<station.count;i++){
    const s=round(station.getX(i))
-   if(s>0)widths.set(s,max(widths.get(s)??0,2*abs(p[i*3])))
+   if(s>0&&s<last)widths.set(s,max(widths.get(s)??0,2*abs(p[i*3])))
   }
  }
  const along=[...widths].sort((a,b)=>a[0]-b[0]).map(([,w])=>w)
@@ -489,8 +493,8 @@ export interface Facts {
  /** Thickness of a strap that runs behind the case. The published height leaves it out. */
  under?:number
  band?:[number,number]
- /** How the real watch is fastened, and where that is stated. `folds` counts the turns of a deployant: 1 for a single fold, 2 for a centre plate with a blade at each end. */
- clasp?:{kind:'buckle'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
+ /** How the real watch is fastened, and where that is stated. `folds` counts the turns of a deployant: 1 for a single fold, 2 for a centre plate with a blade at each end. A `tuck` is a pin through a hole, with the tail through a slot to the inside. */
+ clasp?:{kind:'buckle'|'tuck'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
  /** Sizes that nobody published or measured, such as 'height' or 'band end'. They can only raise a doubt. */
  estimated?:string[]
  /** Small hands with their own pivot: where it is in mm, where the scale starts and ends in degrees clockwise from
@@ -505,10 +509,10 @@ function fastening(watch:T.Object3D,known:Facts['clasp'],report:Report){
  if(!clasp)return
  const pins=(clasp.userData.fold as unknown[]|undefined)?.length??0,strap=!!clasp.getObjectByName('buckle-pin'),buttons=!!clasp.getObjectByName('pusher')
  if(!known){
-  if(strap)report.doubt('clasp','The facts do not say which clasp the real strap has: a pin buckle or a deployant')
+  if(strap)report.doubt('clasp','The facts do not say which clasp the real strap has: a pin buckle, a deployant or a pin and tuck')
   return
  }
- const kind=!strap?'bracelet':pins?'deployant':'buckle',folds=pins-2
+ const kind=!strap?'bracelet':pins?'deployant':clasp.userData.tuck?'tuck':'buckle',folds=pins-2
  if(kind!==known.kind)report.fail('clasp',`The model has a ${kind}, the real watch a ${known.kind}`)
  else if(kind==='deployant'&&known.folds!==undefined&&folds!==known.folds)report.fail('clasp',`The deployant folds ${folds===1?'once':'twice'}, the real one ${known.folds===1?'once':'twice'}`)
  if(known.buttons!==undefined&&buttons!==known.buttons)report.fail('clasp',buttons?'The real clasp has no buttons':'The buttons of the clasp are missing')

@@ -167,6 +167,9 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [nato.ts](../src/watches/nato.ts) | `buildNato` for a NATO strap that runs behind the case, with `webbing` for woven nylon and `strapLeather` for its leather parts |
 | [digital.ts](../src/watches/digital.ts) | `buildScreen` for liquid crystal: rows of digits or letters and signs such as PM, which the app keeps at the time |
 | [square-type.ts](../src/watches/square-type.ts) | The wide square capitals on Casio's faces, from the measured edges of each letter |
+| [lit.ts](../src/watches/lit.ts) | `buildLit` for a screen that glows: a painted face and fields such as the date, which the app keeps at the time. `lit` for colors that ignore the light, `litHand` for drawn hands, `glassDome` for the curved glass over it |
+| [screen-type.ts](../src/watches/screen-type.ts) | Letters like Apple's San Francisco, straight (`screenText`) or on a circle (`screenArc`) |
+| [tuck.ts](../src/watches/tuck.ts) | `buildTuck` for a soft strap that closes with a pin and tucks its tail inside |
 | [sunray.ts](../src/watches/sunray.ts), [dial-print.ts](../src/watches/dial-print.ts) | `sunray` for a brushed dial whose shine moves with the light, with an optional plain centre. `spaced` prints a word from the measured edges of each letter in `capitals` |
 | [omega.ts](../src/watches/omega.ts) | Omega's emblem and wordmark, and the Seamaster script |
 | [cartier.ts](../src/watches/cartier.ts), [monogram.ts](../src/watches/monogram.ts), [tapisserie.ts](../src/watches/tapisserie.ts) | Cartier dials, the `AP` monogram and the squares of a Royal Oak |
@@ -186,9 +189,12 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Rectangular or square case | `tank.ts`, `santos.ts` |
 | Digital watch in resin | `f91w.ts`, `dw5600.ts` (case as one skin with a shaped bezel) |
 | Hands and a small screen, or a weekday hand | `ga2100.ts` |
+| Smartwatch, or any watch with a glowing screen or a pin-and-tuck strap | `applewatch.ts` |
 | Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts` |
 
 **Digital watches.** Give `buildScreen` each row with its lower left corner and the width, height, stroke, gap and slant of a digit, measured on a straightened photo. The panel, window, glass and print belong to the watch. `SAYS` holds what the usual rows show. The default is Sunday, June 30, 10:10, and Local time also sets the real day and date. The digits of a switched watch run through the minutes as when a button is held. `lens` draws the closely fitted segments of newer G-Shock modules; compare the middle bar of an 8 with the photo. A change redraws only the box of its row, so keep every row in its own field. Put the panel about 0.6 mm under the print: deeper ones hide the lower digits when the wrist tilts. Name the group of side buttons `buttons`, so that they do not count toward the width.
+
+**Lit screens.** Work in the pixels of the real screen: `buildLit` takes their number and their size in mm, so positions can be read from a screenshot. Everything that never changes goes into the painted `dial`. What follows the clock becomes a field with its own small box, because a resting watch redraws only the box around its moving parts. Hands are ordinary `handAt` hands made with `litHand`, so the app's one clock turns them. Set `beatRate: 'continuous'` for a seconds hand that glides. Weather, rings and messages stay as painted. For the checks, paste a screenshot into a straight picture of the case, and name its date under `reading`.
 
 **Hands beside a screen.** Look up what the screen shows while the hands tell the time: often the date and the seconds, not the hour. `blocks` in a field draws digits of three by five blocks, and `areas` in a sign draws bars. A weekday hand is `handAt(root,'day',…)`, posed on Sunday, with the turn from day to day in `userData.step`.
 
@@ -222,6 +228,7 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 | Deployant, one fold | `deployant` with `folds: 1` | The same, but the buckle's blade swings off one long blade | A closed loop, 5 to 6 cm longer |
 | Folding cover on a bracelet | `clasp-cover`, with `clasp-lock` for a safety catch and `pusher` for buttons | Lifts the catch or squeezes the buttons, then lifts the cover | A closed loop |
 | Butterfly on a bracelet | `clasp-base` and four pins | Squeezes the buttons, and both wings spring open | A closed loop |
+| Pin and tuck on a sport strap | `buildTuck` | Draws the tail out through the slot, bends it back, pulls the strap off the pin | The strap opens flat, and the watch is lifted off |
 
 **A NATO strap** is one long band that runs over both spring bars and behind the case, so the watch sits higher:
 
@@ -230,6 +237,8 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 - `buildNato` makes the long layer, the short layer that lies on the skin and is sewn on at 12 and held by a keeper at 6, the keepers, the seams, the hole strip, the tip, the piece behind the case and the buckle. See `NatoSpec` for the sizes to measure. `webbing(width, yarn, shade)` paints the weave, and its ribs are 1.14 mm apart. `strapLeather` can be replaced by another material for the keepers.
 - `squareFrame` draws the square buckle. `prong` in `Buckle` makes the tongue a flat strip instead of a round pin.
 - The animation needs nothing extra. It takes the band parts for a pin-buckle strap, and what lies behind the case stays with the watch.
+
+**A pin and tuck** is closed by a pin near the end of the 12 o'clock half, which lies inside. The 6 o'clock half lies over it, and its tail goes through a slot to the skin. `TuckSpec` lists what to measure: the pin to the slot, the slot, both ends, the holes and the plate behind the pin. `buildTuck` writes `clasp.userData.tuck`, which tells the animation where the tail enters the slot and how much of it has to come out. A small wrist takes less of the tail. Put `"kind": "tuck"` in the facts.
 
 **A deployant on a strap** needs one more field in `buildStrap`:
 
@@ -339,7 +348,7 @@ It does not see the profile, the shape of the clasp, caseback and engraving, jag
 ```
 
 - `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt. `under` is how far a strap behind the case lifts it, and is left out of the height.
-- `clasp` is how the real watch is fastened: `kind` is `buckle`, `deployant` or `bracelet`, `folds` is 1 or 2 for a deployant, `buttons` says whether buttons release it, and `source` is where you read it. Every strap needs it.
+- `clasp` is how the real watch is fastened: `kind` is `buckle`, `tuck`, `deployant` or `bracelet`, `folds` is 1 or 2 for a deployant, `buttons` says whether buttons release it, and `source` is where you read it. Every strap needs it.
 - `front` is a straight-on photo of the exact reference. `face` is how far print and markers reach from the pinion, as a radius or as half the width and height. `seconds` is where the seconds hand points in the photo, in degrees from 12. Then run `--locate <id>` once, which finds the pinion and the scale and saves them. Check that the scale agrees with your own measurement.
 - `reading` in `front` says what each row of a screen shows in the photo, by its name in `buildScreen`, and an empty text for a sign that is off: `{"hours": "13", "pm": ""}`. It takes the place of `seconds`.
 - `hands` in `front` lists the directions of other central hands that stand elsewhere in the photo than in the model. `rows` is the share of the photo's height above and below the pinion in which the left edge of the case is read, .12 unless a valve stands there. `grain` leaves out faint lines on a dial with a random texture.

@@ -187,6 +187,7 @@ interface Blade {mesh:T.Mesh;length:number}
  * with a blade at each end. A `buckle` has a pin through a strap. A `deployant`
  * is a buckle on the blade of a folding clasp, so the strap stays threaded and
  * opens into a loop. It folds once, with two blades, or twice, with a centre plate.
+ * A `buckle` can also be the pin and tuck of a soft strap, see `Tuck`.
  */
 export type Fastening='fold'|'butterfly'|'buckle'|'deployant'
 
@@ -225,6 +226,9 @@ export interface Room {
 const PITCH=4
 /** Tail that is drawn back to clear both keepers. */
 const TAIL=30
+/** A strap that tucks its tail through a slot to the inside, in mm beyond the pin: where it lies free between the pin and
+ *  the slot, how much comes out of the slot, and where the fingers hold it. The clasp has it in `userData.tuck`. */
+interface Tuck {from:number;to:number;slack:number;hold:number}
 /** The fastest a link turns against the case, in radians per second. */
 const SWING=14
 
@@ -258,6 +262,7 @@ export class BandRig {
  private pins:T.Vector3[]
  private hinges:number[]=[]
  private drape=new Drape()
+ private tuck:Tuck|undefined
  /** Both halves of a strap, half opened. */
  private braced:Hold[]=[]
 
@@ -272,6 +277,7 @@ export class BandRig {
   }
   clasp.traverse(o=>{if(o.name==='pusher')this.pushers.push({mesh:o,x:o.position.x,side:o.userData.side as number})})
   const find=(name:string)=>this.rides.find(r=>r.piece.name===name)
+  this.tuck=clasp.userData.tuck as Tuck|undefined
   this.pins=(clasp.userData.fold as T.Vector3[]|undefined)?.map(p=>p.clone())??[]
   this.kind=find('buckle-pin')?this.pins.length?'deployant':'buckle':this.pins.length===3?'fold':'butterfly'
   const cover=find('clasp-cover')
@@ -533,7 +539,7 @@ export class BandRig {
   this.watch.updateMatrixWorld(true)
   const inverse=this.watch.matrixWorld.clone().invert(),p=new T.Vector3()
   // On a strap they take the end of the tail, on a cover its lip, and else the middle.
-  const {point,normal}=six.at(tail?six.length+TAIL:six.length-(this.lock&&this.cover?9:this.cover?5:0))
+  const {point,normal}=six.at(tail?six.length+(this.tuck?.hold??TAIL):six.length-(this.lock&&this.cover?9:this.cover?5:0))
   let width=0,height=0
   if(this.buttons&&!tail){
    const [a,b]=this.pushers.map(({mesh})=>new T.Box3().setFromObject(mesh)),center=a.union(b).getCenter(new T.Vector3()).applyMatrix4(inverse)
@@ -555,7 +561,7 @@ export class BandRig {
 
  /** Move the clasp and let everything loose hang from it. */
  update(clasp:Clasp,room:Room){
-  const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.side<0&&this.leather?tailShape(h,clasp,this.kind==='deployant'):h.rest)
+  const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.side<0&&this.leather?tailShape(h,clasp,this.kind==='deployant',this.tuck):h.rest)
   strands.forEach(({half,nodes,stations,tail},i)=>{
    if(shapes[i]===half.rest&&!tail.length)return
    const path=half.trace(shapes[i])
@@ -691,7 +697,7 @@ export class BandRig {
  /** Where the tail of a strap has gone, from the place it has when worn. */
  get tail(){
   const [,six]=this.halves
-  return six.carry(six.length+TAIL)
+  return six.carry(six.length+(this.tuck?.hold??TAIL))
  }
  /** How the buckle has moved from the place it has when worn. */
  get buckle(){
@@ -720,19 +726,19 @@ const OUT={tail:1,peel:1,draw:0}
 const wrap=(angle:number)=>angle-2*pi*Math.round(angle/(2*pi))
 
 /** The 6 o'clock half of a strap while its tail comes out of the keepers and the buckle. */
-function tailShape(half:Half,{tail,peel,draw}:Pick<Clasp,'tail'|'peel'|'draw'>,threaded=false):Shape{
+function tailShape(half:Half,{tail,peel,draw}:Pick<Clasp,'tail'|'peel'|'draw'>,threaded=false,tuck?:Tuck):Shape{
  const {length,step,total,rest}=half
  if(!tail&&!peel&&!draw)return rest
  // Between buckle and keepers the tail arches up until its end is free.
- const from=length+3.5,hump=arch(half,rest,from,length+10.5,tail*TAIL,1.3)
+ const from=length+(tuck?.from??3.5),hump=arch(half,rest,from,length+(tuck?.to??10.5),tail*(tuck?.slack??TAIL),1.3)
  const root=Math.round(from/step),out=new Float32Array(total+1)
  for(let i=0;i<=total;i++){
   // Then it is bent away from the wrist. A buckle that stays closed only lets it spring up over the keepers.
   const away=threaded?rest[i]+.6*MathUtils.smoothstep(i*step,from,from+18):hump[min(i,root)]+1.9*MathUtils.smoothstep(i*step,from,from+16)
   out[i]=i<=root?hump[i]:lerp(hump[i],away,peel)
  }
- // At last the strap is pushed back through the buckle.
- return arch(half,out,0,length,draw*24,.35)
+ // At last the strap is pushed back through the buckle, or bulges until its hole comes off the pin.
+ return arch(half,out,0,length,draw*(tuck?5:24),.35)
 }
 /**
  * A band with `slack` millimetres pushed in between two stations, which stay where they are. Both ends lift
