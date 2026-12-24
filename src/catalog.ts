@@ -42,8 +42,12 @@ export interface WatchEntry {
  beatRate: number | 'continuous' | null
 }
 
-/** One file per brand, in the order that the list shows them. */
-export const WATCHES: WatchEntry[] = [...rolex, ...tissot, ...cartier, ...omega, ...tudor, ...audemarsPiguet, ...grandSeiko, ...patekPhilippe, ...vacheronConstantin, ...hamilton, ...casio, ...seiko, ...apple, ...swatch]
+const alphabetical=new Intl.Collator('en')
+/** One file per brand. The list shows the brands from A to Z, and the watches of each in the order of its file. */
+export const WATCHES: WatchEntry[] = [...rolex, ...tissot, ...cartier, ...omega, ...tudor, ...audemarsPiguet, ...grandSeiko, ...patekPhilippe, ...vacheronConstantin, ...hamilton, ...casio, ...seiko, ...apple, ...swatch].sort((a,b)=>alphabetical.compare(a.brand,b.brand))
+
+/** The watch on the wrist at a first visit. */
+export const FIRST_WATCH='rolex-submariner-date'
 
 const ids=new Map(WATCHES.map(w=>[w.id,w]))
 export const byId=(id:string)=>ids.get(id)

@@ -1,4 +1,4 @@
-import {WATCHES,WIDTHS,brands,byId,findWatches,sizesOf} from '../catalog.ts'
+import {FIRST_WATCH,WATCHES,WIDTHS,brands,byId,findWatches,sizesOf} from '../catalog.ts'
 import {$,centerInStrip,el,press} from './dom.ts'
 import {choices} from './choices.ts'
 import {fitText} from './fit.ts'
@@ -6,7 +6,7 @@ import {setupRange} from './range.ts'
 import {settings} from './settings.ts'
 import type {WatchEntry} from '../catalog.ts'
 
-export const currentWatch=()=>byId(settings.watch)??WATCHES[0]
+export const currentWatch=()=>byId(settings.watch)??byId(FIRST_WATCH)!
 
 /** Keep the name on one line: shrink one that is too long for the room it has. */
 export function fitName(){

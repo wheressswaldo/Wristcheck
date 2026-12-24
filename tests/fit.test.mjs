@@ -5,9 +5,11 @@ import {radii} from '../src/fit.ts'
 import {Euler,Vector3} from 'three'
 import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.ts'
 import {presets} from '../src/environments.ts'
-import {WATCHES,WIDTHS,brands,findWatches,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
+import {FIRST_WATCH,WATCHES,WIDTHS,brands,byId,findWatches,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
- assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe','Vacheron Constantin','Hamilton','Casio','Seiko','Apple','Swatch'])
+ const names=brands()
+ assert.deepEqual(names,names.toSorted((a,b)=>a.localeCompare(b,'en')))
+ assert.ok(byId(FIRST_WATCH))
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])

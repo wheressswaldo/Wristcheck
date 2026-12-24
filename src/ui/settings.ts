@@ -1,5 +1,5 @@
 import {HAIR,OUTFITS,TONES} from '../arm/outfits.ts'
-import {WATCHES,knownWatch} from '../catalog.ts'
+import {FIRST_WATCH,knownWatch} from '../catalog.ts'
 import {presets} from '../environments.ts'
 
 const KEY='wristcheck-choices'
@@ -9,7 +9,7 @@ export const MIN_CM=13,MAX_CM=22
 
 /** Everything someone has chosen. Kept on their device between visits. */
 export const settings={
- watch:WATCHES[0].id as string,
+ watch:FIRST_WATCH as string,
  cm:6.75*2.54,
  unit:'in' as 'cm'|'in',
  tone:2,
