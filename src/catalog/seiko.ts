@@ -36,5 +36,23 @@ export const seiko: WatchEntry[] = [
   case: [41, 45.5, 13.25],
   pinionHeight: 10.9,
   beatRate: 21600
+ },
+ {
+  id: 'seiko-alpinist-spb121',
+  model: 'alpinist',
+  brand: 'Seiko',
+  type: 'Field',
+  name: 'Prospex Alpinist',
+  label: 'Green · 39.5 mm',
+  title: 'Seiko Alpinist',
+  caption: 'Alpinist',
+  price: 725,
+  reference: 'SPB121J1',
+  size: '39.5 mm',
+  material: 'Steel · leather strap',
+  metal: 'steel',
+  case: [39.5, 46.4, 13.2],
+  pinionHeight: 10.95,
+  beatRate: 21600
  }
 ]

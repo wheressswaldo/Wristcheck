@@ -1,0 +1,38 @@
+{
+ "reference": "SPB121J1",
+ "size": {
+  "width": 39.5,
+  "length": 46.4,
+  "height": 13.2
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 1,
+  "buttons": true,
+  "source": "https://www.exquisitetimepieces.com/products/seiko-prospex-alpinist-spb121"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0951/3720/2517/files/149100672.jpg",
+  "face": 15.6,
+  "seconds": 252.5,
+  "x": 1002.4,
+  "y": 964.6,
+  "scale": 28.496
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 32,
+   "why": "The real strap leaves the same gap beside the round bezel, which shows white in the front photo."
+  },
+  {
+   "check": "outline",
+   "upTo": 1.5,
+   "why": "The far side of the closed strap shows behind the lug at 5 o'clock in the photo."
+  }
+ ]
+}

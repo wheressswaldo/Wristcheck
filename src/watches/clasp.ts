@@ -33,6 +33,8 @@ export interface Tile {
  face:T.Material
  edge?:T.Material
  bevel?:number
+ /** Height added along the bracelet, for an arm that climbs. */
+ rise?:(s:number)=>number
 }
 
 export class ClaspSpace {
@@ -79,14 +81,14 @@ export class Piece {
   return g
  }
  /** A bevelled plate that follows the curve of the bracelet. Its ends or its flanks may be curved lines. */
- tile({x:[x0,x1],s:[from,to],top,low,face,edge=face,bevel=.2}:Tile){
+ tile({x:[x0,x1],s:[from,to],top,low,face,edge=face,bevel=.2,rise}:Tile){
   const {space,links}=this
   const curved=typeof from!=='number'||typeof to!=='number',waisted=typeof x0!=='number'||typeof x1!=='number'
-  const columns=curved?20:1,length=abs(edgeAt(to,0)-edgeAt(from,0)),rows=max(1,ceil(length/(waisted?.4:1.1)))
+  const columns=curved?20:1,length=abs(edgeAt(to,0)-edgeAt(from,0)),rows=max(1,ceil(length/(waisted||rise?.4:1.1)))
   const at=(u:number,v:number,inset:number,h:number)=>{
    const along=(x:number)=>lerp(edgeAt(from,x)+inset,edgeAt(to,x)-inset,v),middle=along(0)
    const x=lerp(edgeAt(x0,middle)+inset,edgeAt(x1,middle)-inset,u)
-   const p=space.surface(along(x),h)
+   const p=space.surface(along(x),h+(rise?.(along(x))??0))
    return [x,p.y,p.z,p.upY,p.upZ]
   }
   const rim:[number,number][]=[[bevel,top],[0,top-bevel],[0,low]]
