@@ -1,0 +1,25 @@
+{
+ "reference": "H69439931",
+ "size": {
+  "width": 38,
+  "length": 46.9,
+  "height": 9.5
+ },
+ "under": 2.6,
+ "band": [
+  20,
+  20
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.hamiltonwatch.com/en-us/h69439931-khaki-field-mechanical.html"
+ },
+ "front": {
+  "url": "https://www.hamiltonwatch.com/media/catalog/product/h/6/h69439931.png",
+  "face": 14.7,
+  "seconds": 220,
+  "x": 999,
+  "y": 940,
+  "scale": 24.16
+ }
+}

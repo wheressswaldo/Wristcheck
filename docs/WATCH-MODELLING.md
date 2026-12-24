@@ -156,6 +156,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [bracelet.ts](../src/watches/bracelet.ts) | `buildBracelet` for rows of links, `buildPlates` for links that span the full width |
 | [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets, some with a fixed first link or stud (`royalOakStud`): Oyster, Jubilee, President, riveted, Moonwatch, Grand Seiko, PRX, Royal Oak, Santos |
 | [strap.ts](../src/watches/strap.ts) | Leather and rubber straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `lining` colors the inside, `blackCalf` is a pebbled leather |
+| [nato.ts](../src/watches/nato.ts) | `buildNato` for a NATO strap that runs behind the case, with `webbing` for woven nylon and `strapLeather` for its leather parts |
 | [sunray.ts](../src/watches/sunray.ts), [dial-print.ts](../src/watches/dial-print.ts) | `sunray` for a brushed dial whose shine moves with the light, with an optional plain centre. `spaced` prints a word from the measured edges of each letter in `capitals` |
 | [cartier.ts](../src/watches/cartier.ts), [monogram.ts](../src/watches/monogram.ts), [tapisserie.ts](../src/watches/tapisserie.ts) | Cartier dials, the `AP` monogram and the squares of a Royal Oak |
 | [deployant.ts](../src/watches/deployant.ts) | The folding steel of a deployant on a strap, and Vacheron's buckle |
@@ -169,6 +170,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Round sport or dress watch on a bracelet | `datejust.ts`, `grandseiko.ts` |
 | Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
 | Round dress watch on leather | `calatrava.ts`, `fiftysix.ts` (deployant) |
+| Field or pilot watch, or any watch on a NATO strap | `khakifield.ts` |
 | Rectangular or square case | `tank.ts`, `santos.ts` |
 | Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts` |
 
@@ -193,10 +195,19 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 | Kind | On the model | What the hand does | Over the hand |
 | --- | --- | --- | --- |
 | Pin buckle | `buildStrap` | Draws the tail out of the keepers, bends it back, frees the pin, pulls the strap out | The strap opens flat, and the watch is lifted off |
+| Pin buckle on a NATO | `buildNato` | The same as a pin buckle | The strap opens flat, and the watch is lifted off with the strap still behind it |
 | Deployant, two folds | `deployant` with `folds: 2` | Draws the tail out of the keepers, squeezes the buttons, lifts the buckle with its blade, then pulls the other blade off the plate | A closed loop, 7 to 8 cm longer |
 | Deployant, one fold | `deployant` with `folds: 1` | The same, but the buckle's blade swings off one long blade | A closed loop, 5 to 6 cm longer |
 | Folding cover on a bracelet | `clasp-cover`, with `clasp-lock` for a safety catch and `pusher` for buttons | Lifts the catch or squeezes the buttons, then lifts the cover | A closed loop |
 | Butterfly on a bracelet | `clasp-base` and four pins | Squeezes the buttons, and both wings spring open | A closed loop |
+
+**A NATO strap** is one long band that runs over both spring bars and behind the case, so the watch sits higher:
+
+- Raise the whole case by `natoLift(thick)`, which is the room for two layers, and put `case` height and `pinionHeight` in the catalogue accordingly. The facts keep the published height, with `"under"` for the lift.
+- Start the paths of both bands at `overBar(bar, thick)`, along the slope of the band. A path that starts level lets the bar poke through.
+- `buildNato` makes the long layer, the short layer that lies on the skin and is sewn on at 12 and held by a keeper at 6, the keepers, the seams, the hole strip, the tip, the piece behind the case and the buckle. See `NatoSpec` for the sizes to measure. `webbing(width, yarn, shade)` paints the weave, and its ribs are 1.14 mm apart. `strapLeather` can be replaced by another material for the keepers.
+- `squareFrame` draws the square buckle. `prong` in `Buckle` makes the tongue a flat strip instead of a round pin.
+- The animation needs nothing extra. It takes the band parts for a pin-buckle strap, and what lies behind the case stays with the watch.
 
 **A deployant on a strap** needs one more field in `buildStrap`:
 
@@ -218,6 +229,7 @@ deployant:{metal:MAT.steel,matt:metal('steel','frosted'),folds:2,length:39,butto
 - **Fine print.** Paint it as an `alphaMap` over one solid colour, on a material without metalness and on its own layer above the dial. A colour map with clear areas turns grey as it shrinks. Compare its brightness at normal viewing size, not in a close-up.
 - **Polished parts that look black.** The metal darkens reflections that dive toward the wrist. Give a part that looks past the wrist, such as the cut at the end of a case, an `outward` attribute along its own normal.
 - **Flat dial furniture.** Flat hands and markers share one normal, so they flip between dark grey and white as a whole. Give them the `hand` finish, which tilts the normals slightly outward and lets a highlight sweep across.
+- **Bead blasting.** `metal('steel', 'blasted')` is matte and grey all over, with a fine grain that fades with distance. `frosted` still shows clear reflections.
 - **Brushing.** `satin` brushes along the bracelet and `satinAcross` along X. The shader spreads the reflection across the grain and fades the lines once they are finer than a pixel. Do not add a brushed texture on top.
 - **Alloys.** Pick the alloy and finish with `metal(alloy, finish)` from [metal.ts](../src/watches/metal.ts). Reuse an existing alloy, so solid gold and two-tone models match. Judge colour on a brushed face, in the default wearing pose as well as at an angle, and in the Studio and Bright daylight scenes. Compare a dial gradient with at least three photos, at several distances from the centre.
 
@@ -263,7 +275,7 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | `npm test` | Catalogue structure, counts and unique IDs, valid `pinionHeight` and `beatRate`, one thumbnail per watch, limits and direction of wrist rotation, and wrist circumference. |
 | `npm run build` | TypeScript compilation (`tsc --noEmit`) and production Vite bundle (`dist/`). |
 | `node tests/preview.mjs` | Run `npm run build` first. Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. |
-| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. All 33 watches take about four minutes without a graphics card. |
+| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. All watches take about four minutes without a graphics card. |
 | `node tests/validity.mjs` | Plants faults in good watches and expects the checks to find each one. Run it after a change to `scripts/checks/`. |
 | `node scripts/review-watches.mjs --watch <id>` | Generates `reviews.local/<id>-*/dial.png`, `fit.png`, and `review.md` (**Pending comparison**) and checks the built 3D mesh for a live `seconds-hand` (when `beatRate !== null`), finite vertex positions (no `NaN`), and non-negative scales. |
 | `node scripts/review-watches.mjs --look <id> <view …>` | Close-ups from a product photo's distance, in any scene, with or without the arm. |
@@ -303,7 +315,7 @@ It does not see the profile, the shape of the clasp, caseback and engraving, jag
 }
 ```
 
-- `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt.
+- `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt. `under` is how far a strap behind the case lifts it, and is left out of the height.
 - `clasp` is how the real watch is fastened: `kind` is `buckle`, `deployant` or `bracelet`, `folds` is 1 or 2 for a deployant, `buttons` says whether buttons release it, and `source` is where you read it. Every strap needs it.
 - `front` is a straight-on photo of the exact reference. `face` is how far print and markers reach from the pinion, as a radius or as half the width and height. `seconds` is where the seconds hand points in the photo, in degrees from 12. Then run `--locate <id>` once, which finds the pinion and the scale and saves them. Check that the scale agrees with your own measurement.
 - `hands` in `front` lists the directions of other central hands that stand elsewhere in the photo than in the model. `grain` leaves out faint lines on a dial with a random texture.

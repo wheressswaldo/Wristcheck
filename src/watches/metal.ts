@@ -36,6 +36,8 @@ interface Finish {
  across?:boolean
  /** Tilt normals outward, so flat dial furniture catches light like a faceted part. */
  crowned?:boolean
+ /** Blasted with fine beads: matt, with a grain of about a tenth of a millimetre. */
+ blasted?:boolean
 }
 const FINISHES={
  polish:{roughness:.07},
@@ -44,6 +46,7 @@ const FINISHES={
  satinAcross:{roughness:.21,spread:.36,across:true},
  frosted:{roughness:.44},
  coated:{roughness:.5},
+ blasted:{roughness:.5,blasted:true},
  hand:{roughness:.1,crowned:true}
 } satisfies Record<string,Finish>
 type FinishName=keyof typeof FINISHES
@@ -175,6 +178,17 @@ const fragmentShader=`
    light+=(reflected(v,normalize(n+across*spread*2.3),up,r)+reflected(v,normalize(n-across*spread*2.3),up,r))*.035;
    light*=1.+.16*fine+.12*coarse;
    ax=spread*.8;
+  #elif defined(BLASTED)
+   // Tiny dents face every way, so each point gathers light from a wide cone.
+   vec3 side=normalize(cross(n,abs(n.z)<.8?vec3(0.,0.,1.):vec3(1.,0.,0.))),rise=cross(n,side);
+   light=reflected(v,n,up,r)*.28;
+   for(int i=0;i<6;i++){
+    float turn=float(i)*1.0472;
+    light+=reflected(v,normalize(n+(side*cos(turn)+rise*sin(turn))*.42),up,r)*.12;
+   }
+   vec2 spot=vLocal.xy*vec2(9.,9.7)+vLocal.z*vec2(8.3,-3.);
+   float size=length(fwidth(vLocal));
+   light*=1.+(noise(spot)-.5)*.3*(1.-smoothstep(.05,.16,size))+(noise(spot*2.3+5.)-.5)*.22*(1.-smoothstep(.02,.07,size));
   #else
    light=reflected(v,n,up,r);
   #endif
@@ -226,7 +240,7 @@ const cache=new Map<string,T.ShaderMaterial>()
 function surface(id:string,finish:Finish,color:T.ColorRepresentation,defines:Record<string,number>={},upper=color){
  const cached=cache.get(id)
  if(cached)return cached
- const {roughness,spread=0,across=false,crowned=false}=finish
+ const {roughness,spread=0,across=false,crowned=false,blasted=false}=finish
  const material=new T.ShaderMaterial({
   uniforms:{
    ...T.UniformsUtils.clone(T.UniformsLib.lights),
@@ -236,7 +250,7 @@ function surface(id:string,finish:Finish,color:T.ColorRepresentation,defines:Rec
    roughness:{value:roughness},
    spread:{value:spread}
   },
-  defines:{...defines,...(spread&&{SATIN:1}),...(across&&{ACROSS:1}),...(crowned&&{CROWNED:1})},
+  defines:{...defines,...(spread&&{SATIN:1}),...(across&&{ACROSS:1}),...(crowned&&{CROWNED:1}),...(blasted&&{BLASTED:1})},
   lights:true,side:T.DoubleSide,vertexShader,fragmentShader
  })
  material.name=id

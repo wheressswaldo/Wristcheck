@@ -146,7 +146,7 @@ function structure(watch:T.Object3D,ticking:boolean,report:Report){
 }
 
 /** Case and band against the sizes of the real watch. */
-function sizes(parts:Part[],{size,band,tolerance={},estimated=[]}:Facts,report:Report){
+function sizes(parts:Part[],{size,under=0,band,tolerance={},estimated=[]}:Facts,report:Report){
  const judge=(name:string,check:string,value:number,target:number,tolerance:number,text:string)=>{
   if(!estimated.includes(name))report.measure(check,value,target,tolerance,text)
   else report.above(check,abs(value-target),[2*tolerance,Infinity],text+', which is an estimate')
@@ -165,7 +165,7 @@ function sizes(parts:Part[],{size,band,tolerance={},estimated=[]}:Facts,report:R
   let z=0
   for(let i=2;i<p.length;i+=3)z=max(z,p[i])
   return z
- }))}
+ }))-under}
  for(const name of ['width','length','height'] as const){
   const target=size[name]
   if(target===undefined)continue
@@ -461,6 +461,8 @@ export interface Facts {
  /** The exact reference of the photos and sizes. */
  reference:string
  size:{width?:number;length?:number;height?:number}
+ /** Thickness of a strap that runs behind the case. The published height leaves it out. */
+ under?:number
  band?:[number,number]
  /** How the real watch is fastened, and where that is stated. `folds` counts the turns of a deployant: 1 for a single fold, 2 for a centre plate with a blade at each end. */
  clasp?:{kind:'buckle'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}

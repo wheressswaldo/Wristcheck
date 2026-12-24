@@ -7,7 +7,7 @@ import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.t
 import {presets} from '../src/environments.ts'
 import {WATCHES,WIDTHS,brands,findWatches,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
- assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe','Vacheron Constantin'])
+ assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe','Vacheron Constantin','Hamilton'])
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])
@@ -19,7 +19,8 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.equal(watchesFor('Patek Philippe','Dress')[0].reference,'6119R-001')
  assert.equal(watchesFor('Patek Philippe','Sport')[0].reference,'5711/1A-010')
  assert.deepEqual(typesForBrand('Vacheron Constantin'),['Dress'])
- assert.equal(WATCHES.length,33)
+ assert.deepEqual(typesForBrand('Hamilton'),['Field'])
+ assert.equal(new Set(WATCHES.map(w=>w.id)).size,WATCHES.length)
  assert.deepEqual(watchesFor('Rolex','Dress').map(w=>w.reference),[
   '126234-0051','126334-0002','126200-0002','126300-0011','128238-0008','228235-0025'
  ])

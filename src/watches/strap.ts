@@ -86,6 +86,8 @@ export interface Buckle {
  depth:number
  /** Square holes for a flat tongue, or round ones for a pin. */
  square?:boolean
+ /** Width of a tongue cut from a flat strip. */
+ prong?:number
  loop?:T.Material
  mark?:{material:T.Material;w:number;h:number}
  /**
@@ -185,7 +187,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
  if(deployant)foldingPlate(space,deployant)
 }
 
-function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark,frame:drawn}:Buckle,half:12|6){
+export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark,prong,frame:drawn}:Buckle,half:12|6){
  root.add(space.group)
  const inner=space.width/2+.35,outer=inner+bar*.62,near=-5,far=5.2
  const shape=drawn?.shape(inner)??new T.Shape(),across=Array.from({length:25},(_,i)=>i/12-1)
@@ -205,6 +207,14 @@ function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,squar
  const pin=space.piece('buckle-pin',half,near,0,-1.4),reach=drawn?.reach??far+(square?.9:bar*.75)
  const seatPin=pin.mount(0,base)
  const line=new T.CatmullRomCurve3([[0,-1.2,.7],[0,.2,1.9],[0,2.4,2.25],[0,reach-1,depth-.1],[0,reach,depth-.75]].map(p=>new T.Vector3(...p)))
+ if(prong){
+  // A flat tongue, bent from a strip a millimetre thick.
+  const points=line.getPoints(24),side=points.map((p,i)=>{const t=line.getTangent(i/24);return {p,n:new T.Vector2(-t.z,t.y).multiplyScalar(.5)}})
+  const strip=new T.Shape([...side.map(({p,n})=>new T.Vector2(p.y+n.x,p.z+n.y)),...side.reverse().map(({p,n})=>new T.Vector2(p.y-n.x,p.z-n.y))])
+  put(seatPin,new T.ExtrudeGeometry(strip,{depth:prong-.3,bevelThickness:.15,bevelSize:.15,bevelOffset:-.15,bevelSegments:3}).translate(0,0,-prong/2+.15).applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0))),metal)
+  pin.done()
+  return
+ }
  const body=new T.TubeGeometry(line,28,square?.62:.5,square?4:14)
  if(square)body.scale(1.9,1,.9)
  put(seatPin,body,metal)

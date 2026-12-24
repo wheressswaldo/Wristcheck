@@ -134,6 +134,8 @@ export const MAT={
  // Omega's plots look pale green in daylight.
  mintLume:lume(0xdde9d0,0x48523f,0xc8ffc4,0x46ff52,1.55),
  creamLume:lume(0xe8e8c8,0x3a3a26,0xc2ffc6,0x48ff62,1.65),
+ // Tan paint that imitates aged radium.
+ sandLume:lume(0xd3bc8c,0x3c321c,0xc2ffc6,0x48ff62,1.6),
  darkVoid:sharedBasic(0x07080a),
  blueCabochon:sharedStd({color:0x102c78,roughness:.18,metalness:.15,envMapIntensity:.95})
 }

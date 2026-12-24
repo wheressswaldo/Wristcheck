@@ -1,12 +1,14 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {preview} from 'vite'
+import {WATCHES,WIDTHS} from '../src/catalog.ts'
 // Set VIEW_URL to test a running site, SCENES=1 to picture every scene as well, and
 // ONLY=desktop or ONLY=phone to run one half.
 const server=process.env.VIEW_URL?null:await preview({preview:{host:'127.0.0.1',port:4173}})
 const url=process.env.VIEW_URL||server.resolvedUrls.local[0]
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--no-proxy-server']})
 const errors=[]
+const span=`${WIDTHS[0]}–${WIDTHS.at(-1)} mm`
 /** A window with the app loaded, and shorthands for what the checks ask most. */
 async function open(options,path=''){
  const context=await browser.newContext(options),page=await context.newPage()
@@ -72,9 +74,9 @@ async function desktop(){
  assert.deepEqual([await price('rolex-gmt-batman'),...await page.locator('[data-model=rolex-gmt-batman]').locator('b,span').allTextContents()],['$11,800','Batman','40 mm','$11,800'])
 
  // Search and brands
- assert.equal(await tiles(),33)
+ assert.equal(await tiles(),WATCHES.length)
  const brand=page.locator('#brand'),size=page.locator('#span'),clear=page.locator('#clear')
- assert.equal(await brand.locator('option').count(),10)
+ assert.equal(await brand.locator('option').count(),new Set(WATCHES.map(w=>w.brand)).size+1)
  assert.ok(await clear.isHidden())
  const query=page.locator('#query')
  await query.fill('mint 36')
@@ -86,7 +88,7 @@ async function desktop(){
  await query.fill('no matching model')
  assert.equal(await tiles(),0)
  await page.getByRole('button',{name:'Show all watches'}).click()
- assert.equal(await tiles(),33)
+ assert.equal(await tiles(),WATCHES.length)
  for(const [name,count] of [['Tissot',4],['Patek Philippe',2],['Rolex',15]]){
   await brand.selectOption(name)
   assert.equal(await tiles(),count,name)
@@ -103,7 +105,7 @@ async function desktop(){
   await page.mouse.up()
   await settled()
  }
- assert.equal(await size.innerText(),'22–42 mm')
+ assert.equal(await size.innerText(),span)
  await slide(1,.7)
  assert.equal(await size.innerText(),'22–36 mm')
  assert.equal(await tiles(),3)
@@ -125,7 +127,7 @@ async function desktop(){
  await brand.selectOption('Omega')
  assert.equal(await tiles(),0)
  await clear.click()
- assert.deepEqual([await tiles(),await size.innerText(),await brand.inputValue()],[33,'22–42 mm',''])
+ assert.deepEqual([await tiles(),await size.innerText(),await brand.inputValue()],[WATCHES.length,span,''])
  assert.ok(await clear.isHidden())
 
  // Wearing a watch, its other sizes, and the neighbours by key
@@ -270,7 +272,7 @@ async function phone(){
  await page.locator('#play').tap()
  // The full list closes once a watch is picked
  await page.locator('#browse').tap()
- assert.equal(await tiles(),33)
+ assert.equal(await tiles(),WATCHES.length)
  await picture('picker')
  await page.locator('#brand').selectOption('Rolex')
  const line=await page.locator('#range').boundingBox()
@@ -282,7 +284,7 @@ async function phone(){
  await page.locator('[data-model=rolex-day-date-40]').tap()
  assert.equal(await name(),'Rolex Day-Date')
  assert.ok(await page.locator('#browse').isVisible())
- assert.equal(await tiles(),33)
+ assert.equal(await tiles(),WATCHES.length)
  // Every tab fits, with nothing cut off or wider than the window
  for(const width of [390,360,320]){
   await page.setViewportSize({width,height:width===320?568:844})
