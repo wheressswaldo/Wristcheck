@@ -28,6 +28,8 @@ export interface Field {
  lens?:boolean
  /** Digits of three by five blocks, as in a dot matrix. `gap` lies between the blocks and `stroke` is not used. */
  blocks?:boolean
+ /** Segments of its own, as named shapes in mm that bulge outward everywhere, and the segments that each character lights. `stroke` only rounds their corners. */
+ cell?:{shapes:[name:string,shape:Pair[]][];lit:Record<string,string>}
  /** What it says. One character for each place, or a space for an empty one. */
  text:(now:Reading)=>string
 }
@@ -76,7 +78,7 @@ function blocks({width:w,height:h,gap=.05}:Field):Record<string,Pair[]>{
 }
 
 /** The nine segments of one place. */
-function segments({width:w,height:h,stroke:s,gap=.08,lens}:Field):Record<string,Pair[]>{
+export function segments({width:w,height:h,stroke:s,gap=.08,lens}:Field):Record<string,Pair[]>{
  const m=h/2,u=gap/2
  // Upper left. The others are its mirror images. It meets the top in a slanted cut.
  const f:Pair[]=[[0,h-s*.4],[s*.14,h-s*.18],[s,h-s-gap*.7],[s,m+s/2+u],[0,m+u]]
@@ -166,10 +168,10 @@ export function buildScreen(parent:T.Object3D,z:number,fields:Field[],signs:Sign
   Object.assign(mesh.userData,{write,show:(now:Reading)=>write(says(now))})
  }
  for(const field of fields){
-  const {at:[x,y],places=[],slant=0,stroke,text}=field,own=Object.entries(field.blocks?blocks(field):segments(field)),count=own.length
+  const {at:[x,y],places=[],slant=0,stroke,text}=field,own=field.cell?.shapes??Object.entries(field.blocks?blocks(field):segments(field)),count=own.length
   const all=[0,...places].flatMap(left=>own.map(([,shape])=>rounded(shape.map(([u,v]):Pair=>[x+left+u+v*slant,y+v]),field.blocks?.02:stroke*(field.lens?.05:.16))))
   const lit=(text:string)=>(i:number)=>{
-   const letter=text[Math.floor(i/count)]??' ',on=(field.blocks?BLOCKS:LIT)[letter]
+   const letter=text[Math.floor(i/count)]??' ',on=(field.cell?.lit??(field.blocks?BLOCKS:LIT))[letter]
    if(on===undefined)throw Error('No segments for '+letter)
    return on.includes(own[i%count][0])
   }

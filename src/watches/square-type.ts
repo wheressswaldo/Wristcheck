@@ -39,6 +39,7 @@ const LETTERS:Record<string,Skeleton>={
  U:(w,h,r)=>`M0 0V${h-r}${turn(r,r,h,0)}H${w-r}${turn(r,w,h-r,0)}V0`,
  V:(w,h)=>`M0 0L${w/2} ${h}L${w} 0`,
  W:(w,h)=>`M0 0L${w*.27} ${h}L${w/2} 0L${w*.73} ${h}L${w} 0`,
+ Y:(w,h)=>`M0 0L${w/2} ${h*.56}L${w} 0M${w/2} ${h*.5}V${h}`,
  '-':(w,h)=>`M0 ${h/2}H${w}`,'/':(w,h)=>`M0 ${h}L${w} 0`,
  '.':(w,h)=>`M${w/2} ${h-.01}V${h}`,
  0:(w,h,r)=>LETTERS.O(w,h,r),
@@ -73,7 +74,7 @@ export function squareType(c:CanvasRenderingContext2D,letters:Letter[],[top,bott
   c.save()
   c.translate((from+stem/2)/k,-h/2)
   // Open ends reach the edges of the letter.
-  c.lineCap='IHTNMAWLFEPRKU14/-.'.includes(letter)?'square':'butt'
+  c.lineCap='IHTNMAWLFEPRKUY14/-.'.includes(letter)?'square':'butt'
   c.stroke(new Path2D(draw(w,h,Math.min(h*.24,w/2.2))))
   c.restore()
  }

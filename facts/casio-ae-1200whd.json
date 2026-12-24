@@ -1,0 +1,16 @@
+{
+ "reference": "AE-1200WHD-1A",
+ "size": {"width": 42.1, "length": 45, "height": 12.5},
+ "estimated": ["band end"],
+ "band": [23.6, 17.4],
+ "clasp": {"kind": "bracelet", "buttons": false, "source": "https://www.watch.co.uk/casio-silver-digital-watch-with-stainless-steel-bracelet-ae-1200whd-1avef.htm"},
+ "front": {
+  "url": "https://cdn11.bigcommerce.com/s-e31c8/images/stencil/original/products/2643/22565/AE-1200WHD-1AJF__83849.1757010177.jpg",
+  "face": [14, 13.3],
+  "reading": {"tens": "1", "hours": "0", "minutes": "08", "seconds": "36", "month": " 6", "day": "30", "pm": "PM", "dial": "\ue032\ue108\ue224"},
+  "x": 596.7, "y": 866.7, "scale": 26.6
+ },
+ "accepted": [
+  {"check": "outline", "near": "crown side, 21 mm below", "upTo": 2.9, "why": "The far side of the closed bracelet stands behind the lug in the photo."}
+ ]
+}

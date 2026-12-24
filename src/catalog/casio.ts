@@ -54,5 +54,23 @@ export const casio: WatchEntry[] = [
   case: [45.4, 48.5, 11.8],
   pinionHeight: 9.9,
   beatRate: 3600
+ },
+ {
+  id: 'casio-ae-1200whd',
+  model: 'royale',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'AE-1200WHD World Time',
+  label: 'AE-1200WHD “Casio Royale” · 42 mm',
+  title: 'Casio “Royale” AE-1200WHD',
+  caption: 'Casio Royale',
+  price: 55,
+  reference: 'AE-1200WHD-1A · AE1200WHD-1A',
+  size: '42.1 mm',
+  material: 'Resin and steel',
+  metal: 'silver resin and steel',
+  case: [42.1, 45.3, 12.5],
+  pinionHeight: 9.85,
+  beatRate: 3600
  }
 ]
