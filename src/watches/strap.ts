@@ -106,8 +106,8 @@ export interface StrapSpec {
 }
 /** A strap from a mold, with a flat back and square flanks. S runs in mm from the case, X across. */
 export interface Resin {
- /** Height added to the top, in mm. */
- relief:(x:number,s:number)=>number
+ /** Height added to the top, in mm, on the half with the buckle (`twelve`) or on the other. */
+ relief:(x:number,s:number,twelve:boolean)=>number
  /** Places along the strap with a step in the relief or the outline, which need more points. */
  steps?:number[]
  /** Half of the width, when it does not narrow evenly from `width` to `buckleWidth`. */
@@ -178,7 +178,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
   side.userData.path=path
   // The buckle half stops at the bar that the pin turns on.
   const end=twelve?length-(deployant?7.4:5):length+tail
-  if(resin)put(side,molded(resin,thick,end,half,place),spec.material)
+  if(resin)put(side,molded(resin,thick,end,half,place,twelve),spec.material)
   else put(side,strip(end,twelve?90:150,72,(u,s,turn)=>{
    const a=-u*tau,c=cos(a),d=sin(a),thin=lerp(1,.82,smoothstep(s,length*.6,length))
    const x=sign(c)*pow(abs(c),round*.86),flat=sign(d)*pow(abs(d),round*1.14)
@@ -216,7 +216,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
   }
   const row=holes?Array.from({length:holes.before+holes.after+1},(_,i)=>6.5+(i-holes.before)*holes.pitch):[-19.5,-13,6.5]
   if(!twelve||holes?.both)for(const at of row){
-   const s=length+at,high=resin?thick*.5+resin.relief(0,s)+.03:thick*.5*.82+.06,p=place(s,high),q=place(s+.5,high)
+   const s=length+at,high=resin?thick*.5+resin.relief(0,s,twelve)+.03:thick*.5*.82+.06,p=place(s,high),q=place(s+.5,high)
    if(holes&&(s<16||s>end-3||twelve&&at>-26))continue
    const hole=holes?holes.shape():buckle.square?new T.PlaneGeometry(2.6,1.7):new T.CircleGeometry(.8,24)
    hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
@@ -230,7 +230,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
 }
 
 /** One closed skin of resin, from the case to the end of the strap. */
-function molded({relief,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s:number)=>number,place:(s:number,h:number)=>{y:number;z:number}){
+function molded({relief,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s:number)=>number,place:(s:number,h:number)=>{y:number;z:number},twelve:boolean){
  const at=new Set<number>([0,end])
  for(let s=.9;s<end-.3;s+=.9)at.add(s)
  for(const step of steps)for(let i=-4;i<=4;i++)at.add(clamp(step+i*.14,0,end))
@@ -239,7 +239,7 @@ function molded({relief,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s
  // Around the section: along the top, over one edge, back along the wrist and over the other edge.
  const TOP=56,ROLL=4,nx=TOP+4*ROLL+8+4,station:number[]=[]
  const section=(i:number,s:number):Pair=>{
-  const w=half(s),close=1-(1-clamp((end-s)/.45,0,1))**2,low=-thick/2,high=(x:number)=>max(low+.3,thick/2+relief(x,s)*close)
+  const w=half(s),close=1-(1-clamp((end-s)/.45,0,1))**2,low=-thick/2,high=(x:number)=>max(low+.3,thick/2+relief(x,s,twelve)*close)
   const point=():Pair=>{
    if(i<=TOP){const x=(2*i/TOP-1)*(w-edge);return [x,high(x)]}
    i-=TOP

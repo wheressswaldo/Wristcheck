@@ -19,6 +19,8 @@ export interface Front {
  face:number|[number,number]
  /** Where the seconds hand points in the photo, in degrees from its 12. */
  seconds?:number
+ /** What each field of a screen says in the photo, by its name, with an empty text for a sign that is off. */
+ reading?:Record<string,string>
  /** Lines fainter than this are left out. Raise it for a dial with a random texture, which no model can repeat. */
  grain?:number
  /** Hands that stand elsewhere in the photo than in the model: both directions in degrees from 12. Nothing is compared

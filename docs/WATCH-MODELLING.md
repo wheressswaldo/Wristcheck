@@ -32,9 +32,9 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 ### Step 3 — Build silhouette first, then details
 - Check recognisability with the brand name mentally hidden: verify case outline, bezel-to-dial ratio, lug sweep, crown/pusher profile, total height, and underside tuck before polishing micro-details.
 - Create `src/watches/models/<name>.ts` that exports `models`, a table from catalogue id to `(a, b) => Group`. Versions of one watch share a file. Start from the closest relative in section 4.
-- Add an entry to the file of its brand in [src/catalog/](../src/catalog/), and name the file of its builder in `model`. A new brand also needs a line in [catalog.ts](../src/catalog.ts). Give an accurate `pinionHeight` and `beatRate` (`28800`, `21600`, `'continuous'` or `null`), the `case` width, length and height, a `title` (the everyday name, brand first, on one line), the `metal` in plain words, and a `caption`, the name in the picker. The caption is the model without brand, size or color (`Datejust`), or the nickname if collectors really use one (`Batman`), in about 13 letters, 16 at most. The picker shows `size` and `price` below it, and the picture shows the color, so two watches may share a caption. Add the US retail `price` from the brand's own site, or the price at release if the watch is no longer made. Note the source in section 2 of [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md).
+- Add an entry to the file of its brand in [src/catalog/](../src/catalog/), and name the file of its builder in `model`. A new brand also needs a line in [catalog.ts](../src/catalog.ts), and a new `type` a name in `src/ui/watches.ts`. Give an accurate `pinionHeight` and `beatRate` (`28800`, `21600`, `3600` for quartz and digital, `'continuous'` or `null`), the `case` width, length and height, a `title` (the everyday name, brand first, on one line), the `metal` in plain words, and a `caption`, the name in the picker. The caption is the model without brand, size or color (`Datejust`), or the nickname if collectors really use one (`Batman`), in about 13 letters, 16 at most. The picker shows `size` and `price` below it, and the picture shows the color, so two watches may share a caption. Add the US retail `price` from the brand's own site, or the price at release if the watch is no longer made. Note the source in section 2 of [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md).
 - Paint textures only with `canvasTex`, and use seeded random numbers. Textures are freed two watches after they were worn and painted again when needed, so the same code has to give the same picture. A pattern that takes more than a tenth of a second goes in [pattern-math.ts](../src/watches/pattern-math.ts), and the model file exports `prepare` to have it made in the background.
-- Update the counts and lists in `tests/fit.test.mjs` and `tests/preview.mjs`. Make the thumbnail before you run `npm test`, which checks that it exists.
+- For a new brand, add it to the brand list in `tests/fit.test.mjs`. Make the thumbnail before you run `npm test`, which checks that it exists.
 
 ### Step 4 — Compare with the photos
 
@@ -157,6 +157,8 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets, some with a fixed first link or stud (`royalOakStud`): Oyster, Jubilee, President, riveted, Moonwatch, Grand Seiko, PRX, Royal Oak, Santos |
 | [strap.ts](../src/watches/strap.ts) | Leather and rubber straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `lining` colors the inside, `blackCalf` is a pebbled leather |
 | [nato.ts](../src/watches/nato.ts) | `buildNato` for a NATO strap that runs behind the case, with `webbing` for woven nylon and `strapLeather` for its leather parts |
+| [digital.ts](../src/watches/digital.ts) | `buildScreen` for liquid crystal: rows of digits or letters and signs such as PM, which the app keeps at the time |
+| [square-type.ts](../src/watches/square-type.ts) | The wide square capitals on Casio's faces, from the measured edges of each letter |
 | [sunray.ts](../src/watches/sunray.ts), [dial-print.ts](../src/watches/dial-print.ts) | `sunray` for a brushed dial whose shine moves with the light, with an optional plain centre. `spaced` prints a word from the measured edges of each letter in `capitals` |
 | [cartier.ts](../src/watches/cartier.ts), [monogram.ts](../src/watches/monogram.ts), [tapisserie.ts](../src/watches/tapisserie.ts) | Cartier dials, the `AP` monogram and the squares of a Royal Oak |
 | [deployant.ts](../src/watches/deployant.ts) | The folding steel of a deployant on a strap, and Vacheron's buckle |
@@ -172,7 +174,12 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Round dress watch on leather | `calatrava.ts`, `fiftysix.ts` (deployant) |
 | Field or pilot watch, or any watch on a NATO strap | `khakifield.ts` |
 | Rectangular or square case | `tank.ts`, `santos.ts` |
+| Digital watch in resin | `f91w.ts` |
 | Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts` |
+
+**Digital watches.** Give `buildScreen` each row with its lower left corner and the width, height, stroke, gap and slant of a digit, measured on a straightened photo. The panel, window, glass and print belong to the watch. `SAYS` holds what the usual rows show. The default is Sunday, June 30, 10:10, and Local time also sets the real day and date. The digits of a switched watch run through the minutes as when a button is held. A change redraws only the box of its row, so keep every row in its own field. Put the panel about 0.6 mm under the print: deeper ones hide the lower digits when the wrist tilts. Name the group of side buttons `buttons`, so that they do not count toward the width.
+
+**Resin.** `blackResin` has a grain of 8 mm per tile. Set the UVs of case parts in mm for it, as `mold` in `f91w.ts` does. Turn each flat face of a pad outward from the pad's own middle, or its end faces vanish and skin shines through.
 
 **Wrist size.** Build the band inside `fitBand(root, a, b, build)`. The app then calls `refit` for a new wrist size and rebuilds the band alone. Nothing outside that callback may depend on `a` or `b`.
 
@@ -275,7 +282,7 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | `npm test` | Catalogue structure, counts and unique IDs, valid `pinionHeight` and `beatRate`, one thumbnail per watch, limits and direction of wrist rotation, and wrist circumference. |
 | `npm run build` | TypeScript compilation (`tsc --noEmit`) and production Vite bundle (`dist/`). |
 | `node tests/preview.mjs` | Run `npm run build` first. Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. |
-| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. All watches take about four minutes without a graphics card. |
+| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. All watches take about three minutes without a graphics card. |
 | `node tests/validity.mjs` | Plants faults in good watches and expects the checks to find each one. Run it after a change to `scripts/checks/`. |
 | `node scripts/review-watches.mjs --watch <id>` | Generates `reviews.local/<id>-*/dial.png`, `fit.png`, and `review.md` (**Pending comparison**) and checks the built 3D mesh for a live `seconds-hand` (when `beatRate !== null`), finite vertex positions (no `NaN`), and non-negative scales. |
 | `node scripts/review-watches.mjs --look <id> <view …>` | Close-ups from a product photo's distance, in any scene, with or without the arm. |
@@ -291,6 +298,7 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | Sizes | Width, length, height and both ends of the band with the facts. |
 | Photo | Outline, face, small print, positions, hue and brightness with the front photo, and marks that only one of the two has. It compares the direction of lines in squares of 3 and 2 mm, so light and reflections do not matter. |
 | Hands | The seconds hand runs free all the way round. Every small hand has a scale in the facts and points into it. |
+| Screen | Every segment, all lit at once, is free to see, has its panel behind it and touches no other row. |
 | Fit | Skin through gaps, the band through the lugs, and parts in the wrist, at 13, 17 and 22 cm. |
 | Build | Floating parts, lume under metal, parts through the crystal, flickering surfaces, wrong normals, `Math.random`, triangles, parts and textures. |
 | Clasp | The kind of clasp, its folds and its buttons match the facts. A strap whose clasp nobody looked up gets a LOOK. |
@@ -318,6 +326,7 @@ It does not see the profile, the shape of the clasp, caseback and engraving, jag
 - `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt. `under` is how far a strap behind the case lifts it, and is left out of the height.
 - `clasp` is how the real watch is fastened: `kind` is `buckle`, `deployant` or `bracelet`, `folds` is 1 or 2 for a deployant, `buttons` says whether buttons release it, and `source` is where you read it. Every strap needs it.
 - `front` is a straight-on photo of the exact reference. `face` is how far print and markers reach from the pinion, as a radius or as half the width and height. `seconds` is where the seconds hand points in the photo, in degrees from 12. Then run `--locate <id>` once, which finds the pinion and the scale and saves them. Check that the scale agrees with your own measurement.
+- `reading` in `front` says what each row of a screen shows in the photo, by its name in `buildScreen`, and an empty text for a sign that is off: `{"hours": "13", "pm": ""}`. It takes the place of `seconds`.
 - `hands` in `front` lists the directions of other central hands that stand elsewhere in the photo than in the model. `grain` leaves out faint lines on a dial with a random texture.
 - `dials` lists every small hand with its own pivot: where its scale starts and ends clockwise from 12, measured on the photo, and where the hand points there. The model's hand is turned to match, so the whole scale is compared.
 - `skip` in `front` leaves out a circle. Use it only for something that no model could show. A circle over the power reserve of the Grand Seikos once hid a scale that ended 16° too early.

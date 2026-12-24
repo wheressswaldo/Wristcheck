@@ -115,7 +115,7 @@ function install({lens,bare}){
   const {radii}=await import('/src/fit.ts')
   await window.shot(id,17,64,['',0,0,64])
   const watch=viewer.scene.getObjectByName('watch')
-  if(ticking&&!watch.getObjectByName('seconds-hand'))throw Error('Missing seconds-hand for '+id)
+  if(ticking&&!watch.getObjectByName('seconds-hand')&&!watch.getObjectByName('screen-seconds'))throw Error('Missing seconds-hand or a screen with seconds for '+id)
   for(const name of ['band-12','band-6','clasp'])if(!watch.getObjectByName(name))throw Error('Missing '+name+' for '+id)
   watch.traverse(o=>{
    const at=' in '+id+': '+(o.name||o.type),position=o.geometry?.attributes.position

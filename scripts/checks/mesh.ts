@@ -13,7 +13,7 @@ interface Part {
  mesh:T.Mesh
  name:string
  line:string[]
- zone:'case'|'band'|'clasp'|'seconds'|'glass'
+ zone:'case'|'band'|'clasp'|'seconds'|'glass'|'screen'
  position:Float32Array
  normal:Float32Array
  index:ArrayLike<number>
@@ -36,7 +36,7 @@ function read(watch:T.Object3D){
   parts.push({
    mesh:o,position,normal,line,name:line[0]??'part of the case',
    index:o.geometry.index?.array??Uint32Array.from({length:p.count},(_,i)=>i),
-   zone:line.includes('clasp')?'clasp':line.includes('band')?'band':line.includes('seconds-hand')?'seconds':glass?'glass':'case'
+   zone:line.includes('clasp')?'clasp':line.includes('band')?'band':line.includes('seconds-hand')?'seconds':line.includes('screen')?'screen':glass?'glass':'case'
   })
  })
  return parts
@@ -121,7 +121,7 @@ export const clock=(x:number,y:number)=>((round(Math.atan2(x,y)/pi*6)+11)%12+1)+
 
 /** What the animation and the wrist size slider need from every watch. */
 function structure(watch:T.Object3D,ticking:boolean,report:Report){
- const missing=['band-12','band-6','clasp',...ticking?['seconds-hand']:[]].filter(name=>!watch.getObjectByName(name))
+ const missing=['band-12','band-6','clasp',...ticking&&!watch.getObjectByName('screen-seconds')?['seconds-hand']:[]].filter(name=>!watch.getObjectByName(name))
  if(missing.length)report.fail('structure','Missing '+missing.join(', '))
  if(typeof watch.userData.refit!=='function')report.fail('structure','The band cannot be fitted to another wrist')
  for(const name of ['band-12','band-6']){
@@ -154,12 +154,12 @@ function sizes(parts:Part[],{size,under=0,band,tolerance={},estimated=[]}:Facts,
  const box=new T.Box3(),v=new T.Vector3()
  let left=0
  let top=0
- for(const {zone,position:p} of parts)if(zone==='case'||zone==='glass')for(let i=0;i<p.length;i+=3){
+ for(const {zone,line,position:p} of parts)if(zone==='case'||zone==='glass')for(let i=0;i<p.length;i+=3){
   box.expandByPoint(v.fromArray(p,i))
   // The crystal near the middle, so that a date lens does not count.
   if(hypot(p[i],p[i+1])<6)top=max(top,p[i+2])
-  // The crown is on the other side.
-  left=max(left,-p[i])
+  // The crown is on the other side. Buttons do not count either.
+  if(!line.includes('buttons'))left=max(left,-p[i])
  }
  const found={width:2*left,length:box.max.y-box.min.y,height:max(top,...parts.filter(p=>p.zone==='case').map(({position:p})=>{
   let z=0
@@ -262,6 +262,30 @@ function sweep(watch:T.Object3D,parts:Part[],name:HandName,report:Report){
   }
  }
  if(worst.depth)report.above(label,worst.depth,[.02,.06],`The ${label} runs ${worst.depth.toFixed(2)} mm into ${worst.what} at ${place(worst.x,worst.y)}`)
+}
+
+/** Every segment of a screen has to be free to see, on its panel and clear of the other fields. */
+function screen(watch:T.Object3D,report:Report){
+ const fields=watch.getObjectByName('screen')?.children??[]
+ if(!fields.length)return
+ for(const field of fields)(field.userData.write as (text:string)=>void)('8'.repeat(12))
+ const parts=read(watch),all=new Relief(above(),24,.06),cover=new Relief(above(),24,.06),owner=new Int16Array(all.n**2).fill(-1)
+ const names:string[]=[],shared=new Uint8Array(all.n**2)
+ parts.forEach((part,id)=>{
+  if(part.zone==='case')cover.draw(part,id)
+  if(part.zone!=='screen')return
+  names[id]=part.name.replace('screen-','')
+  all.draw(part,id,(cell,z)=>{
+   if(owner[cell]>=0&&owner[cell]!==id)shared[cell]=1
+   owner[cell]=id;all.height[cell]=z
+  })
+ })
+ const hidden=all.patches(cell=>owner[cell]>=0&&cover.height[cell]>all.height[cell])[0]
+ if(hidden)report.above('screen',hidden.area,[.03,.15],`A part of the watch covers ${hidden.area.toFixed(2)} mm² of the ${names[owner[hidden.cells[0]]]} on the screen`)
+ const loose=all.patches(cell=>owner[cell]>=0&&all.height[cell]-cover.height[cell]>.6)[0]
+ if(loose)report.above('screen',loose.area,[.03,.15],`The ${names[owner[loose.cells[0]]]} on the screen have no panel behind them`)
+ const twice=all.patches(cell=>!!shared[cell])[0]
+ if(twice)report.above('screen',twice.area,[.03,.15],`Two fields of the screen overlap at ${place(twice.x,twice.y)}`)
 }
 
 /** Still parts are joined into few meshes. This takes them apart again, by the points that they share. */
@@ -504,6 +528,7 @@ export function checkMesh(watch:T.Object3D,ticking:boolean,facts:Facts|null,repo
  layers(parts,report)
  for(const name of HANDS)sweep(watch,parts,name,report)
  dials(parts,facts?.dials,report)
+ screen(watch,report)
  lume(parts,report)
  floating(parts,report)
  weight(parts,report)

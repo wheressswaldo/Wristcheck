@@ -7,7 +7,7 @@ import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.t
 import {presets} from '../src/environments.ts'
 import {WATCHES,WIDTHS,brands,findWatches,knownWatch,sizesOf,typesForBrand,watchesFor} from '../src/catalog.ts'
 test('catalog organizes watches by brand -> type -> watch',()=>{
- assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe','Vacheron Constantin','Hamilton'])
+ assert.deepEqual(brands(),['Rolex','Tissot','Cartier','Omega','Tudor','Audemars Piguet','Grand Seiko','Patek Philippe','Vacheron Constantin','Hamilton','Casio'])
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Dress','GMT','Chronograph'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])
@@ -21,6 +21,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(typesForBrand('Vacheron Constantin'),['Dress'])
  assert.deepEqual(typesForBrand('Hamilton'),['Field'])
  assert.equal(new Set(WATCHES.map(w=>w.id)).size,WATCHES.length)
+ assert.deepEqual(typesForBrand('Casio'),['Digital'])
  assert.deepEqual(watchesFor('Rolex','Dress').map(w=>w.reference),[
   '126234-0051','126334-0002','126200-0002','126300-0011','128238-0008','228235-0025'
  ])
@@ -38,7 +39,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
   }
   assert.ok(Number.isInteger(w.price)&&w.price>0,w.id+' missing price')
   assert.ok(w.pinionHeight>5 && w.pinionHeight<14)
-  assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===21600 || w.beatRate===28800)
+  assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===3600 || w.beatRate===21600 || w.beatRate===28800)
  }
  const thumbs=readdirSync('public/watches').filter(f=>f.endsWith('.webp')).sort()
  assert.deepEqual(thumbs,WATCHES.map(w=>w.id+'.webp').sort())

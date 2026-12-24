@@ -1,7 +1,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {preview} from 'vite'
-import {WATCHES,WIDTHS} from '../src/catalog.ts'
+import {WATCHES,WIDTHS,findWatches} from '../src/catalog.ts'
 // Set VIEW_URL to test a running site, SCENES=1 to picture every scene as well, and
 // ONLY=desktop or ONLY=phone to run one half.
 const server=process.env.VIEW_URL?null:await preview({preview:{host:'127.0.0.1',port:4173}})
@@ -110,7 +110,7 @@ async function desktop(){
  assert.equal(await size.innerText(),'22–36 mm')
  assert.equal(await tiles(),3)
  await brand.selectOption('')
- assert.equal(await tiles(),7)
+ assert.equal(await tiles(),findWatches('','',[22,36]).length)
  await picture('desktop-filters')
  // The ends meet, and come apart again the way they are pulled
  await slide(0,1)

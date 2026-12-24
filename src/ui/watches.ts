@@ -17,7 +17,7 @@ export function fitName(){
 }
 /** Catalogue types as people who don't collect watches would say them. */
 const KINDS:Record<string,string>={
- Diver:'dive watch',Dress:'dress watch',GMT:'travel watch',Chronograph:'chronograph',Sport:'sports watch'
+ Diver:'dive watch',Dress:'dress watch',GMT:'travel watch',Chronograph:'chronograph',Sport:'sports watch',Digital:'digital watch'
 }
 /** Name, description and fit of the watch being worn, with its other sizes. */
 export function describe(choose:(watch:WatchEntry)=>void){

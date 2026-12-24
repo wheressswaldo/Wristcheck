@@ -56,6 +56,11 @@ async function validate({id,ticking,facts,photo,locating,entry}){
   if(to===undefined)unknown.push({x:hand.x,y:hand.y,length:hand.length,angle:hand.angle})
   else back.push(turnHand(watch,hand,to))
  }
+ // A screen says what it says in the photo.
+ for(const field of watch.getObjectByName('screen')?.children??[]){
+  const text=facts?.front?.reading?.[field.name.replace('screen-','')]
+  if(text!==undefined)field.userData.write(text)
+ }
  const model=await P.renderFront(viewer,facts?.front?.seconds,SPAN)
  for(const undo of back)undo()
  let picture

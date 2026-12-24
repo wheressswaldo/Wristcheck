@@ -1,0 +1,15 @@
+{
+ "reference": "F-91W-1",
+ "size": {"width": 35.2, "length": 38.2, "height": 8.5},
+ "estimated": ["band end"],
+ "band": [22, 18.4],
+ "clasp": {"kind": "buckle", "source": "https://straphabit.com/en-gb/blogs/straphabit-reviews/the-worlds-best-selling-watch-reviewed-casio-f91w-1cr"},
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0278/9723/3501/files/Casio-F91W--8.jpg",
+  "face": [12.6, 10.6],
+  "tilted": true,
+  "reading": {"hours": "13", "minutes": "40", "seconds": "18", "weekday": "WE", "date": "29", "pm": ""},
+  "skip": [{"at": [-5.7, 1.1, 1.3], "why": "The photo shows 24-hour time and its sign."}],
+  "x": 1051, "y": 686.5, "scale": 23.25
+ }
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {Clock,HANDS,secondsToday} from '../src/clock.ts'
+import {Clock,HANDS,POSED_READING,secondsToday} from '../src/clock.ts'
 import {correction,narrow,untilChange} from '../src/time.ts'
 
 const TAU=2*Math.PI
@@ -83,3 +83,21 @@ test('a few answers in whole seconds find how far a clock is off',()=>{
  assert.equal(correction([-80,40]),0)
 })
 test('midnight is zero',()=>assert.equal(secondsToday(new Date(2026,0,2).getTime()),0))
+
+test('a screen reads ten past ten, runs to the time of the viewer and stays there',()=>{
+ const {clock,at}=clockAt(22,58,30),read=()=>{const {hours,minutes,seconds}=clock.reading(at.now);return [hours,minutes,seconds]}
+ assert.deepEqual(clock.reading(0),POSED_READING)
+ at.now=30000
+ assert.deepEqual(read(),[10,10,7])
+ clock.set(true,at.now,true)
+ let before=read()
+ while(clock.turning(at.now)){
+  at.now+=16
+  const now=read(),step=((now[0]-before[0])*60+now[1]-before[1]+360*3)%720-360
+  assert.ok(step>=0&&step<12,'the digits jump by '+step+' minutes')
+  before=now
+ }
+ assert.deepEqual(read(),[22,58,Math.floor(30+at.now/1000)%60].map((v,i)=>i===1?58+Math.floor((30+at.now/1000)/60):v))
+ clock.set(false,at.now,false)
+ assert.deepEqual(read().slice(0,2),[10,10])
+})

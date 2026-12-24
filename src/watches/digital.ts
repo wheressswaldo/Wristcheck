@@ -59,15 +59,14 @@ const LIT:Record<string,string>={
 
 /** The nine segments of one place. */
 function segments({width:w,height:h,stroke:s,gap=.08}:Field):Record<string,Pair[]>{
- const m=h/2,e=gap*.7,u=gap/2
- // Upper left. The others are its mirror images.
- const f:Pair[]=[[0,h-e-s*.35],[s*.35,h-e-s*.35-u],[s,h-s-e-u],[s,m+s/2+u],[0,m+u]]
- f.splice(0,2,[0,h-s*.55],[s*.42,h-s*.42-e])
+ const m=h/2,u=gap/2
+ // Upper left. The others are its mirror images. It meets the top in a slanted cut.
+ const f:Pair[]=[[0,h-s*.4],[s*.14,h-s*.18],[s,h-s-gap*.7],[s,m+s/2+u],[0,m+u]]
  const flip=(p:Pair[],x:boolean,y:boolean)=>{
   const q=p.map(([a,b]):Pair=>[x?w-a:a,y?h-b:b])
   return x===y?q:q.reverse()
  }
- const a:Pair[]=[[s*.42+e,h],[s+e-u,h-s],[w-s-e+u,h-s],[w-s*.42-e,h]]
+ const a:Pair[]=[[s*.2+gap*.7,h],[s+gap*.6,h-s],[w-s-gap*.6,h-s],[w-s*.2-gap*.7,h]]
  const post=.5*s+gap
  return {
   a,d:flip(a,false,true),f,b:flip(f,true,false),e:flip(f,false,true),c:flip(f,true,true),
@@ -107,9 +106,9 @@ function shapes(all:Pair[][],material:T.Material){
 }
 
 /** The dark blue-grey of a segment that is on. */
-export const lcdInk=sharedStd({color:0x141d22,roughness:.5,envMapIntensity:.3})
+export const lcdInk=sharedStd({color:0x0d1418,roughness:.7,envMapIntensity:.3})
 /** The grey-green reflector behind the segments. */
-export const lcdPanel=sharedStd({color:0x9da39c,roughness:.62,envMapIntensity:.5})
+export const lcdPanel=sharedStd({color:0xa2a59e,roughness:.62,envMapIntensity:.5})
 
 /**
  * The segments of a screen, at height `z`. The app keeps them at the time through `userData.show`.
