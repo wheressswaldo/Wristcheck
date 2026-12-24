@@ -102,12 +102,14 @@ export interface StrapSpec {
  /** Holes at an even distance. One lies under the pin, with `before` toward the case and `after` toward the tip. */
  holes?:{pitch:number;before:number;after:number;shape:()=>T.BufferGeometry;/** The buckle half has the same ones. */both?:boolean}
  /** Loops for the tail, from the end of the buckle half to the middle of each. A resin one is `thick`. */
- keepers?:{at:number;length:number;thick?:number;slot?:Pair}[]
+ keepers?:{at:number;length:number;thick?:number;slot?:Pair;/** Round holes, as X and the way along from the middle. */dots?:{r:number;at:Pair[]}}[]
 }
 /** A strap from a mold, with a flat back and square flanks. S runs in mm from the case, X across. */
 export interface Resin {
  /** Height added to the top, in mm, on the half with the buckle (`twelve`) or on the other. */
  relief:(x:number,s:number,twelve:boolean)=>number
+ /** Height by which the back is hollow under a wave. */
+ hollow?:(x:number,s:number,twelve:boolean)=>number
  /** Places along the strap with a step in the relief or the outline, which need more points. */
  steps?:number[]
  /** Half of the width, when it does not narrow evenly from `width` to `buckleWidth`. */
@@ -200,7 +202,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    for(let i=0;i<uv.count;i++)uv.setXY(i,(i%9)/8,uv.getY(i)*length/12)
    put(side,g,lining)
   }
-  if(twelve&&spec.keepers)for(const {at,length:long,thick:wall=.6,slot} of spec.keepers)keeper(side,path,length-at,long,wall,last+.3,thick,slot,buckle.loop??spec.material)
+  if(twelve&&spec.keepers)for(const {at,length:long,thick:wall=.6,slot,dots} of spec.keepers)keeper(side,path,length-at,long,wall,last+.3,thick,slot,buckle.loop??spec.material,dots)
   else if(twelve)for(const at of [13,20]){
    // Keepers hold both layers together.
    const s0=length-at,loop=grid(64,6,(u,v)=>{
@@ -230,7 +232,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
 }
 
 /** One closed skin of resin, from the case to the end of the strap. */
-function molded({relief,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s:number)=>number,place:(s:number,h:number)=>{y:number;z:number},twelve:boolean){
+function molded({relief,hollow,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s:number)=>number,place:(s:number,h:number)=>{y:number;z:number},twelve:boolean){
  const at=new Set<number>([0,end])
  for(let s=.9;s<end-.3;s+=.9)at.add(s)
  for(const step of steps)for(let i=-4;i<=4;i++)at.add(clamp(step+i*.14,0,end))
@@ -239,19 +241,19 @@ function molded({relief,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s
  // Around the section: along the top, over one edge, back along the wrist and over the other edge.
  const TOP=56,ROLL=4,nx=TOP+4*ROLL+8+4,station:number[]=[]
  const section=(i:number,s:number):Pair=>{
-  const w=half(s),close=1-(1-clamp((end-s)/.45,0,1))**2,low=-thick/2,high=(x:number)=>max(low+.3,thick/2+relief(x,s,twelve)*close)
+  const w=half(s),close=1-(1-clamp((end-s)/.45,0,1))**2,low=-thick/2,under=(x:number)=>hollow?.(x,s,twelve)??0,high=(x:number)=>max(low+.3,thick/2+relief(x,s,twelve)*close)
   const point=():Pair=>{
    if(i<=TOP){const x=(2*i/TOP-1)*(w-edge);return [x,high(x)]}
    i-=TOP
    const roll=(k:number,side:1|-1,up:boolean):Pair=>{
     const a=k/ROLL*pi/2,x=side*(w-edge+edge*sin(a)),top=high(side*(w-edge))
-    return [x,up?top-min(edge,(top-low)/2)*(1-cos(a)):low+.35*(1-cos(a))]
+    return [x,up?top-min(edge,(top-low)/2)*(1-cos(a)):low+under(side*(w-edge))+.35*(1-cos(a))]
    }
    if(i<=ROLL)return roll(i,1,true)
    i-=ROLL+2
    if(i<=ROLL)return i<0?[w,lerp(roll(ROLL,1,true)[1],low+.35,.5)]:roll(ROLL-i,1,false)
    i-=ROLL
-   if(i<8)return [(1-i/4)*(w-edge),low]
+   if(i<8){const x=(1-i/4)*(w-edge);return [x,low+under(x)]}
    i-=8
    if(i<=ROLL)return roll(i,-1,false)
    i-=ROLL+2
@@ -272,7 +274,7 @@ function molded({relief,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s
  return g
 }
 /** A solid loop round both layers, with an optional slot across its top. */
-function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:number,inner:number,thick:number,slot:Pair|undefined,material:T.Material){
+function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:number,inner:number,thick:number,slot:Pair|undefined,material:T.Material,dots?:{r:number;at:Pair[]}){
  // From the inside of one end over the outside to the inside of the other.
  const r=min(.45,wall/2),rows:Pair[]=[[-1,0],[-1,wall-r],...[1,2,3].map((k):Pair=>[-1+(1-cos(k*pi/6))*2*r/long,wall-r+r*sin(k*pi/6)]),[-.4,wall],[0,wall]]
  const profile=[...rows,...rows.slice(0,-1).reverse().map(([a,h]):Pair=>[-a,h])]
@@ -287,10 +289,13 @@ function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:num
  const {uv}=loop.attributes
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*8,uv.getY(i)*long/8)
  put(side,still(loop),material)
- if(!slot)return
- const h=top+wall*corner+.02,p=path.above(middle,h),q=path.above(middle+.5,h),hole=slotShape(...slot)
- hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
- put(side,still(hole),MAT.darkVoid,0,p.y,p.z)
+ const cut=(hole:T.BufferGeometry,x:number,along:number)=>{
+  const h=top+wall*corner+.02,p=path.above(middle+along,h),q=path.above(middle+along+.5,h)
+  hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
+  put(side,still(hole),MAT.darkVoid,x,p.y,p.z)
+ }
+ if(slot)cut(slotShape(...slot),0,0)
+ for(const [x,along] of dots?.at??[])cut(new T.CircleGeometry(dots!.r,24),x,along)
 }
 /** A hole with round ends, `w` across the strap and `h` along it. */
 export function slotShape(w:number,h:number){

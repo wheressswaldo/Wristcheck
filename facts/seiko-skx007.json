@@ -1,0 +1,48 @@
+{
+ "reference": "SKX007K1",
+ "size": {
+  "width": 41,
+  "length": 45.5,
+  "height": 13.25
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  22,
+  20
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://longislandwatch.com/products/seiko-skx007k1-watch-skx007k1"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0278/9723/3501/files/Seiko_SKX007_Divers_200m_42.5_Black__108.png?v=1747339459",
+  "tilted": true,
+  "face": 14.3,
+  "seconds": 74.3,
+  "hands": [
+   59.1,
+   297.4,
+   305.2,
+   62.6
+  ],
+  "x": 750,
+  "y": 840,
+  "scale": 30
+ },
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "8 o'clock",
+   "upTo": 9,
+   "why": "A window reflects in the edge of the crystal in the photo and hides the minute track."
+  },
+  {
+   "check": "detail",
+   "near": "5 o'clock",
+   "upTo": 6,
+   "why": "The same reflection."
+  }
+ ]
+}

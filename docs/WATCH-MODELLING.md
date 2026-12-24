@@ -14,6 +14,7 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 - **Cover every part before you model it.** Collect: straight-on front (2000 px or more), dial macro, 9 o'clock profile, crown side, three-quarter from above and from below, first links, clasp closed and open, clasp engraving, caseback, and one wrist shot. A part without a photo is a guess, so write it down as one.
 - **Keep a photo index.** Save the photos in one local folder with a short README: what each file shows, its exact reference, its source link, and for the front photo the pinion position and pixels per mm. Mark photos of sibling models and use them for shape hints only. Dealer and auction sites often show macros that the maker does not.
 - **Product pages hold more than they show.** Tissot, Grand Seiko, Rolex and Patek link the front, profile, back and details as separate files in the page source. A picture of the head without its bracelet shows the end of the case, which no other view does. Dealers that run on Shopify list every full-size photo of a product at its address with `.json` added. Casio's photos lose their size limit when the `.transform/…` ending is removed.
+- **No straight-on photo?** Discontinued watches often have only oblique ones. `python3 scripts/straighten.py` turns a sharp oblique photo into a straight one from a few marks that lie on circles (markers on the dial, bars on the bezel), and corrects bezel and dial apart. Save the result as `reviews.local/photos/<id>.png`, set `tilted` in `front`, and write the marks in the catalogue.
 - **Reject mismatched photos.** Verify the date position, seconds hand, bezel markings, and dial text before measuring from any image; search results routinely mix up references and complications. Keep working photos in `reviews.local/` or name them `*.local.*`, which git ignores.
 
 ### Step 2 — Measure before modelling
@@ -131,6 +132,7 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
 - **Straps.** Use `buildStrap` with `new BandPath(wristCurve(a, b, y, z, clearance))` between lugs, or `integratedCurve` when the strap continues the case. Set the width at lugs and buckle, thickness, padding, `round` (small values give flat faces) and `rolled` for the loop around the spring bar. See `calatrava.ts` for grained leather, `tank.ts` for calf on a rectangular case and `prx.ts` for textured rubber.
 - **Check that nothing pokes through.** The first link needs room inside the lugs. Look at the side of each lug at all three wrist sizes, and at the pin or screw in it.
 - **Ends that slope.** An integrated case often falls away before the bracelet starts, and the first link enters it through a notch. Measure where the flat top ends and how far the tip drops. A band that starts at the crease looks too high from the side.
+- **A molded strap that fills the space between the lugs** is held level by the bar. Start the path under the bezel, lead it straight through the bar, and only then let it bend, or a small wrist shows the bar. See `root` in `skx.ts`.
 - **Taper.** Many integrated bracelets lose most of their width in the first four or five links and then stay level. Measure the width at every joint in the photo.
 - **Solid end links.** The end link starts hidden under the bezel (`start`) and follows the lugs (`top`) before it bends down to the first link. It has to fill the space between the lugs at every wrist size, with no skin showing from the strap end.
 - **Staggered rows.** `buildBracelet` clips each row to the band, so a row that trails by half a link starts and ends with a half link. Set `lag` on the column instead of writing another loop.
@@ -155,7 +157,8 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [merge.ts](../src/watches/merge.ts) | `mergeWatch` runs on every finished watch and joins its unnamed still parts by material, and those of each hand, to save draw calls. Name a part that has to move or be found later, or it is merged |
 | [bracelet.ts](../src/watches/bracelet.ts) | `buildBracelet` for rows of links, `buildPlates` for links that span the full width |
 | [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets, some with a fixed first link or stud (`royalOakStud`): Oyster, Jubilee, President, riveted, Moonwatch, Grand Seiko, PRX, Royal Oak, Santos |
-| [strap.ts](../src/watches/strap.ts) | Leather, rubber and molded resin straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `lining` colors the inside, `blackCalf` is a pebbled leather. For resin, `resin.relief` (which also says whether it is the buckle half) gives the ribs and grooves, `resin.half` a free outline and `resin.steps` the places that need more points; `holes`, `keepers` and `tail` replace the leather defaults, and `blackResin` is the material |
+| [strap.ts](../src/watches/strap.ts) | Leather, rubber and molded resin straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `lining` colors the inside, `blackCalf` is a pebbled leather. For resin, `resin.relief` (which also says whether it is the buckle half) gives the ribs and grooves, `resin.half` a free outline and `resin.steps` the places that need more points; `holes`, `keepers` and `tail` replace the leather defaults, and `blackResin` is the material. `resin.hollow` lifts the back under a wave, and `dots` puts round holes in a keeper |
+| [seiko-diver.ts](../src/watches/seiko-diver.ts) | Case, bezel, dial, hands and wordmark of the 42.5 mm Seiko divers (SKX007, Seiko 5 Sports 5KX) |
 | [nato.ts](../src/watches/nato.ts) | `buildNato` for a NATO strap that runs behind the case, with `webbing` for woven nylon and `strapLeather` for its leather parts |
 | [digital.ts](../src/watches/digital.ts) | `buildScreen` for liquid crystal: rows of digits or letters and signs such as PM, which the app keeps at the time |
 | [square-type.ts](../src/watches/square-type.ts) | The wide square capitals on Casio's faces, from the measured edges of each letter |
@@ -169,6 +172,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Closest relative | Start from |
 | --- | --- |
 | Round diver or GMT, rotating bezel with ceramic insert and pip | `submariner.ts`, `blackbay.ts` |
+| Seiko diver, or a round case with the crown at 4 o'clock (`outline` in `seiko-diver.ts`) | `skx.ts` |
 | Round sport or dress watch on a bracelet | `datejust.ts`, `grandseiko.ts` |
 | Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
 | Round dress watch on leather | `calatrava.ts`, `fiftysix.ts` (deployant) |
@@ -304,7 +308,7 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | Clasp | The kind of clasp, its folds and its buttons match the facts. A strap whose clasp nobody looked up gets a LOOK. |
 | Animation | The band and clasp have what the animation needs, and the band never moves faster than hands can move it. |
 
-It does not see the profile, the shape of the clasp, caseback and engraving, jagged slivers beside the bezel, the shape of the crown, the height of single parts, a swapped letter in the smallest print, a hand that is about 1 mm too short, or a small error in the pitch of a texture. Those stay with the reviewer.
+It does not see the profile, the shape of the clasp, caseback and engraving, jagged slivers beside the bezel, the shape of the crown, the height of single parts, a swapped letter in the smallest print, extra dots beside a bezel numeral, a hand that is about 1 mm too short, or a small error in the pitch of a texture. Those stay with the reviewer.
 
 ### Facts
 

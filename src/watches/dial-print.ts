@@ -94,7 +94,7 @@ const CAPITALS:Record<string,[number,string]>={
  M:[.8,'M0 1V0L.4 .95L.8 0V1'],N:[.6,'M0 1V0L.6 1V0'],O:[.7,'M.35 0C-.117 0 -.117 1 .35 1S.817 0 .35 0Z'],
  P:[.5,'M0 1V0H.26C.58 0 .58 .55 .26 .55H0'],R:[.56,'M0 1V0H.3C.63 0 .63 .53 .3 .53H0M.3 .53Q.52 .55 .52 .78L.56 1'],
  S:[.5,'M.48 .17C.38 -.06 .02 -.06 .02 .25C.02 .58 .5 .4 .5 .74C.5 1.07 .06 1.07 0 .8'],
- T:[.6,'M0 0H.6M.3 0V1'],V:[.62,'M0 0L.26 1H.36L.62 0'],W:[.92,'M0 0L.23 1L.46 0L.69 1L.92 0']
+ T:[.6,'M0 0H.6M.3 0V1'],U:[.56,'M0 0V.65C0 1.12 .56 1.12 .56 .65V0'],V:[.62,'M0 0L.26 1H.36L.62 0'],W:[.92,'M0 0L.23 1L.46 0L.69 1L.92 0']
 }
 type Span=[letter:string,from:number,to:number]
 /** A line of capitals with an even pen, in millimetres. Each letter lies between the edges measured in the photo. */
