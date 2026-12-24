@@ -1,0 +1,40 @@
+{
+ "reference": "FAC00009N0",
+ "size": {
+  "width": 40.5,
+  "length": 46.8,
+  "height": 11.8
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  21,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.orientwatchusa.com/products/fac00009n0"
+ },
+ "front": {
+  "url": "https://i8.amplience.net/i/epsonemear/AC00009N.png?w=2000&fmt=png",
+  "turn": 1.45,
+  "face": 15.9,
+  "x": 928.9,
+  "y": 1350.3,
+  "scale": 45.87,
+  "seconds": 217.2,
+  "hands": [
+   49,
+   299.7
+  ]
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "22 mm below",
+   "upTo": 1.1,
+   "why": "The photo is taken from slightly below, so the lug tips, 8 mm lower than the hands, move down by about a millimetre. At 12 o'clock they move the same way, and the published length fits between."
+  }
+ ]
+}

@@ -55,6 +55,7 @@ Band widths run from the case toward the clasp; the second value is the target w
 | [G-Shock GA-2100-1A1](https://www.casio.com/intl/watches/gshock/product.GA-2100-1A1/) | 45.4 × 48.5 × 11.8 | 25 to ~18 | Casio publishes the size and 51 g, module 5611 on the back. Strap widths are measured on its photos. |
 | [Apple Watch 42 mm, 1st generation](https://support.apple.com/112009) | 35.9 × 42 × 10.5 | 31 to 22.3 | Apple publishes the size. Band widths are measured on photos. |
 | [MoonSwatch Mission to the Moon SO33M100](https://www.swatch.com/mission-to-the-moon-so33m100/SO33M100.html) | 42 × 47.3 × 13.25 | 20 | Swatch publishes the size and the Velcro strap. The strap is measured on its photo of the whole watch. |
+| [Orient Bambino Version 2 FAC00009N0](https://www.orientwatchusa.com/products/fac00009n0) | 40.5 × 46.8 × 11.8 | 21 to ~18 | All published by Orient, with the height over the domed crystal. The buckle width is estimated. |
 | [Casio AE-1200WHD-1A](https://bdgastore.com/products/ae1200whd-1a) | 42.1 × 45 × 12.5 | 23.6 to ~17.4 | Without the buttons. 91 g, module 3299. Band widths are measured on photos. |
 
 ---
@@ -85,6 +86,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 | G-Shock GA-2100-1A1 | $110 in its [specifications](https://www.g-central.com/specs/g-shock-ga-2100/) and at a [US dealer](https://teddybaldassarre.com/products/ga2100-1a1) |
 | Apple Watch 42 mm in steel with Sport Band (2015) | $599 [at release](https://www.macrumors.com/2015/03/09/apple-watch-pricing-549-1049/) |
 | MoonSwatch Mission to the Moon | $300 on [Swatch's US page](https://www.swatch.com/en-us/bioceramic-moonswatch/mission-to-the-moon.html) |
+| Bambino Version 2 `FAC00009N0` | $255 on [Orient's US page](https://www.orientwatchusa.com/products/fac00009n0) |
 | Casio AE-1200WHD-1A | $54.70, as [The Gadgeteer lists it](https://the-gadgeteer.com/?p=546317), rounded to $55. Casio's own US price was not found. |
 
 ---
@@ -163,3 +165,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 ### Swatch
 
 - **MoonSwatch Mission to the Moon (`SO33M100`):** Plan and print are measured on Swatch's [front photo](https://static.swatch.com/images/product/SO33M100/sa000/SO33M100_sa000_ec001.png) at 25.2 px/mm (a cut-out, so the outline can be measured on its transparency), the strap on its [whole watch](https://static.swatch.com/images/product/SO33M100/sa000/SO33M100_sa000_er003.png) at 9.8 px/mm. It is not a grey Speedmaster: the registers are 7.7 from the pinion, running seconds are at 6, a counter to 60 at 10 and one to 10 at 2, and the pushers point to the center. The short strap half is 25 long and ends in a ring, the long one is 196. Profile, crown and back follow [dealer photos](https://thewatchpreserve.com/products/omega-x-swatch-mission-to-the-moon-so33m100) and [wrist photos](https://bespokeunit.com/articles/watches/omega-moonswatch-mission-moon/). Estimates: heights of the single parts, depth of the dial, thickness of the strap, layout of the back, and the grey of the case. The other MoonSwatches share the case, dial layout and strap.
+
+### Orient
+
+- **Bambino Version 2 (`FAC00009N0`):** Plan and print are measured on Orient's [front photo](https://i8.amplience.net/i/epsonemear/AC00009N.png?w=3000&fmt=png) at 68.8 px/mm (`w=3000`), turned 1.45° to the left because the watch leans in it. The print in [orient-print.ts](../src/watches/orient-print.ts) is traced from it with `scripts/trace-print.py`. The camera stands a little below, so parts shift by their height: the lug tips by about 1 mm, the edge of the dial by .47 mm and its middle by .28 mm, which gives the curve of the dial (`dome`, 1.15 mm deep, an estimate). Heights come from the [crown side](https://images.ocarat.com/553931/beige-bambino-v2-watch-orient.jpg). The crystal stands 3 mm above the bezel, with a steep round edge and a gentle dome. The hands are straight: tail, hub and tip lie on one line in the [oblique photo](https://images.ocarat.com/229244/beige-bambino-v2-watch-orient.jpg). Compare the [buckle](https://images.ocarat.com/553932/beige-bambino-v2-watch-orient.jpg) and the caseback on [Orient's page](https://www.orientwatchusa.com/products/tac00009n0). Older pieces say `JAPAN MOVT` and `TH EM24-L00-A` at the bottom of the dial, current ones `TH` and `AC00-L00-P`. The mark on the back leaves out the serial number.

@@ -36,6 +36,8 @@ export interface Front {
  /** Share of the photo's height, above and below the pinion, in which the case is measured. */
  rows?:number
  tilted?:boolean
+ /** Degrees that the photo is turned to the left about its middle first, when the watch in it leans. `x` and `y` count in the turned photo. */
+ turn?:number
 }
 
 export interface Viewer {
@@ -91,7 +93,7 @@ export async function renderFront(viewer:Viewer,seconds:number|undefined,span=60
 }
 
 /** Cut the photo free from its plain background, by filling inward from the edges. */
-export async function readPhoto(url:string){
+export async function readPhoto(url:string,turn=0){
  const image=new Image()
  image.src=url
  await image.decode()
@@ -99,7 +101,8 @@ export async function readPhoto(url:string){
  const shrink=min(1,2400/max(image.width,image.height)),canvas=document.createElement('canvas')
  const w=canvas.width=round(image.width*shrink),h=canvas.height=round(image.height*shrink),c=canvas.getContext('2d',{willReadFrequently:true})!
  c.imageSmoothingQuality='high'
- c.drawImage(image,0,0,w,h)
+ c.translate(w/2,h/2);c.rotate(-turn*Math.PI/180)
+ c.drawImage(image,-w/2,-h/2,w,h)
  const data=c.getImageData(0,0,w,h),{data:p}=data,ground=[p[0],p[1],p[2],p[3]],seen=new Uint8Array(w*h),queue:number[]=[]
  const plain=(i:number)=>ground[3]<250?p[i*4+3]<235:max(abs(p[i*4]-ground[0]),abs(p[i*4+1]-ground[1]),abs(p[i*4+2]-ground[2]))<14
  const visit=(i:number)=>{if(!seen[i]&&plain(i)){seen[i]=1;queue.push(i)}}

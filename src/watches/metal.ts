@@ -23,6 +23,7 @@ export const ALLOYS={
  roseGold:0xecb58c,
  gilt:0xe9c888,
  blued:0x183f78,
+ violet:0x2f2b86,
  pvd:0x1d1d1f
 } as const
 export type Alloy=keyof typeof ALLOYS

@@ -65,7 +65,7 @@ async function validate({id,ticking,facts,photo,locating,entry}){
  for(const undo of back)undo()
  let picture
  if(photo&&facts?.front){
-  const {canvas,shrink,cutout}=await P.readPhoto(photo),{width}=facts.size
+  const {canvas,shrink,cutout}=await P.readPhoto(photo,facts.front.turn),{width}=facts.size
   let {front}=facts
   if(front.x===undefined||locating){
    const guess=front.scale?front.scale/shrink:2*P.leftReach(canvas)/(width??entry.case[0])

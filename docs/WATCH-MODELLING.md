@@ -15,6 +15,7 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 - **Keep a photo index.** Save the photos in one local folder with a short README: what each file shows, its exact reference, its source link, and for the front photo the pinion position and pixels per mm. Mark photos of sibling models and use them for shape hints only. Dealer and auction sites often show macros that the maker does not.
 - **Product pages hold more than they show.** Tissot, Grand Seiko, Rolex and Patek link the front, profile, back and details as separate files in the page source. A picture of the head without its bracelet shows the end of the case, which no other view does. Dealers that run on Shopify list every full-size photo of a product at its address with `.json` added. Casio's photos lose their size limit when the `.transform/…` ending is removed.
 - **No straight-on photo?** Discontinued watches often have only oblique ones. `python3 scripts/straighten.py` turns a sharp oblique photo into a straight one from a few marks that lie on circles (markers on the dial, bars on the bezel), and corrects bezel and dial apart. Save the result as `reviews.local/photos/<id>.png`, set `tilted` in `front`, and write the marks in the catalogue.
+- **A straight photo in which the watch leans** only needs turning. Put the degrees under `turn` in `front` of the facts, and count `x` and `y` in the turned photo.
 - **Reject mismatched photos.** Verify the date position, seconds hand, bezel markings, and dial text before measuring from any image; search results routinely mix up references and complications. Keep working photos in `reviews.local/` or name them `*.local.*`, which git ignores.
 
 ### Step 2 — Measure before modelling
@@ -96,6 +97,7 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
 4. **Recheck hand positions and movement.** Every small hand must lie inside its own scale, at a reading the scale has. Inspect a second hand position whenever a hand covers text or a counter. Build the hour, minute, running seconds and 24-hour hands with `handAt`, each pointing to 12 at angle 0. The app turns them to the viewer's local time, and only their pose at ten past ten comes from the photo. On chronographs the running seconds are the hand of a subdial, and the central chrono hand stays at 12. The checks turn every one of these hands all the way round and fail when it touches anything.
 5. **Typography and canvas pitfalls.**
    - Letter widths, spacing and pen width identify a wordmark. A line can have the right total width and still be wrong inside, so measure the clear gap between every pair of letters. Draw each letter from its skeleton, scale the path, then stroke it with a pen of even width in mm. Stroking inside a stretched canvas makes stems and bars unequal.
+   - With a sharp front photo of 40 px/mm or more, trace the print instead of drawing it: `python3 scripts/trace-print.py` writes every word, numeral and crest in a box as a path in mm. Paint it in place with `Path2D`, as in `bambino.ts`.
    - Use [dial-print.ts](../src/watches/dial-print.ts) for measured letterforms. Verify every required character exists in a glyph set before sharing it, and use a dedicated outline for distinctive wordmarks.
    - Skip omitted minute marks *before* saving or rotating the 2D canvas context so an early loop exit never shifts subsequent dial text.
    - Keep the dial plate, printed ink, and 3D reflective applied furniture separate; verify that heavy dial textures (waffle, tapisserie, hobnail, sunburst) do not swallow thin printed strokes.
@@ -113,6 +115,7 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
   - Stop crown flutes/knurling at the grip and give the face a separate smooth cap; never cut flutes deeper than the local radius (which folds the mesh through its axis).
   - Restrict bezel fluting or coin-edging to the skirt and turn the insert and inner crystal seat separately so the crystal has a continuous circular edge. Use a single glass surface rather than stacking a second mirror ring that creates competing highlights.
   - Set `rotation.order = 'ZYX'` when orienting `+Z` radial cylinders (such as angled chronograph pushers) via `ry = pi/2` then `rz = angle`, since Three.js defaults to `'XYZ'`.
+- **A domed dial.** Give it one height function of the radius and place everything with it: the plate, applied markers lying on its slope (`seat` in `bambino.ts`) and the walls of the date window, which is cut out of the texture with `alphaTest`. A camera slightly off the axis shifts each part by its height, so the offsets of the center, the numerals and the outer track in the front photo show how far the dial falls.
 - **Recessed registers and shared height datum.** Cut real apertures for recessed subdials, seat each register below the main dial, and project dial coordinates consistently across recessed surfaces. Keep caseback, dial, hand tips, screw heads, and crystal on one common height datum; update `pinionHeight` in [src/catalog/](../src/catalog/) whenever the hand stack moves.
 - **Normals, seams, and mirroring.**
   - Weld `polar()` / lathe seam normals by averaging `u = 0` and `u = 1` vertex normals at each profile height to eliminate vertical reflection pinches at 12 o'clock. Match adjacent segment counts on thin concentric parts.
@@ -187,7 +190,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Seiko diver, or a round case with the crown at 4 o'clock (`outline` in `seiko-diver.ts`) | `skx.ts` (painted dial, rubber), `seiko5.ts` (applied markers, bracelet, glass back) |
 | Round sport or dress watch on a bracelet | `datejust.ts`, `grandseiko.ts` |
 | Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
-| Round dress watch on leather | `calatrava.ts`, `fiftysix.ts` (deployant) |
+| Round dress watch on leather | `bambino.ts` (domed dial, printed croco, broad buckle), `calatrava.ts`, `fiftysix.ts` (deployant) |
 | Field or pilot watch, or any watch on a NATO strap | `khakifield.ts` |
 | MoonSwatch, plastic or ceramic case, or any Velcro strap | `moonswatch.ts` |
 | Rectangular or square case | `tank.ts`, `santos.ts` |
@@ -281,6 +284,7 @@ deployant:{metal:MAT.steel,matt:metal('steel','frosted'),folds:2,length:39,butto
 | Patek Philippe 18k rose gold | `metal('roseGold', …)` | Calatrava 6119R |
 | Gilt | `metal('gilt', …)`, `MAT.giltHand` | Black Bay markers and hands |
 | Heat-blued steel | `MAT.bluedHand` | Tank, Santos, Snowflake seconds hand |
+| Violet-blue hands | `metal('violet', 'hand')` | Bambino |
 | Black PVD | `MAT.pvd` | PRX Carbon |
 | Ceramic or anodised aluminium | `ceramic(color, upper)` | Bezel inserts. The second colour covers the upper half |
 | **Rolex Chromalight (icy blue)** | `MAT.chromalight`, `MAT.lumeBlue` | Day `0xeaf2f0` → Night `0x94f3ff` / emissive `0x1cd4ff`. |
