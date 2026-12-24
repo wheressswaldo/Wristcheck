@@ -52,6 +52,7 @@ const serif:Record<string,string>={
  E:'M0 0H76L77 25H72Q68 6 55 6H32V46H48Q59 46 59 32H64V66H59Q59 52 48 52H32V94H57Q71 94 77 73H82L78 100H0V95H12V5H0Z',
  G:'M80 29H75Q67 5 49 5C16 5 15 95 49 95Q58 95 62 91V59H50V54H89V59H81V94Q58 101 46 101C-9 101 -8 -1 46 -1Q67 -1 80 4Z',
  I:'M0 0H46V5H33V95H46V100H0V95H13V5H0Z',
+ N:'M0 0H30L82 68V5H70V0H102V5H91V101H83L22 22V95H34V100H0V95H12V5H0Z',
  O:'M43 0C-12 0 -12 100 43 100C98 100 98 0 43 0ZM43 6C72 6 72 94 43 94C14 94 14 6 43 6Z',
  L:'M0 0H45V5H32V94H52Q69 94 74 72H79L75 100H0V95H12V5H0Z',
  M:'M0 0H32L58 73L83 0H114V5H103V95H114V100H72V95H83V18L54 100H47L18 18V95H30V100H0V95H11V5H0Z',
@@ -61,10 +62,11 @@ const serif:Record<string,string>={
  T:'M0 0H86L87 26H82Q77 6 64 6H53V95H66V100H20V95H33V6H22Q9 6 4 26H-1Z',
  U:'M0 0H43V5H31V69C31 104 75 102 75 69V5H63V0H94V5H82V69C82 112 11 112 11 69V5H0Z',
  V:'M0 0H42V5H31L55 73L78 5H66V0H96V5H85L51 100H43L9 5H0Z',
+ Z:'M5 0H80V5L29 93H54Q70 93 76 71H81L78 100H0V95L51 7H28Q14 7 9 26H4Z',
  X:'M0 0H44V5H33L52 38L73 5H62V0H93V5H81L56 44L85 95H95V100H51V95H62L41 58L17 95H29V100H0V95H9L37 52L10 5H0Z'
 }
 export function signature(c:CanvasRenderingContext2D,text:string,x:number,y:number,w:number,h:number,tracking=6,lean=0){
- const advance=(ch:string)=>ch==='I'?46:ch==='M'?114:ch===' '?42:'XVU'.includes(ch)?96:87
+ const advance=(ch:string)=>ch==='I'?46:ch==='M'?114:ch==='N'?102:ch===' '?42:'XVU'.includes(ch)?96:87
  const span=[...text].reduce((n,ch)=>n+advance(ch)+tracking,-tracking)
  c.save();c.translate(x-w/2-lean/2,y-h/2);c.transform(w/span,0,lean/100,h/100,0,0)
  for(const ch of text){
@@ -72,6 +74,24 @@ export function signature(c:CanvasRenderingContext2D,text:string,x:number,y:numb
   c.translate(advance(ch)+tracking,0)
  }
  c.restore()
+}
+/** Serif capitals between the edges measured for each letter in a photo, in millimetres. `pen` thickens every stroke inside those edges. */
+export function serifs(c:CanvasRenderingContext2D,spans:Span[],y:number,height:number,pen=0){
+ c.save();c.lineWidth=pen;c.lineJoin='miter'
+ for(const [letter,left,right] of spans){
+  const wide:Record<string,number>={C:83,I:46,E:82,N:102,Z:81,T:87}
+  if(!wide[letter])throw new Error('Missing width of serif '+letter)
+  const line=new Path2D()
+  line.addPath(new Path2D(serif[letter]),new DOMMatrix([(right-left-pen)/wide[letter],0,0,(height-pen)/100,left+pen/2,y-(height-pen)/2]))
+  c.fill(line,'evenodd')
+  if(pen)c.stroke(line)
+ }
+ c.restore()
+}
+/** Text along a circle. `from` and `to` are degrees clockwise from 12. */
+export function along(c:CanvasRenderingContext2D,text:string,from:number,to:number,r:number,font:string){
+ c.font=font;c.textAlign='center';c.textBaseline='middle'
+ ;[...text].forEach((l,i)=>{c.save();c.rotate((from+(to-from)*(i+.5)/text.length)*Math.PI/180);c.fillText(l,0,-r);c.restore()})
 }
 
 /** Print as an alpha mask over one solid colour. A colour map with clear areas turns grey as it shrinks. */

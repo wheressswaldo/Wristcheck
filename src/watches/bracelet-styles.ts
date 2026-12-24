@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {buildBracelet,buildPlates} from './bracelet.ts'
 import type {Column} from './bracelet.ts'
-import {apMark,butterfly,cartierMark,crownclasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,seamasterClasp,seikoClasp,tudorClasp} from './clasp.ts'
+import {apMark,butterfly,cartierMark,citizenClasp,crownclasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,seamasterClasp,seikoClasp,tudorClasp} from './clasp.ts'
 import type {ClaspStyle} from './clasp.ts'
 import {BandPath,linkProfile} from './links.ts'
 import type {Frame,Links} from './links.ts'
@@ -181,6 +181,22 @@ interface IntegratedFit {
  alloy?:Alloy
 }
 const shade=(thick:number)=>(z:number)=>T.MathUtils.smoothstep(thick/2-z,.25,thick*.7)*.8
+
+/**
+ * Citizen Tsuyosa: half-round links like a President. The polished middle row keeps its width and starts in a
+ * notch of the case, `from` the middle of the watch. The brushed outer rows start at the end of the case.
+ */
+export function halfRound(root:T.Object3D,a:number,b:number,fit:IntegratedFit,middle:number,from:number){
+ const thick=3.1,satin=metal('steel','satin'),polish=metal('steel','polish')
+ const side=(fit.width-middle)/2,top=(y:number)=>fit.z+(fit.y-y)*fit.slope
+ const outer=(s:number):Column=>({x:s*(middle+side)/2,width:side,face:satin,edge:polish,side:polish,bevel:.14,loose:true})
+ buildBracelet(root,{
+  path:new BandPath(integratedCurve(a,b,fit.y+.06,fit.z-thick/2-.15,thick/2,.55)),
+  pitch:fit.pitch,thick,arch:.62,roll:1.75,gap:.06,taper:fit.claspWidth/fit.width,core:middle/2,
+  columns:[outer(-1),{x:0,width:middle,face:polish,phase:.5,lift:-.1,bevel:.12},outer(1)],
+  endLink:{from,top:y=>top(y)+.06,bend:fit.y-.7},clasp:citizenClasp
+ })
+}
 
 /**
  * Tissot PRX: one flat plate per link. A wide tongue sits in the notch of the plate before it, and the

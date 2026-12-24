@@ -1,0 +1,29 @@
+{
+ "reference": "NJ0150-56Z",
+ "size": {
+  "width": 40,
+  "length": 44.6,
+  "height": 11.7
+ },
+ "band": [
+  22.2,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://ablogtowatch.com/hands-on-citizen-nj015-automatic-tsuyosa-watch"
+ },
+ "front": {
+  "url": "https://citizenwatch.widen.net/content/poujpqmksw/webp/TSUYOSA.webp?width=3000&height=3750&quality=95&crop=false&keep=c",
+  "face": 15.8,
+  "seconds": 208.2,
+  "x": 1026,
+  "y": 907,
+  "scale": 28.3
+ },
+ "accepted": [
+  {"check": "outline", "near": "9 o'clock side, 21 mm below", "upTo": 0.5, "why": "The photo leans by half a degree: its left flank is as much too wide there as its right one is too narrow."},
+  {"check": "position", "near": "3 o'clock", "upTo": 0.5, "why": "The camera stood 9 degrees low, which lifts the lens and the magnified date above the dial."}
+ ]
+}

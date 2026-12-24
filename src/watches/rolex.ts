@@ -85,12 +85,13 @@ export function rolexRehaut(alloy=0xffffff){
 /**
  * The magnified date window. Only the window is drawn, so the dial stays visible
  * through the rest of the lens. The white disc lies below the bevel and shifts
- * against it when the watch turns. The colour is that of the bevel around it.
+ * against it when the watch turns. The colour is that of the bevel around it. Another
+ * brand passes its own print and half the width and height of the bevel and the disc.
  */
-export function dateLens(bevel:number){
+export function dateLens(bevel:number,print:T.Texture=date28(),outer:Pair=[2.92,2.17],disc:Pair=[2.36,1.57]){
  const material=new T.ShaderMaterial({
   transparent:true,depthWrite:false,
-  uniforms:{print:{value:date28()},bevel:{value:new T.Color(bevel)},tint:sceneLight.tint},
+  uniforms:{print:{value:print},bevel:{value:new T.Color(bevel)},tint:sceneLight.tint},
   vertexShader:`
    varying vec2 coord;
    varying vec3 eye;
@@ -104,7 +105,7 @@ export function dateLens(bevel:number){
    varying vec3 eye;
    uniform sampler2D print;
    uniform vec3 bevel,tint;
-   const vec2 outer=vec2(2.92,2.17),disc=vec2(2.36,1.57);
+   const vec2 outer=vec2(${outer.map(n=>n.toFixed(3))}),disc=vec2(${disc.map(n=>n.toFixed(3))});
    void main(){
     vec2 look=eye.xy/max(.23*length(eye),eye.z);
     vec2 p=coord*(1.+.0065*dot(coord,coord))-look*1.1;

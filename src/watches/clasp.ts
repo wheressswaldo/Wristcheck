@@ -6,7 +6,7 @@ import {MAT,canvasTex,sharedStd} from './materials.ts'
 import {metal} from './metal.ts'
 import type {Alloy} from './metal.ts'
 import {appliedCoronet} from './rolex.ts'
-import {inscription} from './dial-print.ts'
+import {inscription,signature} from './dial-print.ts'
 import {omega,wordmark} from './omega.ts'
 import {paintMonogram} from './monogram.ts'
 
@@ -244,6 +244,19 @@ export const seikoClasp:ClaspStyle={half:17,build(space){
  lock.tile({x:[-w-.05,w+.05],s:[x=>joint+1.5*T.MathUtils.smoothstep(abs(x),w*.55,w),end],top:top+1.35,low:top+.6,face:satin,edge:polish,bevel:.24})
  lock.decal(seikoStamp(),11,4,11.6,top+1.35)
  lock.done()
+ foldOver(space,end)
+}}
+
+const citizenStamp=once(()=>engraving(13,3,c=>{c.fillStyle='#e9e9e7';signature(c,'CITIZEN',0,0,12.2,1.9,9)},0xffffff))
+/** Citizen: a pressed cover with polished flanks, a long button on each and the name near the end that opens. */
+export const citizenClasp:ClaspStyle={half:12.2,build(space){
+ const w=space.width/2+.45,{top}=space,low=space.low+.3,end=12.5
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ cover.tile({x:[-w,w],s:[-end,end],top:top+.6,low,face:satin,edge:polish,bevel:.35})
+ cover.decal(citizenStamp(),13,3,8.4,top+.6)
+ cover.pushers(.4,(top+low)/2,w+.1,[.9,5.6,1.5],polish)
+ cover.done()
  foldOver(space,end)
 }}
 

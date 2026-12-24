@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {seikoThree} from '../bracelet-styles.ts'
-import {mask} from '../dial-print.ts'
+import {along,mask} from '../dial-print.ts'
 import {coin,groupAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
@@ -95,11 +95,6 @@ const dial:DiverDial={
 /* ---------- The back, with the 4R36 behind glass ---------- */
 
 const GLASS=13.4
-/** Text along a circle. `from` and `to` are degrees clockwise from 12, as seen from behind. */
-function along(c:CanvasRenderingContext2D,text:string,from:number,to:number,r:number,font:string){
- c.font=font;c.textAlign='center';c.textBaseline='middle'
- ;[...text].forEach((l,i)=>{c.save();c.rotate((from+(to-from)*(i+.5)/text.length)*pi/180);c.fillText(l,0,-r);c.restore()})
-}
 const rotor=sharedStd({color:0x9a9c9f,metalness:.55,roughness:.42,envMapIntensity:.7})
 let movement:Record<'plate'|'rotor'|'glass',T.Material>|undefined
 const paintMovement=()=>({
