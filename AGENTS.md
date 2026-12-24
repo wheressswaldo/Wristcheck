@@ -1,0 +1,120 @@
+# Instructions for coding agents
+
+Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wrist. This file is for any agent that adds, corrects or audits a watch. It says what to read, what to check and when a watch is done. The details stand in the guide it links to.
+
+## Where things are
+
+| What | Where |
+| --- | --- |
+| The process, geometry rules, shared builders, materials and commands | [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md), called "the guide" below |
+| Sizes, prices, photo sources and quirks of each watch | [docs/WATCH-CATALOGUE.md](docs/WATCH-CATALOGUE.md) |
+| The review sheet | [docs/WATCH-REVIEW.md](docs/WATCH-REVIEW.md) |
+| Catalogue entries, one file per brand | [src/catalog/](src/catalog/) |
+| The models | [src/watches/models/](src/watches/models/) |
+| Facts about the real watches, which the checks compare with | [facts/](facts/) |
+| App layout, setup and other tests | [README.md](README.md) |
+
+**The skill.** The owner's Claude account has a skill named `watch-modelling`. If your skill list shows it, load it first. It is not in this repository, and you don't need it: this file and the guide cover the same process. Where they differ, follow the guide.
+
+## Before you start
+
+1. Use Node.js 24 and an installed Google Chrome, then run `npm ci`. The checks start their own server and work without a graphics card.
+2. Read section 1 of the guide, then the row for your kind of watch in section 4 and that one model file. Read other shared files only when you use them. Reading everything costs more than the modelling.
+3. Look at `git status`. Other people and agents work here, so keep changes that aren't yours.
+4. Settle the exact reference. If the request leaves it open, take the best known version and say so. The catalogue holds one color per model and size, so don't add a watch that differs only in color.
+
+## Model a watch
+
+1. **Collect photos.** Look for the maker's largest straight front photo first, then the profile, first links or strap ends, clasp closed and open, and caseback. Check on every photo that it shows your reference. A part without a photo is a guess, so record it as an estimate. Photos stay in `reviews.local/`, which git ignores.
+2. **Measure.** Lay a grid in mm over the front photo and read all sizes at once. Check the scale against a second known size. Write `facts/<id>.json` before you build, with numbers from the real watch and never from the model.
+3. **Build** from the closest relative: outline and height first, then bezel, band and clasp, dial, hands, print. Trace the print with `scripts/trace-print.py` if the photo is sharp enough.
+4. **Register** it: the `models` table in its model file, an entry in `src/catalog/<brand>.ts`, the facts file and the thumbnail. A new brand also needs an import and a place in `WATCHES` in `src/catalog.ts`.
+5. **Check and refine** as described below, until it meets "Done".
+6. **Write down what you learned.** Facts about this watch go in the catalogue, with links you have opened. A lesson for other watches goes into the rule it belongs to in the guide.
+
+## What to check
+
+```sh
+node scripts/validate-watch.mjs --locate <id>   # once: finds the middle and scale of the front photo
+node scripts/validate-watch.mjs <id>            # after every round of changes
+```
+
+- **FAIL**: fix the model, unless the photo is at fault (see below). A fault in the structure stops the check early, so run it again after the fix: sizes and wrist fit may not have been checked yet.
+- **LOOK**: open `reviews.local/validation/<id>.jpg` and decide from the framed places. Fix the model, or add the finding to `accepted` in the facts with a reason and a limit. Never accept a real error to get a PASS.
+- **PASS**: nothing measurable is wrong. The watch can still look wrong, so go on to the next part.
+
+**Is the photo at fault?** Suspect it when almost none of the face matches, or the photo's scale is far off, while the model looks right. Then:
+
+- Compare the scale that `--locate` saved with the known case width. It can settle on a wrong one.
+- Open the file in `reviews.local/photos/`. It must be the right reference, straight, and named `<id>` with the ending `.png`, `.jpg` or `.webp`. Keep a cut-out photo transparent, because a white background hides errors in the outline.
+- A tilted photo has to be straightened with `scripts/straighten.py`, and one that leans needs `turn` in the facts.
+- If the download fails, get `front.url` from the facts another way and save it in that folder. Try `curl` first. Some shops refuse cloud machines altogether, so open the picture in a normal browser if you have one.
+
+**Known results in a fresh copy.** `apple-watch-1`, `casio-mdv-106` and `seiko-skx007` FAIL until their photo is prepared as the catalogue describes, because the raw photo is downloaded instead. `cartier-tank-small` gets a LOOK because it has no photo to compare with. `hamilton-khaki-field-38`, `swatch-moonswatch-moon` and `swatch-once-again` get one on cloud machines, where the shops refuse the download. These say nothing about your change. To find out whether another failure is old, run that one watch in a `git worktree` of `origin/main`.
+
+**What the checks can't see.** Compare these with photos yourself: side profile, crown shape, clasp, caseback, engraving, finish of each face, slivers beside the bezel, single letters in tiny print, light print on a dark face, and a hand that is about 1 mm too short.
+
+## What to refine
+
+Render, open every picture and look at it next to the photo:
+
+```sh
+node scripts/review-watches.mjs --pair <id> <photo> x=<px> y=<px> scale=<px per mm> span=30
+node scripts/review-watches.mjs --look <id> front angle profile clasp back links
+node scripts/review-watches.mjs --watch <id>
+```
+
+Work from the most visible fault to the least:
+
+1. Outline, thickness, and the size of the bezel against the dial.
+2. Position, length and width of markers and hands, and the gaps between letters. Put crops of photo and model one above the other at 4x.
+3. The band: first link or strap end against the lugs, taper, and gaps between links. Look at 13, 17 and 22 cm wrists.
+4. Clasp, caseback and crown.
+5. Finish: brushed or polished as in the photo, no black or flat grey metal, no creases. Look in the Studio, in Bright daylight and at Night.
+
+Then have someone with fresh eyes look for faults, with the brief in step 5 of the guide's section 1. If you can't start another agent, or the owner doesn't want one, go part by part from the photos yourself and say that no one else reviewed it. Stop when a round finds nothing of high or medium severity.
+
+## What to test
+
+| When | Run |
+| --- | --- |
+| Always, at the end | `npm test`, `npm run build`, `node tests/preview.mjs`, `node scripts/validate-watch.mjs <id>` |
+| New watch, or a changed band or clasp | `ONLY=<id> node tests/swap.mjs`, then again with `CM=14` and with `CM=20`. It fails on a flying band, a stuck watch, an impossible bend of the wrist, or a hand that jumps or disappears |
+| Changed shared geometry, metal, band or clasp code | `node scripts/validate-watch.mjs --all` and `node tests/swap.mjs`, before and after |
+| Changed the watch list or how the catalogue loads | `node tests/scale.mjs` |
+| Changed `scripts/checks/` | `node tests/validity.mjs` |
+
+- `npm run build` has to end without a type error. If it fails, `preview.mjs` tests the old build without a warning.
+- `preview.mjs` can be split with `ONLY=desktop` and `ONLY=phone`, which helps when it times out on a slow machine.
+- In PowerShell, set variables first: `$env:ONLY='<id>'; node tests/swap.mjs`, and clear them with `Remove-Item Env:ONLY`.
+- After a failure, run only what failed until it passes.
+
+## Rules that are easy to break
+
+- Paint textures only with `canvasTex` and seeded random numbers, never `Math.random`. The app frees textures and paints them again.
+- Build the band inside `fitBand`, with the groups, `station` values and clasp names that the guide lists under "Band layout". The animation that changes watches needs them.
+- Look up how the real clasp opens, and record its kind and source in the facts.
+- Never mirror a part with a negative scale.
+- Don't change shared code for the sake of one watch if a parameter will do.
+- Don't commit photos that belong to others.
+
+## Done
+
+A watch is done when all of this is true:
+
+- `validate-watch` says PASS, or LOOK only because no usable photo exists.
+- Every test above that applies passes.
+- You have looked at the front, angle, profile, clasp and back next to photos, and at three wrist sizes.
+- Every size is published, measured or marked as an estimate, and the catalogue has the sources.
+
+Report with your own renders, the verdict and every finding you accepted, what is still an estimate, and any check you didn't run.
+
+## Commit and publish
+
+Commit, push or deploy only if the owner has asked you to.
+
+1. Put the watch in one commit. Fetch and rebase on `origin/main` before the last full test run, and look for conflicts first. They are common in `src/catalog.ts`, `strap.ts`, the tests and the docs.
+2. Push to `main`, then compare `git rev-parse HEAD` with `git ls-remote origin main`. Don't chain the deploy after a piped push, because the pipe hides a failed push and an old state goes live.
+3. Run `npm run deploy`. It tests, builds and publishes to GitHub Pages. The site can show the old version for some minutes.
+
+With several agents at once, give each its own copy of the repository and its own watch. Shared builders, the catalogue and the guide are where they collide, so merge those one at a time.

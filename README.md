@@ -18,6 +18,7 @@ This independent visual study estimates fit. Dimensions and finishes are approxi
 - [public/](public/) holds the arm, sleeves, textures and scene photos.
 - [tests/](tests/) contains the unit tests and browser checks.
 - [scripts/](scripts/) contains the catalogue review, Blender and publishing tools.
+- [AGENTS.md](AGENTS.md) tells coding agents how to add, check and publish a watch. `CLAUDE.md` and `GEMINI.md` only point to it.
 - [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md) covers the universal watch modelling workflow, engineering rules, and automated checks; [docs/WATCH-REVIEW.md](docs/WATCH-REVIEW.md) is the per-watch review template; [docs/WATCH-CATALOGUE.md](docs/WATCH-CATALOGUE.md) holds dimensions and notes for existing watches.
 
 ## Local development
