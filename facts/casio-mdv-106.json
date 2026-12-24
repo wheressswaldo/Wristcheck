@@ -1,0 +1,14 @@
+{
+ "reference": "MDV-106-1A",
+ "size": {"width": 44.2, "length": 48.5, "height": 12.1},
+ "estimated": ["band end"],
+ "band": [22, 20],
+ "clasp": {"kind": "buckle", "source": "https://benswatchclub.squarespace.com/blog/casio-duro-review"},
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0351/6370/1383/files/CASIO-G-Shock-Watch-Analog-MDV106-1AV-Lexor-Miami.png",
+  "tilted": true,
+  "face": 14.3,
+  "seconds": 216.3,
+  "x": 840, "y": 930, "scale": 30
+ }
+}

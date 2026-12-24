@@ -72,5 +72,23 @@ export const casio: WatchEntry[] = [
   case: [42.1, 45.3, 12.5],
   pinionHeight: 9.85,
   beatRate: 3600
+ },
+ {
+  id: 'casio-mdv-106',
+  model: 'duro',
+  brand: 'Casio',
+  type: 'Diver',
+  name: 'Duro MDV-106',
+  label: 'Duro MDV-106 “Marlin” · 44 mm',
+  title: 'Casio Duro “Marlin”',
+  caption: 'Duro',
+  price: 85,
+  reference: 'MDV-106-1A · MDV106-1AV',
+  size: '44.2 mm',
+  material: 'Steel · resin strap',
+  metal: 'steel',
+  case: [44.2, 48.5, 12.1],
+  pinionHeight: 10.3,
+  beatRate: 3600
  }
 ]

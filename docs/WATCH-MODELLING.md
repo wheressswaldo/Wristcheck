@@ -24,6 +24,7 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 - **Measure in mm from straight-on photos.** Divide the width in pixels by the known width in mm. This is the `scale` for `--pair`. Divide other pixel distances by it to measure bezel OD, visible dial opening, case length, lug/attachment width, first visible band width, taper, subdial radii/centres, and window positions directly in the dial plane.
 - **Know what the published size measures.** Some makers measure an octagonal or cushion case across the diagonal (the Nautilus: 10 to 4 o'clock) and leave out the crown. Scale the photo by the true definition, then check it against a second known size.
 - **Undo a sideways camera.** If the front photo shows one flank, deeper parts are shifted toward it. Compare the middle of the dial print, the bezel and the case with the pinion, and take each shift back. Give the middle of the dial print as `x` in the facts, so that the check compares the dial.
+- **A tilted product photo gives the heights.** Once the tilt is known, the sideways shift between two centres (bezel, dial, pinion) divided by its tangent is their difference in height. On the Duro, 8° and 0.5 mm put the dial 3.4 mm below the insert.
 - **Read the tilt from the photo.** On a front photo, compare the middle of the dial, the pinion, the bezel and the ends of the case: parts at different heights shift by the tangent of the tilt, and lengths shrink by its cosine.
 - **Cancel camera tilt.** Measure the 12 and 6 o'clock sides separately and use their average. A front photo also foreshortens links that curve away, so read their length from a photo of the closed clasp.
 - **A sibling can carry the ruler.** Makers place versions of one model in the same picture. When the exact reference is only shown small, measure on a sibling's larger picture, then lay both over each other to confirm.
@@ -191,6 +192,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Round sport or dress watch on a bracelet | `datejust.ts`, `grandseiko.ts` |
 | Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
 | Round dress watch on leather | `bambino.ts` (domed dial, printed croco, broad buckle), `calatrava.ts`, `fiftysix.ts` (deployant) |
+| Diver with the crown at 3 o'clock between angular guards, cut lugs, square bezel teeth, applied steel markers and a grooved resin strap | `duro.ts` |
 | Field or pilot watch, or any watch on a NATO strap | `khakifield.ts` |
 | MoonSwatch, plastic or ceramic case, or any Velcro strap | `moonswatch.ts` |
 | Rectangular or square case | `tank.ts`, `santos.ts` |
