@@ -42,6 +42,26 @@ export const cartier: WatchEntry[] = [
   beatRate: null
  },
  {
+  id: 'cartier-panthere-small',
+  model: 'panthere',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Panthère de Cartier Small',
+  label: 'Panthère Small · 22 mm',
+  title: 'Cartier Panthère',
+  caption: 'Panthère',
+  price: 5300,
+  reference: 'WSPN0006',
+  size: '30 × 22 mm',
+  material: 'Steel · Brick-Link',
+  metal: 'steel',
+  case: [22, 30, 6],
+  family: 'Panthère',
+  variant: 'Small',
+  pinionHeight: 5.3,
+  beatRate: null
+ },
+ {
   id: 'cartier-santos-medium',
   model: 'santos',
   brand: 'Cartier',

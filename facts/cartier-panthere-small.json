@@ -1,0 +1,30 @@
+{
+ "reference": "WSPN0006",
+ "size": {
+  "width": 22,
+  "length": 30,
+  "height": 6
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  12,
+  12
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.prestigetime.com/Cartier-Panthere-de-Cartier-Small-WSPN0006.html"
+ },
+ "front": {
+  "url": "https://cdn.swisswatchexpo.com/productphotos/6/10/cartier-panthere-small-22mm-steel-ladies-watch-wspn0006-box-34334_63044.jpg",
+  "face": [
+   8.8,
+   8.8
+  ],
+  "x": 1456.7,
+  "y": 1437.2,
+  "scale": 47.571
+ }
+}
