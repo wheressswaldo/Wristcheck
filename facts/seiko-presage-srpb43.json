@@ -1,0 +1,40 @@
+{
+ "reference": "SRPB43",
+ "size": {
+  "width": 40.5,
+  "length": 47.5,
+  "height": 11.8
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 1,
+  "buttons": true,
+  "source": "https://seikousa.com/products/srpb43"
+ },
+ "front": {
+  "url": "https://www.seikowatches.com/us-en/-/media/Images/Product--Image/America/Seiko/presage/SRPB43J1/SRPB43J1.png",
+  "face": 16.4,
+  "x": 552.8,
+  "y": 553.3,
+  "scale": 14.087,
+  "seconds": 252,
+  "hands": [
+   54.6,
+   301.8
+  ]
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 4.5,
+   "why": "The straight leather strap leaves a small crescent gap beside the 40.5 mm round bezel, also visible as a ~15 mm² open cutout gap in Seiko's official front photo."
+  }
+ ]
+}

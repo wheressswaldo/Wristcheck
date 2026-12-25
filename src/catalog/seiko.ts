@@ -72,5 +72,23 @@ export const seiko: WatchEntry[] = [
   case: [37, 43, 11],
   pinionHeight: 9.95,
   beatRate: 21600
+ },
+ {
+  id: 'seiko-presage-srpb43',
+  model: 'presage',
+  brand: 'Seiko',
+  type: 'Dress',
+  name: 'Presage Cocktail Time',
+  label: 'Skydiving Ice Blue · 40.5 mm',
+  title: 'Seiko Presage “Cocktail Time”',
+  caption: 'Cocktail Time',
+  price: 450,
+  reference: 'SRPB43 · SRPB43J1',
+  size: '40.5 mm',
+  material: 'Steel · leather strap',
+  metal: 'steel',
+  case: [40.5, 47.5, 11.8],
+  pinionHeight: 9.45,
+  beatRate: 21600
  }
 ]
