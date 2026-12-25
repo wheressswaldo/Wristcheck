@@ -43,16 +43,16 @@ function makeDial(){
    const stroke=h*weight/(100+weight)
    inscription(c,text,y,w-stroke,h-stroke,weight)
   }
-  coronet(c,0,-7.24,.94)
-  wordmarkAt(c,-5.50,6.38,1.06)
-  line('OYSTER PERPETUAL',-4.56,10.35,.65,23)
-  line('EXPLORER',-3.68,6.44,.72,24)
-  line('SUPERLATIVE CHRONOMETER',4.90,9.56,.62,23)
-  line('OFFICIALLY CERTIFIED',5.84,7.36,.62,23)
-  coronet(c,0,13.40,.38)
+  coronet(c,0,-7.28,.90)
+  wordmarkAt(c,-5.52,6.18,1.02)
+  line('OYSTER PERPETUAL',-4.54,9.56,.58,16)
+  line('EXPLORER',-3.66,6.00,.66,18)
+  line('SUPERLATIVE CHRONOMETER',4.92,9.38,.55,17)
+  line('OFFICIALLY CERTIFIED',5.84,7.22,.55,17)
+  coronet(c,0,13.42,.30)
   for(const side of [-1,1]){
    c.save();c.rotate(-side*.120)
-   line(side<0?'SWISS':'MADE',13.48,2.04,.37,24)
+   line(side<0?'SWISS':'MADE',13.48,1.94,.36,17)
    c.restore()
   }
  })}))
@@ -77,7 +77,7 @@ function roundedPoly(pts:[number,number,number][],scale=1){
 
 /** Extruded 18k white gold numeral with inset Chromalight lume fill on top. */
 function numeralShape3(inset:number){
- const W=1.66-inset,H=1.43-inset,t=.64-2*inset,midL=-.44+inset,midY=.06,hook=.64-inset,waist=.14
+ const W=1.68-inset,H=1.45-inset,t=.60-2*inset,midL=-.44+inset,midY=.05,hook=.60-inset,waist=.15
  const rOut=Math.max(.18,.74-inset*1.1),rIn=Math.max(.08,.34-inset*.5),rTip=Math.max(.06,.14-inset*.3)
  const pts:[number,number,number][]=[
   [-W,H-hook,rTip],[-W,H,rOut*.92],[W,H,rOut],[W,midY+t*.5+waist,rOut*.65],[W-waist,midY,rIn*.7],
@@ -89,8 +89,8 @@ function numeralShape3(inset:number){
 }
 
 function numeralShape6(inset:number){
- const W=1.64-inset,H=1.44-inset,t=.62-2*inset,bowlTop=.34-inset,hook=.50-inset
- const rOut=Math.max(.18,.78-inset*1.1),rIn=Math.max(.08,.34-inset*.5),rTip=Math.max(.06,.14-inset*.3)
+ const W=1.66-inset,H=1.46-inset,t=.60-2*inset,bowlTop=.20-inset,hook=.38-inset
+ const rOut=Math.max(.18,.76-inset*1.1),rIn=Math.max(.08,.34-inset*.5),rTip=Math.max(.06,.14-inset*.3)
  const outer=roundedPoly([
   [W,H-hook,rTip],[W,H,rOut*.85],[-W,H,rOut],[-W,-H,rOut],[W,-H,rOut],[W,bowlTop,rOut*.85],
   [-W+t,bowlTop,rIn*.8],[-W+t,H-t,rIn*.8],[W-t,H-t,rIn*.7],[W-t,H-hook,rTip]
@@ -104,15 +104,15 @@ function numeralShape6(inset:number){
 
 function addNumeral(parent:T.Object3D,shapeFn:(inset:number)=>T.Shape,x:number,y:number,rot=0){
  const g=groupAt(parent,x,y,0,rot)
- const goldGeo=new T.ExtrudeGeometry(shapeFn(.04),{
-  depth:.40,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:2,curveSegments:18
+ const goldGeo=new T.ExtrudeGeometry(shapeFn(.07),{
+  depth:.38,bevelEnabled:true,bevelSize:.07,bevelThickness:.08,bevelSegments:3,curveSegments:18
  })
  goldGeo.translate(0,0,.04)
  put(g,goldGeo,handMetal)
- const lumeGeo=new T.ExtrudeGeometry(shapeFn(.11),{
-  depth:.06,bevelEnabled:false,curveSegments:18
+ const lumeGeo=new T.ExtrudeGeometry(shapeFn(.17),{
+  depth:.055,bevelEnabled:false,curveSegments:18
  })
- lumeGeo.translate(0,0,.47)
+ lumeGeo.translate(0,0,.49)
  put(g,lumeGeo,snow)
 }
 
