@@ -54,5 +54,23 @@ export const seiko: WatchEntry[] = [
   case: [39.5, 46.4, 13.2],
   pinionHeight: 10.95,
   beatRate: 21600
+ },
+ {
+  id: 'seiko-snk809',
+  model: 'snk809',
+  brand: 'Seiko',
+  type: 'Field',
+  name: '5 Field SNK809',
+  label: 'Black · 37 mm',
+  title: 'Seiko 5 SNK809',
+  caption: '5 Field',
+  price: 95,
+  reference: 'SNK809K2',
+  size: '37 mm',
+  material: 'Steel · canvas strap',
+  metal: 'steel',
+  case: [37, 43, 11],
+  pinionHeight: 9.95,
+  beatRate: 21600
  }
 ]

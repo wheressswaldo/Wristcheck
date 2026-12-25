@@ -1,0 +1,39 @@
+{
+ "reference": "SNK809K2",
+ "size": {
+  "width": 37,
+  "length": 43,
+  "height": 11
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  18,
+  16
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.watchnation.com/products/seiko-5-automatic-mens-watch-snk809k2"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0951/3720/2517/files/SNK809K2.jpg",
+  "face": 14.6,
+  "seconds": 227,
+  "x": 968.9,
+  "y": 976,
+  "scale": 28.574
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "upTo": 7.2,
+   "why": "The far side of the black canvas strap and two steel keepers stick out behind the upper-right lug in the front photo."
+  },
+  {
+   "check": "gap",
+   "upTo": 2.5,
+   "why": "The straight canvas strap leaves a small crescent gap beside the round bezel, also visible in the front photo."
+  }
+ ]
+}
