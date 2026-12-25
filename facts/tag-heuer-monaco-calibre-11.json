@@ -1,0 +1,55 @@
+{
+ "reference": "CAW211P.FC6356",
+ "size": {
+  "width": 39,
+  "length": 47,
+  "height": 15
+ },
+ "band": [
+  22,
+  18
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 1,
+  "buttons": true,
+  "source": "https://www.watchesofswitzerland.com/products/tag-heuer-monaco-caw211p-fc6356-17381089"
+ },
+ "front": {
+  "url": "https://images.europeanwatch.com/images/51/51784-1.jpg",
+  "face": [
+   14.8,
+   14.8
+  ],
+  "seconds": 265,
+  "scale": 14.386,
+  "x": 538.8,
+  "y": 424.8
+ },
+ "dials": [
+  {
+   "at": [
+    -7.95,
+    0
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    7.95,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ],
+ "accepted": [
+  {
+   "check": "photo scale",
+   "upTo": 7.0,
+   "why": "The Calibre 11 winding crown sits on the left flank at 9 o'clock, so leftReach scans across the crown tip (~45.6 mm) rather than the 39.0 mm case flank; verified 14.386 px/mm against both the 39.0 mm case body and 47.0 mm lug-to-lug."
+  }
+ ]
+}
