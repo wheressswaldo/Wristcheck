@@ -1,0 +1,19 @@
+{
+ "reference": "A158WA-1",
+ "size": {"width": 33.2, "length": 36.8, "height": 8.2},
+ "estimated": ["band end"],
+ "band": [21.0, 15.4],
+ "clasp": {"kind": "bracelet", "buttons": false, "source": "https://www.casio.com/us/watches/casio/product.A158WA-1/"},
+ "front": {
+  "url": "https://www.casio.com/content/dam/casio/product-info/locales/us/en/timepiece/product/watch/A/A1/A15/A158WA-1/assets/A158WA-1.png",
+  "face": [13.2, 11.0],
+  "rows": 0.03,
+  "reading": {"hours": "10", "minutes": "58", "seconds": "50", "weekday": "SU", "date": "30", "pm": "PM"},
+  "x": 991,
+  "y": 952.7,
+  "scale": 27.112
+ },
+ "accepted": [
+  {"check": "outline", "near": "crown side, 17 mm below", "upTo": 2.0, "why": "The far side of the closed bracelet stands behind the lug in the photo."}
+ ]
+}

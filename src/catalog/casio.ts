@@ -20,6 +20,24 @@ export const casio: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'casio-a158w',
+  model: 'a158w',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'A158W',
+  label: 'A158WA-1 · 33 mm',
+  title: 'Casio A158W',
+  caption: 'A158W',
+  price: 30,
+  reference: 'A158WA-1 · A158WA-1DF',
+  size: '33.2 mm',
+  material: 'Chrome resin and steel',
+  metal: 'chrome resin and steel',
+  case: [33.2, 36.8, 8.2],
+  pinionHeight: 6.5,
+  beatRate: 3600
+ },
+ {
   id: 'casio-dw-5600ue',
   model: 'dw5600',
   brand: 'Casio',
