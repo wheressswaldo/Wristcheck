@@ -56,6 +56,24 @@ export const casio: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'casio-gw-m5610u',
+  model: 'gwm5610',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'G-Shock GW-M5610U',
+  label: 'G-Shock GW-M5610U · Tough Solar',
+  title: 'Casio G-Shock GW-M5610U',
+  caption: 'G-Shock 5610',
+  price: 165,
+  reference: 'GW-M5610U-1 · GWM5610-1',
+  size: '43.2 mm',
+  material: 'Resin',
+  metal: 'resin',
+  case: [43.2, 46.7, 12.7],
+  pinionHeight: 11.0,
+  beatRate: 3600
+ },
+ {
   id: 'casio-ga-2100',
   model: 'ga2100',
   brand: 'Casio',

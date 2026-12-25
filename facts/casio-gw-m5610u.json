@@ -1,0 +1,51 @@
+{
+ "reference": "GW-M5610U-1",
+ "size": {
+  "width": 43.2,
+  "length": 46.7,
+  "height": 12.7
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  25.2,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.casio.com/intl/watches/gshock/product.GW-M5610U-1/"
+ },
+ "front": {
+  "url": "https://www.casio.com/content/dam/casio/product-info/locales/intl/en/timepiece/product/watch/G/GW/GWM/GW-M5610U-1/assets/GW-M5610U-1_02.png",
+  "tilted": true,
+  "face": [
+   14.6,
+   12.1
+  ],
+  "reading": {
+   "hours": "10",
+   "minutes": "58",
+   "seconds": "50",
+   "weekday": "SU",
+   "month": " 6",
+   "date": "30",
+   "pm": "P"
+  },
+  "x": 995.5,
+  "y": 973,
+  "scale": 53.94
+ },
+ "accepted": [
+  {
+   "check": "lone mark",
+   "near": "8 o'clock",
+   "why": "Studio specular highlight along the lower-left inner bezel bevel in Casio's macro photo; the bezel opening matches."
+  },
+  {
+   "check": "lone mark",
+   "near": "4 o'clock",
+   "why": "Studio specular highlight along the lower-right inner bezel bevel in Casio's macro photo; the bezel opening matches."
+  }
+ ]
+}
