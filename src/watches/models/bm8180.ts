@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {buildLugs,squareGuard,traced} from '../case.ts'
+import {engraving} from '../clasp.ts'
 import {serifs} from '../dial-print.ts'
 import {coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
@@ -156,27 +157,25 @@ function materials(){
   c.restore()
  })
 
- // Caseback engraving texture (Citizen globe & text).
- const backMap=canvasTex(1024,1024,c=>{
-  c.fillStyle='#b7bcc2';c.fillRect(0,0,1024,1024)
-  c.translate(512,512)
-  c.strokeStyle='rgba(70,74,78,.55)';c.fillStyle='rgba(70,74,78,.6)'
-  c.lineWidth=4
-  c.beginPath();c.arc(0,0,290,0,tau);c.stroke()
+ // Caseback engraving overlay (Citizen globe & text) directly on the brushed steel caseback.
+ const backEng=engraving(25,25,c=>{
+  c.strokeStyle='#000';c.fillStyle='#000'
+  c.lineWidth=.11
+  c.beginPath();c.arc(0,0,7.2,0,tau);c.stroke()
   // Stylized globe grid inside the center circle.
-  c.beginPath();c.arc(0,0,165,0,tau);c.stroke()
-  for(const rx of [55,115]){c.beginPath();c.ellipse(0,0,rx,165,0,0,tau);c.stroke()}
-  for(const y of [-95,-35,35,95]){
-   const w=Math.sqrt(165*165-y*y)
+  c.beginPath();c.arc(0,0,4.1,0,tau);c.stroke()
+  for(const rx of [1.4,2.85]){c.beginPath();c.ellipse(0,0,rx,4.1,0,0,tau);c.stroke()}
+  for(const y of [-2.35,-.85,.85,2.35]){
+   const w=Math.sqrt(4.1*4.1-y*y)
    c.beginPath();c.moveTo(-w,y);c.lineTo(w,y);c.stroke()
   }
-  c.font='700 54px Georgia, serif';c.textAlign='center';c.textBaseline='middle'
-  c.fillText('CITIZEN',0,-220)
-  c.font='italic 700 46px Arial, sans-serif'
-  c.fillText('Eco-Drive',0,225)
-  c.font='600 24px Arial, sans-serif'
-  c.fillText('W.R. 10 BAR · ST. STEEL · E101',0,330)
- })
+  c.font='700 1.35px Georgia, serif';c.textAlign='center';c.textBaseline='middle'
+  c.fillText('CITIZEN',0,-5.45)
+  c.font='italic 700 1.15px Arial, sans-serif'
+  c.fillText('Eco-Drive',0,5.55)
+  c.font='600 .62px Arial, sans-serif'
+  c.fillText('W.R. 10 BAR · ST. STEEL · E101',0,8.25)
+ },0x4a4e52)
 
  // Olive-green woven canvas strap texture with vertical edge stitching and horizontal bar tacks.
  const canvasMap=canvasTex(512,512,c=>{
@@ -246,7 +245,7 @@ function materials(){
 
  cached={
   dial:sharedStd({map:dialMap,roughness:.86,metalness:0,envMapIntensity:.14}),
-  back:sharedStd({map:backMap,roughness:.36,metalness:.84,envMapIntensity:.9}),
+  back:backEng,
   canvas:sharedStd({map:canvasMap,bumpMap:canvasBump,bumpScale:1.15,roughness:.92,metalness:0,envMapIntensity:.18}),
   lining:sharedStd({color:0x222325,bumpMap:liningBump,bumpScale:.45,roughness:.76,metalness:0,envMapIntensity:.25})
  }
@@ -274,10 +273,10 @@ function casework(root:T.Object3D){
   [17.9,2.25],[18.42,2.75],[18.5,3.05],[18.5,6.88],[18.38,7.12],[18.0,7.16]
  ]),satin)
 
- // Engraved back plate disc & 6 flush screw-down caseback notches.
- const backDisc=new T.CircleGeometry(13.4,96)
- backDisc.rotateX(pi)
- put(root,backDisc,back,0,0,-.02)
+ // Engraved back overlay directly onto the brushed steel caseback + 6 flush screw-down notches.
+ const backEngPlane=new T.PlaneGeometry(25,25)
+ backEngPlane.rotateX(pi)
+ put(root,backEngPlane,back,0,0,-.015).castShadow=false
  for(let i=0;i<6;i++){
   const a=i*tau/6
   const notch=groupAt(root,0,0,.38,a)

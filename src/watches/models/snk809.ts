@@ -71,15 +71,15 @@ const paintMovement=()=>({
   movementPlate(c)
  })}),
  rotor:sharedStd({color:0x2a2b2d,transparent:true,roughness:.6,alphaMap:mask(1024,2*GLASS,c=>{
-  along(c,'TWENTY-ONE JEWELS',-84,84,6.45,'600 .88px Arial, Helvetica, sans-serif')
-  along(c,'SEIKO TIME CORP  7S26C',-92,92,8.1,'600 .92px Arial, Helvetica, sans-serif')
+  along(c,'TWENTY-ONE JEWELS',-66,66,6.35,'600 .84px Arial, Helvetica, sans-serif')
+  along(c,'SEIKO TIME CORP  7S26C',-72,72,8.0,'600 .88px Arial, Helvetica, sans-serif')
  })}),
  glass:sharedStd({color:0x1b1c1e,transparent:true,roughness:.6,alphaMap:mask(1024,2*GLASS,c=>{
-  along(c,'SEIKO',26,82,10.55,'700 2.1px "Times New Roman", Tinos, serif')
-  const font='600 .88px Arial, Helvetica, sans-serif'
-  along(c,'WATER RESISTANT',112,188,11.2,font)
-  along(c,'STAINLESS STEEL',202,268,11.2,font)
-  along(c,'7S26-02J0',290,340,11.2,font)
+  along(c,'SEIKO',-26,26,10.35,'700 1.85px "Times New Roman", Tinos, serif')
+  const font='600 .82px Arial, Helvetica, sans-serif'
+  along(c,'WATER RESISTANT',48,118,10.55,font)
+  along(c,'STAINLESS STEEL',140,210,10.55,font)
+  along(c,'7S26-02J0',245,305,10.55,font)
  })})
 })
 
@@ -98,7 +98,7 @@ function seeThrough(root:T.Object3D){
  put(back,new T.PlaneGeometry(2*GLASS,2*GLASS).rotateZ(pi),movement.rotor,0,0,.46).castShadow=false
  coin(back,MAT.steel,1.35,.44,.12);coin(back,MAT.darkVoid,.98,.56,.01);coin(back,MAT.steel,.68,.56,.06)
  put(back,new T.CircleGeometry(GLASS+.1,96),MAT.crystal,0,0,1.26).renderOrder=1
- put(back,new T.PlaneGeometry(2*GLASS,2*GLASS),movement.glass,0,0,1.24).castShadow=false
+ put(back,new T.PlaneGeometry(2*GLASS,2*GLASS).rotateZ(pi),movement.glass,0,0,1.24).castShadow=false
 }
 
 /* ---------- Dial, applied Seiko 5 shield & hands ---------- */
@@ -170,11 +170,11 @@ function finishes(){
   // Outer 5-minute numerals (5..55, omitting 15 for day/date and 60 for triangle).
   const outer:Array<[number,string,number]>=[
    [1,'5',11.3],[2,'10',11.15],[4,'20',11.15],[5,'25',11.25],[6,'30',11.35],
-   [7,'35',11.25],[8,'40',10.95],[9,'45',10.85],[10,'50',10.8],[11,'55',11.15]
+   [7,'35',11.25],[8,'40',10.95],[9,'45',10.85],[10,'50',10.65],[11,'55',11.10]
   ]
   for(const [h,txt,r] of outer){
    const a=h*pi/6
-   drawNumber(c,txt,r*sin(a),-r*cos(a),1.78,1.22,.34,.25)
+   drawNumber(c,txt,r*sin(a),-r*cos(a),1.84,1.26,.34,.27)
   }
 
   // Inner hour ring at r = 9.05, interrupted at 3 o'clock for the day/date window.
@@ -184,15 +184,16 @@ function finishes(){
   // Inner 1-12 hour numerals (omitting 3), seated close inside the ring.
   for(let h=1;h<=12;h++){
    if(h===3)continue
-   const a=h*pi/6,r=7.8
-   drawNumber(c,String(h),r*sin(a),-r*cos(a),1.18,.82,.26,.17)
+   const a=h*pi/6,r=7.78
+   drawNumber(c,String(h),r*sin(a),-r*cos(a),1.32,.92,.26,.20)
   }
 
-  // AUTOMATIC / 21 JEWELS below pinion with measured wide tracking.
+  // AUTOMATIC / 21 JEWELS below pinion with measured size and tracking.
   c.textAlign='center';c.textBaseline='middle'
-  c.font='500 .74px Arial, Helvetica, sans-serif'
-  drawTracked(c,'AUTOMATIC',0,4.95,4.7)
-  drawTracked(c,'21 JEWELS',0,5.84,4.35)
+  c.font='500 .86px Arial, Helvetica, sans-serif'
+  drawTracked(c,'AUTOMATIC',0,4.92,5.15)
+  c.font='500 .84px Arial, Helvetica, sans-serif'
+  drawTracked(c,'21 JEWELS',0,5.90,4.85)
 
   // Thin grey border around the day/date window.
   c.strokeStyle='#6e7276';c.lineWidth=.11
@@ -210,20 +211,20 @@ function finishes(){
   alphaMap:mask(1024,7,c=>{c.scale(1,.95);seikoMark(c,0,0,6.05)})
  }))
 
- // Classic Seiko 5 shield face: bright silver plate with recessed dark wide squat '5' matching the macro.
+ // Classic Seiko 5 shield face: recessed dark charcoal-grey ground with a crisp raised bright silver '5' inside the bright silver rim.
  const shieldTex=canvasTex(512,512,c=>{
   c.translate(256,256);c.scale(512/3.6,512/3.6)
-  // Bright silver face with subtle metallic sheen.
+  // Recessed matte dark metallic-grey shield interior matching the real SNK809 dial.
   const g=c.createLinearGradient(-1.6,-1,1.6,1)
-  g.addColorStop(0,'#cfd4d8');g.addColorStop(.5,'#eef1f4');g.addColorStop(1,'#c6cbd0')
+  g.addColorStop(0,'#4e5258');g.addColorStop(.5,'#64686f');g.addColorStop(1,'#464a50')
   c.fillStyle=g;c.fillRect(-2,-2,4,4)
-  // Wide squat Seiko '5' stamped into the shield (outer dark outline + inner silver bevel).
-  const five=new Path2D('M.82 -.46H-.72L-.86 .04C-.52 -.08 -.04 -.12 .44 -.08C.84 -.04 1.02 .08 1.02 .22C1.02 .39 .68 .5 0 .5C-.44 .5 -.74 .45 -.94 .37')
-  c.lineCap='butt';c.lineJoin='round'
-  c.strokeStyle='#151618';c.lineWidth=.24;c.stroke(five)
-  c.strokeStyle='#b6bcc2';c.lineWidth=.07;c.stroke(five)
+  // Crisp centered bright silver '5' inside the shield.
+  c.fillStyle='#eef1f5'
+  c.font='700 1.48px Arial, Helvetica, sans-serif'
+  c.textAlign='center';c.textBaseline='middle'
+  c.save();c.translate(0,.05);c.scale(1.12,1);c.fillText('5',0,0);c.restore()
  })
- const shield5=sharedStd({map:shieldTex,metalness:.35,roughness:.32,envMapIntensity:.78})
+ const shield5=sharedStd({map:shieldTex,metalness:.30,roughness:.38,envMapIntensity:.72})
 
  const buckleTex=canvasTex(512,128,c=>{
   c.translate(256,64);c.scale(512/8,512/8)
@@ -251,11 +252,11 @@ function calendar(p:T.Object3D){
   c.fillStyle='#191a1c';c.fillRect(0,-5,20,10)
   c.fillStyle='#3c3f42';c.fillRect(split-.04,-5,.08,10)
   const text=(s:string,from:number,to:number)=>{
-   c.fillStyle='#bfc4c8';c.font='500 200px Arial, Helvetica, sans-serif';c.textBaseline='alphabetic'
+   c.fillStyle='#c8cdd2';c.font='600 200px Arial, Helvetica, sans-serif';c.textBaseline='alphabetic'
    const m=c.measureText(s),wide=m.actualBoundingBoxLeft+m.actualBoundingBoxRight
    c.save();c.translate(from,.76);c.scale((to-from)/wide,1.48/m.actualBoundingBoxAscent);c.fillText(s,m.actualBoundingBoxLeft,0);c.restore()
   }
-  text('SAT',5.05,8.25);text('20',9.1,11.4)
+  text('SAT',4.95,8.30);text('20',9.05,11.42)
  }),roughness:.72,metalness:0,envMapIntensity:.25})
  put(p,new T.PlaneGeometry(w,h),paper,(x0+x1)/2,(y0+y1)/2,-deep)
 }
@@ -289,20 +290,20 @@ function dialwork(root:T.Object3D){
  for(let i=0;i<fp.count;i++)fu.setXY(i,.5+fp.getX(i)/3.6,.5+(fp.getY(i)-3.66)/3.6)
  put(p,faceGeo,shield5,0,0,.095).castShadow=false
 
- // Sharp diamond/lozenge hour hand (no tail, crisp knee at y=3.65, razor taper to tip at 8.65).
+ // Seiko SNK809 syringe hour hand: straight-sided faceted blade tapering sharply into a distinct fine needle tip.
  const hour=handAt(p,'hour',.55,56.5*pi/180)
- const hOut=mirror([[.26,.7],[.26,1.35],[1.02,3.65],[.04,8.65]])
- const hLume=mirror([[.08,1.95],[.72,3.7],[.03,7.55]])
+ const hOut=mirror([[.26,.7],[.26,1.35],[.90,3.05],[.80,5.65],[.20,7.35],[.07,8.70]])
+ const hLume=mirror([[.10,1.85],[.64,3.20],[.54,5.55],[.08,6.95]])
  const hShape=new T.Shape(hOut.map(([x,y])=>new T.Vector2(x,y)))
  hShape.holes.push(new T.Path(hLume.map(([x,y])=>new T.Vector2(x,y))))
  put(hour,new T.ExtrudeGeometry(hShape,{depth:.1,bevelThickness:.025,bevelSize:.025,bevelOffset:-.025,bevelSegments:2}),whiteHand,0,0,.02)
  slab(hour,hLume,MAT.lumeGreen,.02,.075,.012)
  coin(hour,whiteHand,1.12,0,.13)
 
- // Slender lozenge/lance minute hand (no tail, crisp knee at y=4.95, long razor taper to tip at 13.45).
+ // Seiko SNK809 syringe minute hand: long gently tapering blade with crisp syringe shoulder into a slender needle tip.
  const minute=handAt(p,'minute',.95,-56.0*pi/180)
- const mOut=mirror([[.22,.65],[.22,1.3],[.82,4.95],[.03,13.45]])
- const mLume=mirror([[.06,1.95],[.55,4.95],[.03,10.5]])
+ const mOut=mirror([[.22,.65],[.22,1.35],[.76,3.35],[.60,9.05],[.18,10.75],[.05,13.45]])
+ const mLume=mirror([[.08,1.85],[.50,3.55],[.38,8.90],[.06,10.25]])
  const mShape=new T.Shape(mOut.map(([x,y])=>new T.Vector2(x,y)))
  mShape.holes.push(new T.Path(mLume.map(([x,y])=>new T.Vector2(x,y))))
  put(minute,new T.ExtrudeGeometry(mShape,{depth:.1,bevelThickness:.025,bevelSize:.025,bevelOffset:-.025,bevelSegments:2}),whiteHand,0,0,.02)
@@ -379,7 +380,7 @@ export function snk809(a:number,b:number){
   buckle:{
    metal:matt,loop:matt,bar:2.5,depth:1.5,
    bow:x=>1.1*(1-x*x),
-   mark:{material:buckleMark,w:5.8,h:1.4,y:.35}
+   mark:{material:buckleMark,w:5.2,h:1.15,y:7.85}
   }
  }))
  return watch
