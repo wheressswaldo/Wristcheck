@@ -38,6 +38,24 @@ export const casio: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'casio-ca-53w',
+  model: 'ca53w',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'CA-53W Calculator',
+  label: 'CA-53W-1 · Calculator',
+  title: 'Casio CA-53W Calculator',
+  caption: 'CA-53W',
+  price: 40,
+  reference: 'CA-53W-1 · CA-53W-1Z',
+  size: '34.4 mm',
+  material: 'Resin',
+  metal: 'resin',
+  case: [34.4, 43.2, 8.2],
+  pinionHeight: 7.1,
+  beatRate: 3600
+ },
+ {
   id: 'casio-dw-5600ue',
   model: 'dw5600',
   brand: 'Casio',

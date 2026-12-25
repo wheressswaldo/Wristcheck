@@ -1,0 +1,41 @@
+{
+ "reference": "CA-53W-1",
+ "size": {
+  "width": 34.4,
+  "length": 43.2,
+  "height": 8.2
+ },
+ "band": [
+  24.6,
+  18.2
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.casio.com/us/watches/casio/product.CA-53W-1/"
+ },
+ "front": {
+  "url": "https://www.casio.com/content/dam/casio/product-info/locales/us/en/timepiece/product/watch/C/CA/CA5/CA-53W-1/assets/CA-53W-1.png",
+  "face": [
+   14,
+   16.2
+  ],
+  "reading": {
+   "hours": "10",
+   "minutes": "58",
+   "seconds": "50",
+   "weekday": "SU",
+   "pm": "PM"
+  },
+  "x": 977.8,
+  "y": 957.8,
+  "scale": 26.576
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "crown side, 18 mm above",
+   "upTo": 1.8,
+   "why": "The far side of the closed resin strap stands behind the upper-right lug chamfer in Casio's front photo."
+  }
+ ]
+}
