@@ -44,7 +44,14 @@ function outline({hx,hy,cx,cy,r=1.2,bow=.14}:Frame):Pair[]{
 const shapeOf=(points:Pair[])=>new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
 const loops=(frames:[Frame,number][])=>{
  const rings=frames.map(([frame,z])=>outline(frame).map(([x,y]):Point=>[x,y,z])),n=rings[0].length
- return grid(n,rings.length-1,(u,v)=>rings[Math.round(v*(rings.length-1))][Math.round((1-u)*n)%n])
+ const g=grid(n,rings.length-1,(u,v)=>rings[Math.round(v*(rings.length-1))][Math.round((1-u)*n)%n])
+ // Weld seam normals at u=0 / u=1 (12 o'clock) so the mirror-polished chrome bezel has no vertical crease.
+ const nm=g.attributes.normal
+ for(let j=0;j<rings.length;j++){
+  const a=j*(n+1),b=a+n,x=nm.getX(a)+nm.getX(b),y=nm.getY(a)+nm.getY(b),z=nm.getZ(a)+nm.getZ(b),l=hypot(x,y,z)||1
+  nm.setXYZ(a,x/l,y/l,z/l);nm.setXYZ(b,x/l,y/l,z/l)
+ }
+ return g
 }
 const loft=(parent:T.Object3D,material:T.Material,...frames:[Frame,number][])=>put(parent,loops(frames),material)
 const inset=(f:Frame,d:number):Frame=>({...f,hx:f.hx-d,hy:f.hy-d,cx:f.cx-d*.6,cy:f.cy-d*.6})
@@ -56,7 +63,7 @@ const OPENING:Frame={hx:14.08,hy:12.15,cx:10.65,cy:7.85,r:1.5}
 const GLASS:Frame={...OPENING,hx:13.83,hy:11.9,cx:10.5,cy:7.75}
 const WINDOW:Pair=[9.75,5.0],WINDOW_Y=-.55
 
-const WHITE='#dce2ea',GOLD='#c4a35a',RED='#b51d2e',TEAL='#0e5378'
+const WHITE='#eef2f7',GOLD='#cfb060',RED='#a61a2a',TEAL='#145c84'
 
 const CASIO:Letter[]=[['C',-9.05,-7.68],['A',-7.65,-6.22],['S',-6.18,-5.05],['I',-4.95,-4.65],['O',-4.45,-3.2]]
 const ALARM_CHRONO:Letter[]=[
@@ -109,31 +116,31 @@ function face(){
   c.fillStyle=TEAL
   c.beginPath();c.roundRect(-10.15,7.88,12.6,1.62,.25);c.fill()
   // Red beveled octagon frame for WR.
-  c.strokeStyle=RED;c.lineWidth=.22;c.lineJoin='round'
+  c.strokeStyle=RED;c.lineWidth=.15;c.lineJoin='round'
   c.stroke(new Path2D('M4.23 7.95H8.83L9.43 8.4V9.05L8.83 9.5H4.23L3.63 9.05V8.4Z'))
   // Top row print.
   c.strokeStyle=WHITE
-  squareType(c,CASIO,[9.32,8.32],[.28,.22])
+  squareType(c,CASIO,[9.36,8.28],[.25,.21])
   c.strokeStyle=GOLD
-  squareType(c,ALARM_CHRONO,[9.28,8.45],[.16,.14])
+  squareType(c,ALARM_CHRONO,[9.34,8.36],[.13,.115])
   // Middle row print.
   c.strokeStyle=WHITE
-  squareType(c,LIGHT_LAP,[6.88,6.4],.085)
-  c.fillStyle=WHITE;c.beginPath();c.arc(-4.48,-6.64,.08,0,tau);c.fill()
-  squareType(c,MODE_L,[5.87,5.38],.085)
-  squareType(c,START_STOP,[5.88,5.4],.085)
+  squareType(c,LIGHT_LAP,[6.92,6.38],.075)
+  c.fillStyle=WHITE;c.beginPath();c.arc(-4.48,-6.65,.075,0,tau);c.fill()
+  squareType(c,MODE_L,[5.90,5.36],.075)
+  squareType(c,START_STOP,[5.90,5.36],.075)
   c.fillStyle=WHITE
-  c.beginPath();c.arc(2.43,-5.62,.07,0,tau);c.fill()
+  c.beginPath();c.arc(2.43,-5.63,.07,0,tau);c.fill()
   c.beginPath();c.arc(6.78,-5.64,.07,0,tau);c.fill()
-  // Lithium in gold sans.
-  c.fillStyle=GOLD;c.font='500 1.05px "Arial",sans-serif';c.textAlign='left';c.textBaseline='alphabetic'
-  c.save();c.translate(4.35,-6.32);c.scale(1.05,1);c.fillText('Lithium',0,0);c.restore()
-  // Bottom row print.
+  // Lithium in crisp regular gold sans.
+  c.fillStyle=GOLD;c.font='400 1.02px Arial,Helvetica,sans-serif';c.textAlign='left';c.textBaseline='alphabetic'
+  c.save();c.translate(4.35,-6.32);c.scale(1.04,1);c.fillText('Lithium',0,0);c.restore()
+  // Bottom row print: taller, sleeker WATER RESIST inside teal pill and crisp medium-stroke WR.
   c.strokeStyle=GOLD
-  squareType(c,WATER_RESIST,[-8.42,-9.0],[.21,.16])
+  squareType(c,WATER_RESIST,[-8.26,-9.12],[.14,.12])
   c.strokeStyle=RED
-  squareType(c,[['W',4.58,6.38]],[-8.22,-9.25],[.35,.28])
-  squareType(c,[['R',6.68,8.38]],[-8.22,-9.25],[.32,.25],.28)
+  squareType(c,[['W',4.56,6.36]],[-8.24,-9.22],[.24,.20])
+  squareType(c,[['R',6.68,8.38]],[-8.24,-9.22],[.23,.19],.28)
  })})
 }
 
@@ -163,11 +170,11 @@ function buildFace(root:T.Object3D){
    [[-7.75,1.1],[-7.75,1.82],[-7.42,1.22],[-7.1,1.82],[-7.1,1.1]]
   ],on:isPm},
   // Chime bars and alarm bell icons top-left of the LCD.
-  {name:'chime',pen:.14,lines:[
+  {name:'chime',pen:.17,lines:[
    [[-8.75,2.45],[-8.75,3.1]],[[-8.4,2.4],[-8.35,2.78],[-8.4,3.15]],[[-8.05,2.38],[-7.98,2.78],[-8.05,3.18]],
    [[-7.7,2.35],[-7.62,2.78],[-7.7,3.2]],[[-7.35,2.32],[-7.25,2.78],[-7.35,3.22]]
   ],on:()=>true},
-  {name:'bell',pen:.14,lines:[
+  {name:'bell',pen:.16,lines:[
    [[-6.0,2.35],[-5.85,3.1],[-5.55,3.25],[-5.25,3.1],[-5.1,2.35],[-6.0,2.35]],
    [[-5.55,3.25],[-5.55,3.4]],[[-5.68,2.15],[-5.42,2.15]]
   ],on:()=>true}
@@ -285,7 +292,7 @@ function buildBack(root:T.Object3D){
  const ring=shapeOf(outline(inset(plate,.1)));ring.holes.push(new T.Path().absarc(0,0,12.2,0,tau))
  put(back,new T.ShapeGeometry(ring,96),satin,0,0,-.92)
  put(back,polar([[12.2,-.92],[12.1,-1.0],[11.95,-1.02],[11.85,-.94],[11.7,-.78],[11.45,-.42],[11.25,-.14],[11.0,-.04],[10.7,0],[0,0]]),satin)
- put(back,new T.PlaneGeometry(15,11),backText(),0,0,.012)
+ put(back,new T.PlaneGeometry(15,11),backText(),0,0,.012).rotation.z=pi
  for(const x of [-8.8,8.8])for(const y of [-12.1,12.1]){
   const screw=groupAt(back,x,y,-.92)
   put(screw,polar([[.88,0],[.88,.12],[.8,.19],[0,.22]]),chrome)
