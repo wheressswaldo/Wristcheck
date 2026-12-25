@@ -8,14 +8,17 @@ export const SIDEWAYS=30,DASH=1300
 export const DEEP=4
 /** How high above the middle of the watch an open strap may stand while hanging free, in mm. */
 export const HIGH=55
+/** How much the right hand must still point upward toward the clasp while working it (cosine from vertical). */
+export const UP=.1
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(behind<=BEHIND))return `The watch is left ${behind.toFixed(0)} mm behind the hand that carries it`
  if(!(slow<=SLOW))return `The watch gets caught, and holds the hands up for ${slow.toFixed(1)} s`
  if(!(bent<=SIDEWAYS))return `The wrist of the hand that changes the watch bends ${bent.toFixed(0)} degrees to a side, and ${SIDEWAYS} is the most a wrist can do`
  if(!(dash<=DASH))return `The hand that changes the watch jumps, at ${dash.toFixed(0)} mm/s`
+ if(!(up>=UP))return `The hand that changes the watch twists upside down while working the clasp (${up.toFixed(2)})`
  if(!(inside<=DEEP))return `The band goes ${inside.toFixed(0)} mm through the wrist while it is opened or closed`
  if(!(high<=HIGH))return `The open strap stands ${high.toFixed(0)} mm above the watch instead of hanging`
  if(!(rise<=MOST))return `The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`
@@ -31,7 +34,7 @@ export async function measure([id,speed,cm,wait=0]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,{tone:'#d6a07e',hair:0,outfit:null,cm})
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1}
  let now=performance.now(),before=null,at=null,over=false
  performance.now=()=>now
  void done.then(()=>{over=true})
@@ -60,6 +63,10 @@ export async function measure([id,speed,cm,wait=0]){
    // Bones have X along them and Z out of the back of the hand.
    const wrist=arm.joints.get('wrist'),{x,y,z,w}=wrist.userData.rest.clone().invert().multiply(wrist.quaternion),place=middle.clone().setFromMatrixPosition(wrist.matrixWorld)
    most.bent=Math.max(most.bent,Math.abs(Math.atan2(2*(x*y+w*z),1-2*(y*y+z*z)))*180/Math.PI)
+   if(drive.time>=score.come[1]&&drive.time<score.take[0]){
+    const e=wrist.matrixWorld.elements
+    most.up=Math.min(most.up,e[1]/Math.hypot(e[0],e[1],e[2]))
+   }
    if(at)most.dash=Math.max(most.dash,place.distanceTo(at)*1000/frame/speed)
    at=place
    // The band as it is drawn, against the outline of the wrist that wears it.

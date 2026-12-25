@@ -28,7 +28,7 @@ const START=15.2,FIRST=12.4,PITCH=5.9,BOW=2.7,PLAIN=FIRST+3.5*PITCH+BOW
 /** Half of the width beside the lugs, and at points along the strap. */
 const WIDTHS:Pair[]=[[6,12.6],[12,12.55],[19,12.1],[26,11.7],[34,11.2],[49,10.5],[74,10],[110,10]]
 function widthAt(s:number){
- const i=max(1,WIDTHS.findIndex(([v])=>v>s)),[p,u]=WIDTHS[i-1],[q,v]=WIDTHS[i]
+ const found=WIDTHS.findIndex(([v])=>v>s),i=found<0?WIDTHS.length-1:max(1,found),[p,u]=WIDTHS[i-1],[q,v]=WIDTHS[i]
  return lerp(u,v,clamp((s-p)/(q-p),0,1))
 }
 /** How deep the strap is in a valley, 0 to 1. The valleys bend toward the case in the middle. */

@@ -321,7 +321,7 @@ const GROOVES=[12.9,20.1],WAVE:Pair=[26.1,30.1]
 const groove=(s:number)=>Math.max(...GROOVES.map(at=>1-smoothstep(abs(s-at),.55,1.45)))
 const WIDTHS:Pair[]=[[6,12.75],[12,12.7],[20,12.2],[28,11.6],[36,11],[51,10.4],[74,10],[110,10]]
 function widthAt(s:number){
- const i=max(1,WIDTHS.findIndex(([v])=>v>s)),[p,u]=WIDTHS[i-1],[q,v]=WIDTHS[i]
+ const found=WIDTHS.findIndex(([v])=>v>s),i=found<0?WIDTHS.length-1:max(1,found),[p,u]=WIDTHS[i-1],[q,v]=WIDTHS[i]
  return lerp(u,v,clamp((s-p)/(q-p),0,1))
 }
 function strap(band:T.Object3D,a:number,b:number){

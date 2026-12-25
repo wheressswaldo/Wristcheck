@@ -33,9 +33,9 @@ try{
   await Promise.all(pages.map(async page=>{
    await page.setViewportSize({width,height})
    for(let id=left.shift();id;id=left.shift()){
-    const found=await page.evaluate(measure,[id,+SPEED,+CM,+WAIT]),{off,on,behind,slow,bent,dash,inside,high}=found,bad=fault(found)
+    const found=await page.evaluate(measure,[id,+SPEED,+CM,+WAIT]),{off,on,behind,slow,bent,dash,inside,high,up}=found,bad=fault(found)
     if(bad)failed++
-    console.log(bad?'FAIL':'ok  ',id.padEnd(26),`${width}x${height}`.padEnd(9),`off ${off.toFixed(0)} mm/s, on ${on.toFixed(0)} mm/s, behind ${behind.toFixed(0)} mm, held up ${slow.toFixed(1)} s, wrist ${bent.toFixed(0)}°, hand ${dash.toFixed(0)} mm/s, ${inside.toFixed(1)} mm into the wrist, ${high.toFixed(0)} mm high`,bad??'')
+    console.log(bad?'FAIL':'ok  ',id.padEnd(26),`${width}x${height}`.padEnd(9),`off ${off.toFixed(0)} mm/s, on ${on.toFixed(0)} mm/s, behind ${behind.toFixed(0)} mm, held up ${slow.toFixed(1)} s, wrist ${bent.toFixed(0)}°, hand ${dash.toFixed(0)} mm/s, up ${up.toFixed(2)}, ${inside.toFixed(1)} mm into the wrist, ${high.toFixed(0)} mm high`,bad??'')
    }
   }))
  }
