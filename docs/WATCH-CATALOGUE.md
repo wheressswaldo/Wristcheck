@@ -65,6 +65,7 @@ Band widths run from the case toward the clasp; the second value is the target w
 | [Orient Bambino Version 2 FAC00009N0](https://www.orientwatchusa.com/products/fac00009n0) | 40.5 × 46.8 × 11.8 | 21 to ~18 | All published by Orient, with the height over the domed crystal. The buckle width is estimated. |
 | [Casio AE-1200WHD-1A](https://bdgastore.com/products/ae1200whd-1a) | 42.1 × 45 × 12.5 | 23.6 to ~17.4 | Without the buttons. 91 g, module 3299. Band widths are measured on photos. |
 | [Casio Duro MDV-106-1A](https://benswatchclub.squarespace.com/blog/casio-duro-review) | 44.2 × 48.5 × 12.1 | 22 to ~20 | Without the crown. 44.2 is the bezel. The strap steps out to about 25.5 mm outside the lugs. |
+| [Timex Ironman Classic 30 T5H591](https://timex.com/products/ironman-classic-30-full-size-resin-strap-watch-t5h591) | 38 × 44.4 × 12.7 | 20.5 to ~17 | Published 38 mm width, 16 mm lug opening and ~12.7 mm height; 44.4 mm length and 20.5 mm flared strap shoulder measured on Timex's straight-on front photo (`T5H591.png`, 18.66 px/mm). Strap end width at the buckle is an estimate. |
 
 ---
 
@@ -102,6 +103,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 | Bambino Version 2 `FAC00009N0` | $255 on [Orient's US page](https://www.orientwatchusa.com/products/fac00009n0) |
 | Casio AE-1200WHD-1A | $54.70, as [The Gadgeteer lists it](https://the-gadgeteer.com/?p=546317), rounded to $55. Casio's own US price was not found. |
 | Casio Duro MDV-106-1A | $84.95 on Casio's US site, as [Two Broke Watch Snobs](https://twobrokewatchsnobs.com/casio-duro-review/) reported in January 2026, rounded to $85. Shops ask much less. |
+| Timex Ironman Classic 30 `T5H591` | $87 on [Timex's US page](https://timex.com/products/ironman-classic-30-full-size-resin-strap-watch-t5h591). |
 
 ---
 
@@ -191,3 +193,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 ### Orient
 
 - **Bambino Version 2 (`FAC00009N0`):** Plan and print are measured on Orient's [front photo](https://i8.amplience.net/i/epsonemear/AC00009N.png?w=3000&fmt=png) at 68.8 px/mm (`w=3000`), turned 1.45° to the left because the watch leans in it. The print in [orient-print.ts](../src/watches/orient-print.ts) is traced from it with `scripts/trace-print.py`. The camera stands a little below, so parts shift by their height: the lug tips by about 1 mm, the edge of the dial by .47 mm and its middle by .28 mm, which gives the curve of the dial (`dome`, 1.15 mm deep, an estimate). Heights come from the [crown side](https://images.ocarat.com/553931/beige-bambino-v2-watch-orient.jpg). The crystal stands 3 mm above the bezel, with a steep round edge and a gentle dome. The hands are straight: tail, hub and tip lie on one line in the [oblique photo](https://images.ocarat.com/229244/beige-bambino-v2-watch-orient.jpg). Compare the [buckle](https://images.ocarat.com/553932/beige-bambino-v2-watch-orient.jpg) and the caseback on [Orient's page](https://www.orientwatchusa.com/products/tac00009n0). Older pieces say `JAPAN MOVT` and `TH EM24-L00-A` at the bottom of the dial, current ones `TH` and `AC00-L00-P`. The mark on the back leaves out the serial number.
+
+### Timex
+
+- **Ironman Classic 30 Full-Size (`T5H591`):** Plan, bezel arcs, curved `MODE` pill, `IRONMAN` M-dot + `TRIATHLON` print, and LCD layout are measured on Timex's 1000 × 1200 transparent cut-out [front photo](https://cdn.shopify.com/s/files/1/0573/1198/5747/files/T5H591.png) at 18.66 px/mm (`38 mm` across the blue button-guard cheeks, `44.4 mm` lug-to-lug). Profile, sculpted side buttons (upper-right `INDIGLO` matte grey, other three charcoal), flat-topped brushed steel caseback with four screws and stepped engraving, and rounded sandblasted horseshoe pin buckle follow Timex's `_B`, `_C`, `_D`, and `_E` product photos on [timex.com](https://timex.com/products/ironman-classic-30-full-size-resin-strap-watch-t5h591). Estimates: single-part case heights, LCD depth under the crystal, strap taper past the shoulder, and buckle end width (`~17 mm`). Reviewed with owner feedback; zero accepted findings.

@@ -1,0 +1,31 @@
+{
+ "reference": "T5H591",
+ "size": {
+  "width": 38,
+  "length": 44.4,
+  "height": 12.7
+ },
+ "estimated": ["band end"],
+ "band": [20.5, 17.0],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://timex.com/products/ironman-classic-30-full-size-resin-strap-watch-t5h591"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0573/1198/5747/files/T5H591.png",
+  "face": 16.0,
+  "reading": {
+   "hours": "10",
+   "minutes": "09",
+   "seconds": "36",
+   "weekday": "WE",
+   "date": "10-14",
+   "am": "A",
+   "alarm": "1",
+   "night": "1"
+  },
+  "x": 499.5,
+  "y": 610,
+  "scale": 18.66
+ }
+}
