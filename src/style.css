@@ -107,7 +107,7 @@ h1{font-size:20px;font-weight:650;font-stretch:104%;line-height:1.2;letter-spaci
 #models button:empty:before{content:'';display:block;aspect-ratio:1;margin-bottom:calc(6px + 3*1.25em)}
 #models button{display:block;text-align:left;font-size:13px;line-height:1.25;color:var(--soft);min-width:0}
 #models button b{display:block;font-weight:600;color:var(--ink)}
-body:not(.browsing) #models .long{font-stretch:80%}
+body:not(.browsing) #models .long{font-stretch:66%}
 #models button b,#models button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #models button span{display:block}
 #models img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;margin-bottom:6px;padding:4px;border-radius:12px;background:var(--sunk)}

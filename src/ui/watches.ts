@@ -50,7 +50,7 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
   image.width=image.height=180
   image.src='./watches/'+watch.id+'.webp'
   // A long name gets narrower letters where tiles are small. A rectangular watch goes by its width, as in shops.
-  return [image,el('b',watch.caption,watch.caption.length>13?'long':''),el('span',watch.size.split(' × ').at(-1)),el('span','$'+watch.price.toLocaleString('en-US'))]
+  return [image,el('b',watch.caption,watch.caption.length>12?'long':''),el('span',watch.size.split(' × ').at(-1)),el('span','$'+watch.price.toLocaleString('en-US'))]
  }
  function tile(watch:WatchEntry){
   let button=tiles.get(watch.id)
