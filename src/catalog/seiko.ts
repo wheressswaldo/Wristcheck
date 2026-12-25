@@ -56,6 +56,24 @@ export const seiko: WatchEntry[] = [
   beatRate: 21600
  },
  {
+  id: 'seiko-alpinist-sarb017',
+  model: 'sarb017',
+  brand: 'Seiko',
+  type: 'Field',
+  name: 'Alpinist SARB017',
+  label: 'Green · 39.5 mm',
+  title: 'Seiko Alpinist SARB017',
+  caption: 'SARB017',
+  price: 450,
+  reference: 'SARB017',
+  size: '39.5 mm',
+  material: 'Steel · leather strap',
+  metal: 'steel',
+  case: [39.5, 46.4, 12],
+  pinionHeight: 9.9,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-snk809',
   model: 'snk809',
   brand: 'Seiko',
