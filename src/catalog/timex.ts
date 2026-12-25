@@ -18,5 +18,23 @@ export const timex: WatchEntry[] = [
   case: [38, 44.4, 12.7],
   pinionHeight: 11.4,
   beatRate: 3600
+ },
+ {
+  id: 'timex-weekender',
+  model: 'weekender',
+  brand: 'Timex',
+  type: 'Field',
+  name: 'Weekender',
+  label: 'Weekender · 38 mm',
+  title: 'Timex Weekender',
+  caption: 'Weekender',
+  price: 77,
+  reference: 'T2N651',
+  size: '38 mm',
+  material: 'Brass · Nylon strap',
+  metal: 'silver-tone brass',
+  case: [38, 45.1, 9],
+  pinionHeight: 9.5,
+  beatRate: 3600
  }
 ]

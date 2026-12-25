@@ -1,0 +1,25 @@
+{
+ "reference": "T2N651",
+ "size": {
+  "width": 38,
+  "length": 45.1,
+  "height": 9
+ },
+ "under": 1.5,
+ "band": [
+  20,
+  20
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://timex.com/products/weekender-38mm-fabric-strap-watch-t2n651"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0573/1198/5747/files/T2N651_9e96e5e8-1512-45a2-afd0-e6679d314b73.png?v=1796333906",
+  "face": 15.4,
+  "seconds": 216.25,
+  "x": 491.4,
+  "y": 602.5,
+  "scale": 15.865
+ }
+}
