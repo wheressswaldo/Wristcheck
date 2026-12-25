@@ -1,0 +1,63 @@
+{
+ "reference": "96B258",
+ "size": {
+  "width": 45,
+  "length": 52.6,
+  "height": 13.5
+ },
+ "band": [
+  20,
+  20
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.bulova.com/ca/en/product/96B258"
+ },
+ "front": {
+  "url": "https://citizenwatch.widen.net/content/9peiqjvk4r/webp",
+  "face": 19.3,
+  "seconds": 0,
+  "hands": [
+   0,
+   212.5
+  ],
+  "x": 594.6,
+  "y": 997.1,
+  "scale": 22.897
+ },
+ "dials": [
+  {
+   "at": [
+    -8.72,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    8.72,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    0,
+    -8.5
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ],
+ "accepted": [
+  {
+   "check": "print",
+   "near": "4 mm from the centre toward 1 o'clock",
+   "upTo": 4,
+   "why": "In the photo the central chronograph seconds hand points to 212.5 deg and its 4.5 mm counterweight tail reaches 1.5 mm past the 3 mm hand mask toward 1 o'clock; the model parks the chronograph hand at 12."
+  }
+ ]
+}
