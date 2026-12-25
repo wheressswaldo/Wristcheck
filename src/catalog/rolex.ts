@@ -38,6 +38,24 @@ export const rolex: WatchEntry[] = [
   beatRate: 28800
  },
  {
+  id: 'rolex-explorer-36',
+  model: 'explorer',
+  brand: 'Rolex',
+  type: 'Field',
+  name: 'Explorer 36',
+  label: 'Explorer 36 · 36 mm · Oyster',
+  title: 'Rolex Explorer',
+  caption: 'Explorer',
+  price: 7900,
+  reference: '124270-0001',
+  size: '36 mm',
+  material: 'Oystersteel',
+  metal: 'steel',
+  case: [36, 43.3, 11.5],
+  pinionHeight: 10.97,
+  beatRate: 28800
+ },
+ {
   id: 'rolex-datejust-36',
   model: 'datejust',
   brand: 'Rolex',

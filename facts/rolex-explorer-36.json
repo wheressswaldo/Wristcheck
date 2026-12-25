@@ -1,0 +1,25 @@
+{
+ "reference": "124270-0001",
+ "size": {
+  "width": 36,
+  "length": 43.3,
+  "height": 11.5
+ },
+ "band": [
+  19,
+  14
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.rolex.com/en-us/watches/explorer/m124270-0001"
+ },
+ "front": {
+  "url": "https://media.rolex.com/image/upload/q_auto:best/f_jpg/v1/a677b2c664f6/catalogue/2026/upright-c/m124270-0001",
+  "face": 13.9,
+  "seconds": 186,
+  "x": 1984.7,
+  "y": 2953,
+  "scale": 46.781
+ }
+}

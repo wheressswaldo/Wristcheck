@@ -110,7 +110,7 @@ async function desktop(){
  assert.equal(await size.innerText(),span)
  await slide(1,place(36))
  assert.equal(await size.innerText(),'22–36 mm')
- assert.equal(await tiles(),3)
+ assert.equal(await tiles(),findWatches('Rolex','',[22,36]).length)
  await brand.selectOption('')
  assert.equal(await tiles(),findWatches('','',[22,36]).length)
  await picture('desktop-filters')
