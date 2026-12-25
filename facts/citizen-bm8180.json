@@ -1,0 +1,27 @@
+{
+ "reference": "BM8180-03E",
+ "size": {
+  "width": 37,
+  "length": 43,
+  "height": 9.5
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  18,
+  16
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.citizenwatch.com/us/en/product/BM8180-03E.html"
+ },
+ "front": {
+  "url": "https://citizenwatch.widen.net/content/gzoliud0hm/webp",
+  "face": 14.6,
+  "seconds": 203.2,
+  "x": 530.9,
+  "y": 1026.2,
+  "scale": 26.593
+ }
+}
