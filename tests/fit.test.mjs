@@ -46,6 +46,10 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  const thumbs=readdirSync('public/watches').filter(f=>f.endsWith('.webp')).sort()
  assert.deepEqual(thumbs,WATCHES.map(w=>w.id+'.webp').sort())
 })
+test('picker names stay within 18 characters including spaces',()=>{
+ for(const {id,caption} of WATCHES)
+  assert.ok([...caption].length<=18,`${id} needs a shorter picker name than "${caption}"`)
+})
 test('every watch has a builder, and every builder a watch',()=>{
  const built=readdirSync('src/watches/models').flatMap(file=>{
   const table=readFileSync('src/watches/models/'+file,'utf8').split('export const models:Models={')[1]

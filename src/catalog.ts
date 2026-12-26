@@ -29,7 +29,7 @@ export interface WatchEntry {
  label: string
  /** What people call it, brand first, short enough for one line. The size buttons and `size` tell versions apart. */
  title: string
- /** The name under the thumbnail, above `size` and `price`: the model, or the nickname collectors use. No brand, size or color. About 13 letters. */
+ /** Model or nickname under the thumbnail. Omit brand, size and color. At most 18 characters including spaces. */
  caption: string
  /** US retail price in dollars before tax; for a watch no longer made, the price it came out at. Sources and dates are in docs/WATCH-CATALOGUE.md. */
  price: number

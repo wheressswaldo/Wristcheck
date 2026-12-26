@@ -244,7 +244,9 @@ async function phone(){
  await auto.locator('b').waitFor()
  assert.ok(await page.locator('#models b').evaluateAll(labels=>{
   const sizes=new Set(labels.map(b=>getComputedStyle(b).fontSize))
-  return sizes.size===1&&labels.every(b=>getComputedStyle(b).fontStretch==='100%'&&b.scrollWidth<=b.clientWidth)
+  return sizes.size===1&&sizes.has('11px')&&labels.every(b=>
+   getComputedStyle(b).fontStretch==='100%'&&b.scrollWidth<=b.clientWidth&&
+   [...b.parentElement.querySelectorAll('span')].every(s=>parseFloat(getComputedStyle(s).fontSize)<11))
  }))
  // Animation and its speed are one tap away
  const speed=page.locator('#speed')
