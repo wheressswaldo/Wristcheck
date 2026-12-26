@@ -111,7 +111,7 @@ Report with your own renders, the verdict and every finding you accepted, what i
 
 ## Commit and publish
 
-Commit, push or deploy only if the owner has asked you to.
+After finishing and verifying changes, commit, push to main and deploy unless the owner asks you to hold off. Include only changes from the task.
 
 1. Put the watch in one commit. Fetch and rebase on `origin/main` before the last full test run, and look for conflicts first. They are common in `src/catalog.ts`, `strap.ts`, the tests and the docs.
 2. Push to `main`, then compare `git rev-parse HEAD` with `git ls-remote origin main`. Don't chain the deploy after a piped push, because the pipe hides a failed push and an old state goes live.
