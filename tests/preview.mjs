@@ -109,10 +109,10 @@ async function desktop(){
  }
  assert.equal(await size.innerText(),span)
  await slide(1,place(36))
- assert.equal(await size.innerText(),'22–36 mm')
- assert.equal(await tiles(),findWatches('Rolex','',[22,36]).length)
+ assert.equal(await size.innerText(),`${WIDTHS[0]}–36 mm`)
+ assert.equal(await tiles(),findWatches('Rolex','',[WIDTHS[0],36]).length)
  await brand.selectOption('')
- assert.equal(await tiles(),findWatches('','',[22,36]).length)
+ assert.equal(await tiles(),findWatches('','',[WIDTHS[0],36]).length)
  await picture('desktop-filters')
  // The ends meet, and come apart again the way they are pulled
  await slide(0,1)
@@ -272,7 +272,7 @@ async function phone(){
  await page.locator('#brand').selectOption('Rolex')
  const line=await page.locator('#range').boundingBox()
  await page.touchscreen.tap(line.x+11+(line.width-22)*place(39),line.y+line.height/2)
- assert.equal(await page.locator('#span').innerText(),'22–39 mm')
+ assert.equal(await page.locator('#span').innerText(),`${WIDTHS[0]}–39 mm`)
  await picture('picker-filters')
  await page.locator('#clear').tap()
  await page.locator('#query').fill('olive')

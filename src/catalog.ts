@@ -92,7 +92,7 @@ const widths=WATCHES.map(w=>Math.round(Math.min(...w.size.match(/[\d.]+/g)!.map(
 /** The smallest and largest width in the catalogue. */
 export const WIDTHS:readonly [number,number]=[widths.reduce((a,b)=>Math.min(a,b)),widths.reduce((a,b)=>Math.max(a,b))]
 
-const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]/g,'')
+const normalize=(s:string)=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'')
 /** What a search looks through, for each watch. Made at the first search, since thousands take a moment. */
 let texts:string[]|undefined
 /** Watches that match a search, a brand (or any, when empty) and a range of widths, ends included. */

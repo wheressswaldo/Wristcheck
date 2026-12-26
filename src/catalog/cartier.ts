@@ -42,6 +42,24 @@ export const cartier: WatchEntry[] = [
   beatRate: null
  },
  {
+  id: 'cartier-tank-francaise',
+  model: 'francaise',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Tank Française Small',
+  label: 'Tank Française Small · 21.2 mm',
+  title: 'Cartier Tank Française',
+  caption: 'Tank Française',
+  price: 3700,
+  reference: 'WSTA0065',
+  size: '25.7 × 21.2 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [21.2, 25.7, 6.8],
+  pinionHeight: 6.22,
+  beatRate: null
+ },
+ {
   id: 'cartier-panthere-small',
   model: 'panthere',
   brand: 'Cartier',

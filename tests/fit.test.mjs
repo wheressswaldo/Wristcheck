@@ -67,6 +67,7 @@ test('the size filter goes by the size in the name, ends included, and works wit
  assert.ok(!ids('','Rolex',[40,40]).includes('rolex-datejust-41'))
  // A rectangular case counts by its width.
  assert.ok(ids('','',[WIDTHS[0],22]).includes('cartier-tank-small'))
+ assert.deepEqual(ids('tank francaise','Cartier',[21,21]),['cartier-tank-francaise'])
  assert.deepEqual(ids('datejust','Rolex',[36,36]),['rolex-datejust-36','rolex-datejust-36-smooth'])
  // Every watch can be found by the caption shown under its thumbnail.
  for(const w of WATCHES)assert.ok(ids(w.caption).includes(w.id),w.id+' not found by caption '+w.caption)

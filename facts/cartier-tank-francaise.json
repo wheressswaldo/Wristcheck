@@ -1,0 +1,30 @@
+{
+ "reference": "WSTA0065, Tank Française small, steel, quartz, case 4472",
+ "size": {
+  "width": 21.2,
+  "length": 25.7,
+  "height": 6.8
+ },
+ "band": [
+  15.05,
+  14.7
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://bloombarwatches.com/product/cartier-tank-francaise-wsta0065/"
+ },
+ "front": {
+  "url": "https://cdn.swisswatchexpo.com/productphotos/3/17/cartier-tank-francaise-small-silver-dial-steel-ladies-watch-wsta0065-box-card-68835_953fe.jpg",
+  "face": [
+   6.9,
+   7.1
+  ],
+  "x": 1492,
+  "y": 1471,
+  "scale": 54.5
+ }
+}
