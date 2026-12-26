@@ -3,8 +3,8 @@ import {buildPlates} from '../bracelet.ts'
 import {seat} from '../cartier.ts'
 import {engraving,foldTwice} from '../clasp.ts'
 import {inscription,signature} from '../dial-print.ts'
-import {box,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
-import type {Pair} from '../geometry.ts'
+import {box,facets,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
+import type {Pair,Point} from '../geometry.ts'
 import {BandPath,linkProfile} from '../links.ts'
 import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
@@ -109,15 +109,27 @@ const face=once(()=>sharedStd({roughness:.48,metalness:.15,envMapIntensity:.42,m
  c.restore()
 })}))
 
-const silver=sharedStd({color:0xbcbab7,metalness:.46,roughness:.36,envMapIntensity:.58})
 // Endpoints measured on a 790 px wide crop. The tall Roman strokes are applied silver.
 function romans(p:T.Group){
  const xy=(x:number,y:number):Pair=>[(x-399)/50.97,(403-y)/50.97]
+ // Each cut has its own normal, so the polished edges reflect different parts of the room.
+ const cuts:Point[][]=[]
+ const applied=(outline:Pair[],top:Pair[],drop:number)=>{
+  const ring=(points:Pair[],z:number):Point[]=>points.map(([x,y])=>[x,y,z])
+  const foot=ring(outline,0),rim=ring(outline,.195-drop),face=ring(top,.195)
+  cuts.push(face)
+  for(let i=0;i<outline.length;i++){
+   const j=(i+1)%outline.length
+   cuts.push([foot[i],foot[j],rim[j],rim[i]],[rim[i],rim[j],face[j],face[i]])
+  }
+ }
  const stroke=(x:number,y:number,u:number,v:number,width=21)=>{
   const a=xy(x,y),b=xy(u,v),d=Math.hypot(u-x,v-y),h=width/2
   const dx=h*(v-y)/d,dy=h*(u-x)/d
-  slab(p,[xy(x-dx,y+dy),xy(x+dx,y-dy),xy(u+dx,v-dy),xy(u-dx,v+dy)],silver,.017,.095,.009)
-  for(const [i,j] of [a,b])box(p,polish,i,j,.083,abs(v-y)>abs(u-x)?width/51+.14:.036,abs(v-y)>abs(u-x)?.036:width/51+.14,.098,.013)
+  // A narrower return on one side keeps the two bevels from flashing together.
+  const edge=(r:number,l:number)=>[xy(x+r*dx,y-r*dy),xy(x-l*dx,y+l*dy),xy(u-l*dx,v+l*dy),xy(u+r*dx,v-r*dy)]
+  applied(edge(1,1),edge(.8,.68),.195*h/50.97)
+  for(const [i,j] of [a,b])box(p,polish,i,j,.1,abs(v-y)>abs(u-x)?width/51+.14:.046,abs(v-y)>abs(u-x)?.046:width/51+.14,.2,.015)
  }
  for(const [a,b] of [[133,237],[227,278],[334,387],[421,421],[459,459],[591,541]])stroke(a,71,b,161)
  stroke(205,71,170,161,3);stroke(401,71,326,161,3)
@@ -125,13 +137,16 @@ function romans(p:T.Group){
  for(const [a,b] of [[154,207],[199,250],[366,366]])stroke(a,733,b,645)
  // The broad strokes of V through VIII taper down to a point.
  for(const [x,y,u,v,m,n] of [[573,733,616,733,525,645],[431,733,455,733,418,645],[269,733,293,733,300,645],[69,698,69,730,159,645]])
-  slab(p,[xy(x,y),xy(u,v),xy(m,n)],silver,.017,.095,.009)
+  applied([xy(x,y),xy(u,v),xy(m,n)],[
+   xy(x+.16*(u-x),y+.16*(v-y)),xy(u-.1*(u-x),v-.1*(v-y)),xy(m,n)
+  ],.04)
  stroke(224,733,300,645,3);stroke(389,733,418,645,3);stroke(539,733,525,645,3)
  for(const [x,u,y] of [[68,144,208],[159,210,256],[640,217,311],[728,165,258],[640,340,465],[728,340,465],[640,482,659],[728,534,712],[68,338,467],[159,338,467],[68,535,662],[159,480,613]])stroke(x,u,x,y,2.5)
  for(const [y,x,u] of [[70,115,172],[70,192,257],[70,321,483],[161,198,304],[161,322,484],[734,132,234],[645,177,274],[734,345,386],[734,410,462],[734,521,559],[734,586,635]])stroke(x,y,u,y,2.4)
  for(const [a,b] of [[645,596],[602,553],[559,510],[445,445],[414,370],[241,233]])stroke(69,a,159,b)
  stroke(69,351,159,429,3)
  stroke(69,670,159,645,3)
+ facets(p,cuts,polish)
 }
 function dial(root:T.Group){
  const p=groupAt(root,0,0,DIAL)
