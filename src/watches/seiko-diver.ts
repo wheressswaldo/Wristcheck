@@ -120,7 +120,7 @@ const caseSide=(root:T.Object3D,side:1|-1,slanted:boolean)=>caseSkin(root,side,o
 
 const backCache=new Map<string,T.Material>()
 /** The screw-in back, with a ring of text and a wave in the middle. `text` runs clockwise from 12. */
-function caseBack(root:T.Object3D,text:string){
+export function caseBack(root:T.Object3D,text:string){
  put(root,polar(([[17.9,2.2],[17.6,1.95],[15.9,1.9],[15.8,1.45],[15.6,1.3],[14.9,1.25],[14.6,1.1],[14.1,.35],[13.8,.12],[13.3,.02],[12,0],[0,0]] as Pair[]).reverse()),MAT.steelSatin)
  const back=groupAt(root);back.rotation.y=pi
  for(let i=0;i<6;i++){

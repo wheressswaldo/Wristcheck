@@ -1,0 +1,40 @@
+{
+ "reference": "SPB143J1",
+ "size": {
+  "width": 40.5,
+  "length": 47.6,
+  "height": 13.2
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "crown side, 22 mm below",
+   "upTo": 0.73,
+   "why": "Seiko's photo shows more of the right flank. At 22 mm below the centre the edges are 13.06 and 14.20 mm from the dial axis. The symmetric case follows their midpoint."
+  },
+  {
+   "check": "print",
+   "near": "15 mm from the centre toward 7 o'clock",
+   "upTo": 5,
+   "why": "The minute strokes are present. Their reflections extend into the crystal edge in Seiko's photo and move with the angle in the CH24 and De Griff close-ups."
+  }
+ ],
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.seikowatches.com/ph-en/products/prospex/spb143j1"
+ },
+ "front": {
+  "url": "https://www.seikowatches.com/ph-en/-/media/Images/Product--Image/All/Seiko/2022/02/20/00/49/SPB143J1/SPB143J1.png",
+  "face": 19.45,
+  "turn": 0.55,
+  "seconds": 251.5,
+  "x": 522,
+  "y": 510.5,
+  "scale": 15.7
+ }
+}
