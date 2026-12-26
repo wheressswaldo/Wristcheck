@@ -400,11 +400,15 @@ export class BandRig {
   }
   const middle=twelve.at(twelve.length).point
   const lip=cover?edge(cover.piece,-1):middle.clone().setY(middle.y-.5)
-  const back=twelve.at(twelve.nearest(lip)-11)
+  const past=lip.y<0?six.length-six.nearest(lip):0
+  const back=past>=11?six.at(six.length-(past-11)):twelve.at(twelve.nearest(lip)-(11-past))
+  const atLip=lip.y<0?six.at(six.nearest(lip)):twelve.at(twelve.nearest(lip))
+  const tLip=AXIS.clone().cross(atLip.normal).normalize()
+  const lipNormal=tLip.multiplyScalar(-.8).addScaledVector(atLip.normal,.6).normalize()
   const out=cover?2:1.2
   return [
    {ride:lock??null,half:six,spot:{point:lock?edge(lock.piece,1):middle,normal:new T.Vector3(-.3,.95,0)}},
-   {ride:cover??null,half:twelve,spot:{point:lip,normal:new T.Vector3(0,-.8,-.6)}},
+   {ride:cover??null,half:twelve,spot:{point:lip,normal:lipNormal}},
    {ride:cover??null,half:twelve,spot:{point:back.point.addScaledVector(back.normal,out+1.6),normal:back.normal}}
   ]
  }
@@ -478,7 +482,8 @@ export class BandRig {
   this.drape.drag=this.opens?9:6
   if(this.opens)this.braced=this.strands.flatMap(({half,nodes,stations})=>{
    if(half.back)return []
-   const open=half.trace(half.rest.map(a=>lerp(half.rest[0],a,.35)))
+   // Keep some wrist curvature while the fingers hold the strap open.
+   const open=half.trace(half.rest.map(a=>lerp(half.rest[0],a,.6)))
    return stations.slice(1).map((s,k)=>{
     const {y,z}=open[half.bone(s)]
     return {point:nodes[k+2],at:[half.side*y,z] as Point,firm:0}
@@ -737,10 +742,20 @@ export class BandRig {
   const {half,at}=this.loose
   return half.carry(at)
  }
+ /** Continuous angle that the strap tail has turned around X from its closed pose. */
+ get tailTurn(){
+  const {half,at}=this.loose
+  return half.side*half.turn(at)
+ }
  /** How the buckle has moved from the place it has when worn. */
  get buckle(){
   const [,six]=this.halves
   return six.carry(six.length)
+ }
+ /** Continuous angle that the buckle has turned around X from its closed pose. */
+ get buckleTurn(){
+  const [,six]=this.halves
+  return six.side*six.turn(six.length)
  }
  /** Put the original meshes back, closed. */
  dispose(){
@@ -783,8 +798,11 @@ function peeled(half:Half,{tail,peel,pin,draw}:Pick<Clasp,'tail'|'peel'|'pin'|'d
  const {length,step,total,rest}=half
  if(!tail&&!peel)return rest
  // Behind this place the strap is free. It keeps part of its curl and bends away over a few millimetres.
- const root=length+4,front=lerp(total*step+8,root,tail*.75+peel*.25),i0=clamp(Math.round(front/step),0,total),out=new Float32Array(rest)
- for(let i=i0;i<=total;i++)out[i]=lerp(rest[i0],rest[i],.35)-lerp(1.7,2.5,pin)*(1-Math.exp(-(i-i0)*step/11))
+ // Interpolate the release point between bones. Snapping it to a bone
+ // jerks the free end each time another millimetre comes loose.
+ const root=length+4,front=lerp(total*step+8,root,tail*.75+peel*.25)
+ const at=clamp(front/step,0,total),i0=Math.floor(at),angle=lerp(rest[i0],rest[min(i0+1,total)],at-i0),out=new Float32Array(rest)
+ for(let i=i0+1;i<=total;i++)out[i]=lerp(angle,rest[i],.35)-lerp(1.7,2.5,pin)*(1-Math.exp(-(i-at)*step/11))
  return arch(half,out,0,length,draw*36,.35)
 }
 /**

@@ -167,7 +167,7 @@ const foldOver=(space:ClaspSpace,end:number)=>fold(space,[end*.4,1.3],[-end*.88,
 /** A centre plate with a blade at each end. Both fold inward and hold the bracelet where it parts. */
 export const foldTwice=(space:ClaspSpace,half=0)=>fold(space,[-half,0],[-half-12.5,-.4],[half+12.5,-.4],[half,0])
 
-/** Rolex Oysterlock: a long stepped cover, held by a safety catch that carries the coronet. */
+/** Rolex Oysterlock: a full-length stepped cover, held by a safety catch that carries the coronet. */
 export const oysterlock=(polished:boolean):ClaspStyle=>({half:16.7,build(space){
  const w=space.width/2+.4,c=w*.52,{top}=space,low=space.low+.5
  const satin=metal('steel','satin'),polish=metal('steel','polish'),centre=polished?polish:satin
@@ -177,31 +177,38 @@ export const oysterlock=(polished:boolean):ClaspStyle=>({half:16.7,build(space){
  // A fingernail recess lets the catch lift.
  const recess=(x:number)=>joint-.06-(abs(x)<2.7?1.25*(1-(x/2.7)**2):0)
  cover.tile({x:[-c,c],s:[-end,recess],top:top+.92,low,face:centre,edge:polish,bevel:.26})
+ // Stepped-down under-nose hidden beneath the safety catch, revealed once the catch flips open.
+ for(const side of [-1,1])cover.tile({x:side<0?[-w+.65,-3]:[3,w-.65],s:[joint-.5,joint+.4],top:top+.16,low,face:satin,edge:polish,bevel:.1})
+ cover.tile({x:[-w+.65,w-.65],s:[joint+.35,end-1.6],top:top+.16,low,face:satin,edge:polish,bevel:.14})
  cover.done()
  const lock=space.piece('clasp-lock',6,end,top,1.9),step=13.3
- for(const side of [-1,1])lock.tile({x:side<0?[-w,-c]:[c,w],s:[joint+.06,end],top:top+.5,low,face:satin,edge:polish})
- lock.tile({x:[-c,c],s:[joint+.06,step],top:top+.92,low,face:centre,edge:polish,bevel:.26})
- lock.tile({x:[-c,c],s:[step+.02,end],top:top+.6,low,face:centre,edge:polish,bevel:.2})
- lock.tile({x:[-2.9,2.9],s:[joint-1.6,joint+.2],top:top+.1,low,face:metal('steel','frosted')})
+ // The flip-lock catch wraps over the cover's nose with thin outer cheeks.
+ for(const side of [-1,1])lock.tile({x:side<0?[-w,-w+.6]:[w-.6,w],s:[joint+.06,end],top:top+.5,low,face:satin,edge:polish,bevel:.14})
+ for(const side of [-1,1])lock.tile({x:side<0?[-w+.55,-c]:[c,w-.55],s:[joint+.06,end],top:top+.5,low:top+.22,face:satin,edge:polish,bevel:.16})
+ lock.tile({x:[-c,c],s:[joint+.06,step],top:top+.92,low:top+.22,face:centre,edge:polish,bevel:.24})
+ lock.tile({x:[-c,c],s:[step+.02,end],top:top+.6,low:top+.22,face:centre,edge:polish,bevel:.18})
+ lock.tile({x:[-2.9,2.9],s:[joint-1.6,joint+.2],top:top+.1,low:top-.05,face:metal('steel','frosted')})
  appliedCoronet(lock.mount(10.35,top+.9),1.72,polish)
  lock.done()
  foldOver(space,end)
 }})
 
-/** Rolex Oysterclasp: a polished centre whose arched end lifts by the coronet. */
+/** Rolex Oysterclasp: one full-length cover with a polished centre and arched lifting end carrying the coronet. */
 export const oysterclasp:ClaspStyle={half:14.3,build(space){
  const w=space.width/2+.4,c=w*.5,{top}=space,low=space.low+.5
  const satin=metal('steel','satin'),polish=metal('steel','polish')
  const joint=8,end=15.2,arch=(x:number)=>joint+1.15*(1-(x/c)**2)
  const cover=space.piece('clasp-cover',12,-end,top,-1.5)
- for(const side of [-1,1])cover.tile({x:side<0?[-w,-c]:[c,w],s:[-end,joint-.06],top:top+.5,low,face:satin,edge:polish})
+ // The whole cover lifts as one piece; an inner backing seals the lever seam so no gap opens when lifted.
+ cover.tile({x:[-w+.3,w-.3],s:[joint-.4,joint+1.4],top:top+.18,low:low+.04,face:satin,edge:polish,bevel:.1})
+ for(const side of [-1,1]){
+  cover.tile({x:side<0?[-w,-c]:[c,w],s:[-end,joint-.06],top:top+.5,low,face:satin,edge:polish})
+  cover.tile({x:side<0?[-w,-c]:[c,w],s:[joint+.06,end],top:top+.5,low,face:satin,edge:polish})
+ }
  cover.tile({x:[-c,c],s:[-end,x=>arch(x)-.06],top:top+.9,low,face:polish,edge:polish,bevel:.28})
+ cover.tile({x:[-c,c],s:[x=>arch(x)+.08,end],top:top+.9,low,face:polish,edge:polish,bevel:.28})
  appliedCoronet(cover.mount(4.9,top+.88),1.62,polish)
  cover.done()
- const lock=space.piece('clasp-lock',6,end,top)
- for(const side of [-1,1])lock.tile({x:side<0?[-w,-c]:[c,w],s:[joint+.06,end],top:top+.5,low,face:satin,edge:polish})
- lock.tile({x:[-c,c],s:[x=>arch(x)+.08,end],top:top+.9,low,face:polish,edge:polish,bevel:.28})
- lock.done()
  foldOver(space,end)
 }}
 

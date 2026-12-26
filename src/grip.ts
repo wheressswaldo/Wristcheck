@@ -20,8 +20,8 @@ export interface HandPose {position:T.Vector3;quaternion:T.Quaternion;bends:Bend
  */
 export interface Contact {finger:FingerName;point:T.Vector3;normal:T.Vector3;tip?:number}
 
-const LOW:Bend=[-.35,-.35,0,0],HIGH:Bend=[.35,1.5,1.75,1.1]
-const THUMB_LOW:Bend=[-.5,-.6,-.2,-.25],THUMB_HIGH:Bend=[1,.7,.9,1.1]
+const LOW:Bend=[-.28,-.15,0,0],HIGH:Bend=[.35,1.48,1.68,1.05]
+const THUMB_LOW:Bend=[-.15,-.15,-.2,-.25],THUMB_HIGH:Bend=[.95,.75,.85,1.05]
 const limits=(f:FingerName)=>f==='thumb'?[THUMB_LOW,THUMB_HIGH]:[LOW,HIGH]
 /** Middle of the finger pad, from the last joint to the tip. */
 const PAD=.62
@@ -49,6 +49,8 @@ export interface Freedom {
  move:number
  turn:number
  bend:number
+ /** How far the three fingers outside a thumb and index grip may follow a correction. */
+ spare?:number
 }
 /** How much steel or skin sinks into a fingertip, in mm. */
 const GIVE=.5
@@ -203,7 +205,7 @@ export class PosableHand {
   * Move a hand out of whatever it overlaps, by as little as it takes, while the
   * fingertips in `contacts` stay on their spots. Fingers yield before the hand does.
   */
- settle(pose:HandPose,surface:Surface,{move,turn,bend}:Freedom,contacts:Contact[]=[],rounds=3):HandPose{
+ settle(pose:HandPose,surface:Surface,{move,turn,bend,spare=1}:Freedom,contacts:Contact[]=[],rounds=3):HandPose{
   const ease=[...Array(3).fill(move),...Array(3).fill(turn/3000),...Array(FREE-6).fill(bend/500)] as number[]
   let now=pose
   for(let round=0;round<rounds;round++){
@@ -243,6 +245,8 @@ export class PosableHand {
     r.push=push
     if(more)for(let i=0;i<FREE;i++)step[i]+=r.slope[i]*ease[i]*more
    }
+   // Keep the last three fingers curled together while the pads work the strap.
+   if(spare<1)for(let i=6+3*FINGERS.indexOf('middle');i<FREE;i++)step[i]*=spare
    now=this.moved(now,step)
   }
   return now

@@ -19,7 +19,9 @@ export type Load=()=>Promise<Loaded>
 const {smootherstep,lerp,clamp}=T.MathUtils
 const ZOOM=.74
 /** The hands stay out of the picture for at least this many seconds, as they would to put one watch down and pick up the next. */
-const BEAT=.4
+const BEAT=.3
+/** Target wall-clock seconds for each half (taking off or putting on) at 1× speed, so every watch feels equally paced. */
+const HALF_TIME=4.6
 /** The longest stretch, in seconds, that the watch and the hands may move in one go. */
 const STEP=.025
 
@@ -46,6 +48,10 @@ class Swap implements Drive {
  /** When the watch on its way in started, on the clock of its moves, and how far its wrist was off then. */
  private top=1
  private drift=0
+ /** Clock span of the current half, elapsed time in it, and smoothly regulated tempo multiplier. */
+ private span=4.35
+ private elapsed=0
+ private rate=1
  /** The view while the next watch loads. */
  private still:ReturnType<Drive['pose']>|null=null
  /** The watch that came off has left the picture. */
@@ -82,6 +88,9 @@ class Swap implements Drive {
   right.visible=true
   this.other=new OtherHand(viewer.armModel!,viewer.mount)
   this.wearing=new Wearing(viewer,viewer.watchModel!,posable,this.other)
+  this.span=this.wearing.exitTime()
+  this.elapsed=0
+  this.rate=clamp(this.span/HALF_TIME,.85,1.48)
   // Skinned links and the second hand need shaders of their own. Have them ready before anything moves.
   await viewer.renderer.compileAsync(viewer.scene,viewer.camera)
   if(this.stopped)return
@@ -94,7 +103,13 @@ class Swap implements Drive {
   this.load=load
   this.look=look
   this.hurry=1.7
-  if(this.direction<0)this.direction=1
+  if(this.direction<0){
+   this.direction=1
+   if(this.wearing){
+    this.span=this.wearing.exitTime()
+    this.elapsed=HALF_TIME*clamp(this.time/Math.max(this.span,.1),0,1)
+   }
+  }
  }
  pose(now:number){
   // A slow frame should not make the hands jump.
@@ -116,7 +131,14 @@ class Swap implements Drive {
  private advance(seconds:number){
   const {wearing}=this
   if(!wearing||this.loading)return
-  this.time=clamp(this.time+seconds*wearing.pace*this.direction,0,wearing.length)
+  this.elapsed+=seconds
+  // Pace every watch to HALF_TIME while letting `wearing.pace` still yield during tight knuckle collisions.
+  const base=clamp(this.span/HALF_TIME,.85,1.48)
+  const left=this.arriving?this.time:Math.max(0,this.span-this.time),budget=HALF_TIME-this.elapsed
+  const needed=budget>.25?left/budget:base*1.18
+  const want=clamp(needed,base*.9,Math.min(base*1.2,1.52))
+  this.rate=lerp(this.rate,want,1-Math.exp(-seconds*4))
+  this.time=clamp(this.time+seconds*this.rate*wearing.pace*this.direction,0,wearing.length)
   if(this.direction>0&&(this.gone||this.time>=wearing.length))this.change().catch(error=>this.giveUp(error))
   if(this.arriving&&this.time<=0)this.end()
  }
@@ -163,6 +185,9 @@ class Swap implements Drive {
    const wearing=this.wearing=new Wearing(viewer,next.watch,hands!.posable,this.other!)
    // The band hangs still by the time it comes into view.
    this.time=this.top=wearing.prepare()
+   this.span=this.top
+   this.elapsed=0
+   this.rate=clamp(this.span/HALF_TIME,.85,1.48)
    this.drift=roll-wearing.roll(this.time,this.from.roll,true)
   })
   await Promise.all([viewer.renderer.compileAsync(next.watch,viewer.camera,viewer.scene),beat])

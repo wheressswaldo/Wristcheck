@@ -8,7 +8,9 @@ import {fault,measure} from '../scripts/checks/swap.mjs'
 // ONLY=rolex-day-date-40 checks one watch, SPEED=3 runs the animation three times as fast, CM=14 sets the wrist and VIEW=390x844 the window. WAIT=3000 makes every watch load for three seconds.
 // A narrow window turns the hands around sooner, since the watch is out of it sooner. So every watch is tried in a wide one and on a phone.
 const PAGES=4
-const {ONLY,SPEED=1,CM=17.145,WAIT=0,VIEW='320x200,440x764'}=process.env
+// FPS=144 checks high refresh displays without speeding up the motion.
+const {ONLY,SPEED=1,CM=17.145,WAIT=0,FPS=60,VIEW='320x200,440x764'}=process.env
+if(!Number.isFinite(+FPS)||+FPS<=0)throw Error('FPS must be positive')
 const views=VIEW.split(',').map(v=>v.split('x').map(Number))
 const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'})
 await server.listen()
@@ -33,7 +35,7 @@ try{
   await Promise.all(pages.map(async page=>{
    await page.setViewportSize({width,height})
    for(let id=left.shift();id;id=left.shift()){
-    const found=await page.evaluate(measure,[id,+SPEED,+CM,+WAIT]),{off,on,behind,slow,bent,dash,inside,high,up}=found,bad=fault(found)
+    const found=await page.evaluate(measure,[id,+SPEED,+CM,+WAIT,+FPS]),{off,on,behind,slow,bent,dash,inside,high,up}=found,bad=fault(found)
     if(bad)failed++
     console.log(bad?'FAIL':'ok  ',id.padEnd(26),`${width}x${height}`.padEnd(9),`off ${off.toFixed(0)} mm/s, on ${on.toFixed(0)} mm/s, behind ${behind.toFixed(0)} mm, held up ${slow.toFixed(1)} s, wrist ${bent.toFixed(0)}°, hand ${dash.toFixed(0)} mm/s, up ${up.toFixed(2)}, ${inside.toFixed(1)} mm into the wrist, ${high.toFixed(0)} mm high`,bad??'')
    }

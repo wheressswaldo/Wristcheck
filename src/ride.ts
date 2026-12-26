@@ -51,7 +51,7 @@ export class Ride {
   * of the way in its own plane and pulls at the lugs by `tug` millimetres. A `snug`
   * band drags, and straightens itself across the hand.
   */
- move(seconds:number,aim:Aim,fall:T.Vector3,skin:Skin,feet:T.Vector3[],tug:readonly [number,number],snug:number){
+ move(seconds:number,aim:Aim,fall:T.Vector3,skin:Skin,feet:T.Vector3[],tug:readonly [number,number],snug:number,radius:number){
   const n=ceil(seconds/STEP)
   if(!n)return
   const h=seconds/n,goal=GRIP.clone().applyQuaternion(aim.quaternion).add(aim.position),drive=this.last?goal.clone().sub(this.last).divideScalar(seconds):new T.Vector3()
@@ -61,8 +61,25 @@ export class Ride {
    const p=at.clone().applyQuaternion(q).add(this.position),near:Near|null=skin.near(p,12)
    return near?[{at:at.clone().sub(HEART),normal:near.normal,plane:p.addScaledVector(near.normal,-near.distance)}]:[]
   })
+  // A fingertip can slip between rim samples. Support the whole back on the
+  // highest point beneath it, easing into contact just outside the rim.
+  // At the wrist the rim alone sets the fit. Beyond it the cuff is clear.
+  if(radius&&this.position.x>25){
+   const {points,count}=skin,back=q.clone().invert(),p=new T.Vector3(),at=new T.Vector3()
+   let height=-12
+   for(let i=0;i<count;i++){
+    p.fromArray(points,3*i).sub(this.position).applyQuaternion(back)
+    if(p.z<=height)continue
+    const z=p.z-Math.max(0,p.x*p.x+p.y*p.y-radius*radius)/(2*radius)
+    if(z>height){height=z;at.set(p.x,p.y,feet[0].z)}
+   }
+   // Limit the correction to half a millimetre beyond skin compression per frame.
+   height=Math.min(height,feet[0].z+SOFT+.5)
+   if(height>-12)touches.push({at:at.clone().sub(HEART),normal:Z.clone().applyQuaternion(q),plane:at.setZ(height).applyQuaternion(q).add(this.position)})
+  }
   const arm=new T.Vector3(),force=new T.Vector3(),turn=new T.Vector3(),off=new T.Quaternion()
-  const pull=new T.Vector3(0,tug[0],tug[1]).clampLength(0,3).applyQuaternion(q).multiplyScalar(.5/n)
+  // The band pulls continuously. A fixed displacement per frame traps the case on fast displays.
+  const pull=new T.Vector3(0,tug[0],tug[1]).clampLength(0,3).applyQuaternion(q).multiplyScalar(30*h)
   for(let i=1;i<=n;i++){
    arm.copy(GRIP).sub(HEART).applyQuaternion(q)
    const want=from.clone().lerp(goal,i/n),velocity=spin.clone().cross(arm).add(speed)
@@ -120,9 +137,10 @@ export class Ride {
    if(size<1e-4)break
    const push=-Math.min(over,8)/size,shift=along.multiplyScalar(T.MathUtils.clamp(move*push,-slip,slip))
    const lean=T.MathUtils.clamp(pitch*push/SPREAD,-tilt,tilt),swing=T.MathUtils.clamp(yaw*push/SPREAD,-tilt,tilt)
-   // What it was doing stops against the hand.
+   // Friction slows the slide. Cancelling all forward speed at every contact
+   // pins short bracelets to the same knuckle for several seconds.
    const way=shift.clone().normalize(),into=this.speed.dot(way)
-   if(into<0)this.speed.addScaledVector(way,-into)
+   if(into<0)this.speed.addScaledVector(way,-into*(1-exp(-12*seconds/ROUNDS)))
    this.spin.multiplyScalar(.5)
    position.add(shift)
    quaternion.multiply(new T.Quaternion().setFromAxisAngle(Y,lean)).multiply(new T.Quaternion().setFromAxisAngle(Z,swing))
@@ -150,7 +168,7 @@ const RISE=12
 const FILL=.955
 const RAYS=48
 /** How fast a tight loop works itself free, in mm/s and rad/s. */
-const SLIP=420,TILT=7,ROUNDS=3
+const SLIP=55,TILT=7,ROUNDS=3
 /** A ring that fingers keep open, in the plane of the band. They widen it by `ahead`, up to 1, for what is about to come in. */
 export interface Ring {y:number;z:number;radius:number;ahead:number}
 /** Outline of the hand where the band goes around it, as a string would lie on it. `matrix` places the watch. A `ring` counts as part of the hand. It grows no more than `most` from what it was `before`, as fingers push a band aside rather than hit it. */
