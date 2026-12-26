@@ -73,7 +73,7 @@ export interface Drive {
 
 export class Viewer {
  readonly scene=new T.Scene()
- readonly camera=new T.PerspectiveCamera(27,1,1,1200)
+ readonly camera=new T.PerspectiveCamera(27,1,20,1200)
  readonly renderer:T.WebGLRenderer
  preset=presets[0]
  zoom=DEFAULT_ZOOM
@@ -382,6 +382,8 @@ export class Viewer {
   const {roll,tilt,zoom,pinion}=this.drive?.pose(performance.now())
    ??{roll:this.playing?this.playRoll():this.roll,tilt:this.tilt,zoom:this.zoom,pinion:this.pinion}
   camera.position.z=this.frameHeight/zoom/.48
+  // Keep the near plane proportional to viewing distance so flush bezel/dial details don't Z-fight when zoomed out.
+  camera.near=Math.max(10,camera.position.z*.2)
   camera.far=camera.position.z+2600
   camera.updateProjectionMatrix()
   this.place(roll,tilt,pinion)
