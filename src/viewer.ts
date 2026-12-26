@@ -47,12 +47,13 @@ const STILL=180,HELD=400
 const SWEEP=50
 
 // MSAA covers silhouettes, but a narrow polished bevel can still sample a
-// different light strip in every pixel. Average several subpixel views.
+// different light strip in every pixel. Average several subpixel views, ordered
+// in opposite pairs so every intermediate frame stays centred at (0, 0).
 type Offsets=[number,number][]
-const FOUR:Offsets=[[-.375,-.125],[.125,-.375],[.375,.125],[-.125,.375]]
+const FOUR:Offsets=[[-.375,-.125],[.375,.125],[.125,-.375],[-.125,.375]]
 const EIGHT:Offsets=[
- [-.4375,-.1875],[.0625,-.4375],[.4375,-.0625],[-.0625,.4375],
- [-.3125,.1875],[.1875,.1875],[.3125,-.3125],[-.1875,-.0625]
+ [-.4375,-.1875],[.4375,.1875],[.0625,-.4375],[-.0625,.4375],
+ [-.3125,.1875],[.3125,-.1875],[.1875,.1875],[-.1875,-.1875]
 ]
 
 export interface Inset {top:number;right:number;bottom:number;left:number}
@@ -272,7 +273,8 @@ export class Viewer {
   this.frame=requestAnimationFrame(this.tick)
   const {pace}=this,ready=pace?.ready(now)??true
   const busy=this.drive||this.playing||this.clock.turning(now)
-  if(!busy&&performance.now()-this.touched>(this.held?HELD:STILL)){
+  const settled=this.passes>=this.still.length&&!this.dirty
+  if(!busy&&(settled||performance.now()-this.touched>(this.held?HELD:STILL))){
    if(this.moving)pace?.idle()
    this.moving=false
    if(ready)this.rest(now)
@@ -305,7 +307,9 @@ export class Viewer {
    this.moveHands(now)
    this.arrange()
   }
-  this.sample(still,this.passes++)
+  // Draw opposite subpixel offsets together so refinement never shifts the watch off centre.
+  const pair=this.software||still.length<2?1:2
+  for(let k=0;k<pair&&this.passes<still.length;k++)this.sample(still,this.passes++)
   this.aim()
   if(this.passes===still.length)for(const hand of this.hands){
    hand.at=this.handBox(hand)
