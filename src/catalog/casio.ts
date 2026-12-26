@@ -38,6 +38,24 @@ export const casio: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'casio-a168w',
+  model: 'a168w',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'A168W',
+  label: 'A168WA-1 · 36 mm',
+  title: 'Casio A168W',
+  caption: 'A168W',
+  price: 40,
+  reference: 'A168WA-1 · A168W-1',
+  size: '36.3 mm',
+  material: 'Chrome resin and steel',
+  metal: 'chrome resin and steel',
+  case: [36.3, 38.6, 9.6],
+  pinionHeight: 7.93,
+  beatRate: 3600
+ },
+ {
   id: 'casio-ca-53w',
   model: 'ca53w',
   brand: 'Casio',

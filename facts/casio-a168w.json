@@ -1,0 +1,39 @@
+{
+ "reference": "A168WA-1 (A168W-1 US), module 3298, WR dial",
+ "size": {
+  "width": 36.3,
+  "length": 38.6,
+  "height": 9.6
+ },
+ "band": [
+  21.4,
+  16
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.casio.com/intl/watches/casio/product.A168WA-1/"
+ },
+ "front": {
+  "url": "https://www.casio.com/content/dam/casio/product-info/locales/us/en/timepiece/product/watch/A/A1/A16/A168WA-1/assets/A168WA-1_02.jpg",
+  "face": [
+   14,
+   12
+  ],
+  "rows": 0.045,
+  "reading": {
+   "hours": "10",
+   "minutes": "58",
+   "seconds": "50",
+   "weekday": "SU",
+   "date": "30",
+   "pm": "PM"
+  },
+  "x": 1000,
+  "y": 937.1,
+  "scale": 47.2
+ }
+}
