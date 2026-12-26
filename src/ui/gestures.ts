@@ -7,12 +7,13 @@ const DRAG=3
 /** Drag to turn, pinch or scroll to zoom, double-click or double-tap to face front. */
 export function setupGestures(canvas:HTMLCanvasElement,viewer:Viewer,grab:()=>void,front:()=>void){
  const pointers=new Map<number,PointerEvent>()
- let tapped=0,travel=0,moved=false
+ let tapped=0,tapX=0,tapY=0,travel=0,moved=false
  function spread(){
   const [a,b]=[...pointers.values()]
   return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
  }
  canvas.onpointerdown=e=>{
+  if(e.button)return
   if(viewer.playing||viewer.drive)grab()
   canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId,e)
@@ -31,8 +32,14 @@ export function setupGestures(canvas:HTMLCanvasElement,viewer:Viewer,grab:()=>vo
   if(!pointers.size)moved=false
   viewer.held=moved&&pointers.size>0
   if(pointers.size||travel>8)return
-  if(e.timeStamp-tapped<320)front()
+  if(e.timeStamp-tapped<320&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<40){
+   tapped=0
+   front()
+   return
+  }
   tapped=e.timeStamp
+  tapX=e.clientX
+  tapY=e.clientY
  }
  canvas.onpointermove=e=>{
   const previous=pointers.get(e.pointerId)

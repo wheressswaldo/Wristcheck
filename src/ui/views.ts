@@ -9,7 +9,7 @@ const TIME=700
 /** Buttons that turn the wrist to a set view, and the slow turn. */
 export function setupViews(viewer:Viewer,before:()=>Promise<void>){
  const buttons=$$<HTMLButtonElement>('#views [data-view]'),turn=$('#play')
- let frame=0
+ let frame=0,pending=0
 
  function pose(name:string){
   const {roll,tilt}=viewer.preset
@@ -22,16 +22,20 @@ export function setupViews(viewer:Viewer,before:()=>Promise<void>){
  function play(on:boolean){
   viewer.play(on)
   press(turn,on)
+  turn.title=on?'Stop turning':'Turn the wrist slowly'
   setIcon(turn,on?'pause':'play')
  }
  /** Stop moving, because someone took hold of the watch or something else moves it. */
  function release(){
+  pending++
   cancelAnimationFrame(frame)
   if(viewer.playing)play(false)
   mark('')
  }
  async function show(name:string){
+  const id=++pending
   await before()
+  if(id!==pending)return
   release()
   mark(name)
   const from={roll:viewer.roll,tilt:viewer.tilt,zoom:viewer.zoom},to=pose(name),start=performance.now()
@@ -48,8 +52,9 @@ export function setupViews(viewer:Viewer,before:()=>Promise<void>){
  }
  buttons.forEach(b=>b.onclick=()=>void show(b.dataset.view!))
  turn.onclick=async()=>{
-  const on=!viewer.playing
+  const on=!viewer.playing,id=++pending
   await before()
+  if(id!==pending)return
   release()
   play(on)
  }

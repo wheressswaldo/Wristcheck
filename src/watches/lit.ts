@@ -44,9 +44,10 @@ const picture=(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void)=>canv
 })
 /** Pictures of dials, by the painter. The app frees them and paints them again. */
 const dials=new Map<LitSpec['dial'],T.MeshBasicMaterial>()
-const shining=(map:T.Texture)=>{
+const shining=(map:T.Texture,shared=true)=>{
  const m=new T.MeshBasicMaterial({map})
- m.userData.shared=m.userData.noShadow=true
+ m.userData.noShadow=true
+ if(shared)m.userData.shared=true
  return m
 }
 
@@ -62,7 +63,7 @@ export function buildLit(parent:T.Object3D,{pixels:[w,h],pitch,z,dial,fields=[]}
   const map=picture(width,height,c=>{
    c.translate(-x,-y)
    paint(c,shown)
-  }),mesh=put(screen,new T.PlaneGeometry(width*pitch,height*pitch),shining(map),(x+width/2-w/2)*pitch,(h/2-y-height/2)*pitch)
+  }),mesh=put(screen,new T.PlaneGeometry(width*pitch,height*pitch),shining(map,false),(x+width/2-w/2)*pitch,(h/2-y-height/2)*pitch)
   mesh.name='screen-'+name
   const write=(next:string)=>{
    if(next===shown)return false

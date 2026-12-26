@@ -6,7 +6,7 @@ import type {Pair,Point} from '../geometry.ts'
 import {gShockStrap,outline,reach} from '../gshock.ts'
 import type {Corner,Ribs} from '../gshock.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {squareType} from '../square-type.ts'
 import type {Letter} from '../square-type.ts'
@@ -130,6 +130,7 @@ const WORDS:{turn:number;high:number;pen:Pair;letters:Cut[]}[]=[
  {turn:61,high:1.12,pen:[.24,.22],letters:[['S',-3.49,-17.8,1.2,8],['T',-2,-17.98,1.16,5],['A',-.75,-18.07,1.36,1],['R',.81,-18.07,1.18,0],['T',2.21,-17.9,1.12,-6]]}
 ]
 /** The letters are cut into the resin: dark at their edges and as black as the bezel on the floor. */
+let bezelLetterMat:T.Material|undefined
 function buildLettering(root:T.Object3D){
  const paint=(floor:boolean)=>(c:CanvasRenderingContext2D)=>{
   c.save();c.translate(.4,0)
@@ -150,7 +151,7 @@ function buildLettering(root:T.Object3D){
   }
   c.restore()
  }
- const material=sharedStd({color:0x020203,alphaMap:mask(2048,40,paint(true)),bumpMap:mask(2048,40,paint(false)),bumpScale:-1.5,transparent:true,roughness:.7,envMapIntensity:.4})
+ const material=bezelLetterMat??=sharedStd({color:0x020203,alphaMap:mask(2048,40,paint(true)),bumpMap:mask(2048,40,paint(false)),bumpScale:-1.5,transparent:true,roughness:.7,envMapIntensity:.4})
  const ring=put(root,new T.RingGeometry(RIM+.05,20.35,128),material,0,0,TOP+.008)
  const {position,uv}=ring.geometry.attributes,edge=reach(outline(DECK))
  for(let i=0;i<position.count;i++){
@@ -236,13 +237,14 @@ function buildDial(root:T.Object3D){
   squareType(c,pairs('CASIO',[-1.97,-.95,-.89,.2,.22,1.16,1.31,1.52,1.67,2.7]),[5.94,5.08],[.21,.16])
   squareType(c,pairs('WR20BAR',[4.59,5.62,5.75,6.33,6.68,7.22,7.4,7.97,8.15,8.71,8.81,9.42,9.58,10.18]),[.37,-.35],[.16,.13])
  }
- const flat=(points:Pair[]|number,z:number,paint:(c:CanvasRenderingContext2D)=>void)=>{
+ const flat=(points:Pair[]|number,z:number,material:T.Material)=>{
   const g=typeof points==='number'?new T.PlaneGeometry(2*points,2*points):new T.ShapeGeometry(shape(points)),{uv,position}=g.attributes
   for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/26,.5+position.getY(i)/26)
-  put(root,g,print(mask(2048,26,paint)),0,0,z).castShadow=false
+  put(root,g,material,0,0,z).castShadow=false
  }
- flat([[-4.7,4.8],[4.6,4.8],[4.6,7.7],[-4.7,7.7]],PLATE+.008,text)
- flat([[4.2,-.6],[10,-.6],[10,.6],[4.2,.6]],PLATE+.008,text)
+ const textMat=dialTextMat??=print(mask(2048,26,text))
+ flat([[-4.7,4.8],[4.6,4.8],[4.6,7.7],[-4.7,7.7]],PLATE+.008,textMat)
+ flat([[4.2,-.6],[10,-.6],[10,.6],[4.2,.6]],PLATE+.008,textMat)
  // The window for the screen has a slanted wall on the left and a rougher frame with labels.
  const z=PLATE+.07
  // A fine line runs beside the frame, between the markers at 4 and 5.
@@ -257,8 +259,9 @@ function buildDial(root:T.Object3D){
   squareType(c,pairs('DST',[10.79,11.27,11.37,11.9,11.93,12.43]),[-2.27,-2.9],[.14,.12])
   squareType(c,pairs('HND',[10.81,11.37,11.47,12.04,12.2,12.74]),[-3.4,-4.05],[.14,.12])
  }
- flat([[-2.7,-10.2],[5.2,-10.2],[5.2,-9],[-2.7,-9]],z+.01,names)
- flat([[10.3,-4.3],[12.6,-4.3],[12.6,-2],[10.3,-2]],z+.01,names)
+ const namesMat=dialNamesMat??=print(mask(2048,26,names))
+ flat([[-2.7,-10.2],[5.2,-10.2],[5.2,-9],[-2.7,-9]],z+.01,namesMat)
+ flat([[10.3,-4.3],[12.6,-4.3],[12.6,-2],[10.3,-2]],z+.01,namesMat)
  const [a,,,,b,c]=WINDOW,foot:Pair[]=[[3.95,-2.05],[-2.66,-8.9]]
  const walls=(from:Pair,to:Pair,low:Pair,high:Pair,out:Point)=>put(root,facing(grid(1,1,(u,v)=>{const [x,y]=v?[lerp(from[0],to[0],u),lerp(from[1],to[1],u)]:[lerp(low[0],high[0],u),lerp(low[1],high[1],u)];return [x,y,v?PLATE:LCD]}),out),dark)
  walls(a,c,foot[0],foot[1],[1,-1,.5])
@@ -271,10 +274,13 @@ function buildDial(root:T.Object3D){
 }
 const pairs=(text:string,edges:number[])=>[...text].map((letter,i):Letter=>[letter,edges[2*i],edges[2*i+1]])
 
+let dialTextMat:T.Material|undefined,dialNamesMat:T.Material|undefined
+const lcdBack=sharedStd({color:0x100a10,roughness:.6,envMapIntensity:.2})
+const lcdSegment=sharedStd({color:0x9a9ba4,roughness:.6,envMapIntensity:.45})
 /** The screen shows the date above the seconds, as it does while the hands tell the time. */
 function buildLcd(root:T.Object3D){
- put(root,new T.ShapeGeometry(shape(WINDOW)),sharedStd({color:0x100a10,roughness:.6,envMapIntensity:.2}),0,0,LCD)
- const x=-SHIFT,always=()=>true,ink=sharedStd({color:0x9a9ba4,roughness:.6,envMapIntensity:.45})
+ put(root,new T.ShapeGeometry(shape(WINDOW)),lcdBack,0,0,LCD)
+ const x=-SHIFT,always=()=>true,ink=lcdSegment
  const flag=(from:number):Pair[]=>[[from,-8.9],[from+2.42,-8.9],[from+2.94,-8.36],[from+.54,-8.36]].map(([u,v]):Pair=>[u+x,v])
  buildScreen(root,LCD+.03,[
   {name:'date',at:[4.24+x,-4.79],width:.87,height:2.18,stroke:.2,gap:.045,blocks:true,slant:.045,places:[1.18,2.89,4.06],
@@ -292,9 +298,12 @@ function buildLcd(root:T.Object3D){
 
 /** Turn from one day to the next on the weekday scale. */
 const STEP=24*pi/180,SUNDAY=18*pi/180
-function buildDay(root:T.Object3D){
- const [x,y]=DAY,day=groupAt(root,x,y),S=13
- const map=canvasTex(1024,1024,c=>{
+const dayHandWedge=sharedStd({color:0x070705,roughness:.35,metalness:.2,envMapIntensity:.7})
+const dayHandBody=sharedStd({color:0x3b3f4a,roughness:.5,envMapIntensity:.7})
+const dayHandLine=sharedStd({color:0xe9ebee,roughness:.6})
+const dayHandCap=sharedStd({color:0x9a9d9e,roughness:.4})
+const dayFloorMat=once(()=>{
+ const S=13,map=canvasTex(1024,1024,c=>{
   c.scale(1024/S,1024/S);c.translate(S/2,S/2)
   c.fillStyle='#17171b';c.fillRect(-S/2,-S/2,S,S)
   // Fine lines run around the band with the letters.
@@ -316,7 +325,11 @@ function buildDay(root:T.Object3D){
    c.restore()
   }
  })
- const floor=put(day,new T.ShapeGeometry(shape([...arc([0,0],RECESS-.1,0,pi,48),...arc([0,0],FLOOR+.05,pi,tau,48)])),sharedStd({map,roughness:.72,envMapIntensity:.6}),0,0,RING-.12)
+ return sharedStd({map,roughness:.72,envMapIntensity:.6})
+})
+function buildDay(root:T.Object3D){
+ const [x,y]=DAY,day=groupAt(root,x,y),S=13
+ const floor=put(day,new T.ShapeGeometry(shape([...arc([0,0],RECESS-.1,0,pi,48),...arc([0,0],FLOOR+.05,pi,tau,48)])),dayFloorMat(),0,0,RING-.12)
  const {uv,position}=floor.geometry.attributes
  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/S,.5+position.getY(i)/S)
  put(day,facing(grid(64,1,(u,v)=>{const a=u*pi,r=v?RECESS:LETTERS;return [r*sin(a),r*cos(a),v?PLATE:RING-.11]}).toNonIndexed(),[0,0,1]),dark).geometry.computeVertexNormals()
@@ -324,10 +337,10 @@ function buildDay(root:T.Object3D){
  // The hand is a wedge with a raised spine. Its narrow end carries the line that points to the day.
  const hand=handAt(root,'day',RING,-SUNDAY,x,y),z=.22
  hand.userData.step=STEP
- put(hand,ridge([[.42,2.75,.2,3.02],[1.42,-2.55,.72,-2.85]],z,.5),sharedStd({color:0x070705,roughness:.35,metalness:.2,envMapIntensity:.7}))
- put(hand,new T.ShapeGeometry(shape([[-.22,3.05],[.22,3.05],[.74,-2.86],[-.74,-2.86]])),sharedStd({color:0x3b3f4a,roughness:.5,envMapIntensity:.7}),0,0,z+.505)
- put(hand,new T.PlaneGeometry(.18,1.55),sharedStd({color:0xe9ebee,roughness:.6}),0,2.22,z+.515)
- put(hand,polar([[0,z+.63],[.28,z+.62],[.34,z+.56],[.34,z+.4]],0,0,32),sharedStd({color:0x9a9d9e,roughness:.4}))
+ put(hand,ridge([[.42,2.75,.2,3.02],[1.42,-2.55,.72,-2.85]],z,.5),dayHandWedge)
+ put(hand,new T.ShapeGeometry(shape([[-.22,3.05],[.22,3.05],[.74,-2.86],[-.74,-2.86]])),dayHandBody,0,0,z+.505)
+ put(hand,new T.PlaneGeometry(.18,1.55),dayHandLine,0,2.22,z+.515)
+ put(hand,polar([[0,z+.63],[.28,z+.62],[.34,z+.56],[.34,z+.4]],0,0,32),dayHandCap)
  put(hand,polar([[.6,z+.1],[.6,-.05]],0,0,32),dark)
 }
 /** Two slopes from the outer edge of a wedge up to its spine: `[outer x, outer y, inner x, inner y]` at both ends. */
@@ -351,10 +364,11 @@ function ridge([[a,b,c,d],[e,f,g,h]]:[number,number,number,number][],low:number,
 /* ---------- Hands ---------- */
 
 const gloss=sharedStd({color:0x040405,roughness:.38,envMapIntensity:.7})
+const handPaint=sharedStd({color:0x8d9198,roughness:.7,envMapIntensity:.55})
 const mirror=(half:Pair[]):Pair[]=>[...half,...[...half].reverse().map(([x,y]):Pair=>[-x,y])]
 function buildHands(root:T.Object3D){
  // Grey paint on black hands with a broad black tail.
- const paint=sharedStd({color:0x8d9198,roughness:.7,envMapIntensity:.55}),H=.16
+ const paint=handPaint,H=.16
  const hour=handAt(root,'hour',9.25,51*pi/180),minute=handAt(root,'minute',9.72,-50.2*pi/180)
  slab(hour,mirror([[0.02,7.86],[1.14,6.1],[1.18,1.1],[1.18,-.6],[1.55,-1.2],[1.55,-3.95],[.85,-4.5]]),gloss,0,H)
  slab(hour,mirror([[.02,7.25],[.78,6],[.82,2]]),paint,H-.02,.07,.015)
@@ -368,19 +382,9 @@ function buildHands(root:T.Object3D){
 /* ---------- Back ---------- */
 
 const RIBS:Ribs=[2.35,9.6,10.3,16.4,17]
-function buildBack(root:T.Object3D){
- // The carbon case inside the resin, and the steel plate with its four ears.
- coin(root,sharedStd({color:0x0c0c0d,roughness:.7,envMapIntensity:.5}),18.4,.75,.5)
- const ears:Corner[]=[[17.9,5,4],[13.2,13.2,2.5],[12.5,17,2.2],[9.5,18.5,2.2],[6.5,17.6,3]]
- put(root,new T.ExtrudeGeometry(shape(outline(ears)),{depth:.4,bevelSize:.15,bevelThickness:.15,bevelOffset:-.15,bevelSegments:3}),BRUSHED,0,0,.6)
- const back=groupAt(root,0,0,.5)
- back.rotation.y=pi
- put(back,polar([[16.1,-.05],[15.9,.03],[15.5,.12],[15.2,.35],[14.9,.46],[14.5,.5],[0,.5]]),BRUSHED)
- for(const sx of [-1,1])for(const sy of [-1,1]){
-  const screw=groupAt(back,sx*10.3,sy*16.15,-.02)
-  put(screw,polar([[1.5,.02],[1.46,.3],[1.2,.42],[0,.44]],0,0,48),STEEL)
-  for(const turn of [.4,.4+pi/2])put(screw,new T.PlaneGeometry(1.4,.32),MAT.darkVoid,0,0,.45).rotation.z=turn+sx*sy*.3
- }
+const carbonCore=sharedStd({color:0x0c0c0d,roughness:.7,envMapIntensity:.5})
+const glassSeat=sharedStd({color:0x55585c,roughness:.4,envMapIntensity:.8})
+const backEngravingMat=once(()=>{
  const map=mask(1536,27,c=>{
   const row=(text:string,x:number,y:number,w:number,h:number,pen:number)=>{
    const units=[...text].map(l=>l===' '?.7:l==='I'||l==='.'||l==="'"?.35:1),k=w/units.reduce<number>((p,q)=>p+q,0)
@@ -402,7 +406,22 @@ function buildBack(root:T.Object3D){
   c.lineWidth=.22
   for(let i=0;i<4;i++){c.beginPath();c.moveTo(-10.9+i*.42,-2.6+i*.28);c.lineTo(-10.9+i*.42,.1+i*.28);c.moveTo(-2.6+i*.42,-1.6+i*.28);c.lineTo(-2.6+i*.42,1.1+i*.28);c.stroke()}
  })
- put(back,new T.CircleGeometry(13.5,64),sharedStd({color:0x6c6e70,alphaMap:map,transparent:true,roughness:.7,metalness:.3,envMapIntensity:.5}),0,0,.506).castShadow=false
+ return sharedStd({color:0x6c6e70,alphaMap:map,transparent:true,roughness:.7,metalness:.3,envMapIntensity:.5})
+})
+function buildBack(root:T.Object3D){
+ // The carbon case inside the resin, and the steel plate with its four ears.
+ coin(root,carbonCore,18.4,.75,.5)
+ const ears:Corner[]=[[17.9,5,4],[13.2,13.2,2.5],[12.5,17,2.2],[9.5,18.5,2.2],[6.5,17.6,3]]
+ put(root,new T.ExtrudeGeometry(shape(outline(ears)),{depth:.4,bevelSize:.15,bevelThickness:.15,bevelOffset:-.15,bevelSegments:3}),BRUSHED,0,0,.6)
+ const back=groupAt(root,0,0,.5)
+ back.rotation.y=pi
+ put(back,polar([[16.1,-.05],[15.9,.03],[15.5,.12],[15.2,.35],[14.9,.46],[14.5,.5],[0,.5]]),BRUSHED)
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  const screw=groupAt(back,sx*10.3,sy*16.15,-.02)
+  put(screw,polar([[1.5,.02],[1.46,.3],[1.2,.42],[0,.44]],0,0,48),STEEL)
+  for(const turn of [.4,.4+pi/2])put(screw,new T.PlaneGeometry(1.4,.32),MAT.darkVoid,0,0,.45).rotation.z=turn+sx*sy*.3
+ }
+ put(back,new T.CircleGeometry(13.5,64),backEngravingMat(),0,0,.506).castShadow=false
  // The strap reaches under the case, where its quick-release bar shows in a square hole.
  for(const s of [-1,1]){
   const tab=groupAt(root,0,s*19.6,.15)
@@ -422,7 +441,7 @@ function ga2100(a:number,b:number){
  buildHands(root)
  buildBack(root)
  put(root,new T.CircleGeometry(OPEN+.05,96),MAT.crystal,0,0,GLASS).renderOrder=1
- put(root,polar([[16.12,GLASS+.01],[OPEN+.02,GLASS+.01]]),sharedStd({color:0x55585c,roughness:.4,envMapIntensity:.8}))
+ put(root,polar([[16.12,GLASS+.01],[OPEN+.02,GLASS+.01]]),glassSeat)
  fitBand(root,a,b,(band,a,b)=>gShockStrap(band,new BandPath(wristCurve(a,b,21.6,4,1.75)),RIBS))
  return root
 }

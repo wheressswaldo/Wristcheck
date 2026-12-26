@@ -70,6 +70,8 @@ const calibre=()=>movement??=sharedStd({map:canvasTex(1024,1024,c=>{
  for(const [text,y,size] of [['PATEK PHILIPPE',-5.1,1],['GENEVE',-3.8,.72],['SWISS',-.2,.6]] as const){c.font=`600 ${size}px sans-serif`;c.fillText(text,7.6,y)}
 }),roughness:.32,metalness:.35,envMapIntensity:.8})
 
+const sapphireEdge=sharedStd({color:0xe9e4e1,roughness:.28,metalness:0,envMapIntensity:.8,side:T.DoubleSide})
+
 function casework(root:T.Group){
  put(root,polar([[.01,0],[15.64,0],[16.1,.12],[17.8,.9],[18.92,1.42],
   [19.28,1.83],[19.46,2.45],[19.5,3.77],[19.43,5.13],[19.27,5.49],
@@ -77,8 +79,7 @@ function casework(root:T.Group){
   [18,6.7],[17.92,6.82],[17.8,6.87],[17.62,6.88],[17.54,6.85],
   [17.24,6.5],[17.24,5.36],[.01,5.36]]),gold)
  // Between the gold lip and the dial, the edge of the sapphire shows as a pale ring.
- put(root,polar([[17.24,6.42],[17.06,6.4],[17.0,6.32],[16.86,6.24],[16.82,6.12],[radius,5.72],[radius,5.6]]),sharedStd({
-  color:0xe9e4e1,roughness:.28,metalness:0,envMapIntensity:.8,side:T.DoubleSide}))
+ put(root,polar([[17.24,6.42],[17.06,6.4],[17.0,6.32],[16.86,6.24],[16.82,6.12],[radius,5.72],[radius,5.6]]),sapphireEdge)
  hobnails(root)
  const back=put(root,new T.CircleGeometry(14.9,128),calibre(),0,0,-.012)
  back.rotation.y=pi

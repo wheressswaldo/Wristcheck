@@ -2,7 +2,7 @@ import * as T from 'three'
 import {coin,grid,groupAt,polar,put,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {blackResin} from '../strap.ts'
 import {SAYS,buildScreen,isPm} from '../digital.ts'
@@ -183,17 +183,22 @@ function badge(c:CanvasRenderingContext2D,scale:number,pen:number){
  c.restore()
 }
 
+const WORDS:[string,Pair[],Pair,Pair][]=[
+ ['PROTECTION',[[-8.24,-6.65],[-6.51,-4.93],[-4.84,-3.03],[-2.87,-1.35],[-1.12,.31],[.44,2.04],[2.16,3.74],[3.87,4.32],[4.53,6.32],[6.49,8.29]],[15.79,14.43],[.4,.33]],
+ ['G-SHOCK',[[-8.5,-6.13],[-5.7,-4.53],[-4.14,-1.89],[-1.64,.71],[1.04,3.51],[3.83,6.15],[6.45,8.83]],[-13.47,-15.3],[.56,.45]]
+]
+const letterMats=once(()=>WORDS.map(([text,edges,[top,bottom],pen])=>{
+ const y=(top+bottom)/2,map=mask(1536,18,c=>squareType(c,line(text,edges),[top-y,bottom-y],pen))
+ return sharedStd({color:0xb9bbbe,alphaMap:map,bumpMap:map,bumpScale:1.2,transparent:true,roughness:.6,envMapIntensity:.5})
+}))
 /** Paint in the moulded letters of the two panels. */
 function buildLettering(root:T.Object3D){
- const words:[string,Pair[],Pair,Pair][]=[
-  ['PROTECTION',[[-8.24,-6.65],[-6.51,-4.93],[-4.84,-3.03],[-2.87,-1.35],[-1.12,.31],[.44,2.04],[2.16,3.74],[3.87,4.32],[4.53,6.32],[6.49,8.29]],[15.79,14.43],[.4,.33]],
-  ['G-SHOCK',[[-8.5,-6.13],[-5.7,-4.53],[-4.14,-1.89],[-1.64,.71],[1.04,3.51],[3.83,6.15],[6.45,8.83]],[-13.47,-15.3],[.56,.45]]
- ]
- for(const [text,edges,[top,bottom],pen] of words){
-  const y=(top+bottom)/2,map=mask(1536,18,c=>squareType(c,line(text,edges),[top-y,bottom-y],pen))
+ const mats=letterMats()
+ WORDS.forEach(([, ,[top,bottom]],idx)=>{
+  const y=(top+bottom)/2
   // The panel falls toward the outside.
   const at=(abs(y)-12.6)/(17.3-12.6),t=(at-.17)/.83,fall=(DECK[0]-DECK[1])/(.83*(17.3-12.6))
-  const paint=put(root,new T.PlaneGeometry(18,18).translate(0,0,0),sharedStd({color:0xb9bbbe,alphaMap:map,bumpMap:map,bumpScale:1.2,transparent:true,roughness:.6,envMapIntensity:.5}),0,y,lerp(DECK[0],DECK[1],t)+PANEL+.012)
+  const paint=put(root,new T.PlaneGeometry(18,18).translate(0,0,0),mats[idx],0,y,lerp(DECK[0],DECK[1],t)+PANEL+.012)
   const flat=paint.geometry.attributes.position
   // Only the strip with the letters, so that nothing sinks into the bezel.
   for(let i=0;i<flat.count;i++)flat.setY(i,flat.getY(i)>0?1:-1)
@@ -201,11 +206,13 @@ function buildLettering(root:T.Object3D){
   for(let i=0;i<uv.count;i++)uv.setY(i,.5+flat.getY(i)/18)
   paint.rotation.x=(y>0?-1:1)*Math.atan(fall)
   paint.castShadow=false
- }
+ })
 }
 
 /** Half of the window, and the depth of the display below the print. */
 const LCD:Pair=[10.1,6.27],SUNK=.35
+const lcdBack=sharedStd({color:0xb3b5ac,roughness:.6,envMapIntensity:.5})
+const lcdSegment=sharedStd({color:0x050607,roughness:.5,envMapIntensity:.12})
 function buildFace(root:T.Object3D){
  const [w,h]=SPAN,z=GLASS-.5,r=.45,frame=new T.Shape([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([x,y])=>new T.Vector2(x,y)))
  const edge=outline([[LCD[0],LCD[1],r]]).map(([x,y])=>new T.Vector2(x,y))
@@ -215,14 +222,14 @@ function buildFace(root:T.Object3D){
  put(root,g,printedFace(),0,0,z)
  const wall=grid(edge.length,1,(u,v)=>{const p=edge[Math.round(u*edge.length)%edge.length];return [p.x,p.y,z-SUNK*(1-v)]})
  put(root,facing(wall),MAT.darkVoid)
- put(root,new T.PlaneGeometry(2*LCD[0]+.4,2*LCD[1]+.4),sharedStd({color:0xb3b5ac,roughness:.6,envMapIntensity:.5}),0,0,z-SUNK-.02)
+ put(root,new T.PlaneGeometry(2*LCD[0]+.4,2*LCD[1]+.4),lcdBack,0,0,z-SUNK-.02)
  buildScreen(root,z-SUNK,[
   {name:'hours',at:[-9.48,-5.24],width:2.55,height:4.64,stroke:.8,gap:.07,places:[3.37],slant:.037,lens:true,text:SAYS.hours},
   {name:'minutes',at:[-1.73,-5.24],width:2.55,height:4.64,stroke:.8,gap:.07,places:[3.41],slant:.037,lens:true,text:SAYS.minutes},
   {name:'seconds',at:[5.01,-5.24],width:1.75,height:3.35,stroke:.58,gap:.06,places:[2.45],slant:.037,lens:true,text:SAYS.seconds},
   {name:'weekday',at:[-6.78,1.79],width:1.85,height:2.8,stroke:.52,gap:.06,places:[2.54],slant:.037,lens:true,text:SAYS.weekday},
   {name:'date',at:[-.6,1.71],width:1.62,height:2.95,stroke:.52,gap:.06,places:[2.1,3.86,5.57,7.67],slant:.037,lens:true,text:SAYS.monthDay}
- ],signs,sharedStd({color:0x050607,roughness:.5,envMapIntensity:.12}))
+ ],signs,lcdSegment)
  // One pane covers everything.
  const pane=new T.Shape(outline(octagon(15.1,12.75,8.3,10.5,3.2)).map(([x,y])=>new T.Vector2(x,y)))
  put(root,new T.ShapeGeometry(pane,4),MAT.crystal,0,0,GLASS).renderOrder=1
@@ -265,7 +272,7 @@ function buildBack(root:T.Object3D){
 }
 
 /** What is engraved in the back. The badge and the ring of words are turned against each other, as on the real plate. */
-function buildEngraving(back:T.Object3D){
+const backEngravingMat=once(()=>{
  const map=mask(1536,26,c=>{
   // Letters on a circle, between two angles clockwise from the top. Heads point out, or in when `inside`.
   const ring=(text:string,from:number,to:number,r:number,h:number,inside=false)=>{
@@ -297,7 +304,10 @@ function buildEngraving(back:T.Object3D){
   c.lineWidth=.42;c.lineJoin='round';c.beginPath()
   c.moveTo(1.15,-7.2);c.bezierCurveTo(.9,-9.3,-.6,-8.2,-1.3,-5.9);c.bezierCurveTo(-1.8,-4,-1,-3.2,.1,-4.6);c.lineTo(.75,-5.7);c.moveTo(-.5,-5.5);c.lineTo(1.6,-6.1);c.moveTo(.4,-3.4);c.lineTo(.9,-5.7);c.stroke()
  })
- const plate=put(back,new T.CircleGeometry(13,64),sharedStd({color:0x6c6e70,alphaMap:map,transparent:true,roughness:.7,metalness:.3,envMapIntensity:.5}),0,0,1.004)
+ return sharedStd({color:0x6c6e70,alphaMap:map,transparent:true,roughness:.7,metalness:.3,envMapIntensity:.5})
+})
+function buildEngraving(back:T.Object3D){
+ const plate=put(back,new T.CircleGeometry(13,64),backEngravingMat(),0,0,1.004)
  plate.castShadow=false
 }
 

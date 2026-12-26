@@ -6,7 +6,7 @@ import type {Pair} from './geometry.ts'
 import {deployantLift,foldingPlate,lifted} from './deployant.ts'
 import type {Deployant} from './deployant.ts'
 import type {BandPath} from './links.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
+import {MAT,canvasTex,seeded,sharedStd} from './materials.ts'
 
 const {sin,cos,PI:pi,pow,abs,max,min,sign,round:nearest}=Math
 const {lerp,clamp,smoothstep}=T.MathUtils
@@ -18,8 +18,7 @@ export function blackCalf(){
  const size=512
  // Pebbles about a millimetre wide, with a soft crease between neighbours.
  const cols=19,rows=13,points:[number,number][]=[]
- let seed=401
- const rand=()=>(seed=seed*16807%2147483647)/2147483647
+ const rand=seeded(401)
  for(let i=0;i<cols*rows;i++)points.push([rand(),rand()])
  const height=canvasTex(size,size,c=>{
   const image=c.createImageData(size,size)
@@ -61,10 +60,9 @@ let resinMat:T.MeshStandardMaterial|undefined
 export function blackResin(){
  if(resinMat)return resinMat
  const size=256,grain=canvasTex(size,size,c=>{
-  const image=c.createImageData(size,size)
-  let seed=733
+  const image=c.createImageData(size,size),rand=seeded(733)
   for(let i=0;i<size*size;i++){
-   const v=110+(seed=seed*16807%2147483647)/2147483647*70
+   const v=110+rand()*70
    image.data.set([v,v,v,255],i*4)
   }
   c.putImageData(image,0,0)

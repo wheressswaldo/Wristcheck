@@ -4,7 +4,7 @@ import {SAYS,buildScreen,isPm,lcdPanel} from '../digital.ts'
 import {facing,grid,groupAt,polar,put,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {squareType} from '../square-type.ts'
 import type {Letter} from '../square-type.ts'
 import {blackResin,buildStrap,slotShape} from '../strap.ts'
@@ -250,7 +250,7 @@ function flat(parent:T.Object3D,faces:Point[][],out:Point){
 
 /* ---------- Back ---------- */
 
-const backText=()=>engraving(16,12,c=>{
+const backText=once(()=>engraving(16,12,c=>{
  const line=(text:string,x:number,y:number,width:number,size:number,weight=500)=>{
   c.font=`${weight} ${size}px "Arial Narrow",Arial,sans-serif`
   c.save();c.translate(x,-y);c.scale(width/c.measureText(text).width,1);c.fillText(text,0,0);c.restore()
@@ -264,7 +264,7 @@ const backText=()=>engraving(16,12,c=>{
  line('WATER RESISTANT',0,-1.15,10.4,1.2)
  line('MADE IN THAILAND',0,-2.7,8.4,.95)
  line('ED',0,-4.15,1.4,1.05)
-})
+}))
 
 function buildBack(root:T.Object3D){
  const plate:Frame={hx:15.15,hy:14.05,cx:9.9,cy:7.1,r:.5,bow:0},satin=MAT.steelSatin
@@ -293,12 +293,12 @@ const frame=(inner:number)=>{
  return s
 }
 /** The buckle carries the name in raised outlines. */
-const name=()=>engraving(13,2.4,c=>{
+const name=once(()=>engraving(13,2.4,c=>{
  c.strokeStyle='#000'
  squareType(c,[['C',-5.9,-3.4],['A',-3.2,-.7],['S',-.5,1.8],['I',2.15,2.65],['O',3,5.6]],[.95,-.95],.5)
  c.globalCompositeOperation='destination-out'
  squareType(c,[['C',-5.75,-3.55],['A',-3.02,-.88],['S',-.35,1.65],['I',2.3,2.5],['O',3.15,5.45]],[.8,-.8],.2)
-},0x303033)
+},0x303033))
 const HOLE=6.2,GROOVES=[7.3,12.6,18.2],WIDTHS:Pair[]=[[2.2,10.9],[7,10.5],[12.5,10.05],[18,9.6],[25,9.25],[40,9],[60,8.7],[80,8.5]]
 function resinStrap(band:T.Object3D,a:number,b:number){
  const path=new BandPath(wristCurve(a,b,17.4,2.35,1.5)),{length}=path,thick=2.6

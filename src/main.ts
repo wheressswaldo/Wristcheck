@@ -121,7 +121,23 @@ async function wear(watch:WatchEntry){
  if(!changed||!ready)return
  await painted()
  if(watch.id!==settings.watch)return
- if(!settings.animateSwap)return viewer.crossfade(update)
+ const rollback=()=>{
+  if(watch.id!==settings.watch||!worn)return
+  say('Couldn’t load the watch. Check your connection and try again.',5)
+  save({watch:worn.id})
+  describeWatch()
+  list.mark()
+ }
+ if(!settings.animateSwap){
+  await settle()
+  if(watch.id!==settings.watch)return
+  try{
+   await viewer.crossfade(update)
+  }catch{
+   rollback()
+  }
+  return
+ }
  // It downloads while the old one comes off.
  fetchWatch(watch.id)
  const {tone,hair,cm}=settings
@@ -132,26 +148,38 @@ async function wear(watch:WatchEntry){
    return next
   },{tone:TONES[tone].color,hair,outfit:outfit(),cm})
  }catch{
-  say('Couldn’t load the watch. Check your connection and try again.',5)
-  save({watch:worn!.id})
-  describeWatch()
-  list.mark()
+  rollback()
   return
  }
  // The wrist may have changed on the way.
- await update()
+ try{
+  await update()
+ }catch{
+  rollback()
+ }
 }
+let armRequest=0,lastArm={tone:settings.tone,hair:settings.hair,outfit:settings.outfit,color:settings.color}
 /** Change the arm behind a crossfade. */
 async function redraw(changes:Parameters<typeof save>[0]){
+ const id=++armRequest
  save(changes)
  await settle()
  await painted()
+ if(id!==armRequest)return
  try{
   await dress()
  }catch{
+  if(id!==armRequest)return
+  save(lastArm)
+  showTone(lastArm.tone)
+  showHair(lastArm.hair)
+  showOutfit(lastArm.outfit)
+  showCloth()
   say('Couldn’t load the sleeve. Check your connection and try again.',5)
   return
  }
+ if(id!==armRequest)return
+ lastArm={tone:settings.tone,hair:settings.hair,outfit:settings.outfit,color:settings.color}
  await viewer.crossfade(update)
 }
 
@@ -169,14 +197,14 @@ setupTape(()=>{
   await update()
  })
 })
-choices('#tones',TONES.map(({name,color})=>({name,swatch:color})),settings.tone,tone=>void redraw({tone}))
-choices('#hair',HAIR.map(name=>({name})),settings.hair,hair=>void redraw({hair}))
+const showTone=choices('#tones',TONES.map(({name,color})=>({name,swatch:color})),settings.tone,tone=>void redraw({tone}))
+const showHair=choices('#hair',HAIR.map(name=>({name})),settings.hair,hair=>void redraw({hair}))
 function showCloth(){
  const {cloth}=OUTFITS[settings.outfit]
  $('#cloth').hidden=!cloth.length
  choices('#colors',cloth.map(({name,color,swatch=color})=>({name,swatch})),settings.color,color=>void redraw({color}))
 }
-choices('#outfits',OUTFITS,settings.outfit,index=>{
+const showOutfit=choices('#outfits',OUTFITS,settings.outfit,index=>{
  // Keep the colour when the new sleeve comes in it too.
  const name=OUTFITS[settings.outfit].cloth[settings.color]?.name
  const color=Math.max(0,OUTFITS[index].cloth.findIndex(c=>c.name===name))
@@ -186,10 +214,12 @@ choices('#outfits',OUTFITS,settings.outfit,index=>{
 showCloth()
 
 // Scenes
+const themeColor=document.querySelector<HTMLMetaElement>('meta[name=theme-color]')
 /** Dark places get dark controls, so they don't glare beside a dim watch. */
 function matchScene(index:number){
  const ui=presets[index].power<2?'dark':'light'
  document.documentElement.dataset.ui=ui
+ if(themeColor)themeColor.content=ui==='dark'?'#1b1c1f':'#c3c5c8'
  // The loading screen of the next visit starts in the same colors.
  try{localStorage.setItem('wristcheck-ui',ui)}catch{/* Private windows may refuse. */}
 }
@@ -208,6 +238,7 @@ async function visit(index:number){
    matchScene(index)
    await update()
   })
+  if(wanted!==index)return
   save({scene:index})
   views.mark('front')
   say('')
@@ -267,7 +298,7 @@ function setAnimation(on:boolean){
  save({animateSwap:on})
  motion.setAttribute('aria-checked',String(on))
  speed.disabled=!on
- motion.setAttribute('aria-label','Animate watch changes')
+ motion.setAttribute('aria-label','Animation for watch changes')
  motion.title=on?'Watch changes are animated':'Watch changes are not animated'
 }
 setAnimation(settings.animateSwap)
@@ -282,12 +313,13 @@ function setSpeed(times:number){
 }
 setSpeed(settings.swapSpeed)
 speed.onclick=()=>setSpeed(SPEEDS[(SPEEDS.indexOf(settings.swapSpeed)+1)%SPEEDS.length])
+const zoomBy=(factor:number)=>{void settle();views.release();viewer.scale(factor)}
 const KEYS:Record<string,()=>void>={
  '[':()=>void wear(neighbour(-1)),
  ']':()=>void wear(neighbour(1)),
- '+':()=>viewer.scale(1.15),
- '=':()=>viewer.scale(1.15),
- '-':()=>viewer.scale(1/1.15),
+ '+':()=>zoomBy(1.15),
+ '=':()=>zoomBy(1.15),
+ '-':()=>zoomBy(1/1.15),
  h:()=>void layout.toggleControls(),
  Escape:layout.back
 }

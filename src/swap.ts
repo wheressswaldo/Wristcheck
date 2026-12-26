@@ -3,6 +3,7 @@ import {PosableHand} from './grip.ts'
 import type {WatchEntry} from './catalog.ts'
 import {buildArm,loadArm} from './arm/index.ts'
 import type {Arm,Outfit} from './arm/index.ts'
+import {discard} from './viewer.ts'
 import type {Drive,Viewer} from './viewer.ts'
 import {OtherHand,Wearing} from './wearing.ts'
 
@@ -79,7 +80,10 @@ class Swap implements Drive {
    if(this.stopped)return
    const right=buildArm({...this.look,pose:0,side:'right'})
    right.shade(0)
-   hands?.right.removeFromParent()
+   if(hands){
+    hands.right.removeFromParent()
+    discard(hands.right)
+   }
    hands={right,posable:new PosableHand(right),key}
   }
   if(this.stopped)return
@@ -222,9 +226,18 @@ class Swap implements Drive {
  }
  /** Go straight to the end. */
  async skip(){
-  const {load}=this,fresh=this.direction<0
+  if(this.stopped)return
+  const {load}=this,fresh=this.direction<0,previous=this.viewer.watchModel
   this.stop()
-  if(!fresh)this.viewer.show(await load())
+  if(!fresh){
+   try{
+    this.viewer.show(await load())
+   }catch(error){
+    if(previous)previous.visible=true
+    this.fail(error)
+    return
+   }
+  }
   this.finish()
  }
 }

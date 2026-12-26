@@ -126,11 +126,13 @@ function sewButtons(shirt:string):Part[]{
  const dark=shirt!==WHITE&&new T.Color(shirt).getHSL({h:0,s:0,l:0}).l<.3
  const shell=new T.MeshPhysicalMaterial({color:dark?0x2a2b30:0xe9e4d8,roughness:.28,clearcoat:.6,clearcoatRoughness:.2,iridescence:.35,iridescenceIOR:1.5})
  const dim=new T.MeshStandardMaterial({color:dark?0x08080a:0x6d675c,roughness:1}),cotton=new T.MeshStandardMaterial({color:dark?0x1c1d21:0xddd8cc,roughness:.95})
- return buttons.flatMap(button=>[
-  {geometry:place(disc,button,[0,.1,0]),material:shell.clone()},
-  ...[[-.85,-.85],[.85,-.85],[-.85,.85],[.85,.85]].map(([x,z])=>({geometry:place(hole,button,[x,.62,z]),material:dim.clone()})),
-  ...[Math.PI/4,-Math.PI/4].map(turn=>({geometry:place(thread,button,[0,.78,0],turn),material:cotton.clone()}))
+ const parts=buttons.flatMap(button=>[
+  {geometry:place(disc,button,[0,.1,0]),material:shell},
+  ...[[-.85,-.85],[.85,-.85],[-.85,.85],[.85,.85]].map(([x,z])=>({geometry:place(hole,button,[x,.62,z]),material:dim})),
+  ...[Math.PI/4,-Math.PI/4].map(turn=>({geometry:place(thread,button,[0,.78,0],turn),material:cotton}))
  ])
+ disc.dispose();hole.dispose();thread.dispose()
+ return parts
 }
 
 export function buildSleeves(outfit:Outfit):Part[]{

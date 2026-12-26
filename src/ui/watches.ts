@@ -24,7 +24,7 @@ export function describe(choose:(watch:WatchEntry)=>void){
  const watch=currentWatch(),sizes=sizesOf(watch)
  $('#name').textContent=watch.title
  // The kind drops out where the window is too narrow for it.
- $('#details').replaceChildren(watch.size+' '+watch.metal,el('span',' '+KINDS[watch.type],'kind'))
+ $('#details').replaceChildren(watch.size+' '+watch.metal,el('span',' '+(KINDS[watch.type]??watch.type.toLowerCase()),'kind'))
  $('#wears').textContent=fitText(watch,settings.cm)
  choices('#sizes',sizes.map(w=>({name:w.variant!})),sizes.indexOf(watch),i=>choose(sizes[i]))
  fitName()
@@ -41,7 +41,11 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
 
  // Thousands of pictures and captions would slow every scroll. Only tiles near the visible part have any.
  const near=new IntersectionObserver(entries=>{
-  for(const {target,isIntersecting} of entries)target.replaceChildren(...isIntersecting?content(byId((target as HTMLElement).dataset.model!)!):[])
+  for(const {target,isIntersecting} of entries){
+   if(isIntersecting){
+    if(!target.childElementCount)target.replaceChildren(...content(byId((target as HTMLElement).dataset.model!)!))
+   }else if(target.childElementCount)target.replaceChildren()
+  }
  },{root:list,rootMargin:AHEAD+'px'})
  function content(watch:WatchEntry){
   const image=new Image()

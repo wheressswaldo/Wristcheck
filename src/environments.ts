@@ -412,6 +412,13 @@ export async function loadPhoto({image}:ScenePreset){
  return image?loadBackdrop(image):null
 }
 
+/** Drop the decoded photo once blurred backdrop and reflections have been rendered from it. */
+export function releasePhoto({image}:ScenePreset,photo:T.Texture|null){
+ if(!photo)return
+ if(image)backdrops.delete(image)
+ photo.dispose()
+}
+
 export function showBackdrop(renderer:T.WebGLRenderer,scene:T.Scene,preset:ScenePreset,photo:T.Texture|null){
  if(!photo){
   backdrop.removeFromParent()
@@ -426,6 +433,7 @@ export function showBackdrop(renderer:T.WebGLRenderer,scene:T.Scene,preset:Scene
  renderer.setRenderTarget(blurred)
  lensQuad.render(renderer)
  renderer.setRenderTarget(null)
+ lens.uniforms.photo.value=null
  u.brightness.value=preset.brightness??1
  scene.add(backdrop)
 }

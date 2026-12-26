@@ -179,7 +179,7 @@ body:not(.browsing) #models button{flex:0 0 88px}
 #tape:after{content:'';position:absolute;left:50%;top:0;width:2px;height:29px;margin-left:-1px;background:var(--mark);pointer-events:none}
 .scroller{height:100%;overflow-x:auto;scrollbar-width:none;cursor:ew-resize;touch-action:pan-x;overscroll-behavior-x:contain}
 .scroller::-webkit-scrollbar{display:none}
-.scale{position:relative;height:100%;box-sizing:content-box;padding-inline:50%;width:calc(var(--steps)*10px)}
+.scale{position:relative;height:100%;box-sizing:content-box;padding-inline:50%;width:calc(var(--steps)*10px);user-select:none;-webkit-user-select:none}
 .scale i{position:absolute;top:0;width:1px;height:10px;margin-left:-.5px;background:var(--soft)}
 .scale i.mid{height:16px}
 .scale i.major{height:24px;background:var(--ink)}

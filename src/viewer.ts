@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
-import {loadPhoto,presets,showBackdrop,updateBackdrop} from './environments.ts'
+import {loadPhoto,presets,releasePhoto,showBackdrop,updateBackdrop} from './environments.ts'
 import {Clock,HANDS,type HandName,type Reading} from './clock.ts'
 import {Pace} from './pace.ts'
 import {keyDirection,lightMetals} from './reflections.ts'
@@ -58,6 +58,7 @@ const EIGHT:Offsets=[
 
 export interface Inset {top:number;right:number;bottom:number;left:number}
 const NO_INSET:Inset={top:0,right:0,bottom:0,left:0}
+const SCRATCH_DIAL=new T.Vector3(),SCRATCH_V3=new T.Vector3(),SCRATCH_V2=new T.Vector2(),SCRATCH_LIMIT=new T.Vector2(),SCRATCH_RECT=new T.Box2(),SCRATCH_SIZE=new T.Vector2()
 
 /** A hand of the watch, or a row of digits on its screen: its box in its own space, where it was last drawn, and whether it has moved since. */
 interface Hand {name?:HandName;part:T.Object3D;size:T.Box3;at:T.Box2|null;moved:boolean}
@@ -120,6 +121,7 @@ export class Viewer {
  /** Turns the hands of every watch, so the next one carries on where the last one was. */
  readonly clock=new Clock(performance.now())
  private sceneRequest=0
+ private fadeId=0
  // Keep the framebuffer's display colours and premultiplied alpha intact.
  private blend=new T.ShaderMaterial({
   uniforms:{previous:{value:null as T.FramebufferTexture|null}},
@@ -208,7 +210,7 @@ export class Viewer {
   showBackdrop(this.renderer,this.scene,next,photo)
   this.light(photo)
   // Its blurred copy and the reflections are all that is drawn. Large photos would fill a phone.
-  photo?.dispose()
+  releasePhoto(next,photo)
   this.reset()
   return true
  }
@@ -236,15 +238,22 @@ export class Viewer {
    await change()
    return
   }
-  const {fade,canvas,renderer}=this
+  const {fade,canvas,renderer}=this,id=++this.fadeId
   renderer.render(this.scene,this.camera)
   fade.width=canvas.width; fade.height=canvas.height
   fade.getContext('2d')?.drawImage(canvas,0,0)
   fade.classList.remove('active')
   fade.style.opacity='1'
-  await change()
+  try{
+   await change()
+  }catch(error){
+   if(id===this.fadeId)this.clearFade()
+   throw error
+  }
+  if(id!==this.fadeId)return
   this.draw()
   requestAnimationFrame(()=>{
+   if(id!==this.fadeId)return
    // After a quick change the browser has not seen the opaque picture yet, and would skip the fade.
    void fade.offsetWidth
    fade.classList.add('active')
@@ -252,6 +261,7 @@ export class Viewer {
   })
  }
  clearFade(){
+  this.fadeId++
   this.fade.classList.remove('active')
   this.fade.style.opacity='0'
   // An empty canvas gives back up to 40 MB.
@@ -398,7 +408,7 @@ export class Viewer {
   pivot.rotation.set(0,tilt,this.angle,'ZYX')
   wrist.rotation.x=roll
   arm?.turn(roll)
-  const dial=new T.Vector3(0,0,height).applyEuler(wrist.rotation).applyEuler(pivot.rotation)
+  const dial=SCRATCH_DIAL.set(0,0,height).applyEuler(wrist.rotation).applyEuler(pivot.rotation)
   const away=turned(roll)
   pivot.position.set(-dial.x*(1-away),-dial.y*(1-away),T.MathUtils.lerp(-dial.z,-height,away))
  }
@@ -463,16 +473,16 @@ export class Viewer {
   }
   const box=new T.Box2(),{min,max}=size
   for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
-   const p=new T.Vector3(x,y,z).applyMatrix4(part.matrixWorld).project(this.camera)
-   box.expandByPoint(new T.Vector2((p.x+1)/2*width,(p.y+1)/2*height))
+   const p=SCRATCH_V3.set(x,y,z).applyMatrix4(part.matrixWorld).project(this.camera)
+   box.expandByPoint(SCRATCH_V2.set((p.x+1)/2*width,(p.y+1)/2*height))
   }
   box.min.floor().subScalar(1).clampScalar(0,Infinity)
-  box.max.ceil().addScalar(1).min(new T.Vector2(width,height))
+  box.max.ceil().addScalar(1).min(SCRATCH_LIMIT.set(width,height))
   return box
  }
  /** Draw only the parts of a still that the hands leave and the parts they enter. */
  private drawHands(){
-  const {renderer,still}=this,box=new T.Box2()
+  const {renderer,still}=this,box=SCRATCH_RECT.makeEmpty()
   for(const hand of this.hands){
    if(!hand.moved)continue
    const to=this.handBox(hand)
@@ -480,7 +490,7 @@ export class Viewer {
    hand.at=to
    hand.moved=false
   }
-  const size=box.getSize(new T.Vector2())
+  const size=box.getSize(SCRATCH_SIZE)
   if(size.x>0&&size.y>0){
    // three.js multiplies by the ratio again and rounds down. A hair less than a whole pixel would lose
    // the last row or column, and that empty line stays on the watch. A quarter pixel keeps clear of that.
@@ -495,6 +505,7 @@ export class Viewer {
   this.showKept(1)
  }
  private resize(){
+  if(!innerWidth||!innerHeight)return
   // Draw more pixels than the screen shows where the graphics card can afford it.
   // A little more only blurs the picture when it is scaled down, so then match the screen exactly.
   const budget=this.software?5.2e6:10.5e6,screen=innerWidth*innerHeight*devicePixelRatio**2
@@ -557,14 +568,15 @@ export class Viewer {
 }
 
 // Shared materials and their textures outlive the watch that used them.
-function discard(root:T.Object3D){
+export function discard(root:T.Object3D){
  root.traverse(o=>{
   if(!(o instanceof T.Mesh||o instanceof T.LineSegments))return
   o.geometry.dispose()
   if(o instanceof T.SkinnedMesh)o.skeleton.dispose()
   for(const m of [o.material].flat() as T.Material[]){
    if(m.userData.shared)continue
-   for(const value of Object.values(m))if(value instanceof T.Texture&&!value.userData.shared)value.dispose()
+   const uniforms=m instanceof T.ShaderMaterial?Object.values(m.uniforms).map(u=>u.value as unknown):[]
+   for(const value of [...Object.values(m),...uniforms])if(value instanceof T.Texture&&!value.userData.shared)value.dispose()
    m.dispose()
   }
  })

@@ -6,7 +6,7 @@ import {createServer} from 'vite'
 // The ratios come from real windows: the finer picture of a still rarely divides evenly.
 // TICKS=60 lets the seconds hand go all the way around, RATIOS=1.875 tries one ratio, and
 // SHOT=/tmp/still saves pictures.
-const {ONLY='rolex-datejust-41,grand-seiko-snowflake,rolex-gmt-batman',RATIOS='1,1.6871,2.4495,2.7183',TICKS=12,SHOT}=process.env
+const {ONLY='rolex-datejust-41,gs-snowflake,rolex-gmt-batman',RATIOS='1,1.6871,2.4495,2.7183',TICKS=12,SHOT}=process.env
 const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'})
 await server.listen()
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--no-proxy-server']})

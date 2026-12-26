@@ -2,7 +2,7 @@ import * as T from 'three'
 import {coin,grid,groupAt,polar,put,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {blackResin} from '../strap.ts'
 import {SAYS,buildScreen,isPm} from '../digital.ts'
@@ -281,27 +281,34 @@ function printedFace(){
  })})
 }
 
+const WORDS:[string,Pair[],Pair,Pair][]=[
+ ['PROTECTION',[[-8.63,-7.09],[-6.83,-5.27],[-5.05,-3.22],[-2.98,-1.42],[-1.10,.29],[.49,2.14],[2.36,3.90],[4.16,4.57],[4.87,6.68],[6.94,8.74]],[16.12,14.82],[.32,.26]],
+ ['G-SHOCK',[[-9.15,-6.72],[-6.18,-5.01],[-4.50,-2.22],[-1.81,.60],[1.05,3.61],[4.03,6.41],[6.83,9.32]],[-13.52,-15.72],[.46,.38]]
+]
+const letterMats=once(()=>WORDS.map(([text,edges,[top,bottom],pen])=>{
+ const y=(top+bottom)/2,map=mask(1536,20,c=>squareType(c,line(text,edges),[top-y,bottom-y],pen))
+ return sharedStd({color:0xc8cbce,alphaMap:map,bumpMap:map,bumpScale:1.2,transparent:true,roughness:.58,envMapIntensity:.5})
+}))
 /** Paint in the moulded letters of the two panels. */
 function buildLettering(root:T.Object3D){
- const words:[string,Pair[],Pair,Pair][]=[
-  ['PROTECTION',[[-8.63,-7.09],[-6.83,-5.27],[-5.05,-3.22],[-2.98,-1.42],[-1.10,.29],[.49,2.14],[2.36,3.90],[4.16,4.57],[4.87,6.68],[6.94,8.74]],[16.12,14.82],[.32,.26]],
-  ['G-SHOCK',[[-9.15,-6.72],[-6.18,-5.01],[-4.50,-2.22],[-1.81,.60],[1.05,3.61],[4.03,6.41],[6.83,9.32]],[-13.52,-15.72],[.46,.38]]
- ]
- for(const [text,edges,[top,bottom],pen] of words){
-  const y=(top+bottom)/2,map=mask(1536,20,c=>squareType(c,line(text,edges),[top-y,bottom-y],pen))
+ const mats=letterMats()
+ WORDS.forEach(([, ,[top,bottom]],idx)=>{
+  const y=(top+bottom)/2
   const at=(abs(y)-12.68)/(17.0-12.68),t=(at-.17)/.83,fall=(DECK[0]-DECK[1])/(.83*(17.0-12.68))
-  const paint=put(root,new T.PlaneGeometry(20,20),sharedStd({color:0xc8cbce,alphaMap:map,bumpMap:map,bumpScale:1.2,transparent:true,roughness:.58,envMapIntensity:.5}),0,y,lerp(DECK[0],DECK[1],t)+PANEL+.012)
+  const paint=put(root,new T.PlaneGeometry(20,20),mats[idx],0,y,lerp(DECK[0],DECK[1],t)+PANEL+.012)
   const flat=paint.geometry.attributes.position
   for(let i=0;i<flat.count;i++)flat.setY(i,flat.getY(i)>0?1.3:-1.3)
   const uv=paint.geometry.attributes.uv
   for(let i=0;i<uv.count;i++)uv.setY(i,.5+flat.getY(i)/20)
   paint.rotation.x=(y>0?-1:1)*Math.atan(fall)
   paint.castShadow=false
- }
+ })
 }
 
 /** Half of the LCD aperture, and its depth below the printed glass. */
 const LCD:Pair=[10.55,6.62],LCD_Y=.06,SUNK=.35
+const lcdBack=sharedStd({color:0xb5b8ad,roughness:.6,envMapIntensity:.5})
+const lcdSegment=sharedStd({color:0x030405,roughness:.45,envMapIntensity:.08})
 function buildFace(root:T.Object3D){
  const [w,h]=SPAN,z=GLASS-.5,r=.55,frame=new T.Shape([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([x,y])=>new T.Vector2(x,y)))
  const edge=outline([[LCD[0],LCD[1],r]]).map(([x,y])=>new T.Vector2(x,y+LCD_Y))
@@ -311,7 +318,7 @@ function buildFace(root:T.Object3D){
  put(root,g,printedFace(),0,0,z)
  const wall=grid(edge.length,1,(u,v)=>{const p=edge[Math.round(u*edge.length)%edge.length];return [p.x,p.y,z-SUNK*(1-v)]})
  put(root,facing(wall),MAT.darkVoid)
- put(root,new T.PlaneGeometry(2*LCD[0]+.4,2*LCD[1]+.4),sharedStd({color:0xb5b8ad,roughness:.6,envMapIntensity:.5}),0,LCD_Y,z-SUNK-.02)
+ put(root,new T.PlaneGeometry(2*LCD[0]+.4,2*LCD[1]+.4),lcdBack,0,LCD_Y,z-SUNK-.02)
  buildScreen(root,z-SUNK,[
   {name:'hours',at:[-10.10,-4.79],width:2.55,height:5.21,stroke:.84,gap:.06,places:[3.38],slant:.11,lens:true,text:SAYS.hours},
   {name:'minutes',at:[-2.30,-4.81],width:2.86,height:5.23,stroke:.88,gap:.06,places:[3.44],slant:.11,lens:true,text:SAYS.minutes},
@@ -319,7 +326,7 @@ function buildFace(root:T.Object3D){
   {name:'weekday',at:[-5.32,2.59],width:1.82,height:2.96,stroke:.54,gap:.05,places:[2.54],slant:.11,lens:true,text:SAYS.weekday},
   {name:'month',at:[1.10,2.70],width:1.40,height:2.67,stroke:.1,gap:.045,places:[1.88],blocks:true,text:SAYS.month},
   {name:'date',at:[5.81,2.70],width:1.40,height:2.67,stroke:.1,gap:.045,places:[1.86],blocks:true,text:SAYS.date}
- ],signs,sharedStd({color:0x030405,roughness:.45,envMapIntensity:.08}))
+ ],signs,lcdSegment)
  const pane=new T.Shape(outline(octagon(15.3,12.85,8.6,11.1,2.4)).map(([x,y])=>new T.Vector2(x,y)))
  put(root,new T.ShapeGeometry(pane,4),MAT.crystal,0,0,GLASS).renderOrder=1
 }
@@ -389,7 +396,7 @@ function buildBack(root:T.Object3D){
 }
 
 /** Caseback engraving matched to Casio's GW-M5610U-1 caseback macro (module 3495). */
-function buildEngraving(back:T.Object3D){
+const backEngravingMat=once(()=>{
  const map=mask(1536,26,c=>{
   const ring=(text:string,from:number,to:number,r:number,h:number,inside=false)=>{
    const step=(to-from)/text.length,w=abs(step)*pi/180*r*.76
@@ -433,7 +440,10 @@ function buildEngraving(back:T.Object3D){
   // CE mark below shield.
   squareType(c,line('CE',[[1.6,2.6],[3.0,4.0]]),[-3.4,-4.7],[.2,.16])
  })
- const plate=put(back,new T.CircleGeometry(12.8,64),sharedStd({color:0x6c6e70,alphaMap:map,transparent:true,roughness:.7,metalness:.3,envMapIntensity:.5}),0,0,1.004)
+ return sharedStd({color:0x6c6e70,alphaMap:map,transparent:true,roughness:.7,metalness:.3,envMapIntensity:.5})
+})
+function buildEngraving(back:T.Object3D){
+ const plate=put(back,new T.CircleGeometry(12.8,64),backEngravingMat(),0,0,1.004)
  plate.rotation.z=pi
  plate.castShadow=false
 }

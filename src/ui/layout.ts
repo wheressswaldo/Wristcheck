@@ -74,18 +74,19 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,revealScene:()=>v
  }
 
  /** Slide the controls off their edge of the window, and give their room to the watch. */
- function fold(on:boolean){
-  save({folded:on})
+ function fold(on:boolean,persist=true){
+  if(persist)save({folded:on})
   body.classList.toggle('folded',on)
   handle.setAttribute('aria-expanded',String(!on))
   handle.title=on?'Show menu':'Hide menu'
   handle.setAttribute('aria-label',handle.title)
-  fit()
+  if(persist)fit()
  }
  handle.onclick=()=>fold(!settings.folded)
 
  /** Nothing but the watch, in full screen where the browser has it. */
  async function hideControls(on:boolean){
+  if(on&&expanded)browse(false)
   body.classList.toggle('solo',on)
   press(solo,on)
   solo.title=on?'Show controls (H)':'Hide controls (H)'
@@ -111,14 +112,14 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,revealScene:()=>v
  new ResizeObserver(()=>fit(false)).observe(dock)
  body.classList.toggle('browsing',wide.matches)
  openTab('watches')
- fold(settings.folded)
+ fold(settings.folded,false)
  fit(false)
  return {
   toggleControls,
   /** Step back out of whatever is open. */
   back(){
-   if(expanded)browse(false)
-   else if(body.classList.contains('solo'))void hideControls(false)
+   if(body.classList.contains('solo'))void hideControls(false)
+   else if(expanded)browse(false)
   },
   /** On a phone, go back to the watch once one is picked from the full list. */
   picked(){if(expanded&&!wide.matches)browse(false)}

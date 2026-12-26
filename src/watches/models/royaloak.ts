@@ -154,7 +154,15 @@ function dialFace(d:Dial){
  faces.set(d,face)
  return face
 }
-const wall=(d:Dial)=>sharedStd({color:new T.Color().setRGB(...([.985,.99,1.03].map(k=>k*d.tone[1]/255) as [number,number,number]),T.SRGBColorSpace),roughness:.22,metalness:.45})
+const walls=new WeakMap<Dial,T.Material>()
+const wall=(d:Dial)=>{
+ let m=walls.get(d)
+ if(!m){
+  m=sharedStd({color:new T.Color().setRGB(...([.985,.99,1.03].map(k=>k*d.tone[1]/255) as [number,number,number]),T.SRGBColorSpace),roughness:.22,metalness:.45})
+  walls.set(d,m)
+ }
+ return m
+}
 
 const discs=new Map<Dial,T.Material>()
 /** Date on a disc in the colour of the dial. */

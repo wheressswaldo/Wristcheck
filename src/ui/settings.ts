@@ -28,6 +28,7 @@ export type Settings=typeof settings
 function restore(){
  let saved:Partial<Settings>
  try{saved=JSON.parse(localStorage.getItem(KEY)??'{}')}catch{return}
+ if(!saved||typeof saved!=='object')return
  const index=(value:unknown,list:unknown[],usual:number)=>Number.isInteger(value)&&list[value as number]!==undefined?value as number:usual
  settings.watch=knownWatch(saved.watch)??settings.watch
  if(typeof saved.cm==='number'&&saved.cm>=MIN_CM&&saved.cm<=MAX_CM)settings.cm=saved.cm

@@ -118,6 +118,7 @@ export function caseSkin(root:T.Object3D,side:1|-1,edge:Pair[],{inner:INNER,leng
 const caseSide=(root:T.Object3D,side:1|-1,slanted:boolean)=>caseSkin(root,side,outline(side>0,slanted),
  {inner:INNER,length:L,clip:CLIP,flank,deck,foot,steep:(x,y)=>abs(x*sin(CROWN)+y*cos(CROWN))<4.3})
 
+const backCache=new Map<string,T.Material>()
 /** The screw-in back, with a ring of text and a wave in the middle. `text` runs clockwise from 12. */
 function caseBack(root:T.Object3D,text:string){
  put(root,polar(([[17.9,2.2],[17.6,1.95],[15.9,1.9],[15.8,1.45],[15.6,1.3],[14.9,1.25],[14.6,1.1],[14.1,.35],[13.8,.12],[13.3,.02],[12,0],[0,0]] as Pair[]).reverse()),MAT.steelSatin)
@@ -126,19 +127,24 @@ function caseBack(root:T.Object3D,text:string){
   const notch=groupAt(back,0,0,0,i*pi/3)
   put(notch,new T.PlaneGeometry(2.1,1),MAT.darkVoid,0,15.25,-1.2)
  }
- put(back,new T.PlaneGeometry(27,27),engraving(27,27,c=>{
-  c.font='600 1.35px Arial, Helvetica, sans-serif';c.textAlign='center';c.textBaseline='middle'
-  ;[...text].forEach((letter,i)=>{c.save();c.rotate((i+.5)*tau/text.length);c.fillText(letter,0,-11.3);c.restore()})
-  c.lineWidth=.16;c.beginPath();c.arc(0,0,9.2,0,tau);c.stroke()
-  // The breaking wave of Seiko's divers.
-  c.save();c.beginPath();c.arc(0,0,9,0,tau);c.clip();c.lineWidth=.3;c.lineCap='round'
-  for(let i=0;i<5;i++){
-   const s=1-i*.13
-   c.stroke(new Path2D(`M${-9*s} ${5.5-i*.4}C${-5*s} ${4-i} ${-6*s} ${-5.5*s} ${.5*s} ${-6*s}C${5*s} ${-6*s} ${6.5*s} ${-2*s} ${4.4*s} ${-.2*s}C${3*s} ${.8*s} ${1.4*s} ${-.4*s} ${2.2*s} ${-1.7*s}`))
-  }
-  for(let i=0;i<4;i++)c.stroke(new Path2D(`M${-7+i*1.2} ${6.4-i*.9}Q${-2+i} ${2.4-i*.4} 2 ${4.6-i*.8}T9 ${3.6-i*.8}`))
-  c.restore()
- },0x55585c),0,0,.012)
+ let plate=backCache.get(text)
+ if(!plate){
+  plate=engraving(27,27,c=>{
+   c.font='600 1.35px Arial, Helvetica, sans-serif';c.textAlign='center';c.textBaseline='middle'
+   ;[...text].forEach((letter,i)=>{c.save();c.rotate((i+.5)*tau/text.length);c.fillText(letter,0,-11.3);c.restore()})
+   c.lineWidth=.16;c.beginPath();c.arc(0,0,9.2,0,tau);c.stroke()
+   // The breaking wave of Seiko's divers.
+   c.save();c.beginPath();c.arc(0,0,9,0,tau);c.clip();c.lineWidth=.3;c.lineCap='round'
+   for(let i=0;i<5;i++){
+    const s=1-i*.13
+    c.stroke(new Path2D(`M${-9*s} ${5.5-i*.4}C${-5*s} ${4-i} ${-6*s} ${-5.5*s} ${.5*s} ${-6*s}C${5*s} ${-6*s} ${6.5*s} ${-2*s} ${4.4*s} ${-.2*s}C${3*s} ${.8*s} ${1.4*s} ${-.4*s} ${2.2*s} ${-1.7*s}`))
+   }
+   for(let i=0;i<4;i++)c.stroke(new Path2D(`M${-7+i*1.2} ${6.4-i*.9}Q${-2+i} ${2.4-i*.4} 2 ${4.6-i*.8}T9 ${3.6-i*.8}`))
+   c.restore()
+  },0x55585c)
+  backCache.set(text,plate)
+ }
+ put(back,new T.PlaneGeometry(27,27),plate,0,0,.012)
 }
 
 function crown(root:T.Object3D){
@@ -266,64 +272,86 @@ const pill=(inset:number)=>{
 const SHIELD:Pair[]=[[-2.02,12.56],[2.02,12.56],[2.4,12.2],[.17,8.3],[-.17,8.3],[-2.4,12.2]]
 const SHIELD_LUME:Pair[]=[[-1.88,12.3],[1.88,12.3],[2.08,12.1],[0,8.62],[-2.08,12.1]]
 
-function dialFace({ground,print}:DiverDial){
- return sharedStd({map:canvasTex(2048,2048,c=>{
-  c.translate(1024,1024);c.scale(1024/DIAL,1024/DIAL)
-  c.fillStyle=ground;c.fillRect(-DIAL,-DIAL,2*DIAL,2*DIAL)
-  c.fillStyle=c.strokeStyle='#eef3f4'
-  c.lineWidth=.31;c.lineCap='round'
-  const path=(points:Pair[])=>{c.beginPath();for(const [x,y] of points)c.lineTo(x,-y);c.closePath();c.fill()}
-  path(SHIELD);c.beginPath();c.moveTo(0,-8.6);c.lineTo(0,-6.88);c.stroke()
-  for(let i=1;i<12;i++){
-   if(i===3)continue
-   c.save();c.rotate(i*pi/6)
-   if(i%3){c.beginPath();c.arc(0,-DOT,1.27,0,tau);c.fill()}
-   else{path(pill(0).getPoints(20).map(({x,y}):Pair=>[x,y]));c.beginPath();c.moveTo(0,-8.6);c.lineTo(0,-7.18);c.stroke()}
-   c.restore()
-  }
-  print(c)
- }),roughness:.7,metalness:0,envMapIntensity:.24})
+const dialCache=new WeakMap<DiverDial,T.Material>()
+function dialFace(spec:DiverDial){
+ let face=dialCache.get(spec)
+ if(!face){
+  const {ground,print}=spec
+  face=sharedStd({map:canvasTex(2048,2048,c=>{
+   c.translate(1024,1024);c.scale(1024/DIAL,1024/DIAL)
+   c.fillStyle=ground;c.fillRect(-DIAL,-DIAL,2*DIAL,2*DIAL)
+   c.fillStyle=c.strokeStyle='#eef3f4'
+   c.lineWidth=.31;c.lineCap='round'
+   const path=(points:Pair[])=>{c.beginPath();for(const [x,y] of points)c.lineTo(x,-y);c.closePath();c.fill()}
+   path(SHIELD);c.beginPath();c.moveTo(0,-8.6);c.lineTo(0,-6.88);c.stroke()
+   for(let i=1;i<12;i++){
+    if(i===3)continue
+    c.save();c.rotate(i*pi/6)
+    if(i%3){c.beginPath();c.arc(0,-DOT,1.27,0,tau);c.fill()}
+    else{path(pill(0).getPoints(20).map(({x,y}):Pair=>[x,y]));c.beginPath();c.moveTo(0,-8.6);c.lineTo(0,-7.18);c.stroke()}
+    c.restore()
+   }
+   print(c)
+  }),roughness:.7,metalness:0,envMapIntensity:.24})
+  dialCache.set(spec,face)
+ }
+ return face
 }
 
 /** The opening, its sloped lip, the line between the wheels, and where day and date start and end. */
 interface Window {x:Pair;y:Pair;lip:number;split:number;day:Pair;date:Pair}
 const WINDOW:Window={x:[4.77,11.5],y:[-1.1,1.14],lip:.27,split:8.42,day:[4.98,8.02],date:[8.72,11.14]}
-function calendar(p:T.Object3D,{day,dayColor,date,ground,face}:DiverDial){
+const calendarCache=new WeakMap<DiverDial,{wall:T.Material;paper:T.Material}>()
+function calendar(p:T.Object3D,spec:DiverDial){
+ const {day,dayColor,date,ground,face}=spec
  const {x:[x0,x1],y:[y0,y1],lip,split,day:[d0,d1],date:[n0,n1]}=face?.window??WINDOW,deep=.32,w=x1-x0+.4,h=y1-y0+.4
- const wall=sharedStd({color:ground,roughness:.6,envMapIntensity:.3})
+ let mats=calendarCache.get(spec)
+ if(!mats){
+  mats={
+   wall:sharedStd({color:ground,roughness:.6,envMapIntensity:.3}),
+   paper:sharedStd({map:canvasTex(1024,Math.round(1024*h/w),c=>{
+    const k=1024/w
+    c.scale(k,k);c.translate(.2-x0,y1+.2)
+    c.fillStyle='#f3f4f4';c.fillRect(0,-9,20,20)
+    c.fillStyle='#1b1c1e';c.fillRect(split-.035,-9,.07,20)
+    const text=(s:string,from:number,to:number,color:string,weight:number)=>{
+     c.fillStyle=c.strokeStyle=color;c.font=`${weight} 200px Arial, Helvetica, sans-serif`;c.textBaseline='alphabetic'
+     const m=c.measureText(s),wide=m.actualBoundingBoxLeft+m.actualBoundingBoxRight
+     c.save();c.translate(from,.8);c.scale((to-from)/wide,1.42/m.actualBoundingBoxAscent);c.lineWidth=face?.1:7;c.fillText(s,m.actualBoundingBoxLeft,0);c.strokeText(s,m.actualBoundingBoxLeft,0);c.restore()
+    }
+    text(day,d0,d1,dayColor,400);text(date,n0,n1,'#141517',400)
+   }),roughness:.75})
+  }
+  calendarCache.set(spec,mats)
+ }
  const rect=(k:number):Pair[]=>[[x0-k,y0-k],[x1+k,y0-k],[x1+k,y1+k],[x0-k,y1+k]],a=rect(lip),b=rect(0)
  // Four sloped lips lead down to the wheels.
  for(let i=0;i<4;i++){
   const j=(i+1)%4
-  put(p,grid(1,1,(u,v):Point=>{const from=(v?b:a)[i],to=(v?b:a)[j];return [lerp(from[0],to[0],u),lerp(from[1],to[1],u),-deep*v]}),wall)
+  put(p,grid(1,1,(u,v):Point=>{const from=(v?b:a)[i],to=(v?b:a)[j];return [lerp(from[0],to[0],u),lerp(from[1],to[1],u),-deep*v]}),mats.wall)
  }
- const paper=sharedStd({map:canvasTex(1024,Math.round(1024*h/w),c=>{
-  const k=1024/w
-  c.scale(k,k);c.translate(.2-x0,y1+.2)
-  c.fillStyle='#f3f4f4';c.fillRect(0,-9,20,20)
-  c.fillStyle='#1b1c1e';c.fillRect(split-.035,-9,.07,20)
-  const text=(s:string,from:number,to:number,color:string,weight:number)=>{
-   c.fillStyle=c.strokeStyle=color;c.font=`${weight} 200px Arial, Helvetica, sans-serif`;c.textBaseline='alphabetic'
-   const m=c.measureText(s),wide=m.actualBoundingBoxLeft+m.actualBoundingBoxRight
-   c.save();c.translate(from,.8);c.scale((to-from)/wide,1.42/m.actualBoundingBoxAscent);c.lineWidth=face?.1:7;c.fillText(s,m.actualBoundingBoxLeft,0);c.strokeText(s,m.actualBoundingBoxLeft,0);c.restore()
-  }
-  text(day,d0,d1,dayColor,400);text(date,n0,n1,'#141517',400)
- }),roughness:.75})
- put(p,new T.PlaneGeometry(w,h),paper,(x0+x1)/2,(y0+y1)/2,-deep)
+ put(p,new T.PlaneGeometry(w,h),mats.paper,(x0+x1)/2,(y0+y1)/2,-deep)
 }
 
 const mirror=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().filter(([x])=>x).map(([x,y]):Pair=>[-x,y])]
 /** The sloped ring with the minute track: its edges, start and length of the marks, half widths and ink. */
 interface Track {ring:Pair;from:number;length:number;half:Pair;ink:string;wall?:T.Material}
 const TRACK:Track={ring:[13.18,14.75],from:13.44,length:.86,half:[.075,.21],ink:'#e6ebed'}
+const chapterCache=new Map<string,T.Material>()
 function chapter(p:T.Object3D,ground:string,{ring:[R0,R1],from,length,half,ink,wall=rubber}:Track){
  const ring=polar([[R0,.02],[R1,1.5]]),{position:q,uv}=ring.attributes,span=15
  for(let i=0;i<q.count;i++)uv.setXY(i,q.getX(i)/(2*span)+.5,q.getY(i)/(2*span)+.5)
- put(p,ring,sharedStd({map:canvasTex(2048,2048,c=>{
-  c.translate(1024,1024);c.scale(1024/span,1024/span)
-  c.fillStyle=ground;c.fillRect(-span,-span,2*span,2*span);c.fillStyle=ink
-  for(let i=0;i<60;i++){const w=half[i%5?0:1];c.fillRect(-w,-from-length,2*w,length);c.rotate(tau/60)}
- }),roughness:.6,envMapIntensity:.25})).receiveShadow=true
+ const key=[ground,from,length,...half,ink].join('|')
+ let mat=chapterCache.get(key)
+ if(!mat){
+  mat=sharedStd({map:canvasTex(2048,2048,c=>{
+   c.translate(1024,1024);c.scale(1024/span,1024/span)
+   c.fillStyle=ground;c.fillRect(-span,-span,2*span,2*span);c.fillStyle=ink
+   for(let i=0;i<60;i++){const w=half[i%5?0:1];c.fillRect(-w,-from-length,2*w,length);c.rotate(tau/60)}
+  }),roughness:.6,envMapIntensity:.25})
+  chapterCache.set(key,mat)
+ }
+ put(p,ring,mat).receiveShadow=true
  put(p,polar([[R1,1.5],[14.95,1.62],[15.1,2.5],[15.55,3.3]]),wall)
 }
 

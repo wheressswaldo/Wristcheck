@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Links} from './links.ts'
 import type {BandPath,Frame} from './links.ts'
 import {polar} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
+import {MAT,canvasTex,once,sharedStd} from './materials.ts'
 import {metal} from './metal.ts'
 import type {Alloy} from './metal.ts'
 import {appliedCoronet} from './rolex.ts'
@@ -143,10 +143,6 @@ export function engraving(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>
    paint(c)
   })
  })
-}
-const once=<V>(make:()=>V)=>{
- let value:V|undefined
- return ()=>value??=make()
 }
 
 export interface ClaspStyle {

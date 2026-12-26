@@ -2,7 +2,7 @@ import * as T from 'three'
 import {grid,groupAt,put,tau} from './geometry.ts'
 import type {Pair} from './geometry.ts'
 import {BandPath} from './links.ts'
-import {canvasTex,sharedStd} from './materials.ts'
+import {canvasTex,seeded,sharedStd} from './materials.ts'
 import {wristCurve} from './wrist.ts'
 
 const {sin,cos,PI:pi,pow,abs,max,min,sign,sqrt,exp,round:nearest,ceil,hypot,atan2}=Math
@@ -59,8 +59,7 @@ export function canvasFabric(){
 /** The fluffy side of the closure. One tile covers 8 mm. */
 export function loopPile(){
  const paint=(relief:boolean)=>canvasTex(512,512,c=>{
-  let seed=911
-  const random=()=>(seed=seed*16807%2147483647)/2147483647
+  const random=seeded(911)
   c.fillStyle=relief?'#303030':'#070708';c.fillRect(0,0,512,512)
   c.lineWidth=2.4
   for(let i=0;i<5200;i++){

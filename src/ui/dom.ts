@@ -27,7 +27,7 @@ export function centerInStrip(strip:HTMLElement,tile:HTMLElement,behavior:Scroll
 /** Let a mouse wheel move a strip that runs sideways. */
 export function wheelSideways(strip:HTMLElement){
  strip.addEventListener('wheel',e=>{
-  if(e.ctrlKey||e.deltaX||strip.scrollWidth<=strip.clientWidth)return
+  if(e.ctrlKey||e.deltaX||document.body.classList.contains('browsing')||strip.scrollWidth<=strip.clientWidth)return
   e.preventDefault()
   strip.scrollLeft+=e.deltaMode?e.deltaY*32:e.deltaY
  },{passive:false})

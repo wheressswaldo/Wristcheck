@@ -4,7 +4,7 @@ import {along,mask} from '../dial-print.ts'
 import {coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {movementPlate} from '../seiko-back.ts'
 import {dialCode,seikoMark} from '../seiko-diver.ts'
@@ -238,15 +238,10 @@ function finishes(){
 
 const mirror=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().filter(([x])=>x).map(([x,y]):Pair=>[-x,y])]
 
-function calendar(p:T.Object3D){
- const {x:[x0,x1],y:[y0,y1],lip,split}=WIN,deep=.28,w=x1-x0+.3,h=y1-y0+.3
- const wall=sharedStd({color:0x1b1c1f,roughness:.65,envMapIntensity:.25})
- const rect=(k:number):Pair[]=>[[x0-k,y0-k],[x1+k,y0-k],[x1+k,y1+k],[x0-k,y1+k]],a=rect(lip),b=rect(0)
- for(let i=0;i<4;i++){
-  const j=(i+1)%4
-  put(p,grid(1,1,(u,v):Point=>{const from=(v?b:a)[i],to=(v?b:a)[j];return [lerp(from[0],to[0],u),lerp(from[1],to[1],u),-deep*v]}),wall)
- }
- const paper=sharedStd({map:canvasTex(1024,Math.round(1024*h/w),c=>{
+const calendarWall=sharedStd({color:0x1b1c1f,roughness:.65,envMapIntensity:.25})
+const calendarPaper=once(()=>{
+ const {x:[x0,x1],y:[y0,y1],split}=WIN,w=x1-x0+.3,h=y1-y0+.3
+ return sharedStd({map:canvasTex(1024,Math.round(1024*h/w),c=>{
   const k=1024/w
   c.scale(k,k);c.translate(.15-x0,y1+.15)
   c.fillStyle='#191a1c';c.fillRect(0,-5,20,10)
@@ -258,7 +253,15 @@ function calendar(p:T.Object3D){
   }
   text('SAT',4.95,8.30);text('20',9.05,11.42)
  }),roughness:.72,metalness:0,envMapIntensity:.25})
- put(p,new T.PlaneGeometry(w,h),paper,(x0+x1)/2,(y0+y1)/2,-deep)
+})
+function calendar(p:T.Object3D){
+ const {x:[x0,x1],y:[y0,y1],lip}=WIN,deep=.28,w=x1-x0+.3,h=y1-y0+.3
+ const rect=(k:number):Pair[]=>[[x0-k,y0-k],[x1+k,y0-k],[x1+k,y1+k],[x0-k,y1+k]],a=rect(lip),b=rect(0)
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4
+  put(p,grid(1,1,(u,v):Point=>{const from=(v?b:a)[i],to=(v?b:a)[j];return [lerp(from[0],to[0],u),lerp(from[1],to[1],u),-deep*v]}),calendarWall)
+ }
+ put(p,new T.PlaneGeometry(w,h),calendarPaper(),(x0+x1)/2,(y0+y1)/2,-deep)
 }
 
 function dialwork(root:T.Object3D){

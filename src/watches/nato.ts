@@ -2,7 +2,7 @@ import * as T from 'three'
 import {ClaspSpace} from './clasp.ts'
 import {grid,groupAt,put,tau} from './geometry.ts'
 import type {BandPath} from './links.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
+import {MAT,canvasTex,seeded,sharedStd} from './materials.ts'
 import {buildBuckle} from './strap.ts'
 import type {Buckle} from './strap.ts'
 
@@ -71,8 +71,7 @@ export function webbing(width:number,yarn:string,shade:string){
 /** Smooth leather for keepers and tips, and the strip around the holes with a seam along both edges. */
 export function strapLeather(color:number,thread:string,ground:string){
  const grain=canvasTex(256,256,c=>{
-  let seed=77
-  const random=()=>(seed=seed*16807%2147483647)/2147483647
+  const random=seeded(77)
   c.fillStyle='#808080';c.fillRect(0,0,256,256)
   for(let i=0;i<2600;i++){
    c.fillStyle=`rgba(${random()<.5?'0,0,0':'255,255,255'},${.06+random()*.12})`

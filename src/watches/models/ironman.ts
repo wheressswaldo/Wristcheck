@@ -4,7 +4,7 @@ import {SAYS,buildScreen} from '../digital.ts'
 import {facing,grid,groupAt,polar,put,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {buildStrap,slotShape} from '../strap.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
@@ -359,8 +359,6 @@ function buildCharcoalBezel(root:T.Object3D){
  put(root,g,charcoalBezel())
 
  // 4 prominent recessed black hex-socket bezel screws at the 4 corners (polar listed INSIDE-OUT so +Z faces up!).
- const screwCollar=sharedStd({color:0x363b44,roughness:.44,metalness:.2,envMapIntensity:.55})
- const screwHead=sharedStd({color:0x2d323b,roughness:.38,metalness:.28,envMapIntensity:.65})
  for(const [sx,sy] of [[-8.85,14.2],[8.85,14.2],[-9.05,-13.75],[9.05,-13.75]]){
   const screw=groupAt(root,sx,sy,12.14)
   screw.rotation.set(sy>0?-.11:.11,sx>0?.09:-.09,0)
@@ -378,6 +376,9 @@ function buildCharcoalBezel(root:T.Object3D){
  buildStartSplitButton(root)
 }
 
+const screwCollar=sharedStd({color:0x363b44,roughness:.44,metalness:.2,envMapIntensity:.55})
+const screwHead=sharedStd({color:0x2d323b,roughness:.38,metalness:.28,envMapIntensity:.65})
+const startSplitBody=sharedStd({color:0x30343c,roughness:.52,metalness:0,envMapIntensity:.48})
 let startSplitCapMat:T.MeshStandardMaterial|undefined
 function buildStartSplitButton(root:T.Object3D){
  const grp=groupAt(root,0,-13.48,11.42)
@@ -392,7 +393,7 @@ function buildStartSplitButton(root:T.Object3D){
  }
  put(grp,new T.ExtrudeGeometry(trap(6.3,4.75,3.1,1.4),{depth:.55,bevelEnabled:false}),MAT.darkVoid,0,0,-.15)
  const btnGeo=new T.ExtrudeGeometry(trap(5.65,4.15,2.58,1.2),{depth:.70,bevelEnabled:true,bevelThickness:.26,bevelSize:.24,bevelSegments:4})
- put(grp,moldUV(btnGeo),sharedStd({color:0x30343c,roughness:.52,metalness:0,envMapIntensity:.48}),0,0,.04)
+ put(grp,moldUV(btnGeo),startSplitBody,0,0,.04)
 
  const capMat=startSplitCapMat??=sharedStd({
   roughness:.52,metalness:0,envMapIntensity:.42,
@@ -585,7 +586,7 @@ function buildFace(root:T.Object3D){
 
 /* ---------- Caseback (T5H591_D.png) ---------- */
 
-const backEngraving=()=>engraving(26,26,c=>{
+const backEngraving=once(()=>engraving(26,26,c=>{
  c.strokeStyle='#000';c.fillStyle='#000'
  c.lineWidth=.14
  // Continuous stepped rounded outline matching T5H591_D.png (upper-left IRONMAN lobe + lower-right box), with zero overlapping text.
@@ -624,7 +625,7 @@ const backEngraving=()=>engraving(26,26,c=>{
  c.textAlign='center'
  c.font='italic 600 1.12px Arial,Helvetica,sans-serif'
  c.fillText('www.timex.com',4.5,6.4)
-},0x5a5d62)
+},0x5a5d62))
 
 function buildBack(root:T.Object3D){
  const back=groupAt(root,0,0,1.45)

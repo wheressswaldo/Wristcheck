@@ -71,13 +71,19 @@ export function setupTape(move:()=>void){
   align()
  }
  // Fingers scroll natively. Give the mouse the same drag.
- let dragging=false
+ let dragging=false,lastX=0
  scroller.onpointerdown=e=>{
   if(e.pointerType!=='mouse'||e.button)return
+  e.preventDefault()
   dragging=true
+  lastX=e.clientX
   scroller.setPointerCapture(e.pointerId)
  }
- scroller.onpointermove=e=>{if(dragging)scroller.scrollLeft-=e.movementX}
+ scroller.onpointermove=e=>{
+  if(!dragging)return
+  scroller.scrollLeft-=e.clientX-lastX
+  lastX=e.clientX
+ }
  scroller.onlostpointercapture=()=>{
   if(!dragging)return
   dragging=false

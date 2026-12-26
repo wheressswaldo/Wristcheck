@@ -98,6 +98,6 @@ let texts:string[]|undefined
 /** Watches that match a search, a brand (or any, when empty) and a range of widths, ends included. */
 export function findWatches(query:string,brand='',[from,to]=WIDTHS){
  const terms=query.trim().split(/\s+/).map(normalize)
- texts??=WATCHES.map(w=>[w.brand,w.title,w.name,w.label,w.reference,w.size,w.material,w.type].map(normalize).join('\n'))
+ texts??=WATCHES.map(w=>[w.brand,w.title,w.name,w.caption,w.label,w.reference,w.size,w.material,w.type].map(normalize).join('\n'))
  return WATCHES.filter((w,i)=>(!brand||w.brand===brand)&&widths[i]>=from&&widths[i]<=to&&terms.every(term=>texts![i].includes(term)))
 }

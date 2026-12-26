@@ -90,6 +90,7 @@ export function lightMetals(renderer:T.WebGLRenderer,preset:ScenePreset,photo:T.
  u.location.value=photo?1:0
  target?.dispose()
  target=generator.fromScene(room,0,.1,20,{size:256}) as T.WebGLRenderTarget
+ u.photo.value=null
  metalLight.studio.value=target.texture
  metalLight.studioLods.value=target.texture.mipmaps!.length-1
  metalLight.exposure.value=preset.metalExposure

@@ -12,20 +12,26 @@ export interface DayWindow {inner:number;outer:number;text:number;width:number}
 const HALF=.44,DEEP=.32,SLANT=.36
 
 // The static catalogue date is Monday the 28th. The letters follow the arc of the wheel.
-let cachedWheel:T.MeshStandardMaterial|undefined
+const wheelCache=new Map<string,T.MeshStandardMaterial>()
 const WHEEL={width:12,height:4.5,px:110}
 function getWheel({text,width}:DayWindow){
- return cachedWheel??=sharedStd({map:canvasTex(WHEEL.width*WHEEL.px,WHEEL.height*WHEEL.px,c=>{
-  c.fillStyle='#f4f4f3';c.fillRect(0,0,c.canvas.width,c.canvas.height)
-  c.scale(WHEEL.px,WHEEL.px);c.translate(WHEEL.width/2,WHEEL.height/2+text)
-  c.fillStyle='#121114'
-  const step=width/5.75/text
-  for(const [i,ch] of [...'MONDAY'].entries()){
-   c.save();c.rotate((i-2.5)*step)
-   inscription(c,ch,-text,ch==='M'?1.24:1.06,.86,15)
-   c.restore()
-  }
- }),metalness:0,roughness:.8,side:T.DoubleSide})
+ const key=`${text},${width}`
+ let wheel=wheelCache.get(key)
+ if(!wheel){
+  wheel=sharedStd({map:canvasTex(WHEEL.width*WHEEL.px,WHEEL.height*WHEEL.px,c=>{
+   c.fillStyle='#f4f4f3';c.fillRect(0,0,c.canvas.width,c.canvas.height)
+   c.scale(WHEEL.px,WHEEL.px);c.translate(WHEEL.width/2,WHEEL.height/2+text)
+   c.fillStyle='#121114'
+   const step=width/5.75/text
+   for(const [i,ch] of [...'MONDAY'].entries()){
+    c.save();c.rotate((i-2.5)*step)
+    inscription(c,ch,-text,ch==='M'?1.24:1.06,.86,15)
+    c.restore()
+   }
+  }),metalness:0,roughness:.8,side:T.DoubleSide})
+  wheelCache.set(key,wheel)
+ }
+ return wheel
 }
 
 /** The dial with its arched day window. Sloped lips lead down to the wheel. */

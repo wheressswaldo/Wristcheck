@@ -127,11 +127,13 @@ function hand(p:T.Object3D,tip:number,[from,to]:Pair,lume:number){
  box(p,MAT.lumeGreen,0,(from+to)/2,edge+rise/2+.02,lume,to-from,rise+.02,.02)
 }
 
+const amberRing=sharedStd({color:AMBER,roughness:.28,metalness:.45,envMapIntensity:.9})
+
 function buildDial(root:T.Object3D){
  const p=groupAt(root,0,0,DIAL)
  put(p,new T.CircleGeometry(RADIUS,192),paintFace()).receiveShadow=true
  // The polished ring mirrors the dial. A pale gasket shows above it.
- put(p,polar([[16.1,.01],[16.85,1.75]]),sharedStd({color:AMBER,roughness:.28,metalness:.45,envMapIntensity:.9}))
+ put(p,polar([[16.1,.01],[16.85,1.75]]),amberRing)
  put(p,polar([[16.85,1.75],[17.15,1.8]]),gasket)
  for(let i=0;i<12;i++){
   const at=groupAt(p,0,0,0,-i*pi/6)

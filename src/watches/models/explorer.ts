@@ -24,7 +24,8 @@ const SIDES:Pair[]=[
 
 let dialMat:T.MeshLambertMaterial|undefined
 function makeDial(){
- return dialMat??=adaptLight(new T.MeshLambertMaterial({color:0xf2fbff,map:canvasTex(3072,3072,c=>{
+ if(dialMat)return dialMat
+ dialMat=adaptLight(new T.MeshLambertMaterial({color:0xf2fbff,map:canvasTex(3072,3072,c=>{
   c.translate(1536,1536);c.scale(1536/DIAL_R,1536/DIAL_R)
   const g=c.createRadialGradient(-5,-7,0,0,0,DIAL_R)
   g.addColorStop(0,'#141518');g.addColorStop(1,'#020304')
@@ -56,6 +57,8 @@ function makeDial(){
    c.restore()
   }
  })}))
+ dialMat.userData.shared=true
+ return dialMat
 }
 
 /** Rounded-corner closed polyline with per-vertex corner radii for applied Arabic numerals. */

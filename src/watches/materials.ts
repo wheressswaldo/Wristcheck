@@ -35,6 +35,15 @@ export function sharedStd(opts:T.MeshStandardMaterialParameters){
  m.userData.shared=true
  return m
 }
+/** Build a shared value once and reuse it on every later call. */
+export function once<V>(make:()=>V){
+ let value:V|undefined
+ return ()=>value??=make()
+}
+/** Repeatable Park-Miller LCG in (0, 1), so painted textures never depend on Math.random. */
+export function seeded(seed:number){
+ return ()=>(seed=seed*16807%2147483647)/2147483647
+}
 function sharedBasic(color:number){
  const m=new T.MeshBasicMaterial({color})
  m.userData.shared=true
