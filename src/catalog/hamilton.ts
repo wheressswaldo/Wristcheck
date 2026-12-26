@@ -18,5 +18,23 @@ export const hamilton: WatchEntry[] = [
   case: [38, 46.9, 9.5],
   pinionHeight: 10.75,
   beatRate: 21600
+ },
+ {
+  id: 'hamilton-khaki-field-auto-38',
+  model: 'khakiauto',
+  brand: 'Hamilton',
+  type: 'Field',
+  name: 'Khaki Field Automatic',
+  label: 'Khaki Field Automatic · 38 mm',
+  title: 'Hamilton Khaki Field Automatic',
+  caption: 'Khaki Field Auto',
+  price: 795,
+  reference: 'H70455533',
+  size: '38 mm',
+  material: 'Steel · Leather strap',
+  metal: 'steel',
+  case: [38, 47, 11],
+  pinionHeight: 9.6,
+  beatRate: 21600
  }
 ]

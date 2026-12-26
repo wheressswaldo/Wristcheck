@@ -1,0 +1,50 @@
+{
+ "reference": "H70455533",
+ "size": {
+  "width": 38,
+  "length": 47,
+  "height": 11
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.hamiltonwatch.com/en-us/h6007041041-brown-strap-20mm.html"
+ },
+ "front": {
+  "url": "https://www.hamiltonwatch.com/media/catalog/product/h/7/h70455533.png",
+  "face": 14.7,
+  "seconds": 222,
+  "x": 950,
+  "y": 959.6,
+  "scale": 23.328
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "y 17.8",
+   "upTo": 6.6,
+   "why": "Hamilton’s front shows a crescent of about 6 mm² between the straight strap and the round case at the lower right lug."
+  },
+  {
+   "check": "small hand",
+   "near": "x 3.5, y 3.9",
+   "upTo": 0,
+   "why": "The circular counterweight on the central seconds hand is not a subdial pivot."
+  },
+  {
+   "check": "small hand",
+   "near": "x 4.6, y 4.4",
+   "upTo": 0,
+   "why": "A jewel on the movement visible through the back. No subdial here."
+  },
+  {
+   "check": "small hand",
+   "near": "x 6.0, y 5.0",
+   "upTo": 0,
+   "why": "The balance spokes and screw are on the reverse, not a dial hand."
+  }
+ ]
+}
