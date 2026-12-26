@@ -161,7 +161,9 @@ function housing(root:T.Group){
  for(const side of [-1,1]){
   const g=groupAt(controls,17.36,side*10.02,6.59)
   g.rotation.order='ZYX';g.rotation.z=side*pi/6;g.rotation.y=pi/2
-  put(g,polar([[1.47,-.62],[1.47,.81],[1.38,.96],[1.12,1],[1.12,1.29],[2.28,1.29],[2.45,1.47],[2.45,2.68],[2.33,2.81],[0,2.84]]),mirror)
+  // Both pump caps reach 23.1 mm from the centre. The neck flares into the underside.
+  put(g,polar([[1.47,-.62],[1.47,1.03],[1.51,1.14],[1.63,1.24],[2.31,1.42],
+   [2.43,1.51],[2.46,1.62],[2.46,2.81],[2.41,2.94],[2.29,3.02],[0,3.06]]),mirror)
  }
  const crown=groupAt(root,19.99,0,6.5);crown.rotation.y=pi/2
  const rib=(r:number,z:number,d:number)=>({valley:[r-d,z] as Pair,ridge:[r,z] as Pair})
