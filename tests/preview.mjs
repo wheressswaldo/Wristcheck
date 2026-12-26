@@ -238,6 +238,14 @@ async function phone(){
  assert.match(await page.locator('#details').innerText(),/40 mm/)
  assert.match(page.url(),/#tissot-prx-40-white$/)
  await picture('mobile-prx')
+ // Long and short captions share a size and keep their natural proportions.
+ const auto=page.locator('[data-model=hamilton-khaki-field-auto-38]')
+ await auto.scrollIntoViewIfNeeded()
+ await auto.locator('b').waitFor()
+ assert.ok(await page.locator('#models b').evaluateAll(labels=>{
+  const sizes=new Set(labels.map(b=>getComputedStyle(b).fontSize))
+  return sizes.size===1&&labels.every(b=>getComputedStyle(b).fontStretch==='100%'&&b.scrollWidth<=b.clientWidth)
+ }))
  // Animation and its speed are one tap away
  const speed=page.locator('#speed')
  for(const times of ['1x','2x','3x','1x']){
