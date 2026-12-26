@@ -13,7 +13,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Field','Dress','GMT','Chronograph'])
  assert.deepEqual(typesForBrand('Tissot'),['Sport'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])
- assert.deepEqual(typesForBrand('Omega'),['Chronograph','Diver'])
+ assert.deepEqual(typesForBrand('Omega'),['Chronograph','Diver','Everyday'])
  assert.deepEqual(typesForBrand('Tudor'),['Diver'])
  assert.deepEqual(typesForBrand('Audemars Piguet'),['Sport'])
  assert.deepEqual(typesForBrand('Grand Seiko'),['Dress','Sport'])

@@ -36,5 +36,23 @@ export const omega: WatchEntry[] = [
   case: [42, 49.9, 13.6],
   pinionHeight: 11.3,
   beatRate: 25200
+ },
+ {
+  id: 'omega-aqua-terra-41',
+  model: 'aquaterra',
+  brand: 'Omega',
+  type: 'Everyday',
+  name: 'Seamaster Aqua Terra 150M',
+  label: 'Aqua Terra · 41 mm',
+  title: 'Omega Aqua Terra',
+  caption: 'Aqua Terra',
+  price: 7100,
+  reference: '220.10.41.21.01.001',
+  size: '41 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [41, 47.9, 13.2],
+  pinionHeight: 11.2,
+  beatRate: 25200
  }
 ]
