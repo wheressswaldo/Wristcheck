@@ -1,0 +1,30 @@
+{
+ "reference": "BN0150-28E, black polyurethane strap, E168",
+ "size": {
+  "width": 44,
+  "length": 48,
+  "height": 12
+ },
+ "band": [
+  20,
+  18
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://citizenwatch.widen.net/content/xtclx2z708/webp"
+ },
+ "front": {
+  "url": "https://citizenwatch.widen.net/content/t0dosari4z/png",
+  "face": 19.2,
+  "seconds": 210.8,
+  "x": 601.7,
+  "y": 1024,
+  "scale": 26.028
+ },
+ "accepted": [
+  {"check":"outline","near":"on the crown side, 22 mm below the centre","upTo":0.55,"why":"The lower lugs are offset to the right in the photo. At 22 mm down their edges sit 13.19 and 13.96 mm from centre. The upper pair shifts left (13.73 and 13.35 mm). The symmetric model uses their mean half-width of 13.6 mm."}
+ ]
+}

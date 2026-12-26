@@ -36,5 +36,23 @@ export const citizen: WatchEntry[] = [
   case: [37, 43, 9.5],
   pinionHeight: 8.55,
   beatRate: 3600
+ },
+ {
+  id: 'citizen-bn0150',
+  model: 'promaster',
+  brand: 'Citizen',
+  type: 'Diver',
+  name: 'Promaster Dive Eco-Drive',
+  label: 'Black · 44 mm',
+  title: 'Citizen Promaster Dive Eco-Drive',
+  caption: 'Promaster Dive',
+  price: 450,
+  reference: 'BN0150-28E',
+  size: '44 mm',
+  material: 'Steel · polyurethane strap',
+  metal: 'steel',
+  case: [44, 48, 12],
+  pinionHeight: 10.37,
+  beatRate: 3600
  }
 ]
