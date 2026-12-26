@@ -108,6 +108,7 @@ Stop when a round finds nothing of high or medium severity that belongs to the m
 ## 3. Geometry & Construction Rules
 
 ### Cases, Lugs & Bezels
+- **Round the screen mesh under curved glass.** When a display reaches the corners, trim both the panel and any full-screen field to the glass outline. Keep the original pixel scale in the UVs. Black pixels outside a rounded canvas clip can still show as square corners in profile.
 - **Cut dial openings cleanly.** Parameterize flat case top decks radially from the aperture outward, cap lathe/polar case cylinders strictly below `dialZ`, and start solid inner lug walls (`x = ±lugW/2`) outside the dial perimeter (`yWallStart = sqrt((R * 1.02)^2 - xIn^2)`), never at `y = 0`. On cases whose lug deck sits above `dialZ`, an unclipped inner lug wall slices two vertical lines across the dial.
 - **Avoid inward bevel shrinkage on `ExtrudeGeometry`.** `ExtrudeGeometry` with `bevelSize > 0` expands outer edges outward *and* inner holes inward, shrinking the dial opening and inflating outer contours. Subtract bevel allowance or build outer chamfers and inner crystal seats explicitly with `grid()` / `polar()` at exact radii. Re-measure finished mesh dimensions after any width or bevel change.
 - **Trace flanks, guards, and underside.** Sculpted crown guards should be smooth integrated swells with concave scallops rather than rectangular blocks attached to the flank. Measure full height from caseback to crystal; a thin-looking case often owes as much to underside tuck and lug droop as to total height.

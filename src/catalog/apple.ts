@@ -18,5 +18,23 @@ export const apple: WatchEntry[] = [
   case: [35.9, 42, 10.5],
   pinionHeight: 10.3,
   beatRate: 'continuous'
+ },
+ {
+  id: 'apple-watch-11',
+  model: 'series11',
+  brand: 'Apple',
+  type: 'Smartwatch',
+  name: 'Apple Watch Series 11 GPS',
+  label: 'Apple Watch Series 11 · 46 mm',
+  title: 'Apple Watch Series 11',
+  caption: 'Watch Series 11',
+  price: 429,
+  reference: 'MEUP4LW/A',
+  size: '46 mm',
+  material: 'Jet black aluminum · rubber strap',
+  metal: 'aluminum',
+  case: [39, 46, 9.7],
+  pinionHeight: 9.45,
+  beatRate: null
  }
 ]

@@ -1,0 +1,39 @@
+{
+ "reference": "MEUP4LW/A, Series 11 GPS 46 mm jet black aluminum, black Sport Band S/M",
+ "size": {
+  "width": 39,
+  "length": 46,
+  "height": 9.7
+ },
+ "band": [
+  34.4,
+  21
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "tuck",
+  "source": "https://www.apple.com/shop/product/mxm23am/a/46mm-black-sport-band-s-m"
+ },
+ "front": {
+  "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MXM23ref_VW_PF+watch-case-46-aluminum-jetblack-nc-s11_VW_PF+watch-face-46-aluminum-jetblack-s11_VW_PF?wid=2000&hei=2000&fmt=png-alpha",
+  "face": [
+   16.2,
+   19.3
+  ],
+  "reading": {
+   "time": "1009"
+  },
+  "x": 1000,
+  "y": 989,
+  "scale": 28.4
+ },
+ "accepted": [
+  {"check":"detail","near":"22 mm from the centre toward 1 o'clock","upTo":4,"why":"Apple's white softbox reflection ends at the upper right. The Studio rim has a narrower highlight."},
+  {"check":"lone mark","near":"19 mm from the centre toward 11 o'clock","upTo":0.75,"why":"The upper left swirl fades more slowly above the dot in the rendered Flow face."},
+  {"check":"lone mark","near":"4 mm from the centre toward 10 o'clock","upTo":0.53,"why":"A curved highlight crosses the foot of the 1 where the photo has diffuse light."},
+  {"check":"lone mark","near":"23 mm from the centre toward 11 o'clock","upTo":0.52,"why":"The Studio reflection traces the upper left crystal edge here."},
+  {"check":"position","near":"21 mm from the centre toward 5 o'clock","upTo":0.41,"why":"The lower right reflected strip on the glass sits inside Apple's highlight. The case outline matches."}
+ ]
+}
