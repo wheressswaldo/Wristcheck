@@ -7,6 +7,7 @@ import {audemarsPiguet} from './catalog/audemars-piguet.ts'
 import {grandSeiko} from './catalog/grand-seiko.ts'
 import {patekPhilippe} from './catalog/patek-philippe.ts'
 import {hamilton} from './catalog/hamilton.ts'
+import {iwc} from './catalog/iwc.ts'
 import {vacheronConstantin} from './catalog/vacheron-constantin.ts'
 import {casio} from './catalog/casio.ts'
 import {seiko} from './catalog/seiko.ts'
@@ -49,7 +50,7 @@ export interface WatchEntry {
 
 const alphabetical=new Intl.Collator('en')
 /** One file per brand. The list shows the brands from A to Z, and the watches of each in the order of its file. */
-export const WATCHES: WatchEntry[] = [...rolex, ...tissot, ...cartier, ...omega, ...tudor, ...audemarsPiguet, ...grandSeiko, ...patekPhilippe, ...vacheronConstantin, ...hamilton, ...casio, ...seiko, ...citizen, ...apple, ...swatch, ...orient, ...timex, ...bulova, ...tagHeuer].sort((a,b)=>alphabetical.compare(a.brand,b.brand))
+export const WATCHES: WatchEntry[] = [...rolex, ...tissot, ...cartier, ...omega, ...tudor, ...audemarsPiguet, ...grandSeiko, ...patekPhilippe, ...vacheronConstantin, ...hamilton, ...iwc, ...casio, ...seiko, ...citizen, ...apple, ...swatch, ...orient, ...timex, ...bulova, ...tagHeuer].sort((a,b)=>alphabetical.compare(a.brand,b.brand))
 
 /** The watch on the wrist at a first visit. */
 export const FIRST_WATCH='rolex-submariner-date'

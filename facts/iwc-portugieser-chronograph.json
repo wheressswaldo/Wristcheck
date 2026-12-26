@@ -1,0 +1,48 @@
+{
+ "reference": "IW371605",
+ "size": {
+  "width": 41,
+  "length": 47.9,
+  "height": 13
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 2,
+  "buttons": false,
+  "source": "https://elementintime.com/products/41mm-chronograph-silver-dial-blue-numerals"
+ },
+ "front": {
+  "url": "https://cdn.swisswatchexpo.com/productphotos/11/19/iwc-portuguese-chrono-silver-dial-blue-hands-steel-mens-watch-iw371605-box-card-85629_12408.jpg",
+  "face": 18.55,
+  "seconds": 15,
+  "x": 1172,
+  "y": 1212,
+  "scale": 50.4,
+  "hands": [
+   305,
+   60
+  ]
+ },
+ "dials": [
+  {
+   "at": [
+    0,
+    8
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    0,
+    -8
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ]
+}
