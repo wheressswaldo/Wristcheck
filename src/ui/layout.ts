@@ -89,7 +89,7 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,revealScene:()=>v
   if(on&&expanded)browse(false)
   body.classList.toggle('solo',on)
   press(solo,on)
-  solo.title=on?'Show controls (H)':'Hide controls (H)'
+  solo.title=on?'Show controls':'Hide controls'
   solo.setAttribute('aria-label',on?'Show controls':'Hide controls')
   setIcon(solo,on?'minimize':'maximize')
   fit()
@@ -98,8 +98,7 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,revealScene:()=>v
    else if(document.fullscreenElement)await document.exitFullscreen()
   }catch{/* Hiding the controls is enough where full screen is refused. */}
  }
- const toggleControls=()=>hideControls(!body.classList.contains('solo'))
- solo.onclick=toggleControls
+ solo.onclick=()=>hideControls(!body.classList.contains('solo'))
  document.addEventListener('fullscreenchange',()=>{
   if(!document.fullscreenElement&&body.classList.contains('solo'))void hideControls(false)
  })
@@ -115,12 +114,6 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,revealScene:()=>v
  fold(settings.folded,false)
  fit(false)
  return {
-  toggleControls,
-  /** Step back out of whatever is open. */
-  back(){
-   if(body.classList.contains('solo'))void hideControls(false)
-   else if(expanded)browse(false)
-  },
   /** On a phone, go back to the watch once one is picked from the full list. */
   picked(){if(expanded&&!wide.matches)browse(false)}
  }

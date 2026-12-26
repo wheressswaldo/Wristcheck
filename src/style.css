@@ -30,7 +30,7 @@ svg.lucide{width:20px;height:20px;stroke-width:1.75;flex:none;display:block}
 
 /* The stage */
 #view,#fade{position:fixed;inset:0;width:100%;height:100%}
-#view{touch-action:none;cursor:grab;outline-offset:-3px}
+#view{touch-action:none;cursor:grab}
 #view:active{cursor:grabbing}
 #fade{pointer-events:none;opacity:0}
 #fade.active{transition:opacity .45s ease-out}
@@ -202,8 +202,6 @@ body:not(.browsing) #scenes button{flex:0 0 118px}
 #models footer{display:none;font-size:13px;line-height:1.45}
 .browsing #models footer{display:block}
 #models footer p+p{margin-top:12px}
-kbd{font:inherit;padding:0 5px;border-radius:4px;background:var(--sunk);color:var(--ink)}
-@media(hover:none){.keys{display:none}}
 
 /* Tall window: browsing opens the controls to nearly full height */
 @media(max-aspect-ratio:999/1000){

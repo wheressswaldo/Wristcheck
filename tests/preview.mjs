@@ -122,17 +122,13 @@ async function desktop(){
  await page.keyboard.press('ArrowLeft')
  await settled()
  assert.equal(await size.innerText(),'36–39 mm')
- // Letters in the brand menu are not shortcuts
- await brand.focus()
- await page.keyboard.press('h')
- assert.ok(await brand.isVisible())
  await brand.selectOption('Omega')
  assert.equal(await tiles(),0)
  await clear.click()
  assert.deepEqual([await tiles(),await size.innerText(),await brand.inputValue()],[WATCHES.length,span,''])
  assert.ok(await clear.isHidden())
 
- // Wearing a watch, its other sizes, and the neighbours by key
+ // Wearing a watch and its other sizes
  await page.locator('[data-model=rolex-datejust-36]').click()
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
  assert.equal(await page.locator('#details').innerText(),'36 mm steel and white gold dress watch')
@@ -140,9 +136,6 @@ async function desktop(){
  await page.locator('#sizes').getByRole('button',{name:'41'}).click()
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','41'])
  assert.match(page.url(),/#rolex-datejust-41$/)
- await page.locator('#view').focus()
- await page.keyboard.press('[')
- assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
 
  // Each PRX size comes in one color
  await page.locator('[data-model=tissot-prx-40-white]').click()
@@ -203,9 +196,9 @@ async function desktop(){
  await tab('wrist')
 
  // Only the watch, and back
- await page.keyboard.press('h')
+ await page.locator('#solo').click()
  assert.ok(await page.locator('#dock').isHidden())
- await page.keyboard.press('Escape')
+ await page.locator('#solo').click()
  await page.locator('#dock').waitFor()
 
  // Saving

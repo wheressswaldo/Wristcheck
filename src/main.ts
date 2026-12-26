@@ -259,7 +259,7 @@ const scenes=setupScenes(settings.scene,index=>{
 wheelSideways($('#models'))
 wheelSideways($('#scenes'))
 
-// Saving, animation and keys
+// Saving and animation
 $('#save').onclick=async()=>{
  await settle()
  const picture=await viewer.capture()
@@ -313,22 +313,6 @@ function setSpeed(times:number){
 }
 setSpeed(settings.swapSpeed)
 speed.onclick=()=>setSpeed(SPEEDS[(SPEEDS.indexOf(settings.swapSpeed)+1)%SPEEDS.length])
-const zoomBy=(factor:number)=>{void settle();views.release();viewer.scale(factor)}
-const KEYS:Record<string,()=>void>={
- '[':()=>void wear(neighbour(-1)),
- ']':()=>void wear(neighbour(1)),
- '+':()=>zoomBy(1.15),
- '=':()=>zoomBy(1.15),
- '-':()=>zoomBy(1/1.15),
- h:()=>void layout.toggleControls(),
- Escape:layout.back
-}
-addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey)return
- // Letters in the brand menu jump to a brand.
- const typing=e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement&&e.target.type==='search'
- if(!typing||e.key==='Escape')KEYS[e.key.length===1?e.key.toLowerCase():e.key]?.()
-})
 
 // First picture
 describeWatch()

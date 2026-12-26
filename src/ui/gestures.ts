@@ -1,6 +1,5 @@
 import type {Viewer} from '../viewer.ts'
 
-const ARROWS:Record<string,[number,number]>={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}
 /** Pixels a pointer must move before a click becomes a drag. */
 const DRAG=3
 
@@ -64,11 +63,4 @@ export function setupGestures(canvas:HTMLCanvasElement,viewer:Viewer,grab:()=>vo
   grab()
   viewer.scale(Math.exp(-e.deltaY*.001))
  },{passive:false})
- canvas.onkeydown=e=>{
-  const step=ARROWS[e.key]
-  if(!step)return
-  e.preventDefault()
-  grab()
-  viewer.turn(...step)
- }
 }
