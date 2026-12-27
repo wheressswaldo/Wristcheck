@@ -16,9 +16,11 @@ const MODEL_WRIST=29.5
 const TWIST={bones:9,from:-226,step:25}
 const {smoothstep,degToRad:rad}=T.MathUtils
 
-let model:Model
+type ArmName='arm'|'arm-female'
+const models=new Map<ArmName,Model>()
+const armName=(female:boolean):ArmName=>female?'arm-female':'arm'
 const parse=async(name:string)=>(await new GLTFLoader().parseAsync(await unpack(name),'')).scene
-export const loadModel=once(async(name:'arm')=>{
+const fetchModel=once(async(name:ArmName)=>{
  const scene=await parse(name)
  scene.updateMatrixWorld(true)
  const skin=scene.getObjectByName('skin') as T.SkinnedMesh
@@ -30,11 +32,12 @@ export const loadModel=once(async(name:'arm')=>{
   for(let i=0;i<packed.count;i++)plain.setXYZ(i,packed.getX(i),packed.getY(i),packed.getZ(i))
   skin.geometry.setAttribute(name,plain)
  }
- model={skin:skin.geometry,bones:skin.skeleton.bones,rest}
+ models.set(name,{skin:skin.geometry,bones:skin.skeleton.bones,rest})
 })
 /** Few people choose hair, and it is as large as the rest of the arm. */
 export const loadHair=once(async(name:'hair')=>((await parse(name)).getObjectByName('hair') as T.LineSegments).geometry)
-export const armModel=()=>model
+export const loadModel=(female=false)=>fetchModel(armName(female))
+export const armModel=(female:boolean)=>models.get(armName(female))!
 
 /** Girth of a wrist against the sculpted one. Hands vary far less than forearms do. */
 export class Fit {
@@ -42,19 +45,14 @@ export class Fit {
  readonly b:number
  private arm:number
  private hand:number
- private female:boolean
- constructor(cm:number,female=false){
-  this.female=female
+ constructor(cm:number){
   const {a,b}=radii(cm)
   this.a=a
   this.b=b
   this.arm=this.a/MODEL_WRIST
-  this.hand=(1+(this.arm-1)*.35)*(female ? .87:1)
+  this.hand=1+(this.arm-1)*.35
  }
  at(x:number){
-  // Keep the measured ellipse under the entire band. Taper the forearm
-  // behind it and fit the hand, joints and clothing with the same curve.
-  if(this.female&&x< -18)return this.arm*(1-.12*smoothstep(-x,18,125))
   return this.arm+(this.hand-this.arm)*smoothstep(x,14,72)
  }
  point(p:T.Vector3){
@@ -92,7 +90,7 @@ export interface Shape {
 // The bend of the elbow starts here. Nothing past it may show without the upper arm.
 const ELBOW=-188,SKIN_UNDER_CUFF=32
 /** The skin that shows below a cuff, forearm first. What a sleeve hides is left out, so it can never poke through. */
-export function bareSkin(cuff:number|null){
+export function bareSkin(model:Model,cuff:number|null){
  const {skin}=model,p=skin.attributes.position,{skinIndex,skinWeight}=skin.attributes,index=skin.index!.array
  const forearm:number[]=[],upper:number[]=[]
  // The twist bones come first and stand in a row, so their weights tell how far along a point is.
@@ -137,7 +135,7 @@ export function forearmWeights(g:T.BufferGeometry,along:(i:number)=>number){
 }
 
 /** The bones, in the order the meshes refer to them. */
-export function buildSkeleton(){
+export function buildSkeleton(model:Model){
  const root=new T.Group(),bones=new Map<string,T.Bone>()
  const add=(source:T.Object3D,parent:T.Object3D)=>{
   const bone=new T.Bone()
@@ -153,7 +151,7 @@ export function buildSkeleton(){
  return {root,bones,skeleton:new T.Skeleton(model.bones.map(b=>bones.get(b.name)!))}
 }
 /** Move the joints to where they are in an arm of this size. */
-export function fitSkeleton({bones,boneInverses}:T.Skeleton,fit:Fit){
+export function fitSkeleton(model:Model,{bones,boneInverses}:T.Skeleton,fit:Fit){
  const placed=new Map(bones.map(({name})=>{
   const matrix=model.rest.get(name)!.clone()
   return [name,matrix.setPosition(fit.point(new T.Vector3().setFromMatrixPosition(matrix)))]
@@ -180,6 +178,12 @@ export const HAND_POSES:HandPose[]=[
  {...fingers([[48,70,34],[54,76,38],[58,76,38],[58,70,34]],[4,1,-3,-13]),wrist:[-4],'thumb-metacarpal':[-3,13],'thumb-phalanx-proximal':[14],'thumb-phalanx-distal':[24]},
  {...fingers([[62,78,40],[66,82,42],[68,82,42],[68,78,40]],[4,1,-2,-10]),wrist:[-4],'thumb-metacarpal':[-6,9],'thumb-phalanx-proximal':[22],'thumb-phalanx-distal':[41]},
  {...fingers([[38,60,28],[45,66,32],[50,67,32],[51,62,30]],[5,1,-3,-13]),wrist:[-4],'thumb-metacarpal':[-3,16],'thumb-phalanx-proximal':[11],'thumb-phalanx-distal':[19]}
+]
+// A looser resting curl keeps the shorter fingertips clear of the palm.
+export const FEMALE_POSES:HandPose[]=[
+ {...fingers([[39,64,31],[44,68,35],[49,70,36],[51,65,33]],[6,2,-2,-10]),wrist:[-3],'thumb-metacarpal':[-3,19],'thumb-phalanx-proximal':[17],'thumb-phalanx-distal':[23]},
+ HAND_POSES[0],
+ {...fingers([[26,39,16],[30,44,21],[35,49,24],[39,52,26]],[5,1,-3,-11]),wrist:[-3],'thumb-metacarpal':[-2,9],'thumb-phalanx-proximal':[8],'thumb-phalanx-distal':[10]}
 ]
 export function poseHand(bones:Map<string,T.Bone>,pose:HandPose){
  const turn=new T.Quaternion(),euler=new T.Euler()

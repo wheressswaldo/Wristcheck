@@ -43,6 +43,6 @@ After pushing source changes to main, run `npm run deploy` to test, build and pu
 
 ## Assets
 
-The arm is shaped from the realistic male body in the [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) bundle by Blender Studio, released under CC0. Its skin, hair, bones, knit textures and draped sleeves are made by the Python scripts in [scripts/arm/](scripts/arm/), which need Blender's `bpy` module.
+The arms use the realistic male and female bodies in the [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) bundle by Blender Studio, released under CC0. Their skin, hair, bones, knit textures and draped sleeves are made by the Python scripts in [scripts/arm/](scripts/arm/), which need Blender's `bpy` module.
 
 The daylight scene uses [Autumn Park](https://polyhaven.com/a/autumn_park) and the shirts use [Stretch Poplin](https://polyhaven.com/a/stretch_poplin), both from Poly Haven under CC0.

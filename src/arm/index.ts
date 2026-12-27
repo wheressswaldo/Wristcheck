@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Fit,HAND_POSES,bareSkin,buildSkeleton,fitSkeleton,fittable,loadHair,loadModel,poseHand} from './rig.ts'
+import {Fit,FEMALE_POSES,HAND_POSES,armModel,bareSkin,buildSkeleton,fitSkeleton,fittable,loadHair,loadModel,poseHand} from './rig.ts'
 import type {HandPose,Shape} from './rig.ts'
 import {buildHair,loadSkin,skinMaterial} from './skin.ts'
 import {buildSleeves,cuffEdge,loadSleeves} from './sleeves.ts'
@@ -7,8 +7,8 @@ import type {Outfit} from './sleeves.ts'
 
 let strands:T.BufferGeometry|undefined
 /** Load what an arm with this hair and outfit needs. Call it before buildArm. */
-export async function loadArm({hair,outfit}:Pick<ArmSpec,'hair'|'outfit'>){
- const [fibres]=await Promise.all([hair?loadHair('hair'):undefined,loadModel('arm'),loadSkin('skin'),loadSleeves(outfit)])
+export async function loadArm({hair,outfit,female}:Pick<ArmSpec,'hair'|'outfit'|'female'>){
+ const [fibres]=await Promise.all([hair?loadHair('hair'):undefined,loadModel(female),loadSkin('skin'),loadSleeves(outfit)])
  strands=fibres??strands
 }
 export type {HandPose,Outfit}
@@ -44,7 +44,8 @@ export class Arm extends T.Group {
  constructor({cm,tone,hair,outfit,pose,side='left',female=false,polish}:ArmSpec){
   super()
   this.female=female
-  const {root,bones,skeleton}=buildSkeleton(),cuff=cuffEdge(outfit)
+  const model=armModel(female)
+  const {root,bones,skeleton}=buildSkeleton(model),cuff=cuffEdge(outfit)
   this.joints=bones
   this.skeleton=skeleton
   const body=new T.Group()
@@ -59,21 +60,21 @@ export class Arm extends T.Group {
    body.add(mesh)
    this.parts.push({source,fitted})
   }
-  attach(bareSkin(cuff),skinMaterial(tone,this.contact,cuff,polish))
+  attach(bareSkin(model,cuff),skinMaterial(tone,this.contact,cuff,polish))
   if(hair){
    const {geometry,material}=buildHair(strands!,tone,hair===2,this.contact,cuff)
    attach(geometry,material,false)
   }
   for(const {geometry,material} of buildSleeves(outfit))attach(geometry,material)
   this.resize(cm)
-  this.pose(HAND_POSES[pose])
+  this.pose((female?FEMALE_POSES:HAND_POSES)[pose])
  }
  /** Change the size of the wrist, in centimetres. Takes a few milliseconds. */
  resize(cm:number){
-  const fit=new Fit(cm,this.female)
+  const fit=new Fit(cm)
   this.depth=fit.b
   for(const {source,fitted} of this.parts)fit.apply(source,fitted)
-  fitSkeleton(this.skeleton,fit)
+  fitSkeleton(armModel(this.female),this.skeleton,fit)
  }
  /**
   * Turn the wrist. The forearm twists along its length and the elbow stays put,

@@ -7,8 +7,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from common import WORK
-from shape import ARM, THUMB_BACK, bend, seat
+from common import PUBLIC, WORK
+from shape import ARM, FEMALE, THUMB_BACK, bend, seat
 
 R = json.loads((WORK / "rig.json").read_text())
 B = np.load(WORK / "rigged.npz")
@@ -113,22 +113,25 @@ def build():
         "indices": g.add(tri.astype("<u2").ravel(), "SCALAR", 5123, target=34963),
     }
     g.v[g.a[prim["attributes"]["NORMAL"]]["bufferView"]]["byteStride"] = 4
-    # hairs: four points each
-    P = np.load(WORK / "hair.npz")["P"]
-    flat = P.reshape(-1, 3)
-    root = np.repeat(P[:, 0], 4, 0)
-    _, ni = cKDTree(seat(ARM["v2"])).query(root)
-    J2, W2 = top4(B["weights"][ni])
-    # all points of a hair move with its root
-    hp = bend(flat)
-    hair = {
-        "mode": 0,
-        "attributes": {
-            "POSITION": g.add(hp.astype("<f4"), "VEC3", 5126, target=34962, mm=True),
-            "JOINTS_0": g.add(J2, "VEC4", 5121, target=34962),
-            "WEIGHTS_0": g.add(W2, "VEC4", 5121, True, 34962),
-        },
-    }
+    meshes = [{"primitives": [prim]}]
+    if not FEMALE:
+        # hairs: four points each
+        P = np.load(WORK / "hair.npz")["P"]
+        flat = P.reshape(-1, 3)
+        root = np.repeat(P[:, 0], 4, 0)
+        _, ni = cKDTree(seat(ARM["v2"])).query(root)
+        J2, W2 = top4(B["weights"][ni])
+        # all points of a hair move with its root
+        hp = bend(flat)
+        hair = {
+            "mode": 0,
+            "attributes": {
+                "POSITION": g.add(hp.astype("<f4"), "VEC3", 5126, target=34962, mm=True),
+                "JOINTS_0": g.add(J2, "VEC4", 5121, target=34962),
+                "WEIGHTS_0": g.add(W2, "VEC4", 5121, True, 34962),
+            },
+        }
+        meshes.append({"primitives": [hair]})
     # skeleton: X along the bone, Z toward the back of the hand
     names = R["bones"] + list(R["tips"])
     H = {k: np.array(p, float) for k, p in R["heads"].items()}
@@ -183,17 +186,17 @@ def build():
             nodes[id_[k]]["extras"] = {"twist": round(R["twist"][int(k[-1])], 4)}
     ib = np.stack([np.linalg.inv(world[k]).T.ravel() for k in R["bones"]]).astype("<f4")
     ibm = g.add(ib, "MAT4", 5126)
-    nodes += [
-        {"name": "skin", "mesh": 0, "skin": 0},
-        {"name": "hair", "mesh": 1},
-        {"name": "arm", "children": [id_[k] for k in kids[None]] + [len(names), len(names) + 1]},
-    ]
+    nodes.append({"name": "skin", "mesh": 0, "skin": 0})
+    if not FEMALE:
+        nodes.append({"name": "hair", "mesh": 1})
+    roots = [id_[k] for k in kids[None]] + list(range(len(names), len(nodes)))
+    nodes.append({"name": "arm", "children": roots})
     js = {
         "asset": {"version": "2.0", "generator": "scripts/arm"},
         "scene": 0,
         "scenes": [{"nodes": [len(nodes) - 1]}],
         "nodes": nodes,
-        "meshes": [{"primitives": [prim]}, {"primitives": [hair]}],
+        "meshes": meshes,
         "skins": [{"joints": [id_[k] for k in R["bones"]], "inverseBindMatrices": ibm}],
         "accessors": g.a,
         "bufferViews": g.v,
@@ -216,4 +219,9 @@ def write(path, js, b):
     )
 
 
-write(WORK / "arm.glb", *build())
+path = WORK / "arm.glb"
+write(path, *build())
+if FEMALE:
+    import gzip
+
+    (PUBLIC / "arm-female.bin").write_bytes(gzip.compress(path.read_bytes(), 9, mtime=0))

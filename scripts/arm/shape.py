@@ -10,7 +10,8 @@ from scipy.interpolate import PchipInterpolator
 from common import WORK, ss
 
 ARM = dict(np.load(WORK / "arm.npz"))
-JOINTS = json.loads(Path(__file__).with_name("joints.json").read_text())
+FEMALE = bool(ARM.get("female", False))
+JOINTS = json.loads(Path(__file__).with_name("joints-female.json" if FEMALE else "joints.json").read_text())
 FINGERS = ("index", "middle", "ring", "pinky")
 # The wrist at the bracelet, as in MODEL_WRIST and fit.ts: half width, and depth against width.
 HALF_WIDTH, RATIO = 29.5, 0.72
@@ -46,6 +47,9 @@ def seat(p, raised=True):
     kx = [-60, -40, -20, -9, 9, 20, 40]
     a = PchipInterpolator(kx, [37.3, 34, 30.8, HALF_WIDTH, HALF_WIDTH, 29.3, 30.5])(xx)
     b = PchipInterpolator(kx, [34, 27.6, 22.5, HALF_WIDTH * RATIO, HALF_WIDTH * RATIO, 21.8, 22.8])(xx)
+    if FEMALE:
+        a = PchipInterpolator(kx, [31, 29.8, 29.5, HALF_WIDTH, HALF_WIDTH, 27, 28])(xx)
+        b = PchipInterpolator(kx, [30, 25, 22, HALF_WIDTH * RATIO, HALF_WIDTH * RATIO, 19.8, 19])(xx)
     re = a * b / np.hypot(b * np.cos(th), a * np.sin(th))
     k = 1 - ss(abs(x), 10, 54)
     rn = r * (1 - k) + re * k
@@ -100,6 +104,16 @@ def bend(p):
     t = ELBOW_TWIST * (1 - twist(np.where(x < ELBOW, ELBOW, x)))
     c, s = np.cos(t), np.sin(t)
     p = np.stack([p[:, 0], p[:, 1] * c - p[:, 2] * s, p[:, 1] * s + p[:, 2] * c], 1)
+    if FEMALE:
+        # Ease the transition from the bracelet to the narrower sculpt.
+        # Keep the elbow in the cuff and preserve the sculpted cross sections.
+        w = ss(x, -230, -175) * (1 - ss(x, -45, -12))
+        p[:, 1] -= w * np.interp(x, FX, [-7, -1, 4, 5, 5, 3, 1, 0])
+        p[:, 2] -= w * np.interp(x, FX, [13, 10, 8, 6, 3, 2, 1, 0])
+        p[:, 1] *= PchipInterpolator(
+            [-110, -75, -55, -45, -35, -25, -12], [1, 1.035, 1.083, 1.09, 1.062, 1.023, 1]
+        )(np.clip(x, -110, -12))
+        return p
     # The sculpture swells right behind the wrist, which reads as a bent arm under a sleeve.
     # Taper the forearm evenly from the elbow to the wrist instead.
     w = ss(x, -232, -180) * (1 - ss(x, -26, -10))

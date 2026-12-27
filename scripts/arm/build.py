@@ -3,6 +3,7 @@
 usage: build.py human_base_meshes_bundle.blend
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +19,14 @@ def run(*steps):
     if any([p.wait() for p in running]):
         sys.exit("A step failed. Its message is above.")
 
+
+if "--female" in sys.argv:
+    work = Path(os.environ.get("ARM_WORK", Path(__file__).with_name("work")))
+    os.environ["ARM_WORK"] = str(work / "female")
+    run(("extract", sys.argv[1], "--female"))
+    run(("rig",), ("atlas",))
+    run(("export",))
+    sys.exit()
 
 run(("extract", sys.argv[1]))
 run(("rig",), ("atlas",), ("hair",), ("knit",))

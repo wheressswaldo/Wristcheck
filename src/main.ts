@@ -184,7 +184,7 @@ async function redraw(changes:Parameters<typeof save>[0]){
   showHair(lastArm.hair)
   showOutfit(lastArm.outfit)
   showCloth()
-  say('Couldn’t load the sleeve. Check your connection and try again.',5)
+  say('Couldn’t load the arm or sleeve. Check your connection and try again.',5)
   return
  }
  if(id!==armRequest)return

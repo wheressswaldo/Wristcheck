@@ -8,6 +8,8 @@ These scripts make `public/arm.bin`, `public/hair.bin`, `public/sleeve-*.bin`, `
 2. Download the [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) bundle (CC0) and unpack it.
 3. Run `python scripts/arm/build.py path/to/human_base_meshes_bundle.blend`.
 
+For `public/arm-female.bin`, run `python scripts/arm/build.py path/to/human_base_meshes_bundle.blend --female` with bundle v1.4.0. This extracts `GEO-body_female_realistic` and binds a separate skeleton. The finger positions in `joints-female.json` are estimates from corresponding landmarks on the two sculpts. The bodies share the skin atlas, nail masks and sleeves. The wrist ellipse stays fixed for a given circumference.
+
 The files between the steps go to `scripts/arm/work/`, so you can run a single step again after a change. Don't commit that folder. `ARM_WORK` and `ARM_PUBLIC` set other folders, which lets you compare a new arm with the current one.
 
 ## Steps
