@@ -13,7 +13,7 @@ import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'
 
 const {PI:pi,sin,cos,abs}=Math
-const {steel,steelSatin:satin,steelHand:hand,creamLume:lume,darkVoid}=MAT
+const {steel,steelSatin:satin,steelHand:hand,whiteLume:lume,darkVoid}=MAT
 const deck=(y:number)=>7.56-3.25*(y/23.8)**2
 const foot=(y:number)=>2.37-1.88*(y/23.8)**2
 const flank=traced([[0,20.07],[4,19.86],[6,19.51],[10,18.18],[14,16.68],[18,15.13],[23.3,13.23]])
