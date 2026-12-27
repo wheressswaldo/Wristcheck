@@ -1,0 +1,36 @@
+{
+ "reference": "TW2T80700",
+ "size": {
+  "width": 38,
+  "length": 43.4,
+  "height": 11.5
+ },
+ "estimated": [
+  "band end"
+ ],
+ "accepted": [
+  {
+   "check": "print",
+   "near": "12 mm from the centre toward 10 o'clock",
+   "upTo": 16,
+   "why": "A broad white reflection on the domed acrylic crosses the upper left ticks in the factory photo. The ticks and lume plots are present at 4x and the reflection moves in the Worn & Wound photos."
+  }
+ ],
+ "band": [
+  21.4,
+  16
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://timex.com/products/q-timex-1979-reissue-38mm-stainless-steel-bracelet-watch-TW2T80700"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0573/1198/5747/files/TW2T80700_57459052-80e3-4da0-8c87-afbc5b65b775.png?v=1792692199",
+  "face": 18.3,
+  "seconds": 212.8,
+  "x": 479.5,
+  "y": 594.1,
+  "scale": 17.486
+ }
+}

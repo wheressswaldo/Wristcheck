@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const timex: WatchEntry[] = [
  {
+  id: 'timex-q-reissue',
+  model: 'qtimex',
+  brand: 'Timex',
+  type: 'Diver',
+  name: 'Q Timex 1979 Reissue',
+  label: 'Q Timex 1979 Reissue · 38 mm',
+  title: 'Q Timex 1979 Reissue',
+  caption: 'Q Timex Reissue',
+  price: 229,
+  reference: 'TW2T80700',
+  size: '38 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [38, 43.4, 11.5],
+  pinionHeight: 9.4,
+  beatRate: 3600
+ },
+ {
   id: 'timex-ironman-classic-30',
   model: 'ironman',
   brand: 'Timex',
