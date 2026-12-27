@@ -39,7 +39,7 @@ class Half {
 
  constructor(group:T.Object3D){
   this.group=group
-  this.side=group.name==='band-6'?-1:1
+  this.side=group.name==='band-12'?1:-1
   const path=group.userData.path as Path
   this.length=group.userData.reach??path.length
   this.count=Math.ceil(this.length)
@@ -193,7 +193,7 @@ interface Blade {mesh:T.Mesh;length:number}
  * A `buckle` can also be the pin and tuck of a soft strap, see `Tuck`.
  * A `velcro` strap runs through a ring and sticks to its own outside.
  */
-export type Fastening='fold'|'butterfly'|'buckle'|'velcro'|'deployant'
+export type Fastening='coil'|'fold'|'butterfly'|'buckle'|'velcro'|'deployant'
 
 /** Where the clasp is in its movement. Everything runs from 0, closed, to 1. */
 export interface Clasp {
@@ -274,6 +274,19 @@ export class BandRig {
 
  constructor(watch:T.Object3D){
   this.watch=watch
+  const coil=watch.getObjectByName('band-coil')
+  if(coil){
+   const spring=new Half(coil)
+   this.kind='coil'
+   this.halves=[spring]
+   this.strands=[]
+   this.pins=[]
+   this.buttons=this.latched=false
+   this.tailGrip=null
+   this.grip={...spring.at(0),width:16}
+   this.enclose()
+   return
+  }
   const clasp=watch.getObjectByName('clasp')
   if(!clasp)throw Error('A watch without a clasp cannot be opened')
   this.halves=['band-12','band-6'].map(name=>new Half(watch.getObjectByName(name)!))
@@ -352,7 +365,7 @@ export class BandRig {
   }
   for(const {piece} of this.rides)blocks(piece,6)
   for(const {mesh} of this.blades)blocks(mesh,8)
-  this.spots=this.findSpots()
+  if(this.kind!=='coil')this.spots=this.findSpots()
   this.fill()
  }
  /** The outline of the case seen from the side, for the band to knock against. */
@@ -601,8 +614,52 @@ export class BandRig {
    }
   }
  }
+ /** A coil unwinds at its tip. Offset the hand's outline by the thickness
+  * of the spring, then walk it at the original distance between ribs. */
+ private coilShape(spring:Half,wall:Wall|null,closed:number){
+  const {rest,restPoints,step}=spring
+  if(!wall||closed===1)return rest
+  const centre=Math.min(...restPoints.map(p=>p.z))/2
+  const normals=wall.edge.map((_,i)=>{
+   const a=i/wall.edge.length*2*pi,c=cos(a),s=sin(a)
+   return {c,s,limit:wall.support(-c,s)+2.8-centre*s}
+  })
+  const curve=restPoints.map(({y,z},i)=>{
+   const h=z-centre
+   let scale=Infinity
+   for(const {c,s,limit} of normals){
+    const along=y*c+h*s
+    if(along>0)scale=min(scale,limit/along)
+   }
+   const k=1+max(0,scale-1)*MathUtils.smoothstep(i*step,0,8)
+   return new T.Vector2(k*y,centre+k*h)
+  })
+  // Smooth over several turns of the tubing so a knuckle can't kink one rib.
+  const smoothed=curve.map((p,i)=>{
+   const r=min(6,i,curve.length-1-i)
+   const sum=p.clone()
+   for(let k=1;k<=r;k++)sum.add(curve[i-k]).add(curve[i+k])
+   return sum.multiplyScalar(1/(2*r+1))
+  })
+  const arc=new T.SplineCurve(smoothed)
+  const length=max(arc.getLength(),spring.length)
+  const path=restPoints.map((_,i)=>arc.getPointAt(i*step/length))
+  const angles=rest.slice()
+  for(let i=0;i<angles.length;i++){
+   const a=path[max(0,i-1)],b=path[min(path.length-1,i+1)]
+   const angle=atan2(b.y-a.y,b.x-a.x),before=i?angles[i-1]:rest[0]
+   angles[i]=lerp(rest[i],before+wrap(angle-before),1-closed)
+  }
+  return angles
+ }
  /** Move the clasp and let everything loose hang from it. */
  update(clasp:Clasp,room:Room){
+  if(this.kind==='coil'){
+   const [spring]=this.halves
+   spring.pose(this.coilShape(spring,room.wall,clasp.closed))
+   this.fill()
+   return
+  }
   const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.back?peeled(h,clasp):h.side<0&&this.leather&&this.kind!=='velcro'?tailShape(h,clasp,this.kind==='deployant',this.tuck):h.rest)
   strands.forEach(({half,nodes,stations,tail},i)=>{
    if(shapes[i]===half.rest&&!tail.length)return

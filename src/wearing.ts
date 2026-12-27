@@ -233,6 +233,8 @@ export class Wearing {
   const freed=1.1+UNTUCK,from=this.from=this.strap?1.2:this.threaded?freed+REGRIP+(rig.buttons?.2:.05):1.25+(rig.latched||rig.buttons?CATCH:0)
   this.score=this.strap?{turn:[0,.9],come:[.2,1.15],over:[9,9.1],back:[2.35+rip,3.15+late],take:[2.65+late,3.45+late],slide:[3.45+late,4.65+late],out:[3.85+late,5.05+late],end:5.1+late}
    :{turn:[0,.9],come:[.2,1.05],over:this.threaded?[freed,freed+REGRIP]:from>1.3?[1.35,from]:[-1,0],back:[from+.9,from+1.75],take:[from+.9,from+1.8],slide:[from+1.85,from+3.9],out:[from+3.55,from+4.25],end:from+4.3}
+  // Take the case directly and slide the spring over the hand.
+  if(rig.kind==='coil')this.score={turn:[0,.9],back:[0,.9],come:[0,1],over:[-1,0],take:[.15,1.1],slide:[1.5,3.55],out:[3.2,3.9],end:3.95}
   this.length=this.score.end
   const {start}=rig,still={seconds:0,moved:new T.Matrix4(),wall:null,fall:V(0,0,0)}
   const around=new Group([other.skin,...rig.plates]),clear=(contacts:Contact[],pose:HandPose,freedom=FREE)=>({contacts,pose:hand.settle(pose,around,freedom,contacts,25)})
@@ -264,19 +266,22 @@ export class Wearing {
    }))
    return grip(pads,BUTTONS,V(-.7,-.7,.18),V(-.2,-.05,-.98),V(52,46,-44),FREE,.35)
   }
-  // The cover only shows its lip once the catch is up.
-  rig.update(this.clasp(from,false),still)
-  this.second=this.strap?strapPinch(rig.tailGrip!):this.threaded?(rig.buttons?buttonPinch():grip([this.touch('index','lip'),this.touch('thumb','back')],HOOK)):grip([this.touch('index','lip'),this.touch('thumb','back')],HOOK)
-  rig.update(this.clasp(0,false),still)
-  // The hand hardly moves between the catch and the cover. The thumb does the first, the index finger the second.
-  const press=[this.touch('thumb','catch')]
-  this.first=this.strap?this.second:this.threaded?strapPinch(rig.tailGrip!):rig.buttons?buttonPinch():clear(press,hand.reach(press,{...this.second.pose,bends:{...this.second.pose.bends,index:[.1,-.05,.75,.4]}},{loose:.08}))
   const y=start.y+2.5,z=start.z+1.2,contacts:Contact[]=[
    {finger:'thumb',point:V(-1,-y,z),normal:V(0,-1,.1).normalize()},
    {finger:'index',point:V(-3,y,z),normal:V(0,1,.1).normalize()},
    {finger:'middle',point:V(14,y,z),normal:V(0,1,.1).normalize()}
   ]
   this.hold=clear(contacts,hand.reach(contacts,{...seat(hand,V(-.6,.7,-.1),V(-.2,-.4,.9),V(60,-55,45)),bends:CURLED},{loose:.15}))
+  if(rig.kind==='coil')this.first=this.second=this.hold
+  else{
+   // The cover only shows its lip once the catch is up.
+   rig.update(this.clasp(from,false),still)
+   this.second=this.strap?strapPinch(rig.tailGrip!):this.threaded?(rig.buttons?buttonPinch():grip([this.touch('index','lip'),this.touch('thumb','back')],HOOK)):grip([this.touch('index','lip'),this.touch('thumb','back')],HOOK)
+   rig.update(this.clasp(0,false),still)
+   // The hand hardly moves between the catch and the cover. The thumb does the first, the index finger the second.
+   const press=[this.touch('thumb','catch')]
+   this.first=this.strap?this.second:this.threaded?strapPinch(rig.tailGrip!):rig.buttons?buttonPinch():clear(press,hand.reach(press,{...this.second.pose,bends:{...this.second.pose.bends,index:[.1,-.05,.75,.4]}},{loose:.08}))
+  }
   this.away={...seat(hand,V(-.7,.65,-.2),V(-.1,-.1,1),V(300,-270,70)),bends:RELAXED}
   const {outline:edge,low}=rig.case[0],stride=max(1,Math.round(edge.length/14))
   this.radius=max(...edge.map(p=>Math.abs(p.x)))
@@ -315,6 +320,7 @@ export class Wearing {
  }
  private clasp(t:number,arriving:boolean):Clasp{
   const {from,rig,rip}=this,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0}
+  if(rig.kind==='coil')return {...none,closed:1-span(t,1.1,1.5)}
   if(this.strap)return {
    ...none,
    tail:span(t,from,from+.6+rip*.85),
@@ -415,7 +421,7 @@ export class Wearing {
    // Fingers hold a loop open for the fingertips to go in, and let go of it bit by bit. On the way off it just falls from the hand.
    const spread=strap||!arriving?0:smoothstep(ride.position.x,other.reach-70,other.reach-5),[y,z]=rig.tug
    ride.move(seconds,aim,fall,other.skin,this.feet,[y*(1-spread),z*(1-spread)],this.snug,strap?0:this.radius)
-   if(!strap&&clasp.closed<=0)({wall:around,snug:this.snug}=ride.thread(other.skin,rig.girth,seconds))
+   if(!strap&&rig.kind!=='coil'&&clasp.closed<=0)({wall:around,snug:this.snug}=ride.thread(other.skin,rig.girth,seconds))
    if(spread>0)ring={y:lerp(around?.y??0,0,spread),z:lerp(around?.z??HANG,HANG,spread),radius:OPEN*spread,ahead:spread}
    this.pace=clamp(1.65-aim.position.distanceTo(ride.position)/14,.22,1)
   }else{
@@ -474,8 +480,8 @@ export class Wearing {
   const tailFollowed=tail?followPart(this.first.pose,tail,tailAngle,rig.tailGrip!.point):null
   const buckleFollowed=buckle?followPart(this.second.pose,buckle,buckleAngle,rig.grip.point):null
   const first=into(tailFollowed?tailFollowed.pose:{...this.first.pose,position:this.first.pose.position.clone().add(rig.latched?follow('catch',this.first.contacts[0]).clampLength(0,6):V(0,0,0))},open)
-  const second=this.strap?first:into(buckleFollowed?buckleFollowed.pose:{...this.second.pose,position:this.second.pose.position.clone().add(follow('lip',this.second.contacts[0]))},open)
-  let pose=mixPose(mixPose(away,mixPose(first,second,over),come),into(this.hold.pose,level),take)
+  const second=this.strap||rig.kind==='coil'?first:into(buckleFollowed?buckleFollowed.pose:{...this.second.pose,position:this.second.pose.position.clone().add(follow('lip',this.second.contacts[0]))},open)
+  let pose=rig.kind==='coil'?mixPose(away,into(this.hold.pose,level),take):mixPose(mixPose(away,mixPose(first,second,over),come),into(this.hold.pose,level),take)
   const fromPivot=new T.Matrix4().extractRotation(toMount.clone().multiply(pivot.matrixWorld))
   if(parts)pose.position.add(V(60,-60,40).multiplyScalar(span(t,loosened,loosened+.55)*(1-take)).applyMatrix4(fromPivot))
   // On the way back it clears the wrist gently before taking the Velcro end.
@@ -519,7 +525,7 @@ export class Wearing {
    press(carried(this.first.contacts,tail,rig.tailGrip!.point,tailFollowed!.angle),span(t,score.come[1]-.1,score.come[1])*(1-span(t,free-.1,free+.1)))
    if(buckle)press(carried(this.second.contacts,buckle,rig.grip.point,buckleFollowed!.angle),span(t,score.over[1]-.1,score.over[1])*leaving)
   }
-  else{
+  else if(rig.kind!=='coil'){
    const pressing=span(t,score.come[1]-.1,score.come[1])
    if(rig.buttons)press(this.first.contacts,pressing*(1-span(t,score.over[0],score.over[0]+.12)))
    else if(rig.latched)press([this.touch('thumb','catch')],pressing*(1-span(t,score.come[1]+.12,score.come[1]+.24)))

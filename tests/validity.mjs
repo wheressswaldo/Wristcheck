@@ -47,6 +47,8 @@ async function plant({id,ticking,facts,only}){
   'digits under the frame':['screen',()=>move(named('screen-seconds'),'x',3)],
   'loose part':['floating',()=>loose(0,34,14)],
   'band away from the case':['gap|joint',()=>built(()=>move(named('band-12'),'y',5))],
+  'coil detached from case':['joint|gap',()=>built(()=>move(named('band-coil'),'y',-5))],
+  'coil listed with buckle':['clasp',()=>{const {clasp}=facts;facts.clasp={kind:'buckle'};return ()=>{facts.clasp=clasp}}],
   'clasp in the wrist':['wrist',()=>built(()=>move(named('clasp'),'z',2))],
   'pin buckle for a deployant':['clasp',()=>{const {clasp}=facts;facts.clasp={kind:'deployant'};return ()=>{facts.clasp=clasp}}],
   'mirrored clasp':['structure',()=>{named('clasp').scale.x=-1;return ()=>{named('clasp').scale.x=1}}],
@@ -86,8 +88,8 @@ async function plant({id,ticking,facts,only}){
 const studio=await openStudio(),failed=[]
 try{
  const mesh=['case too wide','crystal too low','seconds hand too low','loose part','lume under metal','band away from the case','clasp in the wrist','mirrored clasp']
- await Promise.all([['rolex-submariner-date',mesh.slice(0,5)],['cartier-tank-large',['band away from the case','pin buckle for a deployant']],['tissot-prx-38',mesh.slice(6)],['gs-snowflake',['small hand outside its scale']],['casio-f91w',['digits under the frame']]].map(async([id,only])=>{
-  const page=await studio.open(),{clean,results}=await page.evaluate(plant,{id,ticking:id!=='cartier-tank-large',facts:facts(id),only})
+ await Promise.all([['rolex-submariner-date',mesh.slice(0,5)],['cartier-tank-large',['band away from the case','pin buckle for a deployant']],['tissot-prx-38',mesh.slice(6)],['gs-snowflake',['small hand outside its scale']],['casio-f91w',['digits under the frame']],['bulgari-serpenti',['coil detached from case','coil listed with buckle']]].map(async([id,only])=>{
+  const page=await studio.open(),{clean,results}=await page.evaluate(plant,{id,ticking:!['cartier-tank-large','bulgari-serpenti'].includes(id),facts:facts(id),only})
   // What is wrong with the watch itself is not the business of this test, except on the one that is known to be good.
   if(id==='rolex-submariner-date'&&clean.length)failed.push('False alarm: '+clean.join(', '))
   for(const {name,caught,found} of results){

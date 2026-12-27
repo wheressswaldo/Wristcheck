@@ -124,10 +124,12 @@ const strapped=(o:T.Object3D)=>['buckle-pin','clasp-ring'].some(name=>o.getObjec
 
 /** What the animation and the wrist size slider need from every watch. */
 function structure(watch:T.Object3D,ticking:boolean,report:Report){
- const missing=['band-12','band-6','clasp',...ticking&&!watch.getObjectByName('screen-seconds')?['seconds-hand']:[]].filter(name=>!watch.getObjectByName(name))
+ const coil=watch.getObjectByName('band-coil')
+ const bands=coil?['band-coil']:['band-12','band-6']
+ const missing=[...bands,...coil?[]:['clasp'],...ticking&&!watch.getObjectByName('screen-seconds')?['seconds-hand']:[]].filter(name=>!watch.getObjectByName(name))
  if(missing.length)report.fail('structure','Missing '+missing.join(', '))
  if(typeof watch.userData.refit!=='function')report.fail('structure','The band cannot be fitted to another wrist')
- for(const name of ['band-12','band-6']){
+ for(const name of bands){
   const band=watch.getObjectByName(name)
   if(!band)continue
   if(!band.userData.path)report.fail('structure',name+' has no path')
@@ -190,6 +192,19 @@ function sizes(parts:Part[],{size,under=0,band,tolerance={},estimated=[]}:Facts,
    const s=round(station.getX(i))
    if(s>0&&s<last)widths.set(s,max(widths.get(s)??0,2*abs(p[i*3])))
   }
+ }
+ const coil=parts.filter(p=>p.line.includes('band-coil'))
+ if(coil.length){
+  // A spiral moves sideways as it winds. Measure across each rib.
+  const spans=new Map<number,[number,number]>()
+  for(const {position:p,mesh} of coil){
+   const station=mesh.geometry.attributes.station
+   for(let i=0;i<station.count;i++){
+    const s=station.getX(i),x=p[i*3],[lo,hi]=spans.get(s)??[Infinity,-Infinity]
+    spans.set(s,[min(lo,x),max(hi,x)])
+   }
+  }
+  for(const [s,[lo,hi]] of spans)widths.set(s,hi-lo)
  }
  const along=[...widths].sort((a,b)=>a[0]-b[0]).map(([,w])=>w)
  if(!along.length)return
@@ -456,7 +471,10 @@ function wrists(watch:T.Object3D,report:Report){
    // Further out, a tilted view looks through the open buckle.
    const closed=relief.patches(skin).find(p=>!p.edge&&abs(p.y)<27)
    // A band that is too far away leaves a gap that is open to the sides, so the middle is searched on its own.
-   const open=relief.patches(cell=>abs(relief.at(cell)[0])<4&&skin(cell)).find(p=>abs(p.y)<27)
+   // The open end of a coil sits beside the case. Only the six o'clock
+   // side has an attachment across the middle of the wrist.
+   const coil=watch.getObjectByName('band-coil')
+   const open=relief.patches(cell=>abs(relief.at(cell)[0])<4&&skin(cell)).find(p=>abs(p.y)<27&&(!coil||p.y<0))
    for(const [worst,hole] of [[gap,closed],[joint,open]] as const)
     if(hole&&hole.area>worst.area)Object.assign(worst,{area:hole.area,text:`at ${place(hole.x,hole.y)} on a ${cm} cm wrist${tilt?`, seen ${round(abs(tilt)*180/pi)}° from the ${tilt>0?6:12} o'clock side`:''}`})
   }
@@ -498,7 +516,7 @@ export interface Facts {
  under?:number
  band?:[number,number]
  /** How the real watch is fastened, and where that is stated. `folds` counts the turns of a deployant: 1 for a single fold, 2 for a centre plate with a blade at each end. A `tuck` is a pin through a hole, with the tail through a slot to the inside. */
- clasp?:{kind:'buckle'|'tuck'|'velcro'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
+ clasp?:{kind:'coil'|'buckle'|'tuck'|'velcro'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
  /** Sizes that nobody published or measured, such as 'height' or 'band end'. They can only raise a doubt. */
  estimated?:string[]
  /** Small hands with their own pivot: where it is in mm, where the scale starts and ends in degrees clockwise from
@@ -510,6 +528,10 @@ export interface Facts {
 /** Whether the clasp opens the way the real one does. On a strap that can't be told from the front photo. */
 function fastening(watch:T.Object3D,known:Facts['clasp'],report:Report){
  const clasp=watch.getObjectByName('clasp')
+ if(watch.getObjectByName('band-coil')||known?.kind==='coil'){
+  if(!watch.getObjectByName('band-coil')||clasp||known?.kind!=='coil')report.fail('clasp','Expected one continuous coil without a fastening')
+  return
+ }
  if(!clasp)return
  const pins=(clasp.userData.fold as unknown[]|undefined)?.length??0,strap=strapped(clasp),buttons=!!clasp.getObjectByName('pusher')
  if(!known){

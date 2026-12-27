@@ -28,6 +28,7 @@ Band widths run from the case toward the clasp; the second value is the target w
 | [Cosmograph Daytona Panda](https://www.rolex.com/watches/cosmograph-daytona/m126500ln-0001) | ~39.6 × 47.6 × 11.9 | 20 to ~16 | Nominal 40 mm 126500LN with thin Oystersteel rim framing black Cerachrom bezel, symmetric lugs, screw-down pushers, PCL Oyster, and 6h running seconds (Calibre 4131, 28,800 vph). |
 | [Daytona Black](https://www.rolex.com/en-us/watches/cosmograph-daytona/m126500ln-0002) | ~39.6 × 47.6 × 11.9 | 20 to ~16 | 126500LN-0002. Check the white lettering on black lacquer, dark numerals on steel rings and hand contrast in shadow. |
 | [Daytona Ice Blue](https://www.rolex.com/en-us/watches/cosmograph-daytona/m126506-0001) | ~39.6 × 47.6 × 11.9 | 20 to ~16 | 126506-0001. Nominal 40 mm platinum. Match the ice-blue counters and chestnut rings to the brown ceramic bezel. Case and bracelet geometry estimated from the steel model. |
+| [Bulgari Serpenti Tubogas 101816](https://www.bulgari.com/en-us/product/101816) | ~24.5 × 35 × ~8.2 | 16 to ~10 | Bulgari calls the curved case 35 mm. Used the long axis from the nose to the bracelet joint. Width excludes the rubellite crown. The single steel coil has no clasp. |
 | [Tissot Gentleman T127.407.11.041.00](https://www.tissotwatches.com/en-us/T1274071104100.html) | 40 × ~48.3 × 11.5 | 21 to ~18 | Tissot publishes the diameter, thickness and lug width. The lug span comes from the front photo scaled to the 40 mm case, checked against the 21 mm opening. |
 | [PRX 35](https://www.tissotwatches.com/en-us/T1372071135100.html) | 35 × 35 × 10.93, 39.2 to the tips | 23.7 to ~16 | Published connector 11. Dials: white mother-of-pearl ([111](https://www.tissotwatches.com/en-us/T1372071111100.html)), ice blue (351). |
 | [PRX Titanium](https://www.tissotwatches.com/en-us/T1378074404100.html) | 38 × 37.5 × 10.98, 42.4 to the tips | 25.1 to ~17 | Published connector 11. |
@@ -111,6 +112,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 | Citizen Tsuyosa | $495, the list price on [Citizen's US page](https://citizenwatch.com/us/en/product/NJ0150-56Z.html) on 2026-12-24, when it was on sale for $396. |
 | Citizen Garrison Eco-Drive `BM8180-03E` | $295, the list price on [Citizen's US page](https://www.citizenwatch.com/us/en/product/BM8180-03E.html) on 2026-12-25. |
 | Citizen Promaster Dive BN0150-28E | $450 list price at [Citizen US](https://www.citizenwatch.com/us/en/product/BN0150-28E.html). |
+| Serpenti Tubogas 101816 | $11,800 at [Bulgari US](https://www.bulgari.com/en-us/product/101816). |
 | Gentleman Powermatic 80 Silicium | $950 at [Tissot US](https://www.tissotwatches.com/en-us/T1274071104100.html). |
 | Tissot, Grand Seiko, Speedmaster, Black Bay 54 | The brands' own US pages |
 | Black Bay 58 `79030N` on bracelet (2018 to 2026) | $3,575 [at release](https://monochrome-watches.com/tudor-black-bay-fifty-eight-39mm-79030n-review-price/) |
@@ -163,6 +165,14 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 - **Datejust (`126234`, `126334`, `126200`, `126300`):** Sizes of each model stand in `DATEJUST` in [datejust.ts](../src/watches/models/datejust.ts). The fluted bezels have 76 flutes on the 36 and 74 on the 41. The domed 36 and the sloped 41 are different profiles. The 41 has five-minute numbers, and the bright blue `126334-0002` has batons. The Cyclops is a disc with straight cuts at top and bottom, and magnifies the date only.
 - **Day-Date (`128238`, `228235`):** 76 flutes on both. `MONDAY` follows an arc and its window has a dial-coloured lip. Eight round diamonds and baguettes at 6 and 9 on the 36, applied Roman numerals with a split `X` on the 40. Compare [Everose](https://www.rolex.com/watchmaking/features/materials/everose) and [yellow gold](https://www.rolex.com/watchmaking/a-unique-approach/plan-les-ouates) under the same light.
 - **Cosmograph Daytona (`126500LN`, `126500LN-0002`, `126506-0001`):** Side registers sit 0.84 above the pinion and 6.78 beside it, the lower one 6.85 below. The hour and seconds registers have twelve divisions, the minute register thirty. Only the `6` of the hour register stands upright, the other numerals point outward. The track has five divisions to a second, and the crown at 6 stands on it. Hands have two polished edges beside a channel, with lume in the middle part only. The pushers are parallel to a line 22.4° from the crown and pass 2.2 outside the centre. The tachymeter is recessed like the other ceramic inserts.
+
+### Bulgari Serpenti Tubogas
+
+The [front](https://media.bulgari.com/image/upload/1149126.png), [oblique](https://media.bulgari.com/image/upload/1570327.png), [crown detail](https://media.bulgari.com/image/upload/562819.png) and [wrist view](https://media.bulgari.com/image/upload/1653355.png) show the one-piece coil. It leaves the case at six and winds back to a free tip beside nine. [Bulgari’s product sheet](https://bulgarilatampr.com/public/iframe/aw-g-zrikv/catalog/products/101816?lang=en) lists 38 brilliant-cut stones. [Chuan Watch](https://chuanwatch.com/products/bvlgari-serpenti-tubogas-single-spiral-diamonds-35mm-101816-silver/) identifies the solid engraved back and SP35S marking.
+
+On the 1800 × 1405 image the pinion is near (999.5, 652). Scaling the long axis gives 20.25 px/mm and about 16 mm across the first rib. The photo looks down on the coil, so the automatic left edge measures the second run of tubing instead of the case. Check the outline against the grid. The upper lip reflection and the repeating lines near one account for the two reviewed differences.
+
+The thickness, back layout, taper, rib pitch and terminal shape are estimates. The viewer adapts the length to the wrist. Bulgari lists this reference in size S for 135 mm. The spring unwinds around the hand during a change.
 
 ### Tissot Gentleman
 

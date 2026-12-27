@@ -216,7 +216,9 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 
 **Wrist size.** Build the band inside `fitBand(root, a, b, build)`. The app then calls `refit` for a new wrist size and rebuilds the band alone. Nothing outside that callback may depend on `a` or `b`.
 
-**Band layout.** The swap animation bends bands and opens clasps, so every band has the same structure:
+**Band layout.** A single open coil like the Serpenti uses one `band-coil` group inside `fitBand`. Its path starts at six, runs under the wrist and ends beside the case. Turn the group by π around Z. Set `station` along the entire strip and use `clasp.kind` of `coil` in the facts. The hand takes the case directly and the strip unwinds as it slides over the knuckles.
+
+For a band that fastens, the swap animation needs these parts:
 
 - Groups `band-12` and `band-6`, each with its `BandPath` in `userData.path`. `band-6` is modelled like `band-12` and turned 180° about Z.
 - A `station` attribute on every vertex: millimetres along the path, constant within a link, by row on a strap and 0 on an end link. The builders write it.

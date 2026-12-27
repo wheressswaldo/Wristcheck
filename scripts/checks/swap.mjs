@@ -92,7 +92,8 @@ export async function measure([id,speed,cm,wait=0,fps=60]){
      if(p.x*p.x+p.y*p.y<radius*radius)most.through=Math.max(most.through,p.z-face.high)
     }
    }
-   if(wall&&drive.time<=score.slide[0]){
+   // A spring bracelet stays around the hand throughout the slide.
+   if(wall&&(drive.time<=score.slide[0]||rig.kind==='coil')){
     const back=rig.watch.matrix.clone().invert()
     for(const {middle} of rig.band){
      const {y,z}=middle.clone().applyMatrix4(back)
