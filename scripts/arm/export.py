@@ -7,7 +7,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from common import PUBLIC, WORK
+from common import PUBLIC, WORK, normals
 from shape import ARM, FEMALE, THUMB_BACK, bend, seat
 
 R = json.loads((WORK / "rig.json").read_text())
@@ -66,6 +66,47 @@ def pad4(a):
     return np.hstack([a, np.zeros((len(a), 4 - a.shape[1]), a.dtype)])
 
 
+def nail_plates(v, n, f):
+    """Fit curved almond nails to the painted beds and bind each to its last joint."""
+    # Bed centres and directions toward the free edge in the 2048 px skin atlas.
+    # Length and width in mm are visual estimates, including the free edge.
+    beds = [
+        ("thumb", 76, 1291, .70, .70, 18, 9.4),
+        ("index-finger", 78, 1672, .70, .70, 16, 8.1),
+        ("middle-finger", 355, 1921, .15, 1, 16.5, 9),
+        ("ring-finger", 681, 1925, 0, 1, 16.5, 8.5),
+        ("pinky-finger", 976, 1757, -.3, .95, 14, 6.9),
+    ]
+    rows, sides = 25, 24
+    grid = np.arange(rows * sides).reshape(rows, sides)
+    a = grid[:-1]
+    faces = np.stack([a, np.roll(a, -1, 1), np.roll(a, -1, 1) + sides, a + sides], -1).reshape(-1, 4)
+    t, angle = np.meshgrid(np.linspace(.00001, .99999, rows), np.arange(sides)*2*np.pi/sides, indexing="ij")
+    t, angle = t.ravel(), angle.ravel()
+    for name, u, w, du, dw, length, width in beds:
+        bone = name + "-phalanx-distal"
+        bed = np.unique(f[np.linalg.norm(U * 2048 - [u, w], axis=2) < 21])
+        centre = v[bed].mean(0)
+        x = np.array(R["tips"][name + "-tip"]) - R["heads"][bone]
+        x /= np.linalg.norm(x)
+        z = n[bed].mean(0)
+        z -= x * (z @ x)
+        z /= np.linalg.norm(z)
+        y = np.cross(z, x)
+        # Round the cuticle, taper toward the tip and arch across the finger.
+        profile = (1 - abs(2*t - 1)**2.6)**.47
+        along = length * (t - .38)
+        across = width * .5 * profile * (1.14 - .42*t) * np.cos(angle)
+        high = .78 - .007 * along**2 - .056 * across**2 + .32 * profile * np.sin(angle)
+        if name == "thumb":
+            # The thumbnail bed tilts up toward the tip.
+            high += .14 * np.maximum(along, 0)
+        pos = centre + np.outer(along, x) + np.outer(across, y) + np.outer(high, z)
+        # Sample the same polish and natural free edge as the underlying bed.
+        uv = ([u, w] + np.outer(35*t - 13, [du, dw]) + np.outer(across, [dw, -du])) / 2048
+        yield pos, normals(pos, faces), uv, faces, R["bones"].index(bone)
+
+
 def build():
     g = Buffer()
     v, n, W = B["v"], B["n"], B["weights"]
@@ -101,6 +142,15 @@ def build():
     ex = []
     [ex.extend([[lk[int(b)], lk[int(a)], m[int(a)]], [lk[int(b)], m[int(a)], m[int(b)]]]) for a, b in edge]
     tri = np.vstack([tri, np.array(ex)])
+    if FEMALE:
+        for plate, normal, tex, faces, joint in nail_plates(v, n, f):
+            q = faces + len(pos)
+            tri = np.vstack([tri, q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+            pos = np.vstack([pos, plate])
+            nr = np.vstack([nr, normal])
+            uv = np.vstack([uv, np.round(tex * 65535)])
+            J = np.vstack([J, np.tile([joint, 0, 0, 0], (len(plate), 1))]).astype("u1")
+            Wq = np.vstack([Wq, np.tile([255, 0, 0, 0], (len(plate), 1))]).astype("u1")
     assert len(pos) < 65536
     prim = {
         "attributes": {

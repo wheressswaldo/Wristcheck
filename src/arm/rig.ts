@@ -179,11 +179,11 @@ export const HAND_POSES:HandPose[]=[
  {...fingers([[62,78,40],[66,82,42],[68,82,42],[68,78,40]],[4,1,-2,-10]),wrist:[-4],'thumb-metacarpal':[-6,9],'thumb-phalanx-proximal':[22],'thumb-phalanx-distal':[41]},
  {...fingers([[38,60,28],[45,66,32],[50,67,32],[51,62,30]],[5,1,-3,-13]),wrist:[-4],'thumb-metacarpal':[-3,16],'thumb-phalanx-proximal':[11],'thumb-phalanx-distal':[19]}
 ]
-// A looser resting curl keeps the shorter fingertips clear of the palm.
+// Stagger the resting curl and leave room for the free edges of the nails.
 export const FEMALE_POSES:HandPose[]=[
- {...fingers([[39,64,31],[44,68,35],[49,70,36],[51,65,33]],[6,2,-2,-10]),wrist:[-3],'thumb-metacarpal':[-3,19],'thumb-phalanx-proximal':[17],'thumb-phalanx-distal':[23]},
- HAND_POSES[0],
- {...fingers([[26,39,16],[30,44,21],[35,49,24],[39,52,26]],[5,1,-3,-11]),wrist:[-3],'thumb-metacarpal':[-2,9],'thumb-phalanx-proximal':[8],'thumb-phalanx-distal':[10]}
+ {...fingers([[32,62,33],[39,66,35],[45,69,36],[49,66,34]],[8,3,-2,-11]),wrist:[-5,2],'thumb-metacarpal':[-3,16],'thumb-phalanx-proximal':[14],'thumb-phalanx-distal':[20]},
+ {...fingers([[34,60,29],[40,65,33],[45,67,35],[49,66,34]],[6,2,-2,-10]),wrist:[-4,2],'thumb-metacarpal':[-3,16],'thumb-phalanx-proximal':[14],'thumb-phalanx-distal':[21]},
+ {...fingers([[19,35,17],[24,41,21],[30,46,24],[36,48,25]],[5,1,-3,-11]),wrist:[-3],'thumb-metacarpal':[-2,9],'thumb-phalanx-proximal':[8],'thumb-phalanx-distal':[10]}
 ]
 export function poseHand(bones:Map<string,T.Bone>,pose:HandPose){
  const turn=new T.Quaternion(),euler=new T.Euler()

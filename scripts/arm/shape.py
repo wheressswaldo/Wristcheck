@@ -59,7 +59,15 @@ def seat(p, raised=True):
         # The sculpture drops the hand well below the wrist. Seen from the side that is a step, so
         # raise the hand until its back carries on the line of the forearm.
         z = z + PchipInterpolator(RX, RAISE)(np.clip(x, RX[0], RX[-1]))
-    return np.stack([x, y * f, z], 1)
+    y *= f
+    if raised and FEMALE:
+        # Leave the measured band seat intact. Narrow the wrist before the
+        # palm flares and reduce palm depth. Joint heads follow the same fit.
+        y *= PchipInterpolator([12, 32, 48, 94, 150], [1, .94, .89, .88, .93])(np.clip(x, 12, 150))
+        z *= 1 - .15 * ss(x, 12, 57) + .05 * ss(x, 105, 155)
+        # Keep finger length in proportion to the narrower palm.
+        x = x - .055 * np.maximum(x - 105, 0)
+    return np.stack([x, y, z], 1)
 
 
 ELBOW = -236
@@ -113,6 +121,7 @@ def bend(p):
         p[:, 1] *= PchipInterpolator(
             [-110, -75, -55, -45, -35, -25, -12], [1, 1.035, 1.083, 1.09, 1.062, 1.023, 1]
         )(np.clip(x, -110, -12))
+        p[:, 1:] *= (1 - .075 * ss(-x, 15, 100))[:, None]
         return p
     # The sculpture swells right behind the wrist, which reads as a bent arm under a sleeve.
     # Taper the forearm evenly from the elbow to the wrist instead.

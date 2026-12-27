@@ -6,7 +6,7 @@ import bpy
 import numpy as np
 
 from common import WORK, add_mesh, normals, ss
-from shape import ARM, FINGERS, JOINTS, THUMB_BACK, seat, shape, twist
+from shape import ARM, FEMALE, FINGERS, JOINTS, THUMB_BACK, seat, shape, twist
 
 v2, f2 = shape(ARM["v2"]), ARM["f2"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -127,6 +127,17 @@ kk = [k for k in heads if not k.startswith("fore")]
 hh = seat([heads[k] for k in kk])
 hh = {k: p.tolist() for k, p in zip(kk, hh)}
 heads.update(hh)
+if FEMALE:
+    # Smooth the ridges on the back of the hand and knuckles, stopping
+    # before the nail beds. Average displacements along connected edges.
+    from scipy.sparse import csr_matrix
+
+    neighbours = csr_matrix((np.ones(len(e)), e.T), shape=(len(x), len(x)))
+    degree = neighbours.sum(axis=1).A1
+    w = ss(x, 20, 55) * (1 - ss(x, 109, 146)) * ss(v2[:, 2], -9, 6)
+    for _ in range(6):
+        v2 += .45 * w[:, None] * ((neighbours @ v2) / degree[:, None] - v2)
+    tips = {k: p.tolist() for k, p in zip(tips, seat(list(tips.values())))}
 np.savez(WORK / "rigged.npz", v=v2, weights=B, n=normals(v2, f2))
 json.dump(
     dict(
