@@ -1,0 +1,32 @@
+{
+ "reference": "T127.407.11.041.00",
+ "size": {
+  "width": 40,
+  "length": 48.3,
+  "height": 11.5
+ },
+ "band": [
+  21,
+  18
+ ],
+ "estimated": [
+  "length",
+  "band end",
+  "component heights",
+  "clasp blades"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://www.tissotwatches.com/en-us/T1274071104100.html"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0712/8570/2900/files/17361189_1.jpg?v=1743889754",
+  "face": 16.65,
+  "seconds": 214,
+  "x": 1197.7,
+  "y": 1211.6,
+  "scale": 27.631
+ }
+}

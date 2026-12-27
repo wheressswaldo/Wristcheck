@@ -78,5 +78,23 @@ export const tissot: WatchEntry[] = [
   case: [40.5, 40, 11.23],
   pinionHeight: 10.05,
   beatRate: 21600
+ },
+ {
+  id: 'tissot-gentleman',
+  model: 'gentleman',
+  brand: 'Tissot',
+  type: 'Everyday',
+  name: 'Gentleman Powermatic 80 Silicium',
+  label: 'Gentleman · 40 mm',
+  title: 'Tissot Gentleman',
+  caption: 'Gentleman',
+  price: 950,
+  reference: 'T127.407.11.041.00',
+  size: '40 mm',
+  material: '316L Steel',
+  metal: 'steel',
+  case: [40, 48.3, 11.5],
+  pinionHeight: 10.1,
+  beatRate: 21600
  }
 ]
