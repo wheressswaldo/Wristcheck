@@ -1,0 +1,31 @@
+{
+ "reference": "IW328201",
+ "size": {
+  "width": 40,
+  "length": 49.2,
+  "height": 10.8
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.iwc.com/us-en/watches/pilot-watches/iw328201-pilots-watch-mark-xx"
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 9,
+   "why": "The straight calfskin end leaves a crescent on each side of the round case. At 18.687 px/mm the lower left opening in the CH Premier front measures about 8.5 square mm. Both SwissWatchExpo fronts show the same openings."
+  }
+ ],
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/products/iwc-schaffhausen-pilots-watch-mark-xx-iw328201-325393.jpg?v=1660166388",
+  "face": 16.9,
+  "seconds": 216.5,
+  "x": 795.3,
+  "y": 773.6,
+  "scale": 18.687
+ }
+}
