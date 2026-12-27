@@ -12,7 +12,7 @@ import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'
 
 const {PI:pi,cos,sin}=Math
-const {steel,steelSatin:satin,steelHand:hand,whiteLume:lume,darkVoid}=MAT
+const {steel,steelSatin:satin,steelHand:hand,markXXPlots:lume,darkVoid}=MAT
 const soft=metal('steel','soft')
 const radius=16.98
 const paint=sharedStd({color:0xf8f8f8,roughness:.54,envMapIntensity:.46})
@@ -72,7 +72,7 @@ function dial(root:T.Group){
    const faces=[[a,b,f,e],[b,d,h,f],[e,f,h,[0,1.38,.226] as Point]]
    facets(g,side<0?faces.map(face=>face.reverse()):faces,hand)
   }
-  slab(g,[[-.43,1.59],[.43,1.59],[w-.32,elbow],[0,tip-1.56],[-w+.32,elbow]],lume,.228,.028,.009)
+  slab(g,[[-.43,1.59],[.43,1.59],[w-.32,elbow],[0,tip-1.56],[-w+.32,elbow]],MAT.markXXHands,.228,.028,.009)
   coin(g,hand,1.29,0,.27);wire(g,steel,1.23,.06,.269)
  }
  blade('hour',54.15,.46,1.33,4.1,9.92)
