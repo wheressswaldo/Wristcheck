@@ -56,6 +56,24 @@ export const seiko: WatchEntry[] = [
   beatRate: 21600
  },
  {
+  id: 'seiko-5-ssk001',
+  model: 'seiko5',
+  brand: 'Seiko',
+  type: 'GMT',
+  name: '5 Sports GMT SSK001',
+  label: 'Black · 42.5 mm',
+  title: 'Seiko 5 Sports GMT',
+  caption: '5 Sports GMT',
+  price: 495,
+  reference: 'SSK001',
+  size: '42.5 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [42.5, 46, 13.6],
+  pinionHeight: 11.31,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-alpinist-spb121',
   model: 'alpinist',
   brand: 'Seiko',

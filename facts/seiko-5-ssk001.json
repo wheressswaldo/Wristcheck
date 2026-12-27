@@ -1,0 +1,39 @@
+{
+ "reference": "SSK001",
+ "size": {
+  "width": 42.5,
+  "length": 46,
+  "height": 13.6
+ },
+ "band": [
+  22,
+  18
+ ],
+ "estimated": [
+  "band end",
+  "bracelet pitch",
+  "magnifier height"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 1,
+  "buttons": true,
+  "source": "https://seikousa.com/products/ssk001"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0019/1184/9012/files/SSK001_1_2cb46ecc-1dd9-431a-af9b-9a130759a855.png?v=1787072129",
+  "face": 14.9,
+  "seconds": 253.3,
+  "x": 558.5,
+  "y": 969.9,
+  "scale": 24.048
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "21 mm above",
+   "upTo": 0.5,
+   "why": "The lugs in the Seiko US cutout sit about 0.45 mm higher than the dial. At x = 14 mm, the top reaches 21.46 and the bottom 20.58 mm. Keep the case symmetric."
+  }
+ ]
+}

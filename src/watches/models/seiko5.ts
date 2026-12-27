@@ -1,14 +1,18 @@
 import * as T from 'three'
+import {buildBracelet} from '../bracelet.ts'
+import {seikoClasp} from '../clasp.ts'
+import {BandPath} from '../links.ts'
+import {cyclops,dateLens} from '../rolex.ts'
 import {seikoThree} from '../bracelet-styles.ts'
 import {along,mask} from '../dial-print.ts'
-import {coin,groupAt,polar,put,slab,tau} from '../geometry.ts'
+import {coin,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {movementPlate} from '../seiko-back.ts'
 import {FIVE,HEIGHT,dialCode,diverBezel,diverCase,diverDial,minuteInsert,seikoMark} from '../seiko-diver.ts'
 import type {DiverDial} from '../seiko-diver.ts'
 import {sunray} from '../sunray.ts'
-import {fitBand} from '../wrist.ts'
+import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'
 
 const {PI:pi}=Math
@@ -42,10 +46,10 @@ const material=()=>dialMat??=sunray(canvasTex(2048,2048,c=>{
 }),{shade:new T.Color(0x0b1233),highlight:new T.Color(0x22388f),lettering:new T.Color(0xdfe4ea)})
 
 /** A plot with a steel rim around raised lume. */
-function applied(at:T.Object3D,outer:T.Shape,inner:T.Shape){
+function applied(at:T.Object3D,outer:T.Shape,inner:T.Shape,bevel=.05){
  const ring=new T.Shape(outer.getPoints(24));ring.holes.push(new T.Path(inner.getPoints(24)))
  put(at,new T.ExtrudeGeometry(ring,{depth:.2,bevelThickness:.09,bevelSize:.09,bevelOffset:-.09,bevelSegments:4}),MAT.steelHand,0,0,.02)
- slab(at,pairs(inner),MAT.lumeGreen,.02,.2,.05)
+ slab(at,pairs(inner),MAT.lumeGreen,.02,.2,bevel)
 }
 const round=(r:number)=>{const s=new T.Shape();s.absarc(0,DOT,r,0,tau);return s}
 const pill=(r:number)=>{
@@ -57,11 +61,11 @@ const TRIANGLE=outline([[-.22,8.5],[.22,8.5],[2.44,12.24],[2.12,12.86],[-2.12,12
 const TRIANGLE_LUME=outline([[0,8.68],[2.12,12.24],[1.92,12.58],[-1.92,12.58],[-2.12,12.24]])
 const plated={metalness:.25,roughness:.4,envMapIntensity:.7},silver=sharedStd({color:0xd6d9dc,...plated})
 let mark:T.Material[]|undefined
-function markers(p:T.Object3D){
+function markers(p:T.Object3D,gmt=false){
  for(let i=0;i<12;i++){
   if(i===3)continue
   const at=groupAt(p,0,0,0,-i*pi/6)
-  if(!i)applied(at,TRIANGLE,TRIANGLE_LUME)
+  if(!i)applied(at,TRIANGLE,TRIANGLE_LUME,gmt?.021:.05)
   else if(i%3)applied(at,round(1.3),round(1.03))
   else applied(at,pill(1.22),pill(.95))
   if(i%3)continue
@@ -97,15 +101,14 @@ const dial:DiverDial={
 
 const GLASS=13.4
 const rotor=sharedStd({color:0x9a9c9f,metalness:.55,roughness:.42,envMapIntensity:.7})
-let movement:Record<'plate'|'rotor'|'glass',T.Material>|undefined
-const paintMovement=()=>({
+const paintMovement=(gmt=false)=>({
  plate:sharedStd({roughness:.42,metalness:.55,envMapIntensity:.8,map:canvasTex(1024,1024,c=>{
   c.translate(512,512);c.scale(512/GLASS,512/GLASS)
   movementPlate(c)
  })}),
  rotor:sharedStd({color:0x2b2c2e,transparent:true,roughness:.6,alphaMap:mask(1024,2*GLASS,c=>{
   along(c,'TWENTY·FOUR JEWELS',-82,82,3.15,'600 .74px Arial, Helvetica, sans-serif')
-  along(c,'4R36A SEIKO TIME CORP. JAPAN',-98,-262,3.15,'600 .5px Arial, Helvetica, sans-serif')
+  along(c,gmt?'4R34A SEIKO TIME CORP. JAPAN':'4R36A SEIKO TIME CORP. JAPAN',-98,-262,3.15,'600 .5px Arial, Helvetica, sans-serif')
   seikoMark(c,0,7.5,3.9)
   c.save();c.translate(0,11.2);c.scale(.62,.62);c.beginPath();for(const [x,y] of FIVE)c.lineTo(x,-y);c.fill();c.restore()
   c.lineWidth=.95;c.lineCap='round'
@@ -115,13 +118,14 @@ const paintMovement=()=>({
   along(c,'SEIKO',28,78,11.6,'700 2.3px "Times New Roman", Tinos, serif')
   const font='600 .98px Arial, Helvetica, sans-serif'
   along(c,'WATER RESISTANT 10BAR',96,176,12.35,font);along(c,'STAINLESS STEEL',184,240,12.35,font)
-  along(c,'4R36-07G0',246,280,12.35,font);along(c,'MOVEMENT JAPAN',300,358,12.35,font)
+  along(c,gmt?'4R34-00A0':'4R36-07G0',246,280,12.35,font);along(c,gmt?'MADE IN JAPAN':'MOVEMENT JAPAN',300,358,12.35,font)
  })})
 })
-function seeThrough(root:T.Object3D){
+const srpdBack=once(()=>paintMovement()),sskBack=once(()=>paintMovement(true))
+function seeThrough(root:T.Object3D,gmt=false){
  // Ring with a polished slope down to the glass, screwed into the case.
  put(root,polar(([[17.9,2.2],[17.6,1.95],[16.1,1.75],[15.3,.3],[15,.04],[13.75,0],[GLASS+.1,.12],[GLASS+.1,1.5]] as Pair[]).reverse()),MAT.steel)
- movement??=paintMovement()
+ const movement=gmt?sskBack():srpdBack()
  const back=groupAt(root,0,0,1.5);back.rotation.y=pi
  for(let i=0;i<6;i++){
   const at=groupAt(back,0,0,0,(i+.5)*pi/3)
@@ -151,6 +155,127 @@ function srpd51(a:number,b:number){
  return watch
 }
 
+/* ---------- SSK001, calibre 4R34 ---------- */
+
+const charcoal=once(()=>sunray(canvasTex(2048,2048,c=>{
+ c.translate(1024,1024);c.scale(1024/RADIUS,1024/RADIUS)
+ c.fillStyle=c.strokeStyle='white'
+ c.save();c.translate(0,-1.34);script(c);c.restore()
+ const code=(text:string,from:number,to:number)=>dialCode(c,[...text].map((l,i):[string,number]=>[l,from+(to-from)*i/(text.length-1)]),13.13)
+ code('MADE IN JAPAN',-5.9,-1.42);code('4R34-00A2 R5 3',1.23,4.58)
+}),{shade:new T.Color(0x0b0b0c),highlight:new T.Color(0x28282b),lettering:new T.Color(0xe9e9ea)}))
+const gmtPrint=once(()=>sharedStd({color:0xe11e32,transparent:true,depthWrite:false,roughness:.75,
+ alphaMap:mask(512,6,c=>{
+  c.font='1.48px "Times New Roman",serif';c.textAlign='center';c.textBaseline='middle';c.fillText('GMT',0,0)
+ })}))
+
+// Both scales read clockwise, including the inverted 12 at the bottom.
+function hours(c:CanvasRenderingContext2D,r:number,outer:boolean){
+ c.fillStyle='#f2f2f4';c.textAlign='center'
+ c.font='bold 100px Arial'
+ for(let i=0;i<24;i++){
+  if(i%2===0){
+   if(!i&&outer){
+    c.beginPath();c.moveTo(-2.25,-18.48);c.quadraticCurveTo(0,-18.73,2.25,-18.48)
+    c.lineTo(0,-16.43);c.fill()
+   }else{
+    const s=String(i||24),m=c.measureText(s),w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight
+    const h=outer?2.04:.88
+    c.save();c.translate(0,-r+h/2)
+    c.scale((outer?(s.length===1?2.24:4.03):s.length===1?.99:1.91)/w,h/m.actualBoundingBoxAscent)
+    c.fillText(s,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,0);c.restore()
+   }
+  }else if(outer){
+   c.beginPath();c.arc(0,-r,.305,0,tau);c.fill()
+  }
+  c.rotate(tau/24)
+ }
+}
+const dualTone=once(()=>sharedStd({roughness:.22,metalness:.28,envMapIntensity:.37,map:canvasTex(2048,2048,c=>{
+ c.fillStyle='#08090c';c.fillRect(0,0,2048,1024)
+ c.fillStyle='#58595e';c.fillRect(0,1024,2048,1024)
+ c.translate(1024,1024);c.scale(1024/19.05,1024/19.05)
+ hours(c,17.36,true)
+})}))
+const chapterScale=once(()=>sharedStd({roughness:.55,envMapIntensity:.45,map:canvasTex(2048,2048,c=>{
+ c.fillStyle='#101013';c.fillRect(0,0,2048,2048)
+ c.translate(1024,1024);c.scale(1024/15,1024/15)
+ c.fillStyle='#aaaab0'
+ for(let i=0;i<60;i++){
+  if(i%5)c.fillRect(-.085,-14.62,.17,.69)
+  c.rotate(tau/60)
+ }
+ hours(c,14.16,false)
+})}))
+const magnifiedSix=once(()=>dateLens(0x1d1d21,canvasTex(768,512,c=>{
+ c.font='398px Arial';c.textAlign='center';c.translate(384,399);c.scale(2.07,1);c.fillText('6',0,0)
+}),[2.3,1.74],[1.93,1.31]))
+const red=sharedStd({color:0xd91b2c,roughness:.32,metalness:.18})
+const gmtDial:DiverDial={
+ ...dial,hands:{...dial.hands!,hour:{...dial.hands!.hour,angle:52.2}},ground:'#101013',day:' ',date:' ',face:{
+  radius:RADIUS,material:charcoal,markers:p=>{
+   markers(p,true)
+   put(p,new T.PlaneGeometry(3.25,2.67),MAT.darkVoid,10.635,0,-.22)
+   put(p,new T.PlaneGeometry(6,6),gmtPrint(),0,-5.77,.025).castShadow=false
+   const scale=polar([[13.59,.03],[14.75,1.53]]),{position,uv}=scale.attributes
+   for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/30,.5+position.getY(i)/30)
+   put(p,scale,chapterScale())
+   const arrow=handAt(p,'gmt',.64,-150*pi/180)
+   slab(arrow,[[-.36,0],[-.31,7.78],[-1.5,7.78],[-.14,11.55],[-.09,12.97],[.09,12.97],[.14,11.55],[1.5,7.78],[.31,7.78],[.36,0]],red,0,.07,.017)
+   slab(arrow,[[-1.06,8.13],[0,10.99],[1.06,8.13]],MAT.lumeGreen,.076,.021,.01)
+  },
+  track:{ring:[13.6,14.75],from:13.8,length:.68,half:[.08,.1],ink:'#101013'},
+  window:{x:[9.25,12.02],y:[-1.08,1.08],lip:.19,split:8,day:[6,7],date:[9.64,11.53]}
+ }
+}
+
+function fiveRow(band:T.Group,a:number,b:number){
+ const path=new BandPath(wristCurve(a,b,22.86,1.93,1.87))
+ buildBracelet(band,{
+  path,pitch:5.18,thick:3.1,arch:.52,roll:1.23,gap:.07,taper:18/22,core:4.05,
+  columns:[-2,-1,0,1,2].map(row=>Math.abs(row)===2
+   ?{x:row*3.75,width:6.9,face:MAT.steelSatin,edge:MAT.steel,side:MAT.steel,bevel:.16}
+   :{x:row*2.7,width:2.7,phase:row?.5:0,face:MAT.steel,bevel:.14,crown:.1,lift:.08}),
+  endLink:{from:15.6,bend:18.5,top:y=>HEIGHT.deck-.32-4.3*Math.max(0,(y-7)/16)**1.75},
+  clasp:seikoClasp
+ })
+}
+function ssk001(a:number,b:number){
+ const watch=new T.Group(),body=groupAt(watch),rim=groupAt(watch),face=groupAt(watch)
+ diverCase(body,p=>seeThrough(p,true),true)
+ // The GMT case broadens at the waist but keeps the 22 mm opening between the lugs.
+ for(const mesh of body.children){
+  if(mesh instanceof T.Group&&mesh.rotation.order==='ZYX'){
+   mesh.translateZ(.56)
+   continue
+  }
+  if(!(mesh instanceof T.Mesh)||mesh.geometry.type!=='BufferGeometry')continue
+  mesh.geometry.computeBoundingBox()
+  if(mesh.geometry.boundingBox!.max.y<22)continue
+  const pos=mesh.geometry.attributes.position
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=Math.abs(pos.getY(i))
+   const shoulder=T.MathUtils.smoothstep(Math.abs(x),17.6,20.35)*(1-T.MathUtils.smoothstep(y,2,13))
+   const lug=T.MathUtils.smoothstep(Math.abs(x),11.1,13.7)*T.MathUtils.smoothstep(y,14,21)
+   pos.setX(i,x+Math.sign(x)*(.9*shoulder+.21*lug))
+  }
+  mesh.geometry.computeVertexNormals()
+ }
+ body.scale.set(1,46/45.5,13.6/13.25)
+ diverBezel(rim,dualTone(),false)
+ rim.scale.set(1.019,1.019,13.6/13.25)
+ diverDial(face,gmtDial)
+ // Leave room below the hour hand for the additional 24-hour wheel.
+ for(const name of ['hour','minute','seconds'])face.getObjectByName(name+'-hand')!.position.z+=.26
+ coin(face,MAT.steelHand,.24,HEIGHT.dial+1.77,.25)
+ coin(face,MAT.steelHand,.55,HEIGHT.dial+1.38,.36)
+ cyclops(face,10.55,HEIGHT.crystal+.015,magnifiedSix(),.97)
+ face.scale.set(1.013,1.013,13.6/13.25)
+ fitBand(watch,a,b,fiveRow)
+ return watch
+}
+
 export const models:Models={
- 'seiko-5-srpd51':srpd51
+ 'seiko-5-srpd51':srpd51,
+ 'seiko-5-ssk001':ssk001
 }
