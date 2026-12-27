@@ -1,0 +1,58 @@
+{
+ "reference": "AB0138211B1A1",
+ "size": {
+  "width": 43,
+  "length": 48.8,
+  "height": 13.69
+ },
+ "band": [
+  22,
+  18
+ ],
+ "estimated": [
+  "length",
+  "bezel depth",
+  "bracelet pitch",
+  "caseback depth"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://watchilove.com/2022/03/from-flight-tool-to-icon-introducing-the-2022-breitling-navitimer/"
+ },
+ "front": {
+  "url": "https://www-breitling.eu.saleor.cloud/media/thumbnails/products/ab0138211b1a1-soldier_7d7651b2_thumbnail_2048.webp",
+  "face": 20,
+  "seconds": 0,
+  "x": 1024,
+  "y": 992.8,
+  "scale": 22.066
+ },
+ "dials": [
+  {
+   "at": [
+    -7.84,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    7.84,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    0,
+    -7.84
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ]
+}
