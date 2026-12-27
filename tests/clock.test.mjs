@@ -13,6 +13,14 @@ function clockAt(...time){
 const turn=(clock,name,now,base=0,rate=null)=>(((-clock.angle(name,base,rate,now)/TAU)%1)+1)%1
 const close=(a,b,most=1e-4)=>assert.ok(Math.abs((a-b+1.5)%1-.5)<most,`${a} is not ${b}`)
 
+test('the Vostok 2416B takes eleven steps in two seconds',()=>{
+ const {clock,at}=clockAt(12,0,0)
+ clock.set(true,0,false)
+ for(let n=0;n<=11;n++){
+  at.now=Math.ceil(n*2000/11)
+  close(turn(clock,'seconds-hand',at.now,0,19800),n/330)
+ }
+})
 test('the hands show the local time',()=>{
  const {clock}=clockAt(18,22,30)
  clock.set(true,0,false)

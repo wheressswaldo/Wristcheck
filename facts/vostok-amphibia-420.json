@@ -1,0 +1,46 @@
+{
+ "reference": "420059",
+ "size": {
+  "width": 39.6,
+  "length": 46,
+  "height": 15
+ },
+ "band": [
+  18,
+  18
+ ],
+ "estimated": [
+  "band end",
+  "individual case heights",
+  "bracelet pitch",
+  "clasp internals"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 1,
+  "buttons": false,
+  "source": "https://scubadudestore.com/products/vostok-amphibia-420059"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0816/9442/5386/files/7125296680_1_5e199d36-2123-49b8-b854-01dbbc595839.webp?v=1745079680",
+  "face": 13.9,
+  "seconds": 42,
+  "hands": [
+   146,
+   354,
+   306,
+   60
+  ],
+  "x": 278.9,
+  "y": 328.5,
+  "scale": 12.074
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "crown side",
+   "upTo": 2.9,
+   "why": "The rear run of the closed bracelet projects to the right behind the upper lug in the dealer front. The 46 mm shell and 18 mm end link are visible separately on the angled view."
+  }
+ ]
+}
