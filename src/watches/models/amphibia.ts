@@ -69,26 +69,48 @@ const stamp=once(()=>engraving(23,23,c=>{
 function bezel(root:T.Group){
  put(root,polar([[15.1,9.28],[18.8,9.28],[19.28,9.58],[19.46,9.9]]),steel)
  put(root,polar([[19.46,9.88],[19.6,10.08],[19.6,11.57],[19.43,11.77]],160,.13,1280),steel)
- put(root,polar([[19.43,11.77],[19.25,11.96],[15.93,11.96],[15.7,11.89],[15.6,11.6],[15.25,11.5],[15.25,12.36],[14.95,12.46],[14,10.2],[13.95,9.2]]),steel)
- // Enamel sits below the polished lips of the recesses.
- const ring=new T.Shape(),opening=new T.Path(),r=17.63
- ring.absarc(0,0,19.25,0,tau)
- opening.absarc(0,0,15.98,0,tau,true);ring.holes.push(opening)
- for(let i=0;i<12;i++){
-  const t=pi/2-i*pi/6,x=r*cos(t),y=r*sin(t),rad=i===0?1.14:.89
-  const dot=new T.Path()
-  dot.absarc(x,y,rad,0,tau,true);ring.holes.push(dot)
-  coin(root,i===0||i>=9?red:black,rad+.01,11.97,.047,x,y)
-  const a=t-pi/6+(i===11?.146:.116),b=t-(i===0?.146:.116)
-  const slot=new T.Path()
-  slot.absarc(0,0,r+.272,b,a,true)
-  slot.absarc(r*cos(a),r*sin(a),.272,a,a-pi,true)
-  slot.absarc(0,0,r-.272,a,b)
-  slot.absarc(r*cos(b),r*sin(b),.272,b+pi,b,true)
-  ring.holes.push(slot)
-  put(root,new T.ShapeGeometry(new T.Shape(slot.getPoints(16))),i>=9?red:black,0,0,12.017)
+ put(root,polar([[19.43,11.77],[19.38,11.98],[19.25,12.14]]),steel)
+ put(root,polar([[15.98,12.14],[15.7,11.89],[15.6,11.6],[15.25,11.5],[15.25,12.36],[14.95,12.46],[14,10.2],[13.95,9.2]]),steel)
+ // Cut through the top skin. The exposed bevel rolls into a steep wall above the coloured floor.
+ const ring=new T.Shape(),opening=new T.Path(),r=17.63,top=12.14
+ for(let i=0;i<=256;i++){
+  const t=i*tau/256
+  if(i===0){ring.moveTo(19.25,0);opening.moveTo(15.98,0)}
+  else{ring.lineTo(19.25*cos(t),19.25*sin(t));opening.lineTo(15.98*cos(t),-15.98*sin(t))}
  }
- put(root,new T.ExtrudeGeometry(ring,{curveSegments:48,depth:.11,bevelThickness:.048,bevelSize:.045,bevelSegments:3}),steel,0,0,11.979)
+ ring.holes.push(opening)
+ function recess(width:number,depth:number,ink:T.Material,path:(w:number)=>T.Path){
+  const outline=path(width)
+  ring.holes.push(outline)
+  const lip=width>.5?.126:.079
+  const sections=[[width,0],[width-.036,.009],[width-lip,.09],[width-lip-.02,depth-.07],[width-lip-.07,depth]]
+  const rows=sections.map(([w])=>path(w).curves.filter(c=>c instanceof T.EllipseCurve).flatMap(c=>c.getPoints(48).slice(0,-1)))
+  const n=rows[0].length
+  const pocket=grid(n,4,(u,v)=>{
+   const j=Math.round(4*v),q=rows[j][Math.round(n*u)%n]
+   return [q.x,q.y,top-sections[j][1]]
+  })
+  put(root,pocket,steel)
+  put(root,new T.ShapeGeometry(new T.Shape(rows[3])),ink,0,0,top-depth+.005)
+ }
+ for(let i=0;i<12;i++){
+  const t=pi/2-i*pi/6,x=r*cos(t),y=r*sin(t)
+  recess(i===0?1.22:1.01,.61,i===0||i>=9?red:black,w=>{
+   const dot=new T.Path()
+   dot.absarc(x,y,w,0,tau,true)
+   return dot
+  })
+  const a=t-pi/6+(i===11?.146:.116),b=t-(i===0?.146:.116)
+  recess(.35,.37,i>=9?red:black,w=>{
+   const slot=new T.Path()
+   slot.absarc(0,0,r+w,b,a,true)
+   slot.absarc(r*cos(a),r*sin(a),w,a,a-pi,true)
+   slot.absarc(0,0,r-w,a,b)
+   slot.absarc(r*cos(b),r*sin(b),w,b+pi,b,true)
+   return slot
+  })
+ }
+ put(root,new T.ShapeGeometry(ring,24),steel,0,0,top)
  put(root,polar([[15.18,11.86],[15.22,12.9],[15.14,13.24],[14.94,13.58],[14.48,13.93],[13.6,14.19],[11.8,14.47],[9,14.73],[5,14.91],[0,15]]),MAT.crystal).renderOrder=1
 }
 
