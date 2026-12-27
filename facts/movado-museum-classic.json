@@ -1,0 +1,37 @@
+{
+ "reference": "0606502",
+ "size": {
+  "width": 40,
+  "length": 45.5,
+  "height": 7.8
+ },
+ "band": [
+  22,
+  18
+ ],
+ "estimated": [
+  "length",
+  "pin height",
+  "dot depth",
+  "caseback",
+  "buckle contour"
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.gemnation.com/watches/Movado-Museum-Classic-0606502-29220.html"
+ },
+ "front": {
+  "url": "https://www.righttime.com/movado/ladies/0606502.jpg",
+  "face": 17.35,
+  "x": 231.8,
+  "y": 400,
+  "scale": 10.429
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 4.8,
+   "why": "The straight calfskin ends at about 18.8 mm from centre. Against the 20 mm radius and 11 mm half-lug width this leaves about 4 square mm of open crescent plus side clearance, visible in the RightTime front and Watchard angles."
+  }
+ ]
+}
