@@ -8,7 +8,7 @@ import type {Outfit} from './sleeves.ts'
 let strands:T.BufferGeometry|undefined
 /** Load what an arm with this hair and outfit needs. Call it before buildArm. */
 export async function loadArm({hair,outfit,female}:Pick<ArmSpec,'hair'|'outfit'|'female'>){
- const [fibres]=await Promise.all([hair?loadHair('hair'):undefined,loadModel(female),loadSkin('skin'),loadSleeves(outfit)])
+ const [fibres]=await Promise.all([hair?loadHair('hair'):undefined,loadModel(female),loadSkin(female??false),loadSleeves(outfit)])
  strands=fibres??strands
 }
 export type {HandPose,Outfit}
@@ -60,7 +60,7 @@ export class Arm extends T.Group {
    body.add(mesh)
    this.parts.push({source,fitted})
   }
-  attach(bareSkin(model,cuff),skinMaterial(tone,this.contact,cuff,polish))
+  attach(bareSkin(model,cuff),skinMaterial(tone,this.contact,cuff,female,polish))
   if(hair){
    const {geometry,material}=buildHair(strands!,tone,hair===2,this.contact,cuff)
    attach(geometry,material,false)

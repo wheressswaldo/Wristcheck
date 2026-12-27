@@ -7,8 +7,9 @@ from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gf, 
 from scipy.spatial import cKDTree
 
 from common import PUBLIC, WORK, ss
-from shape import FINGERS, JOINTS, THUMB_BACK
+from shape import FEMALE, FINGERS, JOINTS, THUMB_BACK
 
+prefix = "skin-female" if FEMALE else "skin"
 D = np.load(WORK / "atlas.npz")
 S = 2048
 K = D["K3"]
@@ -215,6 +216,9 @@ vein = np.zeros(len(p), "f4")
 
 def veins(lines, mask, w, rise, col):
     global h
+    if FEMALE:
+        rise *= 0.05
+        col *= 0.08
     for pts in lines:
         pts = np.array(pts, float)
         t = np.linspace(0, len(pts) - 1, 600)
@@ -262,7 +266,7 @@ veins(
 )
 # tendons at the inner wrist
 for y0, a in ((-2, 0.55), (-9.5, 0.45)):
-    h += a * np.exp(-(((y - y0 - 0.04 * x) / 1.9) ** 2)) * im * ss(x, -85, -20) * (1 - ss(x, 8, 26))
+    h += (0.35 if FEMALE else 1) * a * np.exp(-(((y - y0 - 0.04 * x) / 1.9) ** 2)) * im * ss(x, -85, -20) * (1 - ss(x, 8, 26))
 # --- spots
 sp = p[rng.integers(0, len(p), 900)]
 sp = sp[sp[:, 0] < 150]
@@ -326,7 +330,7 @@ nn = np.stack([nx, ny, nz], 2)
 nn /= np.linalg.norm(nn, axis=2, keepdims=True)
 nn[~near] = [0, 0, 1]
 Image.fromarray(((nn * 0.5 + 0.5) * 255 + 0.5).astype("uint8")[::-1]).save(
-    PUBLIC / "skin-normal.webp", quality=90, method=4
+    PUBLIC / f"{prefix}-normal.webp", quality=90, method=4
 )
 # cavity from the relief itself
 cav = np.clip((gf(H, 3) - H) * 2.2, -0.2, 0.5)
@@ -342,11 +346,11 @@ A = np.stack(
     [0.5 + 0.5 * np.clip(full(blood), -1, 1), np.clip(0.35 + full(mel) + 0.35 * cav, 0, 1), full(vein)], 2
 )
 A = np.where(nail[..., None] > 0, A * (1 - nail[..., None]) + np.array([0.5, 0.35, 0]) * nail[..., None], A)
-Image.fromarray((A * 255 + 0.5).astype("uint8")[::-1]).save(PUBLIC / "skin-tint.webp", quality=88, method=4)
+Image.fromarray((A * 255 + 0.5).astype("uint8")[::-1]).save(PUBLIC / f"{prefix}-tint.webp", quality=88, method=4)
 # palm, nail (with the pale free edge and lunula above one half), gloss
 R = full(0.5 + 0.13 * fbm(p, 5, 3, 6) - 0.10 * np.clip(crease, 0, 1), 0.5)
 NL = nail * 0.5 + 0.5 * np.clip(edge + 0.45 * lun, 0, 1) * nail
 Bm = np.stack([full(palm), NL, np.clip(R * (1 - nail) + 0.95 * nail, 0, 1)], 2)
 Image.fromarray((Bm * 255 + 0.5).astype("uint8")[::-1]).resize((1024, 1024), Image.LANCZOS).save(
-    PUBLIC / "skin-mask.webp", quality=88, method=4
+    PUBLIC / f"{prefix}-mask.webp", quality=88, method=4
 )

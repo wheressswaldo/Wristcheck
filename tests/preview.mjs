@@ -151,9 +151,10 @@ async function desktop(){
  assert.equal(await pressed('#arm-type button'),'Male')
  assert.ok(await page.locator('#nails').isHidden())
  await page.locator('#hair').getByText('Light').click()
- const femaleMesh=page.waitForResponse(r=>r.url().endsWith('/arm-female.bin'))
+ const femaleAssets=['arm-female.bin','skin-female-normal.webp','skin-female-tint.webp','skin-female-mask.webp']
+ const loaded=Promise.all(femaleAssets.map(file=>page.waitForResponse(r=>r.url().endsWith('/'+file))))
  await page.locator('#arm-type').getByText('Female').click()
- assert.ok((await femaleMesh).ok())
+ for(const response of await loaded)assert.ok(response.ok(),response.url())
  assert.ok(await page.locator('#hair').isHidden()&&await page.locator('#hair-label').isHidden())
  await page.getByRole('button',{name:'Cherry red'}).click()
  const reading=page.locator('#reading')

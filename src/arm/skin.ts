@@ -10,15 +10,18 @@ async function map(file:string){
  return tex
 }
 // Tint: blood, melanin and veins. Mask: palm, nail and gloss. scripts/arm paints both.
-let relief:T.Texture,tint:T.Texture,mask:T.Texture
-export const loadSkin=once(async(_:'skin')=>{
- [relief,tint,mask]=await Promise.all(['normal','tint','mask'].map(map))
+const skins=new Map<boolean,{relief:T.Texture;tint:T.Texture;mask:T.Texture}>()
+export const loadSkin=once(async(female:boolean)=>{
+ const prefix=female?'female-':''
+ const [relief,tint,mask]=await Promise.all(['normal','tint','mask'].map(file=>map(prefix+file)))
+ skins.set(female,{relief,tint,mask})
 })
 
 export interface Shade {value:number}
 
 /** Skin of any tone. `contact` darkens the skin under the bracelet, `cuff` the skin inside the sleeve. */
-export function skinMaterial(tone:string,contact:Shade,cuff:number|null,polish?:string){
+export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:boolean,polish?:string){
+ const {relief,tint,mask}=skins.get(female)!
  const base=new T.Color(tone),mixed=(to:number,amount:number)=>({value:base.clone().lerp(new T.Color(to),amount)})
  const material=new T.MeshPhysicalMaterial({
   color:tone,normalMap:relief,normalScale:new T.Vector2(1,1),

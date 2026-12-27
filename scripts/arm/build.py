@@ -25,7 +25,7 @@ if "--female" in sys.argv:
     os.environ["ARM_WORK"] = str(work / "female")
     run(("extract", sys.argv[1], "--female"))
     run(("rig",), ("atlas",))
-    run(("export",))
+    run(("export",), ("skin",))
     sys.exit()
 
 run(("extract", sys.argv[1]))
