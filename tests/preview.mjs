@@ -148,6 +148,12 @@ async function desktop(){
  // Wrist size, by key and by dragging the tape
  await tab('wrist')
  assert.ok(await page.locator('#tones').isVisible()&&await page.locator('#outfits').isVisible())
+ assert.equal(await pressed('#arm-type button'),'Male')
+ assert.ok(await page.locator('#nails').isHidden())
+ await page.locator('#hair').getByText('Light').click()
+ await page.locator('#arm-type').getByText('Female').click()
+ assert.ok(await page.locator('#hair').isHidden()&&await page.locator('#hair-label').isHidden())
+ await page.getByRole('button',{name:'Cherry red'}).click()
  const reading=page.locator('#reading')
  assert.equal(await reading.innerText(),'6.75 in')
  await page.locator('#circumference').focus()
@@ -218,6 +224,13 @@ async function desktop(){
  await page.reload()
  await ready(page)
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
+ assert.equal(await reading.textContent(),'16.9 cm')
+ await tab('wrist')
+ assert.equal(await pressed('#arm-type button'),'Female')
+ assert.equal(await page.locator('#nails [aria-pressed=true]').getAttribute('aria-label'),'Cherry red')
+ await page.locator('#arm-type').getByText('Male',{exact:true}).click()
+ assert.equal(await pressed('#hair button'),'Light')
+ assert.ok(await page.locator('#nails').isHidden()&&await page.locator('#nails-label').isHidden())
  assert.equal(await reading.textContent(),'16.9 cm')
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
  // The link of a watch that left the catalogue opens its replacement
@@ -295,6 +308,10 @@ async function phone(){
   await page.setViewportSize({width,height:width===320?568:844})
   for(const t of ['wrist','skin','sleeve','scene','watches']){
    await tab(t)
+   if(t==='skin'){
+    await page.locator('#arm-type').getByText('Female').tap()
+    assert.ok(await page.locator('#nails').isVisible()&&await page.locator('#hair').isHidden())
+   }
    const spill=await page.evaluate(id=>{
     const panel=document.getElementById(id)
     return [panel.scrollWidth-panel.clientWidth,panel.scrollHeight-panel.clientHeight,document.documentElement.scrollWidth-innerWidth]

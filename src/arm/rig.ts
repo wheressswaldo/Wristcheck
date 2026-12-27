@@ -42,14 +42,21 @@ export class Fit {
  readonly b:number
  private arm:number
  private hand:number
- constructor(cm:number){
+ private female:boolean
+ constructor(cm:number,female=false){
+  this.female=female
   const {a,b}=radii(cm)
   this.a=a
   this.b=b
   this.arm=this.a/MODEL_WRIST
-  this.hand=1+(this.arm-1)*.35
+  this.hand=(1+(this.arm-1)*.35)*(female ? .87:1)
  }
- at(x:number){return this.arm+(this.hand-this.arm)*smoothstep(x,14,72)}
+ at(x:number){
+  // Keep the measured ellipse under the entire band. Taper the forearm
+  // behind it and fit the hand, joints and clothing with the same curve.
+  if(this.female&&x< -18)return this.arm*(1-.12*smoothstep(-x,18,125))
+  return this.arm+(this.hand-this.arm)*smoothstep(x,14,72)
+ }
  point(p:T.Vector3){
   const s=this.at(p.x)
   p.y*=s; p.z*=s

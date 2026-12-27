@@ -24,3 +24,11 @@ export const TONES:Cloth[]=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#
  .map((color,i)=>({name:'Skin tone '+(i+1),color}))
 /** Arm hair, in the order of the `hair` number that buildArm takes. */
 export const HAIR=['None','Light','Full']
+export const NAILS=[
+ {name:'Natural',swatch:'#e2b69e'},
+ {name:'Blush',swatch:'#f4c6d2'},
+ {name:'Mauve',swatch:'#ac677e'},
+ {name:'Cherry red',swatch:'#be1535'},
+ {name:'Burgundy',swatch:'#65152f'},
+ {name:'Black',swatch:'#19171c'}
+]

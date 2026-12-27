@@ -1,6 +1,6 @@
 import './style.css'
 import {buildArm,loadArm} from './arm/index.ts'
-import {HAIR,OUTFITS,TONES} from './arm/outfits.ts'
+import {HAIR,NAILS,OUTFITS,TONES} from './arm/outfits.ts'
 import type {Outfit} from './arm/index.ts'
 import type {WatchEntry} from './catalog.ts'
 import {HANDS,POSED_READING} from './clock.ts'
@@ -23,7 +23,11 @@ import {findOffset} from './time.ts'
 import {buildWatch,fetchWatch,refit} from './watches/index.ts'
 
 // The largest downloads start before anything is built.
-const dress=()=>loadArm({hair:settings.hair,outfit:outfit()})
+function look(){
+ const {cm,tone,hair,female,nails}=settings
+ return {cm,tone:TONES[tone].color,female,hair:female?0:hair,polish:female&&nails?NAILS[nails].swatch:undefined,outfit:outfit()}
+}
+const dress=()=>loadArm(look())
 const arriving=Promise.all([dress(),loadWatch()])
 // Handled where the first picture waits for it.
 arriving.catch(()=>{})
@@ -56,7 +60,11 @@ function outfit():Outfit{
  const {kind,cloth}=OUTFITS[settings.outfit]
  return kind&&{kind,color:cloth[settings.color].color}
 }
-const armKey=()=>[settings.tone,settings.hair,settings.outfit,settings.color,viewer.preset.pose].join()
+function armChoices(){
+ const {tone,female,nails,hair,outfit,color}=settings
+ return {tone,female,nails,hair,outfit,color}
+}
+const armKey=()=>[...Object.values(armChoices()),viewer.preset.pose].join()
 type Built=Awaited<ReturnType<typeof buildWatch>>
 let shownArm='',armCm=0,worn:{id:string;cm:number;watch:Built}|null=null,request=0
 async function loadWatch(){
@@ -65,12 +73,12 @@ async function loadWatch(){
  return {entry,watch,cm}
 }
 function showArm(){
- const key=armKey(),{cm,tone,hair}=settings
+ const key=armKey(),{cm}=settings
  if(key===shownArm){
   if(cm!==armCm)viewer.resizeArm(armCm=cm)
   return
  }
- viewer.show({arm:buildArm({cm,tone:TONES[tone].color,hair,outfit:outfit(),pose:viewer.preset.pose})})
+ viewer.show({arm:buildArm({...look(),pose:viewer.preset.pose})})
  shownArm=key
  armCm=cm
 }
@@ -140,13 +148,12 @@ async function wear(watch:WatchEntry){
  }
  // It downloads while the old one comes off.
  fetchWatch(watch.id)
- const {tone,hair,cm}=settings
  try{
   await swapWatch(viewer,async()=>{
    const next=await loadWatch()
    worn={id:next.entry.id,cm:next.cm,watch:next.watch}
    return next
-  },{tone:TONES[tone].color,hair,outfit:outfit(),cm})
+  },look())
  }catch{
   rollback()
   return
@@ -158,7 +165,7 @@ async function wear(watch:WatchEntry){
   rollback()
  }
 }
-let armRequest=0,lastArm={tone:settings.tone,hair:settings.hair,outfit:settings.outfit,color:settings.color}
+let armRequest=0,lastArm=armChoices()
 /** Change the arm behind a crossfade. */
 async function redraw(changes:Parameters<typeof save>[0]){
  const id=++armRequest
@@ -171,6 +178,8 @@ async function redraw(changes:Parameters<typeof save>[0]){
  }catch{
   if(id!==armRequest)return
   save(lastArm)
+  showArmOptions()
+  showNails(lastArm.nails)
   showTone(lastArm.tone)
   showHair(lastArm.hair)
   showOutfit(lastArm.outfit)
@@ -179,7 +188,7 @@ async function redraw(changes:Parameters<typeof save>[0]){
   return
  }
  if(id!==armRequest)return
- lastArm={tone:settings.tone,hair:settings.hair,outfit:settings.outfit,color:settings.color}
+ lastArm=armChoices()
  await viewer.crossfade(update)
 }
 
@@ -199,6 +208,17 @@ setupTape(()=>{
 })
 const showTone=choices('#tones',TONES.map(({name,color})=>({name,swatch:color})),settings.tone,tone=>void redraw({tone}))
 const showHair=choices('#hair',HAIR.map(name=>({name})),settings.hair,hair=>void redraw({hair}))
+const showNails=choices('#nails',NAILS,settings.nails,nails=>void redraw({nails}))
+const showType=choices('#arm-type',[{name:'Male'},{name:'Female'}],Number(settings.female),index=>{
+ void redraw({female:index===1})
+ showArmOptions()
+})
+function showArmOptions(){
+ showType(Number(settings.female))
+ $('#hair-label').hidden=$('#hair').hidden=settings.female
+ $('#nails-label').hidden=$('#nails').hidden=!settings.female
+}
+showArmOptions()
 function showCloth(){
  const {cloth}=OUTFITS[settings.outfit]
  $('#cloth').hidden=!cloth.length

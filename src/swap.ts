@@ -2,7 +2,7 @@ import * as T from 'three'
 import {PosableHand} from './grip.ts'
 import type {WatchEntry} from './catalog.ts'
 import {buildArm,loadArm} from './arm/index.ts'
-import type {Arm,Outfit} from './arm/index.ts'
+import type {Arm,ArmSpec} from './arm/index.ts'
 import {discard} from './viewer.ts'
 import type {Drive,Viewer} from './viewer.ts'
 import {OtherHand,Wearing} from './wearing.ts'
@@ -13,7 +13,7 @@ import {OtherHand,Wearing} from './wearing.ts'
 // clock that runs forward and back drives the hands. The watch itself follows
 // the hands by its weight, so for it time only ever runs forward.
 
-export interface Look {tone:string;hair:number;outfit:Outfit;cm:number}
+export type Look=Omit<ArmSpec,'pose'|'side'>
 export interface Loaded {watch:T.Object3D;entry:WatchEntry}
 export type Load=()=>Promise<Loaded>
 

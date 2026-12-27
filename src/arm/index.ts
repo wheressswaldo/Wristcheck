@@ -16,6 +16,8 @@ export interface ArmSpec {
  /** Wrist circumference in centimetres. */
  cm:number
  tone:string
+ female?:boolean
+ polish?:string
  /** Index into HAIR. */
  hair:number
  outfit:Outfit
@@ -38,8 +40,10 @@ export class Arm extends T.Group {
  private contact={value:1}
  private skeleton:T.Skeleton
  private parts:{source:T.BufferGeometry;fitted:T.BufferGeometry}[]=[]
- constructor({cm,tone,hair,outfit,pose,side='left'}:ArmSpec){
+ private female:boolean
+ constructor({cm,tone,hair,outfit,pose,side='left',female=false,polish}:ArmSpec){
   super()
+  this.female=female
   const {root,bones,skeleton}=buildSkeleton(),cuff=cuffEdge(outfit)
   this.joints=bones
   this.skeleton=skeleton
@@ -55,7 +59,7 @@ export class Arm extends T.Group {
    body.add(mesh)
    this.parts.push({source,fitted})
   }
-  attach(bareSkin(cuff),skinMaterial(tone,this.contact,cuff))
+  attach(bareSkin(cuff),skinMaterial(tone,this.contact,cuff,polish))
   if(hair){
    const {geometry,material}=buildHair(strands!,tone,hair===2,this.contact,cuff)
    attach(geometry,material,false)
@@ -66,7 +70,7 @@ export class Arm extends T.Group {
  }
  /** Change the size of the wrist, in centimetres. Takes a few milliseconds. */
  resize(cm:number){
-  const fit=new Fit(cm)
+  const fit=new Fit(cm,this.female)
   this.depth=fit.b
   for(const {source,fitted} of this.parts)fit.apply(source,fitted)
   fitSkeleton(this.skeleton,fit)

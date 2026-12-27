@@ -18,7 +18,7 @@ export const loadSkin=once(async(_:'skin')=>{
 export interface Shade {value:number}
 
 /** Skin of any tone. `contact` darkens the skin under the bracelet, `cuff` the skin inside the sleeve. */
-export function skinMaterial(tone:string,contact:Shade,cuff:number|null){
+export function skinMaterial(tone:string,contact:Shade,cuff:number|null,polish?:string){
  const base=new T.Color(tone),mixed=(to:number,amount:number)=>({value:base.clone().lerp(new T.Color(to),amount)})
  const material=new T.MeshPhysicalMaterial({
   color:tone,normalMap:relief,normalScale:new T.Vector2(1,1),
@@ -28,7 +28,10 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null){
   Object.assign(shader.uniforms,{
    tintMap:{value:tint},maskMap:{value:mask},contact,cuff:{value:cuff??-1e4},
    // Palms and nails carry little melanin, whatever the tone of the arm.
-   palmTone:mixed(0xe3a68c,.42),nailTone:mixed(0xe8b3a2,.5),edgeTone:mixed(0xf1e3d2,.72)
+   palmTone:mixed(0xe3a68c,.42),
+   nailTone:polish?{value:new T.Color(polish)}:mixed(0xe8b3a2,.5),
+   edgeTone:polish?{value:new T.Color(polish)}:mixed(0xf1e3d2,.72),
+   nailGloss:{value:polish ? .14:.24}
   })
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>','#include <common>\nvarying vec3 restPosition;\nvarying vec2 skinUv;')
@@ -39,7 +42,7 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null){
     varying vec2 skinUv;
     uniform sampler2D tintMap,maskMap;
     uniform vec3 palmTone,nailTone,edgeTone;
-    uniform float contact,cuff;`)
+    uniform float contact,cuff,nailGloss;`)
    .replace('#include <map_fragment>',`
     vec3 marks=texture2D(tintMap,skinUv).rgb,zones=texture2D(maskMap,skinUv).rgb;
     float blood=(marks.r-.5)*2.,nail=smoothstep(.1,.5,zones.g),edge=smoothstep(.5,1.,zones.g);
@@ -54,7 +57,7 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null){
     float reach=(1.-.62*seat*contact)*(1.-.9*inside);
     diffuseColor.rgb=tone*reach;`)
    .replace('#include <roughnessmap_fragment>',`
-    float roughnessFactor=mix(.60-.26*(zones.b-.5),.24,nail)+.07*zones.r;`)
+    float roughnessFactor=mix(.60-.26*(zones.b-.5),nailGloss,nail)+.07*zones.r;`)
    // Light entering skin leaves again a few millimetres away, red furthest.
    // Let it wrap past the terminator, by channel, and fill the finest creases.
    .replace('#include <lights_physical_pars_fragment>',(T.ShaderChunk.lights_physical_pars_fragment as string)
