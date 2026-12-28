@@ -14,6 +14,7 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 | Watch models (supports `<brand>/<model>.ts` nesting) | [src/watches/models/](src/watches/models/) |
 | Brand kits & traced print data | [src/watches/brands/](src/watches/brands/), [src/watches/print/](src/watches/print/) |
 | Facts about the real watches, which the checks compare with | [facts/](facts/) |
+| The ranked list of watches to model, ticked as they go live | [docs/Wristcheck modeling plan.xlsx](docs/Wristcheck%20modeling%20plan.xlsx) |
 | App layout, setup and other tests | [README.md](README.md) |
 
 **The skill.** The owner's Claude account has a skill named `watch-modelling`. If your skill list shows it, load it first. It is not in this repository, and you don't need it: this file and the guide cover the same process. Where they differ, follow the guide.
@@ -23,7 +24,10 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 1. Use Node.js 24 and an installed Google Chrome, then run `npm ci`. The checks start their own server and work without a graphics card.
 2. Read [docs/WATCH-CHEATSHEET.md](docs/WATCH-CHEATSHEET.md) and the closest sibling model file first; open [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md) or shared builders (`strap.ts`, `geometry.ts`, `materials.ts`) only when you need a detail not in the cheatsheet. Reading everything costs more than the modelling.
 3. Look at `git status`. Other people and agents work here, so keep changes that aren't yours.
-4. Settle the exact reference. If the request leaves it open, take the best known version and say so. The catalogue holds one color per model and size, so don't add a watch that differs only in color.
+4. Settle the exact reference, and check that the catalogue doesn't have the watch yet.
+   - Look up the reference in the modeling plan before you use it. Many were never verified and some are blank. Correct the row when you find the right one.
+   - If the request leaves it open, take the best known version and say so. When an older and a newer generation look about the same, model only the current one.
+   - One color per model and size. Different sizes of one model may all be in the catalogue.
 
 ## Model a watch
 
@@ -56,6 +60,8 @@ node scripts/validate-watch.mjs <id>            # after every round of changes
 
 **What the checks can't see.** Compare these with photos yourself: side profile, crown shape, clasp, caseback, engraving, finish of each face, slivers beside the bezel, single letters in tiny print, light print on a dark face, and a hand that is about 1 mm too short.
 
+**Faults that passed every check** and that the owner saw at once: a logo printed over the name, a polished case that looked flat grey, a clasp that came apart while it opened, and fingers that closed on air beside it. So look at the finished watch, still and while it is being changed, before you call it done.
+
 ## What to refine
 
 Render the complete visual review pack in one call (two sharp sheets: dial pair + Daylight/Night lume, and Studio views + caseback + 13/22 cm fit) and compare every panel side-by-side with your photos:
@@ -77,16 +83,28 @@ Work from the most visible fault to the least:
 
 Then have someone with fresh eyes look for faults, with the brief in step 5 of the guide's section 1. If you can't start another agent, or the owner doesn't want one, go part by part from the photos yourself and say that no one else reviewed it. Stop when a round finds nothing of high or medium severity.
 
+## Look at the watch change
+
+The app shows a hand opening the clasp, taking the watch off and putting the next one on. A model is part of that, so its clasp has to work like the real one:
+
+- **Fingertips hold the real parts.** Thumb and index finger stay on the button, catch, link or strap end for the whole movement. Moving near it isn't enough. The app finds these places on your model, so buttons and edges must be where the real ones are.
+- **Parts stay connected.** Every cover, blade and link stays on its hinge from closed to open. Nothing vanishes, jumps or floats.
+- **A safety catch flips up and away from the wrist.** On the 6 o'clock half its `userData.open` is negative. The wrong sign folds it into the wrist.
+- **Take the order of opening from the maker's guide or from photos and videos of the real clasp.** Never take it from AI-generated video, which gets clasps wrong.
+
+`tests/swap.mjs` measures much of this without drawing anything. Also watch it yourself with `npm run dev`: take the watch off and put it on at phone size and in a window at least 1280 px wide, because some faults show in only one of them. Look at the clasp from close up. A small overview hides a gap of a few millimetres.
+
 ## What to test
 
 | When | Run |
 | --- | --- |
 | New or updated watch (all-in-one quiet gate) | `node scripts/check-watch.mjs <id>` (runs `npm test`, `npm run build`, `validate-watch`, `scale.mjs`, `swap.mjs` at 17/14/20 cm, and `preview.mjs`; prints compact pass lines and full output only on failure) |
+| New kind of clasp or band, or a changed one | Also `FEMALE=1 ONLY=<id> node tests/swap.mjs`, and again with `CM=12` and `CM=20`. `check-watch` tests only the man's hand |
 | Changed shared geometry, metal, band or clasp code | `node scripts/validate-watch.mjs --all` and `node tests/swap.mjs`, before and after |
 | Changed `scripts/checks/` | `node tests/validity.mjs` |
 
 - `npm run build` has to end without a type error. If it fails, `preview.mjs` tests the old build without a warning.
-- `preview.mjs` can be split with `ONLY=desktop` and `ONLY=phone`, which helps when it times out on a slow machine.
+- `preview.mjs` can be split with `ONLY=desktop` and `ONLY=phone`, which helps when it times out on a slow machine. Don't run `swap.mjs` beside it there.
 - In PowerShell, set variables first: `$env:ONLY='<id>'; node tests/swap.mjs`, and clear them with `Remove-Item Env:ONLY`.
 - After a failure, run only what failed until it passes.
 
@@ -96,6 +114,8 @@ Then have someone with fresh eyes look for faults, with the brief in step 5 of t
 - Build the band inside `fitBand`, with the groups, `station` values and clasp names that the guide lists under "Band layout". The animation that changes watches needs them.
 - Look up how the real clasp opens, and record its kind and source in the facts.
 - Never mirror a part with a negative scale.
+- Give each watch its own line in the `models` table. `npm test` doesn't find a second one on the same line.
+- When you take a watch out of the catalogue, name its successor in `REPLACED` in `src/catalog.ts`, so that saved choices still open.
 - Don't change shared code for the sake of one watch if a parameter will do.
 - Don't commit photos that belong to others.
 
@@ -114,8 +134,9 @@ Report with your own renders, the verdict and every finding you accepted, what i
 
 After finishing and verifying changes, commit, push to main and deploy unless the owner asks you to hold off. Include only changes from the task.
 
-1. Put the watch in one commit. Fetch and rebase on `origin/main` before the last full test run, and look for conflicts first. They are common in `src/catalog.ts`, `strap.ts`, the tests and the docs.
-2. Push to `main`, then compare `git rev-parse HEAD` with `git ls-remote origin main`. Don't chain the deploy after a piped push, because the pipe hides a failed push and an old state goes live.
-3. Run `npm run deploy`. It tests, builds and publishes to GitHub Pages. The site can show the old version for some minutes.
+1. Put the watch in one commit. Fetch and rebase on `origin/main` before the last full test run, and look for conflicts first. They are common in the brand's catalogue file, `strap.ts`, the tests and the docs.
+2. Fetch once more right before you push to `main`, because several agents publish there. If the push is refused, rebase and push again. Never force-push. Then compare `git rev-parse HEAD` with `git ls-remote origin main`. Don't chain the deploy after a piped push, because the pipe hides a failed push and an old state goes live.
+3. Run `npm run deploy`. It tests, builds and publishes to GitHub Pages. The site can show the old version for some minutes, so open it with `?v=<commit>`. If two agents deploy at the same time, make sure that the later build contains both watches.
+4. Tick the watch in the [modeling plan](docs/Wristcheck%20modeling%20plan.xlsx) once it is live, in a commit of its own. Git can't merge that file: if the push is refused, take the newest version from `origin/main` and tick it again. [How to edit it](docs/WATCH-MODELLING.md#the-modeling-plan) without losing its checkboxes.
 
 With several agents at once, give each its own copy of the repository and its own watch. Shared builders, the catalogue and the guide are where they collide, so merge those one at a time.
