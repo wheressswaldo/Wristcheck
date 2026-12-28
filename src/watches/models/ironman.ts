@@ -511,8 +511,8 @@ function lcdReflectorMaterial(){
     c.textAlign='center'
     c.save();c.translate(.03+dx,-8.66+dy);c.scale(1.16,1);c.fillText('TRIATHLON',0,0);c.restore()
    }
-   c.save();c.globalAlpha=.18;drawLogo(-.14,.14,'#141618','#3a3e40');c.restore()
-   drawLogo(0,0,'#1b1e21','#bfc4be')
+   c.save();c.globalAlpha=.34;drawLogo(-.14,.14,'#141618','#222628');c.restore()
+   drawLogo(0,0,'#1b1e21','#e4e8e2')
   })
  })
 }

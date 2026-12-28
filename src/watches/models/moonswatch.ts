@@ -165,7 +165,12 @@ const bioceramic=(()=>{
  return sharedStd({side:T.DoubleSide,color:0xbec1c4,bumpMap:grain,bumpScale:.12,roughness:.62,metalness:0,envMapIntensity:.7})
 })()
 const RIM=20.1
-const insert=sharedStd({map:tachymeter(RIM,.28,1.2),roughness:.5,metalness:0,envMapIntensity:.25})
+const insert=sharedStd({map:tachymeter(RIM,.14,1.1,'#f2f5f8'),roughness:.5,metalness:0,envMapIntensity:.25})
+const bioEdge=sharedStd({roughness:.28,metalness:.1,envMapIntensity:.7,map:canvasTex(512,64,c=>{
+ const g=c.createLinearGradient(0,64,0,0)
+ for(const [at,col] of [[0,'#26292e'],[.22,'#7c828b'],[.48,'#c6ccd4'],[.68,'#dee3e9'],[.84,'#9da4ae'],[1,'#202328']] as const)g.addColorStop(at,col)
+ c.fillStyle=g;c.fillRect(0,0,512,64)
+})})
 
 const side=traced([[-2,20.95],[0,21],[2,20.95],[3,20.85],[4,20.67],[5,20.45],[6,20.15],[7,19.82],[8,19.46],[10,18.69],[12,17.91],[13,17.52],[14,17.15],[15,16.8],[16,16.4],[17,15.97],[18,15.5],[19,15.05],[20,14.58],[21,14.15],[22,13.72],[23.65,12.98]])
 /** The crisp edge between the outer face of a lug and the one that faces the strap. */
@@ -320,8 +325,9 @@ export function moonSwatch(a:number,b:number){
  }
  printed(new T.ShapeGeometry(dial,128))
  printed(polar([[STEP,0],[STEP+.1,-.13],[DIAL,-.13]]))
- // The wall between dial and crystal.
- put(p,turned([[15.4,-.13],[15.75,.5],[16.4,1.35],[17.4,1.5]]),MAT.pvd)
+ // The wall between dial and crystal, plus the bright refractive rim of the domed bio-sourced glass.
+ put(p,turned([[15.4,-.13],[15.75,.5],[16.18,1.1]]),MAT.pvd)
+ put(root,turned([[16.18,10.2],[16.5,10.82],[17.05,11.02],[17.44,11.04],[17.48,10.94]]),bioEdge)
  for(let i=0;i<12;i++){
   const holder=groupAt(p,0,0,0,-i*pi/6),low=i===2||i===10||i===6?12.95:i?11.73:11.7,high=i?14.55:14.45
   box(holder,lume,0,(low+high)/2,.0,.72,high-low,.2,.07)
