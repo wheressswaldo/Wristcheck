@@ -20,24 +20,6 @@ export const omega: WatchEntry[] = [
   beatRate: 21600
  },
  {
-  id: 'omega-speedmaster-1861',
-  model: 'speedmaster',
-  brand: 'Omega',
-  type: 'Chronograph',
-  name: 'Speedmaster Moonwatch (2014)',
-  label: 'Speedmaster 1861 · 42 mm',
-  title: 'Omega Speedmaster 1861',
-  caption: 'Speedmaster 1861',
-  price: 5250,
-  reference: '311.30.42.30.01.005',
-  size: '42 mm',
-  material: 'Stainless Steel',
-  metal: 'steel',
-  case: [42, 48.2, 13.8],
-  pinionHeight: 10.8,
-  beatRate: 21600
- },
- {
   id: 'omega-seamaster-300m',
   model: 'seamaster',
   brand: 'Omega',

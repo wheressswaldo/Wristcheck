@@ -135,7 +135,7 @@ function install({lens,bare,head}){
   for(let part=viewer.scene.getObjectByName('watch');part.parent;part=part.parent)
    for(const other of part.parent.children)if(other!==part&&!other.isLight&&other.visible)hidden.push(other)
   hidden.forEach(o=>{o.visible=false})
-  const url=(await window.shot(id,17,px,['',0,0,span])).toDataURL('image/webp',.9)
+  const url=(await window.shot(id,17,px,['',0,0,span],{bare:true})).toDataURL('image/webp',.9)
   hidden.forEach(o=>{o.visible=true})
   return url
  }

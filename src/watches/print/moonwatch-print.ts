@@ -17,8 +17,8 @@ const RATES:[number,number,number][]=[
  [170,14.59,-11.7],[180,15.93,-9.79],[190,16.95,-8],[200,17.47,-6.39],[225,18.36,-2.84],[250,18.44,1.95],[275,18.11,4.35],
  [300,17.57,6.26],[350,16.18,9.12],[400,14.79,11.15],[500,12.63,13.71]
 ]
-/** The insert out to its rim. `shift` moves everything outward, `tall` stretches the type, and `dnn` places dots next to 90 and diagonal to 70 (Calibre 1861 bezel). */
-export const tachymeter=(rim:number,shift=0,tall=1,ink='#e8ebee',dnn=false)=>canvasTex(2048,2048,c=>{
+/** The insert out to its rim. `shift` moves everything outward, for a wider bezel, and `tall` stretches the type. */
+export const tachymeter=(rim:number,shift=0,tall=1,ink='#e8ebee')=>canvasTex(2048,2048,c=>{
  c.translate(1024,1024);c.scale(1024/rim,1024/rim)
  c.fillStyle='#08090b';c.fillRect(-rim,-rim,rim*2,rim*2)
  c.fillStyle=ink
@@ -28,16 +28,10 @@ export const tachymeter=(rim:number,shift=0,tall=1,ink='#e8ebee',dnn=false)=>can
   c.save();c.rotate(angle(rate));{const length=rate%10===5&&rate>90?.95:.61;c.fillRect(-.04,-17.52-shift-length,.08,length)};c.restore()
  }
  for(const rate of [...RATES.map(([rate])=>rate),450]){
-  let rDot=17.82+shift,aDot=angle(rate)
-  if(dnn&&rate===90){rDot=18.22+shift;aDot=angle(90)+.042}
-  else if(dnn&&rate===70){rDot=17.95+shift;aDot=angle(70)+.048}
-  c.beginPath();c.arc(sin(aDot)*rDot,-cos(aDot)*rDot,.15,0,tau);c.fill()
+  c.beginPath();c.arc(sin(angle(rate))*(17.82+shift),-cos(angle(rate))*(17.82+shift),.15,0,tau);c.fill()
  }
  for(const [rate,x0,y0] of RATES){
-  let ox=x0,oy=y0
-  if(dnn&&rate===90){ox=-16.45;oy=-9.25}
-  else if(dnn&&rate===70){ox=-14.85;oy=12.05}
-  const out=1+shift/Math.hypot(ox,oy),x=ox*out,y=oy*out
+  const out=1+shift/Math.hypot(x0,y0),x=x0*out,y=y0*out
   // The ones are plain bars.
   const text=String(rate).replaceAll('1','I'),w=text.length===2?1.23:text[0]==='I'?1.52:1.72
   inscription(c,text,-y,w-.12,.88*tall,13.5*tall,x)
