@@ -110,6 +110,24 @@ export const casio: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'casio-gmw-b5000d',
+  model: 'casio/fullmetal',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'G-Shock GMW-B5000 Full Metal',
+  label: 'G-Shock GMW-B5000 “Full Metal” · Steel',
+  title: 'Casio G-Shock “Full Metal”',
+  caption: 'Full Metal',
+  price: 550,
+  reference: 'GMW-B5000D-1C · GMWB5000D-1C',
+  size: '43.2 mm',
+  material: 'Steel',
+  metal: 'steel',
+  case: [43.2, 49.3, 13],
+  pinionHeight: 11.55,
+  beatRate: 3600
+ },
+ {
   id: 'casio-ga-2100',
   model: 'ga2100',
   brand: 'Casio',
