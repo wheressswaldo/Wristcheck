@@ -1,0 +1,33 @@
+{
+ "reference": "Ultra 4 GPS + Cellular 49 mm natural titanium (MJAD4LS/A), translucent gray Ocean Band (MK7K4AM/A)",
+ "size": {
+  "width": 41.6,
+  "length": 49,
+  "height": 14.4
+ },
+ "band": [
+  34.4,
+  23.1
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.apple.com/shop/buy-watch/apple-watch-ultra/49mm-cellular-natural-titanium-translucent-gray-ocean-band"
+ },
+ "front": {
+  "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MK7K4_VW_PF+watch-case-49-titanium-natural-ultra4_VW_PF+watch-face-49-ultra4_VW_PF_GEO_US?wid=2000&hei=2000&fmt=png-alpha",
+  "face": [
+   18,
+   21.7
+  ],
+  "reading": {
+   "time": "10:09",
+   "date": "WED APR 1"
+  },
+  "x": 999.75,
+  "y": 989.25,
+  "scale": 26.57
+ }
+}

@@ -36,5 +36,23 @@ export const apple: WatchEntry[] = [
   case: [39, 46, 9.7],
   pinionHeight: 9.45,
   beatRate: null
+ },
+ {
+  id: 'apple-watch-ultra-4',
+  model: 'apple/ultra',
+  brand: 'Apple',
+  type: 'Smartwatch',
+  name: 'Apple Watch Ultra 4',
+  label: 'Apple Watch Ultra 4 · 49 mm',
+  title: 'Apple Watch Ultra 4',
+  caption: 'Watch Ultra 4',
+  price: 799,
+  reference: 'MJAD4LS/A · MK7K4AM/A',
+  size: '49 mm',
+  material: 'Natural titanium · silicone strap',
+  metal: 'titanium',
+  case: [41.6, 49, 14.4],
+  pinionHeight: 14.1,
+  beatRate: null
  }
 ]

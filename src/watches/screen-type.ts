@@ -44,6 +44,7 @@ const G:Record<string,Glyph>={
  '•':{w:.1,path:'M-.05 .5H.15'},
  '.':{w:0,path:'M0 .86V1'},
  '-':{w:.3,path:'M0 .55H.3'},
+ '&':{w:.6,path:'M.6 .92L.13 .36C.02 .21 .11 .08 .25 .08C.39 .08 .46 .2 .37 .32C.3 .42 0 .47 0 .69C0 .83 .1 .92 .24 .92C.42 .92 .54 .76 .56 .55'},
  '/':{w:.4,path:'M0 1.05L.4 -.05'}
 }
 const SPACE=.26
@@ -61,6 +62,8 @@ export interface Line {
  /** Clear space between letters beyond the usual, as a share of the height. */
  space?:number
  align?:'left'|'right'|'center'
+ /** Corners of the strokes, round unless given. */
+ join?:CanvasLineJoin
 }
 interface Placed {glyph:Glyph;at:number;size:number;middle:number}
 /** Letters after a tilde are small capitals. */
@@ -79,10 +82,10 @@ function layout(text:string,{height,pen,space=0}:Line){
  }
  return {placed,width:x+pen/2}
 }
-const draw=(c:CanvasRenderingContext2D,{glyph:{path},size}:Placed,pen:number)=>{
+const draw=(c:CanvasRenderingContext2D,{glyph:{path},size}:Placed,pen:number,join:CanvasLineJoin='round')=>{
  c.scale(size,size)
  c.lineWidth=pen/size
- c.lineJoin='round'
+ c.lineJoin=join
  c.stroke(new Path2D(path))
 }
 /** Print a line and return its width. Colour is the stroke style of `c`. */
@@ -91,7 +94,7 @@ export function screenText(c:CanvasRenderingContext2D,text:string,line:Line){
  for(const p of placed){
   c.save()
   c.translate(left+p.at,y+height-p.size)
-  draw(c,p,pen)
+  draw(c,p,pen,line.join)
   c.restore()
  }
  return width

@@ -138,7 +138,7 @@ export interface Buckle {
   */
  frame?:{shape:(inner:number)=>T.Shape;reach:number;/** Bends it round the wrist: how much a place along Y sinks toward it. */sink?:(y:number)=>number}
  /** A buckle that bends with the wrist, laid on the strap in place of a flat frame. Its prong is a peg `at` mm from the middle, hidden under the bar. */
- bent?:{at:number;build:(cover:Piece,inner:number,base:number)=>void}
+ bent?:{at:number;build:(cover:Piece,inner:number,base:number)=>void;/** Draws another tongue in place of the peg. */tongue?:(pin:Piece)=>void}
 }
 
 /** A strap in two halves. The tail runs through the buckle and lies over the other half. */
@@ -318,7 +318,8 @@ export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,dept
   bent.build(cover,inner,space.top+.05);cover.done()
   // The peg stands in its hole, below the outer face of the strap.
   const pin=space.piece('buckle-pin',half,near,0,-1.4)
-  pin.tile({x:[-.55,.55],s:[bent.at-.55,bent.at+.55],top:space.top-.15,low:0,face:metal,bevel:.15})
+  if(bent.tongue)bent.tongue(pin)
+  else pin.tile({x:[-.55,.55],s:[bent.at-.55,bent.at+.55],top:space.top-.15,low:0,face:metal,bevel:.15})
   pin.done()
   return
  }
