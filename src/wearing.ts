@@ -15,7 +15,7 @@ import {Group,Skin} from './touch.ts'
 // frame. Times run in the order of taking it off.
 
 const {smootherstep,smoothstep,lerp,clamp}=T.MathUtils
-const {sin,cos,atan2,max,min,exp,PI:pi}=Math
+const {sin,atan2,max,min,exp,PI:pi}=Math
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 const AXIS_X=V(1,0,0)
 const span=(t:number,from:number,to:number)=>smootherstep(t,from,to)
@@ -30,17 +30,22 @@ const RIP=.65
 const GRAVITY=V(0,-.7,-.71).multiplyScalar(9810)
 /** Palm up, stopping a little short so the clasp leans toward the wearer. */
 const TURNED=PALM_UP+.3
-/** From the right hand toward its elbow: down and to the right of the wearer's view. */
-const ELBOW=V(.62,-.78,.05)
+/** The right hand comes from the lower right of the wearer's view, across the wrist: toward its elbow, along its palm, and out of its back. */
+const ELBOW=V(.6,-.8,.06),ALONG=V(-.3,.93,-.2),BACK=V(.58,.22,.79)
+/** Zoom during the change. */
+export const ZOOM=.74
+/** Angle of the forearm in the picture while the clasp faces the wearer. People raise the hand to look at it. In a tall window it stays lower, or the elbow would come into the picture. */
+const RAISED=.8,LOWER=.6
+/** How far below the wrist the elbow is when the forearm is raised, in mm. */
+const DROP=150
 /** Watch up, tipped a little so both sides of the case are in reach. */
 const levelled=(viewer:Viewer)=>viewer.preset.roll-.12
 
-const RELAXED:Bends={thumb:[.25,.1,.15,.15],index:[0,.3,.4,.2],middle:[0,.38,.5,.25],ring:[0,.45,.55,.3],pinky:[.05,.5,.55,.3]}
-const CURLED:Bends={thumb:[.3,.1,.2,.2],index:[0,.6,.6,.35],middle:[0,.68,.65,.4],ring:[0,.85,.85,.45],pinky:[0,.95,.9,.45]}
-/** Index finger hooked, with the thumb across from it. */
-const HOOK:Bends={thumb:[.45,.2,.25,.3],index:[0,.55,.85,.5],middle:[0,.85,1.05,.6],ring:[0,1,1.1,.65],pinky:[0,1.1,1.1,.65]}
-const BUTTONS:Bends={thumb:[.24,.22,.15,.15],index:[.05,.52,.82,.5],middle:[0,.84,1.05,.6],ring:[0,.98,1.08,.64],pinky:[0,1.08,1.08,.64]}
-const PINCH:Bends={thumb:[.42,.24,.26,.3],index:[0,.52,.85,.52],middle:[0,.84,1.05,.6],ring:[0,.98,1.1,.64],pinky:[0,1.08,1.1,.65]}
+/** On its way to something: a wide C between thumb and index finger, the others softly behind. */
+const READY:Bends={thumb:[.3,.05,.12,.12],index:[0,.42,.62,.32],middle:[0,.55,.7,.38],ring:[0,.7,.78,.4],pinky:[0,.8,.8,.42]}
+/** Thumb and index finger around a case, both well bent. */
+const ARCH:Bends={thumb:[.4,.1,.2,.25],index:[0,.55,.8,.5],middle:[0,.85,.95,.55],ring:[0,1,1.05,.6],pinky:[0,1.1,1.05,.6]}
+const PINCH:Bends={thumb:[.42,.24,.26,.3],index:[0,.52,.85,.52],middle:[0,1,1.15,.65],ring:[0,.98,1.1,.64],pinky:[0,1.08,1.1,.65]}
 /** A hand made narrow: straight fingers held together and the thumb laid across the palm. */
 const NARROW:Bends={thumb:[.25,.56,.41,.9],index:[.52,.42,.03,.02],middle:[.24,.35,.17,.1],ring:[.06,.03,.04,.02],pinky:[-.4,.03,.03,.02]}
 
@@ -50,12 +55,29 @@ const NARROW:Bends={thumb:[.25,.56,.41,.9],index:[.52,.42,.03,.02],middle:[.24,.
  */
 const FOLD:Partial<Record<FingerName,[number,number]>>={index:[.08,.08],ring:[.06,.12],pinky:[.12,.16]}
 
-/** The catch and the lip are thin, and close to the skin, so it takes the very end of a finger. */
-const TIP={catch:.7,lip:.9,back:0}
+/** Thumb and index finger on both sides of something flat: the thumb next to the cuff, the finger next to the hand. */
+const edges=({width,normal,point}:Grip,shift=V(0,0,0)):Contact[]=>(['thumb','index'] as const).map((finger,i)=>{
+ const side=i?1:-1
+ return {finger,tip:.55,normal:V(side*.85,0,0).addScaledVector(normal,.52).normalize(),
+  point:point.clone().add(shift).addScaledVector(AXIS_X,side*width/2).addScaledVector(normal,.6)}
+})
+/** The place on a convex outline in some direction, and the way out of it there. */
+function rim(outline:T.Vector2[],angle:number){
+ const way=new T.Vector2(Math.cos(angle),sin(angle))
+ let best={far:0,normal:way}
+ outline.forEach((a,i)=>{
+  const b=outline[(i+1)%outline.length],along=b.clone().sub(a),turn=way.x*along.y-way.y*along.x
+  if(Math.abs(turn)<1e-9)return
+  const far=(a.x*along.y-a.y*along.x)/turn,on=(a.x*way.y-a.y*way.x)/turn
+  if(far>best.far&&on>=-1e-6&&on<=1+1e-6)best={far,normal:new T.Vector2(along.y,-along.x).multiplyScalar(Math.sign(turn)).normalize()}
+ })
+ return {point:way.clone().multiplyScalar(best.far),normal:best.normal}
+}
+
 /** Radius of a loop that is held open, in mm. */
 const OPEN=20
-/** Height of its middle under the dial. */
-const HANG=-28
+/** Height of its middle under the dial, and the room that a small band needs above it. */
+const HANG=-28,ABOVE=8
 /** How fast a hand pushes the band aside, in mm/s. */
 const ASIDE=400
 /** How far the skin and the sleeve reach around a joint of the hand and of the forearm, in mm. */
@@ -70,6 +92,62 @@ const PINCHING={move:.5,turn:.45,bend:1,spare:.35}
 const seat=(hand:PosableHand,forward:T.Vector3,back:T.Vector3,palm:T.Vector3)=>{
  const quaternion=hand.facing(forward,back)
  return {quaternion,position:hand.around(palm,quaternion)}
+}
+
+/** How far a hand is from its planned pose: a shift, a turn as an axis times its angle, and every bend. */
+interface Offset {position:T.Vector3;turn:T.Vector3;bends:number[]}
+interface Late extends Offset {speed:Offset|null}
+/** How quickly the hand gives in to what it meets, per second, with free fingers and while it holds something. */
+const FREELY=13,FIRMLY=24
+
+const turnOf=(q:T.Quaternion)=>{
+ if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w)
+ const s=Math.hypot(q.x,q.y,q.z)
+ return V(q.x,q.y,q.z).multiplyScalar(s>1e-9?2*atan2(s,q.w)/s:0)
+}
+/** Move a value toward its goal without overshoot or a jump in speed. Returns where it is and how fast it goes. */
+const step=(x:number,v:number,to:number,rate:number,seconds:number)=>{
+ const fade=exp(-rate*seconds),off=x-to,push=v+rate*off
+ return [to+(off+push*seconds)*fade,(v-rate*push*seconds)*fade]
+}
+/** A point that is drawn along by another one. */
+class Towed {
+ private at:T.Vector3|null=null
+ private speed=V(0,0,0)
+ private goal=V(0,0,0)
+ /** Without a goal it stays with the last one. */
+ to(next:T.Vector3|null,seconds:number){
+  const goal=next?this.goal.copy(next):this.goal
+  if(!this.at)return this.at=goal.clone()
+  const s=(['x','y','z'] as const).map(k=>step(this.at![k],this.speed[k],goal[k],TOW,seconds))
+  this.speed.set(s[0][1],s[1][1],s[2][1])
+  return this.at=V(s[0][0],s[1][0],s[2][0])
+ }
+}
+/** How far the hand turns to the side while it peels off a long strap, in radians. */
+const ASKEW=.6
+/** How closely a hand follows the part it has hold of, per second. The fingers make up the rest. */
+const TOW=20
+const towed=()=>({catch:new Towed(),lip:new Towed(),tail:new Towed(),buckle:new Towed(),tailTurn:new Towed(),buckleTurn:new Towed()})
+/** Move an offset toward its goal. */
+function catchUp(from:Late,goal:Offset,rate:number,seconds:number):Late{
+ const was=from.speed??{position:V(0,0,0),turn:V(0,0,0),bends:goal.bends.map(()=>0)}
+ const vector=(x:T.Vector3,v:T.Vector3,to:T.Vector3)=>{
+  const s=[step(x.x,v.x,to.x,rate,seconds),step(x.y,v.y,to.y,rate,seconds),step(x.z,v.z,to.z,rate,seconds)]
+  return [V(s[0][0],s[1][0],s[2][0]),V(s[0][1],s[1][1],s[2][1])]
+ }
+ const [position,moving]=vector(from.position,was.position,goal.position),[turn,turning]=vector(from.turn,was.turn,goal.turn)
+ const bends=from.bends.map((x,i)=>step(x,was.bends[i],goal.bends[i],rate,seconds))
+ return {position,turn,bends:bends.map(b=>b[0]),speed:{position:moving,turn:turning,bends:bends.map(b=>b[1])}}
+}
+
+function corrected(pose:HandPose,{position,turn,bends}:Offset,facing:T.Quaternion):HandPose{
+ const back=facing.clone().invert(),axis=turn.clone().applyQuaternion(back),angle=axis.length()
+ return {
+  position:position.clone().applyQuaternion(back).add(pose.position),
+  quaternion:angle>1e-9?new T.Quaternion().setFromAxisAngle(axis.divideScalar(angle),angle).multiply(pose.quaternion):pose.quaternion.clone(),
+  bends:Object.fromEntries(FINGERS.map((f,k)=>[f,pose.bends[f].map((v,i)=>v+bends[4*k+i]) as Bend])) as Bends
+ }
 }
 
 /** The narrow hand at one place along the arm: heights, and how far its middle is off to a side. */
@@ -204,6 +282,8 @@ export class Wearing {
  private first:{pose:HandPose;contacts:Contact[]}
  private second:{pose:HandPose;contacts:Contact[]}
  private hold:{pose:HandPose;contacts:Contact[]}
+ /** Where the lip of the cover was when the fingers were fitted to it. */
+ private lip=V(0,0,0)
  private away:HandPose
  private feet:T.Vector3[]
  private radius:number
@@ -218,9 +298,8 @@ export class Wearing {
  /** Where the fingers let go of a strap that they pulled across the wrist. */
  private parted:T.Matrix4|null=null
  private partedTurn=0
- private tailAngle:number|null=null
- private buckleAngle:number|null=null
- private late:{position:T.Vector3;quaternion:T.Quaternion;bends:Bends}|null=null
+ private late:Late|null=null
+ private towed=towed()
 
  constructor(viewer:Viewer,watch:T.Object3D,hand:PosableHand,other:OtherHand){
   this.viewer=viewer
@@ -230,6 +309,7 @@ export class Wearing {
   this.strap=rig.opens
   const rip=this.rip=rig.kind==='velcro'?RIP:0,late=rip
   this.threaded=rig.kind==='deployant'
+  this.raised=max(viewer.below/ZOOM>DROP?LOWER:RAISED,viewer.angle)
   const freed=1.1+UNTUCK,from=this.from=this.strap?1.2:this.threaded?freed+REGRIP+(rig.buttons?.2:.05):1.25+(rig.latched||rig.buttons?CATCH:0)
   this.score=this.strap?{turn:[0,.9],come:[.2,1.15],over:[9,9.1],back:[2.35+rip,3.15+late],take:[2.65+late,3.45+late],slide:[3.45+late,4.65+late],out:[3.85+late,5.05+late],end:5.1+late}
    :{turn:[0,.9],come:[.2,1.05],over:this.threaded?[freed,freed+REGRIP]:from>1.3?[1.35,from]:[-1,0],back:[from+.9,from+1.75],take:[from+.9,from+1.8],slide:[from+1.85,from+3.9],out:[from+3.55,from+4.25],end:from+4.3}
@@ -238,51 +318,35 @@ export class Wearing {
   this.length=this.score.end
   const {start}=rig,still={seconds:0,moved:new T.Matrix4(),wall:null,fall:V(0,0,0)}
   const around=new Group([other.skin,...rig.plates]),clear=(contacts:Contact[],pose:HandPose,freedom=FREE)=>({contacts,pose:hand.settle(pose,around,freedom,contacts,25)})
-  const grip=(contacts:Contact[],bends:Bends,forward=V(-.8,-.5,.33),back=V(-.35,.1,-.93),palm=V(62,28,-52),freedom=FREE,loose=.45)=>{
+  // Grips are given as the wearer sees them, and worked out in the space of the watch.
+  const seen=(roll:number,angle:number)=>{
+   const back=new T.Quaternion().setFromEuler(new T.Euler(roll,viewer.preset.tilt,angle,'ZYX')).invert()
+   return (v:T.Vector3)=>v.clone().applyQuaternion(back)
+  }
+  const inside=seen(TURNED,this.raised),upright=seen(levelled(viewer),viewer.angle)
+  const grip=(contacts:Contact[],bends:Bends,forward=inside(ALONG),back=inside(BACK),palm=inside(V(62,-42,38)),freedom=FREE,loose=.45)=>{
    palm.add(contacts.reduce((sum,c)=>sum.addScaledVector(c.point,1/contacts.length),V(0,0,0)))
-   return clear(contacts,hand.reach(contacts,{...seat(hand,forward,back,palm),bends},{loose}),freedom)
+   return clear(contacts,hand.reach(contacts,{...seat(hand,forward,back,palm),bends},{loose,stay:.7}),freedom)
   }
-  // Pinch a flat strap tail in its own frame: thumb pad at the tip/near edge, curled index pad on the outside face.
-  const strapPinch=(on:Grip)=>{
-   const n=on.normal.clone().normalize(),t=AXIS_X.clone().cross(n).normalize()
-   const phi=clamp(atan2(n.y,-n.z)*.35,-.25,.2),nh=V(0,sin(phi),-cos(phi)),th=V(0,cos(phi),sin(phi))
-   const pads:Contact[]=[
-    {finger:'thumb',point:on.point.clone().addScaledVector(t,3.5).addScaledVector(AXIS_X,-2.5).addScaledVector(n,1),normal:t.clone().multiplyScalar(.52).addScaledVector(n,.84).addScaledVector(AXIS_X,-.14).normalize(),tip:.42},
-    {finger:'index',point:on.point.clone().addScaledVector(t,-5.5).addScaledVector(AXIS_X,1.5).addScaledVector(n,.8),normal:t.clone().multiplyScalar(-.58).addScaledVector(n,.8).addScaledVector(AXIS_X,.12).normalize(),tip:.55}
-   ]
-   const forward=V(-.62,0,0).addScaledVector(th,-.72).addScaledVector(nh,-.3).normalize()
-   const back=V(-.24,0,0).addScaledVector(th,.06).addScaledVector(nh,.97).normalize()
-   const palm=V(46,0,0).addScaledVector(th,48).addScaledVector(nh,50).addScaledVector(n,6)
-   return grip(pads,PINCH,forward,back,palm,PINCHING,.18)
-  }
-  // Squeeze side pushers on a clasp from the wearer's side, with thumb on the cuff side and index on the hand side.
-  const buttonPinch=(on=rig.grip)=>{
-   const n=on.normal.clone().normalize()
-   const pads:Contact[]=[-1,1].map(sign=>({
-    finger:sign<0?'thumb':'index',
-    point:on.point.clone().addScaledVector(AXIS_X,sign*on.width/2).addScaledVector(n,.6),
-    normal:V(sign*.85,0,0).addScaledVector(n,.52).normalize(),
-    tip:.55
-   }))
-   return grip(pads,BUTTONS,V(-.7,-.7,.18),V(-.2,-.05,-.98),V(52,46,-44),FREE,.35)
-  }
-  const y=start.y+2.5,z=start.z+1.2,contacts:Contact[]=[
-   {finger:'thumb',point:V(-1,-y,z),normal:V(0,-1,.1).normalize()},
-   {finger:'index',point:V(-3,y,z),normal:V(0,1,.1).normalize()},
-   {finger:'middle',point:V(14,y,z),normal:V(0,1,.1).normalize()}
+  const pinch=(contacts:Contact[],bends=PINCH,freedom=FREE)=>grip(contacts,bends,undefined,undefined,undefined,freedom,.3)
+  const [index,thumb]=[60,-120].map(degrees=>rim(rig.case[0].outline,degrees*pi/180)),z=start.z+1.2
+  const contacts:Contact[]=[
+   {finger:'thumb',point:V(thumb.point.x,thumb.point.y,z),normal:V(thumb.normal.x,thumb.normal.y,.1).normalize()},
+   {finger:'index',point:V(index.point.x,index.point.y,z),normal:V(index.normal.x,index.normal.y,.1).normalize()}
   ]
-  this.hold=clear(contacts,hand.reach(contacts,{...seat(hand,V(-.6,.7,-.1),V(-.2,-.4,.9),V(60,-55,45)),bends:CURLED},{loose:.15}))
+  // From the side of the crown, so the dial stays in view.
+  this.hold=clear(contacts,hand.reach(contacts,{...seat(hand,upright(ALONG),upright(BACK),upright(V(74,-34,36))),bends:ARCH},{loose:.15,stay:.4}))
   if(rig.kind==='coil')this.first=this.second=this.hold
   else{
-   // The cover only shows its lip once the catch is up.
+   // The cover only shows its edges once the catch is up.
    rig.update(this.clasp(from,false),still)
-   this.second=this.strap?strapPinch(rig.tailGrip!):this.threaded?(rig.buttons?buttonPinch():grip([this.touch('index','lip'),this.touch('thumb','back')],HOOK)):grip([this.touch('index','lip'),this.touch('thumb','back')],HOOK)
+   this.second=this.strap?pinch(edges(rig.tailGrip!),PINCH,PINCHING):pinch(this.threaded||rig.buttons?edges(rig.grip):this.cover)
+   if(!this.strap)this.lip=rig.spot('lip').point
    rig.update(this.clasp(0,false),still)
-   // The hand hardly moves between the catch and the cover. The thumb does the first, the index finger the second.
-   const press=[this.touch('thumb','catch')]
-   this.first=this.strap?this.second:this.threaded?strapPinch(rig.tailGrip!):rig.buttons?buttonPinch():clear(press,hand.reach(press,{...this.second.pose,bends:{...this.second.pose.bends,index:[.1,-.05,.75,.4]}},{loose:.08}))
+   // The hand hardly moves between the catch and the cover. The thumb does the first, and then takes the cover with the index finger.
+   this.first=this.strap?this.second:this.threaded?pinch(edges(rig.tailGrip!),PINCH,PINCHING):rig.latched?pinch(this.latch):this.second
   }
-  this.away={...seat(hand,V(-.7,.65,-.2),V(-.1,-.1,1),V(300,-270,70)),bends:RELAXED}
+  this.away={...seat(hand,ALONG,BACK,V(330,-230,70)),bends:READY}
   const {outline:edge,low}=rig.case[0],stride=max(1,Math.round(edge.length/14))
   this.radius=max(...edge.map(p=>Math.abs(p.x)))
   this.feet=[
@@ -290,7 +354,16 @@ export class Wearing {
    ...rig.roots.flatMap(({outline,low,matrix})=>outline.flatMap((p,i)=>[p,p.clone().lerp(outline[(i+1)%outline.length],.5)]).map(p=>V(p.x,p.y,low).applyMatrix4(matrix)))
   ]
  }
- private touch(finger:'thumb'|'index',spot:keyof typeof TIP):Contact{return {finger,...this.rig.spot(spot),tip:TIP[spot]}}
+ /** Thumb and index finger on the sides of the cover, or of the last link, close to its lip. */
+ private get cover(){
+  const {rig}=this,lip=rig.spot('lip'),back=rig.spot('back')
+  return edges({width:rig.grip.width,normal:back.normal,point:lip.point.lerp(back.point,.45)})
+ }
+ /** The thumb under the lip of the catch, with the index finger on the side of the clasp next to it. */
+ private get latch():Contact[]{
+  const {rig}=this,{point,normal}=rig.spot('catch'),[,index]=edges({...rig.grip,normal:rig.grip.normal,point})
+  return [{finger:'thumb',point,normal,tip:.7},index]
+ }
  /** Where the right hand wants the watch. */
  private aim(t:number,arriving:boolean){
   const {score:{slide,out:[a,b]},other}=this,out=span(t,a,b)
@@ -316,7 +389,26 @@ export class Wearing {
  roll(t:number,rests:number,arriving:boolean){
   const {turn,back,slide}=this.score,u=clamp((t-slide[0])/(slide[1]-slide[0]),0,1)
   const sway=this.strap?0:(arriving?.1:.08)*sin(u*2*pi)*sin(u*pi)
-  return lerp(lerp(rests,levelled(this.viewer),span(t,0,.7)),TURNED,span(t,...turn)-span(t,...back))+sway
+  return lerp(lerp(rests,levelled(this.viewer),span(t,0,.7)),TURNED,span(t,...turn)-span(t,...back))+sway+.06*this.give(t)
+ }
+ /** The wrist gives a little under the hand that works on the clasp, so neither ever stands still. */
+ private give(t:number){
+  if(this.rig.kind==='coil')return 0
+  const {come,back}=this.score,{from}=this
+  return span(t,come[1]-.2,from+.5)-span(t,back[0]-.1,back[1])+.7*sin(pi*clamp((t-from+.1)/1.1,0,1))
+ }
+ /** Angle of the raised forearm in the picture. */
+ private raised:number
+ /** Turn of the wrist and angle of the forearm in the picture now. */
+ private get stance(){
+  const {pivot,mount}=this.viewer
+  return {roll:mount.parent!.rotation.x,raised:pivot.rotation.z}
+ }
+ /** How far the forearm is raised at a moment. It goes up with the turn, and comes down a little after it. */
+ swing(t:number){
+  if(this.rig.kind==='coil')return 0
+  const {turn:[a,b],back:[c,d]}=this.score
+  return (this.raised-this.viewer.angle)*(span(t,a,b+.1)-span(t,c+.12,d+.12))-.05*this.give(t)
  }
  private clasp(t:number,arriving:boolean):Clasp{
   const {from,rig,rip}=this,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0}
@@ -358,7 +450,7 @@ export class Wearing {
   let t=length
   while(t>tips&&stillHidden(length,t-STRIDE))t-=STRIDE
   this.frame=this.wall=this.late=null
-  this.tailAngle=this.buckleAngle=null
+  this.towed=towed()
   // It is on its way when it comes into view. From a standstill the strap would swing against the hand.
   for(let k=RUN;k>=0;k--)this.act(min(length,t+k*STRIDE),STRIDE,true)
   // A narrow picture ends short of the fingertips. The band has to go over them all the same, or it gets caught beside them.
@@ -382,6 +474,11 @@ export class Wearing {
    t+=STRIDE
   }
   return length
+ }
+ /** The ring that fingers hold a loop open with. In a small band it has to be smaller, or it pushes the loop to one side of itself. */
+ private get open(){
+  const low=min(this.rig.depth+6,OPEN-HANG),radius=min(OPEN,(low-ABOVE)/2)
+  return {z:radius-low,radius}
  }
  /** Whether the hand has the watch at a moment. */
  carrying(t:number){return t>this.score.slide[0]}
@@ -408,7 +505,7 @@ export class Wearing {
  }
  /** Move everything on by some time. The wrist has its place already. */
  act(t:number,seconds:number,arriving:boolean,opening=false){
-  const {rig,viewer,other,ride,score,strap}=this,{mount,pivot}=viewer,{watch}=rig
+  const {rig,viewer,other,ride,score,strap}=this,{mount}=viewer,{watch}=rig
   const clasp={...this.clasp(t,arriving),...opening&&{lift:1,hold:1}},carried=span(t,score.slide[0]-.35,score.slide[0])
   other.pose(strap?0:span(t,...score.back)*(1-span(t,score.out[0]-.1,score.end)),this.snug,seconds)
   other.arm.shade(1-(strap?span(t,2.5,3.6):max(.35*span(t,this.from,this.from+.6),span(t,score.slide[0],score.slide[0]+.4))))
@@ -422,7 +519,7 @@ export class Wearing {
    const spread=strap||!arriving?0:smoothstep(ride.position.x,other.reach-70,other.reach-5),[y,z]=rig.tug
    ride.move(seconds,aim,fall,other.skin,this.feet,[y*(1-spread),z*(1-spread)],this.snug,strap?0:this.radius)
    if(!strap&&rig.kind!=='coil'&&clasp.closed<=0)({wall:around,snug:this.snug}=ride.thread(other.skin,rig.girth,seconds))
-   if(spread>0)ring={y:lerp(around?.y??0,0,spread),z:lerp(around?.z??HANG,HANG,spread),radius:OPEN*spread,ahead:spread}
+   if(spread>0)ring={y:lerp(around?.y??0,0,spread),z:lerp(around?.z??this.open.z,this.open.z,spread),radius:this.open.radius*spread,ahead:spread}
    this.pace=clamp(1.65-aim.position.distanceTo(ride.position)/14,.22,1)
   }else{
    this.pace=1
@@ -441,68 +538,69 @@ export class Wearing {
   this.frame=frame
   const wall=this.wall=clasp.closed<1?outline(other.skin,watch.matrix,ring,this.wall,ASIDE*seconds):null
   rig.update(clasp,{seconds,moved,wall,fall:fall.clone().applyQuaternion(watch.quaternion.clone().invert())})
-  this.reach(t,seconds,pivot,mount,arriving)
+  this.reach(t,seconds,mount,arriving)
  }
  /** Put the right hand where it belongs, clear of everything it does not hold. */
- private reach(t:number,seconds:number,pivot:T.Object3D,mount:T.Object3D,arriving:boolean){
+ private reach(t:number,seconds:number,mount:T.Object3D,arriving:boolean){
   const {hand,rig,viewer,score,other}=this,{watch}=rig
   const into=(pose:HandPose,space:T.Matrix4):HandPose=>({
    position:pose.position.clone().applyMatrix4(space),
    quaternion:pose.quaternion.clone().premultiply(new T.Quaternion().setFromRotationMatrix(space)),
    bends:pose.bends
   })
-  // The hand heads for where the wrist is going to be, not for where it is while it turns.
-  const toMount=mount.matrixWorld.clone().invert(),turnedTo=(roll:number)=>toMount.clone().multiply(pivot.matrixWorld).multiply(new T.Matrix4().makeRotationX(roll)).multiply(mount.matrix)
+  // The hand heads for where the wrist is going to be, not for where it is while it turns. Once it holds the clasp it goes along with the wrist.
+  const toMount=mount.matrixWorld.clone().invert(),{roll,raised}=this.stance,lift=raised-viewer.angle
   const come=span(t,...score.come),over=span(t,...score.over),take=span(t,...score.take)
-  const away=into(this.away,toMount.clone().multiply(pivot.matrixWorld)),open=turnedTo(TURNED),level=turnedTo(levelled(viewer)).multiply(watch.matrix)
+  const held=span(t,score.come[1]-.25,score.come[1])*(1-span(t,score.take[0]-.2,score.take[0]+.1))
+  const open=toMount.clone().multiply(viewer.seat(lerp(TURNED,roll,held),lerp(this.raised-viewer.angle,lift,held)))
+  // The wrist turns the watch into the waiting fingers.
+  const caught=span(t,score.take[1]-.25,score.take[1])
+  const level=toMount.clone().multiply(viewer.seat(lerp(levelled(viewer),roll,caught),lift*caught)).multiply(watch.matrix)
+  const away=into(this.away,toMount)
   // A strap that sticks to itself ends up on the far side, and falls back under the wrist from there. The hand lets it go and moves aside, or the turning wrist would catch it.
   const loosened=this.from+1.55+this.rip*.95,parts=rig.kind==='velcro'&&!arriving&&t>loosened
   if(!parts){
    this.parted=this.strap||this.threaded?rig.tail:null
    this.partedTurn=this.strap||this.threaded?rig.tailTurn:0
   }
-  const tail=this.parted,buckle=this.threaded?rig.buckle:null,follow=(which:'catch'|'lip',from:Contact)=>rig.spot(which).point.sub(from.point)
-  // Pivot the hand smoothly around the gripped spot as a strap tail peels or a deployant swings open, clamped to comfortable wrist travel and speed.
-  const smoothTurn=(was:number|null,want:number)=>{
-   if(was===null||seconds<=0)return want
-   const step=lerp(was,want,1-exp(-seconds*10))-was,most=2.4*seconds
-   return was+clamp(step,-most,most)
-  }
-  const followPart=(base:HandPose,by:T.Matrix4,angle:number,pivot0:T.Vector3)=>{
-   const turn=new T.Quaternion().setFromAxisAngle(AXIS_X,angle),pNow=pivot0.clone().applyMatrix4(by)
+  // Once let go, the open band swings by itself.
+  const holds=arriving||t<score.take[0]+.05
+  const tail=this.parted,buckle=this.threaded?rig.buckle:null,follow=(which:'catch'|'lip',from:T.Vector3)=>this.towed[which].to(holds?rig.spot(which).point.sub(from):null,seconds)
+  // The hand turns around what it holds as a strap end peels off or a buckle swings open.
+  const followPart=(part:'tail'|'buckle',base:HandPose,by:T.Matrix4,angle:number,pivot0:T.Vector3)=>{
+   const turn=new T.Quaternion().setFromAxisAngle(AXIS_X,angle),pNow=this.towed[part].to(pivot0.clone().applyMatrix4(by),seconds).clone()
    return {
     pose:{position:base.position.clone().sub(pivot0).applyQuaternion(turn).add(pNow),quaternion:turn.clone().multiply(base.quaternion),bends:base.bends},
     angle
    }
   }
-  const tailAngle=tail?(this.tailAngle=smoothTurn(this.tailAngle,clamp(this.partedTurn*.35,-.45,0))):0
-  const buckleAngle=buckle?(this.buckleAngle=smoothTurn(this.buckleAngle,clamp(rig.buckleTurn*.3,-.35,.25))):0
-  const tailFollowed=tail?followPart(this.first.pose,tail,tailAngle,rig.tailGrip!.point):null
-  const buckleFollowed=buckle?followPart(this.second.pose,buckle,buckleAngle,rig.grip.point):null
-  const first=into(tailFollowed?tailFollowed.pose:{...this.first.pose,position:this.first.pose.position.clone().add(rig.latched?follow('catch',this.first.contacts[0]).clampLength(0,6):V(0,0,0))},open)
-  const second=this.strap||rig.kind==='coil'?first:into(buckleFollowed?buckleFollowed.pose:{...this.second.pose,position:this.second.pose.position.clone().add(follow('lip',this.second.contacts[0]))},open)
-  let pose=rig.kind==='coil'?mixPose(away,into(this.hold.pose,level),take):mixPose(mixPose(away,mixPose(first,second,over),come),into(this.hold.pose,level),take)
-  const fromPivot=new T.Matrix4().extractRotation(toMount.clone().multiply(pivot.matrixWorld))
-  if(parts)pose.position.add(V(60,-60,40).multiplyScalar(span(t,loosened,loosened+.55)*(1-take)).applyMatrix4(fromPivot))
-  // On the way back it clears the wrist gently before taking the Velcro end.
-  if(rig.kind==='velcro'&&arriving)pose.position.add(V(30,-25,28).multiplyScalar(sin(pi*clamp((t-loosened)/.95,0,1))).applyMatrix4(fromPivot))
-  // Swing clear of the wrist between the clasp and the case, and lift a little from the catch to the cover.
-  const arc=sin(pi*take),up=V(0,0,-1).transformDirection(open)
-  pose.position.add(V(45,-50,70).multiplyScalar(arc).applyMatrix4(fromPivot)).addScaledVector(up,(rig.buttons?18:8)*sin(pi*over)*(1-take))
-  // Fingers stay open while approaching, leaving a released strap, or swinging over to the case.
-  const releaseFree=this.strap?span(t,score.back[0]-.05,score.back[0]+.28)*(1-span(t,score.take[1]-.25,score.take[1])):0
-  pose.bends=mixBends(pose.bends,RELAXED,max(sin(pi*come)*.8,arc*.8,releaseFree*.85))
-  // Start from where the last frame ended up, and let go of old detours slowly.
-  const {late}=this
-  let start=pose
-  if(late){
-   const keep=exp(-seconds*7)
-   start={
-    position:pose.position.clone().addScaledVector(late.position,keep),
-    quaternion:new T.Quaternion().slerp(late.quaternion,keep).multiply(pose.quaternion),
-    bends:Object.fromEntries(FINGERS.map(f=>[f,pose.bends[f].map((v,i)=>v+late.bends[f][i]*keep) as Bend])) as Bends
-   }
+  const tailAngle=tail?this.towed.tailTurn.to(V(clamp(this.partedTurn*.35,-.45,0),0,0),seconds).x:0
+  const buckleAngle=buckle?this.towed.buckleTurn.to(V(clamp(rig.buckleTurn*.3,-.35,.25),0,0),seconds).x:0
+  const tailFollowed=tail?followPart('tail',this.first.pose,tail,tailAngle,rig.tailGrip!.point):null
+  const buckleFollowed=buckle?followPart('buckle',this.second.pose,buckle,buckleAngle,rig.grip.point):null
+  if(tailFollowed&&rig.kind==='velcro'){
+   // The free end goes far across the wrist. The forearm swings out to the right, so the strap stays in view.
+   const {pose:held}=tailFollowed,at=rig.tailGrip!.point.clone().applyMatrix4(tail!)
+   const aside=new T.Quaternion().setFromAxisAngle(V(0,0,1).transformDirection(open.clone().invert().multiply(toMount)),ASKEW*span(t,this.from+.2,this.from+1.1))
+   held.position.sub(at).applyQuaternion(aside).add(at)
+   held.quaternion.premultiply(aside)
   }
+  const first=into(tailFollowed?tailFollowed.pose:{...this.first.pose,position:this.first.pose.position.clone().add(rig.latched?follow('catch',this.first.contacts[0].point).clampLength(0,6):V(0,0,0))},open)
+  const second=this.strap||rig.kind==='coil'?first:into(buckleFollowed?buckleFollowed.pose:{...this.second.pose,position:this.second.pose.position.clone().add(follow('lip',this.lip))},open)
+  let pose=rig.kind==='coil'?mixPose(away,into(this.hold.pose,level),take):mixPose(mixPose(away,mixPose(first,second,over),come),into(this.hold.pose,level),take)
+  const seen=new T.Matrix4().extractRotation(toMount)
+  if(parts)pose.position.add(V(50,-45,30).multiplyScalar(span(t,loosened,loosened+.55)*(1-take)).applyMatrix4(seen))
+  // On the way back it clears the wrist gently before taking the Velcro end.
+  if(rig.kind==='velcro'&&arriving)pose.position.add(V(20,-25,28).multiplyScalar(sin(pi*clamp((t-loosened)/.95,0,1))**2).applyMatrix4(seen))
+  // Draw back a little toward the wearer while the wrist turns under it, and lift from the catch to the cover.
+  const arc=sin(pi*take),up=V(0,0,-1).transformDirection(open)
+  pose.position.add((this.strap?V(42,-34,30):V(24,-18,26)).multiplyScalar(arc).applyMatrix4(seen)).addScaledVector(up,(rig.buttons?18:8)*sin(pi*over)*(1-take))
+  // Fingers stay open while approaching, leaving a released strap, or moving over to the case.
+  const releaseFree=this.strap?span(t,score.back[0]-.05,score.back[0]+.28)*(1-span(t,score.take[1]-.25,score.take[1])):0
+  pose.bends=mixBends(pose.bends,READY,max(sin(pi*come)*.8,arc*.55,releaseFree*.7))
+  // Start from where the last frame ended up, and let go of old detours slowly.
+  // Corrections are kept as the wearer sees them, so a turn of the wrist does not swing them round.
+  const facing=mount.getWorldQuaternion(new T.Quaternion()),{late}=this,start=late?corrected(pose,late,facing):pose
   const contacts:Contact[]=[]
   // Fingertips go to their spots from where they are, so nothing snaps when they take hold.
   const press=(list:Contact[],amount:number)=>{
@@ -513,7 +611,7 @@ export class Wearing {
     contacts.push({finger,point:pad.lerp(point.clone().applyMatrix4(watch.matrix),amount),normal,tip})
    }
   }
-  const {from}=this,leaving=1-span(t,score.take[0]-.1,score.take[0]+.05)
+  const {from}=this,leaving=1-span(t,score.take[0]-.2,score.take[0]+.12)
   // Keep the pinched point locked to the strap while turning smoothly with the wrist, avoiding keeper-exit kinks.
   const carried=(list:Contact[],by:T.Matrix4,pivot0:T.Vector3,palmAngle:number)=>{
    const turn=new T.Quaternion().setFromAxisAngle(AXIS_X,palmAngle*1.5)
@@ -522,27 +620,28 @@ export class Wearing {
   }
   if(tail){
    const [free]=buckle?score.over:score.back
-   press(carried(this.first.contacts,tail,rig.tailGrip!.point,tailFollowed!.angle),span(t,score.come[1]-.1,score.come[1])*(1-span(t,free-.1,free+.1)))
+   press(carried(this.first.contacts,tail,rig.tailGrip!.point,tailFollowed!.angle),span(t,score.come[1]-.25,score.come[1])*(1-span(t,free-.25,free+.15)))
    if(buckle)press(carried(this.second.contacts,buckle,rig.grip.point,buckleFollowed!.angle),span(t,score.over[1]-.1,score.over[1])*leaving)
   }
   else if(rig.kind!=='coil'){
-   const pressing=span(t,score.come[1]-.1,score.come[1])
+   const pressing=span(t,score.come[1]-.25,score.come[1])
    if(rig.buttons)press(this.first.contacts,pressing*(1-span(t,score.over[0],score.over[0]+.12)))
-   else if(rig.latched)press([this.touch('thumb','catch')],pressing*(1-span(t,score.come[1]+.12,score.come[1]+.24)))
-   press([this.touch('index','lip'),this.touch('thumb','back')],span(t,from-.1,from)*leaving)
+   else if(rig.latched)press(this.latch,pressing*(1-span(t,score.come[1]+.12,score.come[1]+.24)))
+   press(rig.buttons?edges(rig.grip,rig.spot('lip').point.sub(this.lip)):this.cover,span(t,from-.2,from)*leaving)
   }
-  press(this.hold.contacts,span(t,score.take[1]-.1,score.take[1]))
+  press(this.hold.contacts,span(t,score.take[1]-.25,score.take[1]))
   // Ease into corrections from the fingertip solver without delaying the reach.
   const pinchingTail=tail?(buckle?1-over:1-releaseFree):0
   const freedom=pinchingTail>0?{...FREE,turn:lerp(1,PINCHING.turn,pinchingTail),spare:lerp(1,PINCHING.spare,pinchingTail)}:FREE
   const solved=come>.02?hand.settle(start,new Group([other.skin,...rig.plates]),freedom,contacts,4):start
-  const done=late?mixPose(start,solved,1-exp(-seconds*26)):solved
-  this.late={
-   position:done.position.clone().sub(pose.position),
-   quaternion:done.quaternion.clone().multiply(pose.quaternion.clone().invert()),
-   bends:Object.fromEntries(FINGERS.map(f=>[f,done.bends[f].map((v,i)=>v-pose.bends[f][i]) as Bend])) as Bends
+  // Corrections build up and fade like the movement of a hand with some weight, firmly while it holds something.
+  const grasp=max(held,caught),goal={
+   position:solved.position.clone().sub(pose.position).applyQuaternion(facing),
+   turn:turnOf(solved.quaternion.clone().multiply(pose.quaternion.clone().invert())).applyQuaternion(facing),
+   bends:FINGERS.flatMap(f=>solved.bends[f].map((v,i)=>v-pose.bends[f][i]))
   }
-  hand.apply(into(done,mount.matrixWorld),ELBOW.clone().transformDirection(pivot.matrixWorld))
+  const next=this.late=late?catchUp(late,goal,lerp(FREELY,FIRMLY,grasp),seconds):{...goal,speed:null}
+  hand.apply(into(corrected(pose,next,facing),mount.matrixWorld),ELBOW)
  }
  dispose(){
   const {watch}=this.rig

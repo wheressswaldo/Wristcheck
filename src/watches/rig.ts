@@ -441,6 +441,8 @@ export class BandRig {
  get tug(){return this.drape.tug}
  /** Around the opened band and the case, in millimetres. */
  get girth(){return 2*this.start.y+this.halves.reduce((sum,h)=>sum+h.length,0)+this.pins.reduce((sum,p,i,all)=>i?sum+p.distanceTo(all[i-1]):0,0)}
+ /** How far under the dial the closed clasp lies. */
+ get depth(){return -max(...this.pins.map(p=>p.z))}
 
  private string(half:Half,i:number):Strand{
   const {drape,cover,leather}=this,strap=this.opens

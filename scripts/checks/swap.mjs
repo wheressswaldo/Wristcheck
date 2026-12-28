@@ -13,9 +13,10 @@ export const HIGH=55
 /** How much the right hand must still point upward toward the clasp while working it (cosine from vertical). */
 export const UP=.1
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
+ if(!(sunk<=0))return `The safety catch opens ${sunk.toFixed(0)} mm into the wrist instead of away from it`
  if(!(through<=0))return `Skin breaks through the face by ${through.toFixed(1)} mm during the slide`
  if(!(twist<=TWITCH))return `The case changes its turn rate by ${twist.toFixed(0)}°/s in one frame`
  if(!(behind<=BEHIND))return `The watch is left ${behind.toFixed(0)} mm behind the hand that carries it`
@@ -28,26 +29,30 @@ export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,thro
  if(!(rise<=MOST))return `The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`
 }
 
-/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. Steps the clock itself and draws nothing. */
-export async function measure([id,speed,cm,wait=0,fps=60]){
+/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. A `female` hand can wear it. Steps the clock itself and draws nothing. */
+export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  const {viewer}=window.wristcheck,frame=1000/fps,real=performance.now
- const load=path=>import(path),[{buildWatch},{radii},{WATCHES},swap]=await Promise.all(['watches/index','fit','catalog','swap'].map(f=>load(`/src/${f}.ts`)))
- const {a,b}=radii(cm),next=async()=>(await new Promise(r=>setTimeout(r,wait)),{watch:await buildWatch(id,a,b),entry:WATCHES.find(w=>w.id===id)})
+ const load=path=>import(path),[{buildWatch},{radii},{WATCHES},swap,arms]=await Promise.all(['watches/index','fit','catalog','swap','arm/index'].map(f=>load(`/src/${f}.ts`)))
+ const {a,b}=radii(cm),next=async()=>(await new Promise(r=>setTimeout(r,wait)),{watch:await buildWatch(id,a,b),entry:WATCHES.find(w=>w.id===id)}),look={tone:'#d6a07e',hair:0,outfit:null,cm,female}
  await window.wristcheck.show(id,cm)
+ if(female){
+  await arms.loadArm(look)
+  viewer.show({arm:arms.buildArm({...look,pose:0}),...await next()})
+ }
  viewer.pause()
  swap.setSwapSpeed(speed)
- const done=swap.swapWatch(viewer,next,{tone:'#d6a07e',hair:0,outfit:null,cm})
+ const done=swap.swapWatch(viewer,next,look)
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0}
  let now=performance.now(),before=null,at=null,over=false,rotation=null,turn=null
  performance.now=()=>now
  void done.then(()=>{over=true})
  try{
   while(!over){
    now+=frame
-   const {roll,tilt,pinion}=drive.pose(now)
+   const {roll,tilt,pinion,swing}=drive.pose(now)
    if(viewer.drive){
-    viewer.place(roll,tilt,pinion)
+    viewer.place(roll,tilt,pinion,swing)
     viewer.scene.updateMatrixWorld()
     drive.settle()
    }
@@ -78,6 +83,11 @@ export async function measure([id,speed,cm,wait=0,fps=60]){
    if(drive.time>=score.come[1]&&drive.time<score.take[0]){
     const e=wrist.matrixWorld.elements
     most.up=Math.min(most.up,e[1]/Math.hypot(e[0],e[1],e[2]))
+   }
+   // An open safety catch stands up from the bracelet on its hinge.
+   if(rig.latched&&drive.time>drive.wearing.from&&drive.time<score.take[0]){
+    const catches=rig.watch.getObjectByName('clasp-lock').position,lip=rig.spot('catch').point
+    most.sunk=Math.max(most.sunk,Math.hypot(catches.y,catches.z)-Math.hypot(lip.y,lip.z))
    }
    if(at)most.dash=Math.max(most.dash,place.distanceTo(at)*1000/frame/speed)
    at=place

@@ -217,7 +217,7 @@ function bracelet(root:T.Group,a:number,b:number){
    cover.tile({x:[-9.55,9.55],s:[-14.7,14.65],top:top+.54,low:low+.21,face:MAT.steelSatin,edge:steel,bevel:.28})
    cover.decal(logo(),9,9,-8.57,top+.54)
    cover.done()
-   const lock=space.piece('clasp-lock',6,14.7,top+.64,1.85)
+   const lock=space.piece('clasp-lock',6,14.7,top+.64,-1.85)
    for(const x of [-9.5,7.9])lock.tile({x:[x,x+1.6],s:[-.7,14.7],top:top+1.12,low:top+.57,face:steel})
    for(const [u,v] of [[-.7,4.68],[10.66,14.7]])lock.tile({x:[-7.9,7.9],s:[u,v],top:top+1.12,low:top+.57,face:MAT.steelSatin})
    lock.done()

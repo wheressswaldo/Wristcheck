@@ -177,7 +177,7 @@ export const oysterlock=(polished:boolean):ClaspStyle=>({half:16.7,build(space){
  for(const side of [-1,1])cover.tile({x:side<0?[-w+.65,-3]:[3,w-.65],s:[joint-.5,joint+.4],top:top+.16,low,face:satin,edge:polish,bevel:.1})
  cover.tile({x:[-w+.65,w-.65],s:[joint+.35,end-1.6],top:top+.16,low,face:satin,edge:polish,bevel:.14})
  cover.done()
- const lock=space.piece('clasp-lock',6,end,top,1.9),step=13.3
+ const lock=space.piece('clasp-lock',6,end,top,-1.9),step=13.3
  // The flip-lock catch wraps over the cover's nose with thin outer cheeks.
  for(const side of [-1,1])lock.tile({x:side<0?[-w,-w+.6]:[w-.6,w],s:[joint+.06,end],top:top+.5,low,face:satin,edge:polish,bevel:.14})
  for(const side of [-1,1])lock.tile({x:side<0?[-w+.55,-c]:[c,w-.55],s:[joint+.06,end],top:top+.5,low:top+.22,face:satin,edge:polish,bevel:.16})
@@ -210,7 +210,7 @@ export const oysterclasp:ClaspStyle={half:14.3,build(space){
 
 /** Rolex Crownclasp: nothing shows but a coronet on one of the centre links. */
 export const crownclasp=(alloy:Alloy):ClaspStyle=>({half:0,build(space){
- const cover=space.piece('clasp-lock',6,3,space.top,.6)
+ const cover=space.piece('clasp-lock',6,3,space.top,-.6)
  appliedCoronet(cover.mount(.1,space.top+.02),1.72,metal(alloy,'polish'))
  cover.done()
  fold(space,[0,0],[-23,-.4],[0,-.8])
@@ -229,7 +229,7 @@ export const tudorClasp:ClaspStyle={half:14.8,build(space){
  const cover=space.piece('clasp-cover',12,-end,top,-1.5)
  cover.tile({x:[-w,w],s:[x=>-end-1.4+1.4*T.MathUtils.smoothstep(abs(x),w*.35,w),joint-.06],top:top+.62,low,face:satin,edge:polish,bevel:.24})
  cover.done()
- const lock=space.piece('clasp-lock',6,end,top,1.9)
+ const lock=space.piece('clasp-lock',6,end,top,-1.9)
  lock.tile({x:[-w,w],s:[joint+.06,end],top:top+.62,low,face:satin,edge:polish,bevel:.24})
  lock.decal(shield(),5,5.6,joint+.3,top+.62)
  lock.done()
@@ -245,7 +245,7 @@ export const seikoClasp:ClaspStyle={half:17,build(space){
  cover.tile({x:[-w,w],s:[-end,end-.5],top:top+.55,low,face:satin,edge:polish,bevel:.22})
  cover.pushers(8.4,(top+low)/2+.05,w+.1,[.8,4.6,1.5],polish)
  cover.done()
- const lock=space.piece('clasp-lock',6,end,top+.6,1.9)
+ const lock=space.piece('clasp-lock',6,end,top+.6,-1.9)
  lock.tile({x:[-w-.05,w+.05],s:[x=>joint+1.5*T.MathUtils.smoothstep(abs(x),w*.55,w),end],top:top+1.35,low:top+.6,face:satin,edge:polish,bevel:.24})
  lock.decal(seikoStamp(),11,4,11.6,top+1.35)
  lock.done()

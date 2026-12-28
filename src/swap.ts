@@ -5,7 +5,7 @@ import {buildArm,loadArm} from './arm/index.ts'
 import type {Arm,ArmSpec} from './arm/index.ts'
 import {discard} from './viewer.ts'
 import type {Drive,Viewer} from './viewer.ts'
-import {OtherHand,Wearing} from './wearing.ts'
+import {OtherHand,Wearing,ZOOM} from './wearing.ts'
 
 // Changing watches the way people do it. The wrist turns over, the other hand
 // opens the clasp, takes the watch by its case and works it off over the
@@ -18,7 +18,6 @@ export interface Loaded {watch:T.Object3D;entry:WatchEntry}
 export type Load=()=>Promise<Loaded>
 
 const {smootherstep,lerp,clamp}=T.MathUtils
-const ZOOM=.74
 /** The hands stay out of the picture for at least this many seconds, as they would to put one watch down and pick up the next. */
 const BEAT=.3
 /** Target wall-clock seconds for each half (taking off or putting on) at 1× speed, so every watch feels equally paced. */
@@ -123,8 +122,8 @@ class Swap implements Drive {
   this.advance(this.passed)
   // At a higher speed everything still takes the small steps it takes at normal speed. Only the last one is drawn.
   for(let i=1;i<steps&&!this.loading&&!this.stopped;i++){
-   const {roll,tilt,pinion}=this.view()
-   this.viewer.place(roll,tilt,pinion)
+   const {roll,tilt,pinion,swing}=this.view()
+   this.viewer.place(roll,tilt,pinion,swing)
    this.viewer.scene.updateMatrixWorld()
    this.settle()
    this.advance(this.passed)
@@ -152,6 +151,7 @@ class Swap implements Drive {
   if(!wearing)return {...from,pinion:viewer.pinion}
   const away=smootherstep(time,0,.7),{top}=this
   return {
+   swing:wearing.swing(time),
    roll:wearing.roll(time,from.roll,this.arriving)+(this.arriving?this.drift*smootherstep(time,top-.6,top):0),
    tilt:lerp(from.tilt,viewer.preset.tilt,away),
    zoom:lerp(from.zoom,ZOOM,away),

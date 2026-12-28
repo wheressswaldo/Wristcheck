@@ -223,7 +223,7 @@ For a band that fastens, the swap animation needs these parts:
 
 - Groups `band-12` and `band-6`, each with its `BandPath` in `userData.path`. `band-6` is modelled like `band-12` and turned 180° about Z.
 - A `station` attribute on every vertex: millimetres along the path, constant within a link, by row on a strap and 0 on an end link. The builders write it.
-- A group `clasp` whose moving children are named `clasp-cover`, `clasp-lock`, `clasp-link`, `clasp-base`, `clasp-blade` or `buckle-pin`. Each has its origin on its hinge and turns about X. `userData.open` is the open angle and `userData.half` is the side it stays on.
+- A group `clasp` whose moving children are named `clasp-cover`, `clasp-lock`, `clasp-link`, `clasp-base`, `clasp-blade` or `buckle-pin`. Each has its origin on its hinge and turns about X. `userData.open` is the open angle, negative for a catch on the 6 o'clock side so that it lifts away from the wrist, and `userData.half` is the side it stays on.
 - Release buttons are meshes named `pusher`, with `userData.side` as -1 or 1. They push in along X.
 - `clasp.userData.fold` lists the pins of the folding blades from the 12 o'clock side to the 6 o'clock side, in the closed position. Two blades fold under a cover. A clasp that parts in the middle has a centre plate, which also carries `clasp-base`, and a blade at each end. The animation draws the blades.
 - A strap with a pin buckle has no `fold`. Its buckle, pin and keepers sit on the 12 o'clock half and the holes on the 6 o'clock half.

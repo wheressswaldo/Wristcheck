@@ -67,7 +67,8 @@ const handOf=(part:T.Object3D,name?:HandName):Hand=>({name,part,size:new T.Box3(
 
 /** Takes over the wrist for a while, one frame at a time. */
 export interface Drive {
- pose(now:number):{roll:number;tilt:number;zoom:number;pinion:number}
+ /** `swing` raises the hand in the picture, by an angle on top of the one the arm lies at. */
+ pose(now:number):{roll:number;tilt:number;zoom:number;pinion:number;swing?:number}
  /** Runs after the arm and the watch have their place, before the frame is drawn. */
  settle():void
 }
@@ -361,8 +362,15 @@ export class Viewer {
  /** Height of the hands above the caseback. */
  get pinion(){return this.entry?.pinionHeight??0}
  private get portrait(){return this.camera.aspect<.9}
- private get angle(){return this.preset.angle+(this.portrait?.18:0)}
+ /** The angle that the arm lies at in the picture. */
+ get angle(){return this.preset.angle+(this.portrait?.18:0)}
  private get frameHeight(){return Math.max(this.preset.height,this.preset.width/this.camera.aspect)}
+
+ /** How much of the picture lies below the wrist, in mm at the zoom of 1. */
+ get below(){
+  const {top,bottom}=this.inset
+  return this.frameHeight*(.5+bottom/Math.max(1,innerHeight-top-bottom))
+ }
 
  /** Frame the free part of the window and let the picture run on under the controls. Shifts are in drawn pixels. */
  private aim(x=0,y=0){
@@ -389,28 +397,37 @@ export class Viewer {
  private arrange(){
   const {camera}=this
   this.aim()
-  const {roll,tilt,zoom,pinion}=this.drive?.pose(performance.now())
-   ??{roll:this.playing?this.playRoll():this.roll,tilt:this.tilt,zoom:this.zoom,pinion:this.pinion}
+  const {roll,tilt,zoom,pinion,swing}=this.drive?.pose(performance.now())
+   ??{swing:0,roll:this.playing?this.playRoll():this.roll,tilt:this.tilt,zoom:this.zoom,pinion:this.pinion}
   camera.position.z=this.frameHeight/zoom/.48
   // Keep the near plane proportional to viewing distance so flush bezel/dial details don't Z-fight when zoomed out.
   camera.near=Math.max(10,camera.position.z*.2)
   camera.far=camera.position.z+2600
   camera.updateProjectionMatrix()
-  this.place(roll,tilt,pinion)
+  this.place(roll,tilt,pinion,swing)
   updateBackdrop(innerWidth/innerHeight,roll,tilt,zoom)
   this.scene.updateMatrixWorld()
   this.arm?.frame(camera)
   this.drive?.settle()
  }
  /** Pose the arm. The dial is centred at rest, and the middle of the wrist once it has turned. */
- place(roll:number,tilt:number,pinion:number){
-  const {pivot,wrist,arm}=this,depth=arm?.depth??0,height=depth+pinion
-  pivot.rotation.set(0,tilt,this.angle,'ZYX')
+ place(roll:number,tilt:number,pinion:number,swing=0){
+  const {pivot,wrist,arm}=this,height=(arm?.depth??0)+pinion
+  this.placed={tilt,pinion}
+  pivot.rotation.set(0,tilt,this.angle+swing,'ZYX')
   wrist.rotation.x=roll
   arm?.turn(roll)
   const dial=SCRATCH_DIAL.set(0,0,height).applyEuler(wrist.rotation).applyEuler(pivot.rotation)
   const away=turned(roll)
   pivot.position.set(-dial.x*(1-away),-dial.y*(1-away),T.MathUtils.lerp(-dial.z,-height,away))
+ }
+ private placed={tilt:0,pinion:0}
+ /** Where the watch would sit if the wrist were turned and raised like this. */
+ seat(roll:number,swing:number){
+  const {tilt,pinion}=this.placed,{z}=this.mount.position,height=z+pinion,away=turned(roll)
+  const turn=new T.Matrix4().makeRotationFromEuler(new T.Euler(0,tilt,this.angle+swing,'ZYX')).multiply(new T.Matrix4().makeRotationX(roll))
+  const dial=new T.Vector3(0,0,height).applyMatrix4(turn),axis=new T.Vector3(0,0,z).applyMatrix4(turn)
+  return turn.setPosition(axis.x-dial.x*(1-away),axis.y-dial.y*(1-away),axis.z+T.MathUtils.lerp(-dial.z,-height,away))
  }
  private playRoll(){
   const phase=(performance.now()-this.playFrom)/1000/PLAY_SECONDS*2*Math.PI

@@ -5,11 +5,11 @@ import {fault,measure} from '../scripts/checks/swap.mjs'
 // rises faster than hands and gravity can move it, both in the room and against its case.
 // It also fails when a watch gets stuck: when the hand that carries it leaves it behind, or slows down for it and seems to freeze.
 // And it fails when the hand that changes the watch is missing from the picture, jumps, or bends its wrist further to a side than a wrist can go, or when the band passes through the wrist or stands up stiffly instead of hanging.
-// ONLY=rolex-day-date-40 checks one watch, SPEED=3 runs the animation three times as fast, CM=14 sets the wrist and VIEW=390x844 the window. WAIT=3000 makes every watch load for three seconds.
+// ONLY=rolex-day-date-40 checks one watch, or several with commas between them, SPEED=3 runs the animation three times as fast, CM=14 sets the wrist, FEMALE=1 puts it on a woman's hand and VIEW=390x844 the window. WAIT=3000 makes every watch load for three seconds.
 // A narrow window turns the hands around sooner, since the watch is out of it sooner. So every watch is tried in a wide one and on a phone.
 const PAGES=4
 // FPS=144 checks high refresh displays without speeding up the motion.
-const {ONLY,SPEED=1,CM=17.145,WAIT=0,FPS=60,VIEW='320x200,440x764'}=process.env
+const {ONLY,FEMALE,SPEED=1,CM=FEMALE?15.24:17.145,WAIT=0,FPS=60,VIEW='320x200,440x764'}=process.env
 if(!Number.isFinite(+FPS)||+FPS<=0)throw Error('FPS must be positive')
 const views=VIEW.split(',').map(v=>v.split('x').map(Number))
 const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'})
@@ -25,7 +25,7 @@ try{
   await page.waitForFunction(()=>window.wristcheck?.viewer.watchModel,null,{timeout:120000})
   return page
  }
- const first=await open(),ids=ONLY?[ONLY]:await first.evaluate(async()=>{
+ const first=await open(),ids=ONLY?ONLY.split(','):await first.evaluate(async()=>{
   const path='/src/catalog.ts'
   return (await import(path)).WATCHES.map(w=>w.id)
  })
@@ -35,7 +35,7 @@ try{
   await Promise.all(pages.map(async page=>{
    await page.setViewportSize({width,height})
    for(let id=left.shift();id;id=left.shift()){
-    const found=await page.evaluate(measure,[id,+SPEED,+CM,+WAIT,+FPS]),{off,on,behind,slow,bent,dash,inside,high,up}=found,bad=fault(found)
+    const found=await page.evaluate(measure,[id,+SPEED,+CM,+WAIT,+FPS,!!FEMALE]),{off,on,behind,slow,bent,dash,inside,high,up}=found,bad=fault(found)
     if(bad)failed++
     console.log(bad?'FAIL':'ok  ',id.padEnd(26),`${width}x${height}`.padEnd(9),`off ${off.toFixed(0)} mm/s, on ${on.toFixed(0)} mm/s, behind ${behind.toFixed(0)} mm, held up ${slow.toFixed(1)} s, wrist ${bent.toFixed(0)}°, hand ${dash.toFixed(0)} mm/s, up ${up.toFixed(2)}, ${inside.toFixed(1)} mm into the wrist, ${high.toFixed(0)} mm high`,bad??'')
    }
