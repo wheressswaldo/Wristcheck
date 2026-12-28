@@ -1,0 +1,35 @@
+{
+ "reference": "RA-AA0003R39B",
+ "size": {
+  "width": 41.8,
+  "length": 46.8,
+  "height": 12.8
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  22,
+  18.5
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "source": "https://www.orientwatchusa.com/products/ra-aa0003r39b"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0026/4978/4385/files/kamasu-6027575.png?v=1787002521",
+  "face": 14.4,
+  "x": 766.5,
+  "y": 465.5,
+  "scale": 16.58,
+  "seconds": 216.3
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "9 o'clock side, 22 mm above",
+   "upTo": 1.15,
+   "why": "Orient's studio photo is shot from slightly below, shifting the lower lug tips down to 24.1 mm below the pinion and pulling the upper lug tips in to 21.3 mm above it (22 mm above is already past the upper lug onto the 22 mm bracelet); the symmetric model uses the published 46.8 mm lug-to-lug."
+  }
+ ]
+}
