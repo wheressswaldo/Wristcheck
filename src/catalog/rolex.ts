@@ -38,24 +38,6 @@ export const rolex: WatchEntry[] = [
   beatRate: 28800
  },
  {
-  id: 'rolex-submariner-16610',
-  model: 'submariner',
-  brand: 'Rolex',
-  type: 'Diver',
-  name: 'Submariner Date 16610',
-  label: 'Submariner Date · 40 mm · Five-digit',
-  title: 'Rolex Submariner Date 16610',
-  caption: 'Submariner Date',
-  price: 2500,
-  reference: '16610',
-  size: '40 mm',
-  material: '904L stainless steel',
-  metal: 'steel',
-  case: [40, 47.5, 13],
-  pinionHeight: 11.75,
-  beatRate: 28800
- },
- {
   id: 'rolex-explorer-36',
   model: 'explorer',
   brand: 'Rolex',
