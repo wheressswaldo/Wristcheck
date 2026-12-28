@@ -36,5 +36,23 @@ export const hamilton: WatchEntry[] = [
   case: [38, 47, 11],
   pinionHeight: 9.6,
   beatRate: 21600
+ },
+ {
+  id: 'hamilton-khaki-field-murph-42',
+  model: 'murph',
+  brand: 'Hamilton',
+  type: 'Field',
+  name: 'Khaki Field Murph Auto',
+  label: 'Khaki Field Murph Auto · 42 mm',
+  title: 'Hamilton Khaki Field Murph',
+  caption: 'Murph',
+  price: 1095,
+  reference: 'H70605731',
+  size: '42 mm',
+  material: 'Steel · Leather strap',
+  metal: 'steel',
+  case: [42, 52, 11],
+  pinionHeight: 9.55,
+  beatRate: 21600
  }
 ]

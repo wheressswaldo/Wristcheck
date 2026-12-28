@@ -1,0 +1,38 @@
+{
+ "reference": "H70605731",
+ "size": {
+  "width": 42,
+  "length": 52,
+  "height": 11
+ },
+ "band": [
+  22,
+  20
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://teddybaldassarre.com/products/khaki-field-murph-auto-with-standard-packaging"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0951/3720/2517/files/image_a6296f75-d6c0-4dcc-a42a-0dacc1e48a3a.jpg?v=1758637067",
+  "face": 16.0,
+  "seconds": 221.5,
+  "x": 945.8,
+  "y": 927.0,
+  "scale": 23.715
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "y -19.6",
+   "upTo": 6.6,
+   "why": "Official photos (wn_0.jpg and Teddy Baldassarre lug macro) show a crescent of about 6 mm² between the straight leather strap end and the round 42 mm case beside each lug."
+  },
+  {
+   "check": "small hand",
+   "near": "x -9.0, y 2.5",
+   "upTo": 0,
+   "why": "A slotted screw on the Caliber H-10 movement visible through the sapphire exhibition caseback. No subdial here."
+  }
+ ]
+}
