@@ -1,6 +1,6 @@
 import './style.css'
 import {buildArm,loadArm} from './arm/index.ts'
-import {HAIR,NAILS,OUTFITS,TONES} from './arm/outfits.ts'
+import {HAIR,NAILS,outfitsFor,TONES} from './arm/outfits.ts'
 import type {Outfit} from './arm/index.ts'
 import type {WatchEntry} from './catalog.ts'
 import {HANDS,POSED_READING} from './clock.ts'
@@ -57,7 +57,7 @@ try{
 // What is on the wrist
 let ready=false
 function outfit():Outfit{
- const {kind,cloth}=OUTFITS[settings.outfit]
+ const {kind,cloth}=outfitsFor(settings.female)[settings.outfit]
  return kind&&{kind,color:cloth[settings.color].color}
 }
 function armChoices(){
@@ -182,8 +182,6 @@ async function redraw(changes:Parameters<typeof save>[0]){
   showNails(lastArm.nails)
   showTone(lastArm.tone)
   showHair(lastArm.hair)
-  showOutfit(lastArm.outfit)
-  showCloth()
   say('Couldn’t load the arm or sleeve. Check your connection and try again.',5)
   return
  }
@@ -197,7 +195,7 @@ const layout=setupLayout(viewer,()=>list.reveal(),()=>scenes.reveal(),()=>list.c
 const views=setupViews(viewer,settle)
 setupGestures(canvas,viewer,()=>{void settle();views.release()},()=>void views.show('front'))
 let measuring=0
-setupTape(()=>{
+const drawTape=setupTape(()=>{
  describeWatch()
  // One refit a frame, however fast the tape runs.
  measuring||=requestAnimationFrame(async()=>{
@@ -215,23 +213,28 @@ const showType=choices('#arm-type',[{name:'Male'},{name:'Female'}],Number(settin
 })
 function showArmOptions(){
  showType(Number(settings.female))
+ drawTape()
+ describeWatch()
+ showOutfits()
  $('#hair-label').hidden=$('#hair').hidden=settings.female
  $('#nails-label').hidden=$('#nails').hidden=!settings.female
 }
 showArmOptions()
 function showCloth(){
- const {cloth}=OUTFITS[settings.outfit]
+ const {cloth}=outfitsFor(settings.female)[settings.outfit]
  $('#cloth').hidden=!cloth.length
  choices('#colors',cloth.map(({name,color,swatch=color})=>({name,swatch})),settings.color,color=>void redraw({color}))
 }
-const showOutfit=choices('#outfits',OUTFITS,settings.outfit,index=>{
- // Keep the colour when the new sleeve comes in it too.
- const name=OUTFITS[settings.outfit].cloth[settings.color]?.name
- const color=Math.max(0,OUTFITS[index].cloth.findIndex(c=>c.name===name))
- void redraw({outfit:index,color})
+function showOutfits(){
+ const outfits=outfitsFor(settings.female)
+ choices('#outfits',outfits,settings.outfit,index=>{
+  const name=outfits[settings.outfit].cloth[settings.color]?.name
+  const color=Math.max(0,outfits[index].cloth.findIndex(c=>c.name===name))
+  void redraw({outfit:index,color})
+  showCloth()
+ })
  showCloth()
-})
-showCloth()
+}
 
 // Scenes
 const themeColor=document.querySelector<HTMLMetaElement>('meta[name=theme-color]')

@@ -1,6 +1,6 @@
 /** Everything about the wearer that can be chosen. The interface draws these lists as they are. */
 export interface Cloth {name:string;color:string;swatch?:string}
-export interface OutfitChoice {name:string;kind:'knit'|'layered'|'shirt'|null;cloth:Cloth[]}
+export interface OutfitChoice {name:string;kind:'knit'|'layered'|'shirt'|'rib'|'satin'|null;cloth:Cloth[]}
 
 const KNITS:Cloth[]=[
  {name:'Black',color:'#17181b',swatch:'#202226'},
@@ -20,6 +20,19 @@ export const OUTFITS:OutfitChoice[]=[
  {name:'Dress shirt',kind:'shirt',cloth:SHIRTS},
  {name:'Bare arm',kind:null,cloth:[]}
 ]
+const FEMALE_OUTFITS:OutfitChoice[]=[
+ OUTFITS[0],
+ {name:'Rib knit',kind:'rib',cloth:KNITS},
+ {name:'Satin',kind:'satin',cloth:[
+  {name:'Pearl',color:'#eee2d2'},
+  {name:'Rose',color:'#ce9d9c'},
+  {name:'Sage',color:'#95a697'},
+  {name:'Wine',color:'#652339'},
+  {name:'Black',color:'#17181b'}
+ ]},
+ OUTFITS[3]
+]
+export const outfitsFor=(female:boolean)=>female?FEMALE_OUTFITS:OUTFITS
 export const TONES:Cloth[]=['#ffe0cc','#efbf9f','#d6a07e','#ad7053','#78462c','#4b2b21']
  .map((color,i)=>({name:'Skin tone '+(i+1),color}))
 /** Arm hair, in the order of the `hair` number that buildArm takes. */

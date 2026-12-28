@@ -1,5 +1,5 @@
 import {$,$$,el,press} from './dom.ts'
-import {MAX_CM,MIN_CM,save,settings} from './settings.ts'
+import {save,settings,wristRange} from './settings.ts'
 
 const CM_PER_INCH=2.54,TICK=10
 // Ten ticks to a numbered mark: a centimetre, or half an inch.
@@ -19,9 +19,10 @@ export function setupTape(move:()=>void){
  const units=$$<HTMLButtonElement>('#units button')
  let first=0,last=0,wanted=-1
 
+ let range=wristRange(settings.female)
  const unit=()=>UNITS[settings.unit]
  const toTick=(cm:number)=>Math.min(last,Math.max(first,Math.round(cm*unit().perCm/unit().step)))-first
- const toCm=(tick:number)=>Math.min(MAX_CM,Math.max(MIN_CM,(first+tick)*unit().step/unit().perCm))
+ const toCm=(tick:number)=>Math.min(range.max,Math.max(range.min,(first+tick)*unit().step/unit().perCm))
 
  function read(){
   reading.textContent=measureText(settings.cm)
@@ -40,9 +41,10 @@ export function setupTape(move:()=>void){
   move()
  }
  function draw(){
+  range=wristRange(settings.female)
   const {step,perCm,digits}=unit()
-  first=Math.ceil(MIN_CM*perCm/step-1e-6)
-  last=Math.floor(MAX_CM*perCm/step+1e-6)
+  first=Math.ceil(range.min*perCm/step-1e-6)
+  last=Math.floor(range.max*perCm/step+1e-6)
   slider.max=String(last-first)
   scale.style.setProperty('--steps',String(last-first))
   scale.replaceChildren(...Array.from({length:last-first+1},(_,i)=>{
@@ -101,4 +103,5 @@ export function setupTape(move:()=>void){
  // The tape has no width while its panel is hidden, so line it up when it appears.
  new ResizeObserver(align).observe(scroller)
  draw()
+ return draw
 }
