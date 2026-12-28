@@ -49,8 +49,8 @@ const REHAUT_OUT=16.34
 const DIAL_Z=10.65
 const CRYSTAL_Z=14.32
 const TOTAL_H=14.50
-const BAR_Y=22.8
-const BAR_Z=5.4
+const BAR_Y=23.1
+const BAR_Z=4.65
 
 // Draw Hublot's iconic slanted serifed H mark centered at (cx, cy) with given height h.
 function drawHublotH(c:CanvasRenderingContext2D,cx:number,cy:number,h:number,color:string){
@@ -72,18 +72,23 @@ function drawHublotH(c:CanvasRenderingContext2D,cx:number,cy:number,h:number,col
  c.restore()
 }
 
-// 3D titanium H-screw head at local origin (top face at z=0, protruding slightly to +z).
+// 3D machined titanium Hublot H-screw head at local origin (sits flush from z=0 to +0.07 mm).
 function buildHScrew(parent:T.Object3D,x:number,y:number,z:number,r:number,angle=0){
  const g=groupAt(parent,x,y,z,angle)
- // Dark counterbore recess
- coin(g,MAT.darkVoid,r*1.08,-.12,.14)
- // Bright brushed titanium cylindrical head with subtle top bevel
- put(g,polar([[0,.16],[r*.84,.16],[r,.06],[r,-.10],[0,-.10]],0,0,32),rhodiumMarker)
- // Crisp recessed H-slot (two vertical bars + horizontal crossbar)
- const bw=r*.22,bh=r*1.04,sep=r*.42
- box(g,MAT.darkVoid,-sep,0,.14,bw,bh,.07,.01)
- box(g,MAT.darkVoid,sep,0,.14,bw,bh,.07,.01)
- box(g,MAT.darkVoid,0,0,.14,sep*2,r*.20,.07,.01)
+ // Recessed dark counterbore rim
+ coin(g,MAT.darkVoid,r*1.08,-.10,.13)
+ // Authentic Hublot split-slot head: two semicircular titanium D-halves joined by a central bridge
+ const bv=Math.min(.02,r*.04)
+ const r0=r-bv,w=r*.17+bv,b=r*.24-bv
+ const a0=Math.asin(w/r0),xr=r0*cos(a0)
+ const head=new T.Shape()
+ head.absarc(0,0,r0,a0,pi-a0,false)
+ head.lineTo(-b,w);head.lineTo(-b,-w);head.lineTo(-xr,-w)
+ head.absarc(0,0,r0,pi+a0,tau-a0,false)
+ head.lineTo(b,-w);head.lineTo(b,w);head.closePath()
+ put(g,new T.ExtrudeGeometry(head,{
+  depth:.05,bevelEnabled:true,bevelThickness:.02,bevelSize:bv,bevelSegments:2
+ }),soft)
 }
 
 /* ---------- Carbon-Fiber Dial & Chapter Ring ---------- */
@@ -394,120 +399,147 @@ function buildCase(root:T.Group){
   put(root,new T.ExtrudeGeometry(earShape,{
    depth:6.70,bevelEnabled:true,bevelThickness:.36,bevelSize:.32,bevelSegments:3
   }),resinMat,0,0,4.15)
-  // Two small titanium screws on each lateral ear (visible on front & angled views)
+  // Two small titanium screws on each lateral ear (flush on the 11.21 mm resin ear top)
   for(const sy of [-1,1]){
-   const sxPos=sx*21.85,syPos=sy*5.35
-   coin(root,MAT.darkVoid,.68,11.12,.08,sxPos,syPos)
-   coin(root,rhodiumMarker,.58,11.14,.12,sxPos,syPos)
-   box(root,MAT.darkVoid,sxPos,syPos,11.27,.82,.14,.04)
+   buildHScrew(root,sx*21.85,sy*5.35,11.19,.54,0)
   }
  }
 
- // Hooded integrated lugs (12h and 6h, spanning y = ±27.0 mm)
- // Outer angled steel lug wings + central horizontally-brushed strap-hood block with 2 H-screws
+ // Two-plane faceted hooded integrated lugs (12h and 6h, spanning y = ±27.0 mm)
+ // Flat upper deck out to y = 22.3 mm, crisp fold sloping down to y = 27.0 mm (clearing the 23.4 mm strap on 13–22 cm wrists)
+ const HOOD_Y0=18.4,HOOD_BEND=22.3,HOOD_END=27.0
+ const HOOD_Z0=11.00,HOOD_Z1=10.92,HOOD_Z2=8.45
+ const hoodTop=(y:number)=>y<=HOOD_BEND
+  ?lerp(HOOD_Z0,HOOD_Z1,(y-HOOD_Y0)/(HOOD_BEND-HOOD_Y0))
+  :lerp(HOOD_Z1,HOOD_Z2,(y-HOOD_BEND)/(HOOD_END-HOOD_BEND))
+ const hoodTilt=Math.atan2(HOOD_Z1-HOOD_Z2,HOOD_END-HOOD_BEND)
+ const bw=.72,bh=1.05,topDrop=.10
+ const rearWing:[number,number,number,number,number][]=[
+  [10.0,14.8,19.15,10.94,3.25],
+  [14.0,12.2,16.95,10.94,3.25],
+  [18.0,9.56,14.65,10.94,3.25],
+  [20.2,9.56,13.75,10.92,4.60],
+  [21.4,9.56,13.32,10.91,6.10],
+  [HOOD_BEND,9.56,13.05,10.90,6.55]
+ ]
+ const frontWing:[number,number,number,number,number][]=[
+  [HOOD_BEND,9.56,13.05,10.90,6.55],
+  [24.7,9.56,12.72,9.65,6.25],
+  [26.85,9.56,12.55,8.45,5.95]
+ ]
+
  for(const sy of [-1,1]){
-  // Stepped outer steel lug wings (left & right of the central strap hood)
+  // Flanking steel lug wings (split at y = 22.3 mm for crisp two-plane facet shading)
   for(const sx of [-1,1]){
-   const wingStations:[number,number,number,number,number][]=[
-    // [y, x_inner, x_outer, z_top, z_bot] — x_inner stays strictly outside dial & bezel inner wall (r >= 17.0)!
-    [10.0,14.8,19.15,10.95,3.20],
-    [13.5,12.2,16.90,10.85,3.10],
-    [17.5,9.7,14.50,10.50,2.85],
-    [21.0,9.7,13.20,9.65,2.55],
-    [24.5,9.7,12.68,8.55,2.30],
-    [26.95,9.7,12.55,7.80,2.30]
-   ]
-   const ny=wingStations.length-1
-   // Top satin surface
-   const topG=grid(8,ny,(u,v)=>{
-    const [y,xi,xo,zt]=wingStations[Math.round(v*ny)]
-    const x=lerp(xi,xo-.65,u)
-    return [sx*x,sy*y,zt-u*.18]
-   })
-   // Ensure upward normal
-   ensureFacing(topG,[0,0,1])
-   put(root,topG,satin)
+   for(const span of [rearWing,frontWing]){
+    const ny=span.length-1
+    const topG=grid(6,ny,(u,v)=>{
+     const [y,xi,xo,zt]=span[Math.round(v*ny)]
+     return [sx*lerp(xi,xo-bw,u),sy*y,zt-u*topDrop]
+    })
+    ensureFacing(topG,[0,0,1])
+    put(root,topG,satin)
 
-   // Wide gleaming polished outer chamfer along the lug flank
-   const chamG=grid(6,ny,(u,v)=>{
-    const [y,,xo,zt]=wingStations[Math.round(v*ny)]
-    return [sx*lerp(xo-.65,xo,u),sy*y,lerp(zt-.18,zt-1.25,u)]
-   })
-   ensureFacing(chamG,[sx*.6,sy*.2,.7])
-   put(root,chamG,steel)
+    const chamG=grid(4,ny,(u,v)=>{
+     const [y,,xo,zt]=span[Math.round(v*ny)]
+     return [sx*lerp(xo-bw,xo,u),sy*y,lerp(zt-topDrop,zt-bh,u)]
+    })
+    ensureFacing(chamG,[sx*.65,sy*.15,.72])
+    put(root,chamG,steel)
 
-   // Brushed vertical outer flank
-   const flkG=grid(4,ny,(u,v)=>{
-    const [y,,xo,zt,zb]=wingStations[Math.round(v*ny)]
-    return [sx*xo,sy*y,lerp(zt-1.25,zb,u)]
-   })
-   ensureFacing(flkG,[sx,sy*.2,0])
-   put(root,flkG,satin)
+    const flkG=grid(4,ny,(u,v)=>{
+     const [y,,xo,zt,zb]=span[Math.round(v*ny)]
+     return [sx*xo,sy*y,lerp(zt-bh,zb,u)]
+    })
+    ensureFacing(flkG,[sx,sy*.2,0])
+    put(root,flkG,satin)
 
-   // Underside of outer lug wing
-   const botG=grid(6,ny,(u,v)=>{
-    const [y,xi,xo,,zb]=wingStations[Math.round(v*ny)]
-    return [sx*lerp(xi,xo,u),sy*y,zb]
-   })
-   ensureFacing(botG,[0,0,-1])
-   put(root,botG,soft)
+    const botG=grid(4,ny,(u,v)=>{
+     const [y,xi,xo,,zb]=span[Math.round(v*ny)]
+     return [sx*lerp(xi,xo,u),sy*y,zb]
+    })
+    ensureFacing(botG,[0,0,-1])
+    put(root,botG,soft)
 
-   // Inner step wall next to center block
-   const inG=grid(4,ny,(u,v)=>{
-    const [y,xi,,zt,zb]=wingStations[Math.round(v*ny)]
-    return [sx*xi,sy*y,lerp(zt,zb,u)]
-   })
-   ensureFacing(inG,[-sx,0,0])
-   put(root,inG,steel)
+    const inG=grid(4,ny,(u,v)=>{
+     const [y,xi,,zt,zb]=span[Math.round(v*ny)]
+     return [sx*xi,sy*y,lerp(zt,zb,u)]
+    })
+    ensureFacing(inG,[-sx,0,0])
+    put(root,inG,steel)
+   }
 
-   // End cap at tip y = 26.95
-   const [,xi,xo,zt,zb]=wingStations[ny]
-   const cap=grid(6,4,(u,v)=>[sx*lerp(xi,xo,u),sy*26.95,lerp(zt-.25,zb,v)])
+   // Watertight 5-vertex beveled end cap matching the exact wing cross-section at y = 26.85 mm
+   const [yEnd,xi,xo,zt,zb]=frontWing[frontWing.length-1]
+   const capPts:Pair[]=[[sx*xi,zb],[sx*xo,zb],[sx*xo,zt-bh],[sx*(xo-bw),zt-topDrop],[sx*xi,zt]]
+   const capOrdered=sx>0?capPts:[...capPts].reverse()
+   const capShape=new T.Shape()
+   capShape.moveTo(capOrdered[0][0],capOrdered[0][1])
+   for(let i=1;i<capOrdered.length;i++)capShape.lineTo(capOrdered[i][0],capOrdered[i][1])
+   capShape.closePath()
+   const cap=new T.ShapeGeometry(capShape)
+   cap.rotateX(pi/2)
+   cap.translate(0,sy*yEnd,0)
    ensureFacing(cap,[0,sy,0])
    put(root,cap,steel)
   }
 
-  // Central horizontally-brushed rectangular lug hood block (x = ±9.55, y = 18.8..27.0)
-  const hoodStations:[number,number,number][]=[
-   [18.8,11.05,5.9],
-   [21.2,10.55,5.8],
-   [23.8,9.65,5.7],
-   [26.0,8.75,5.6],
-   [27.0,8.25,5.6]
+  // Central vertically-brushed rectangular lug hood (x = ±9.38 mm, crisp two-plane fold at y = 22.3 mm)
+  const hw=9.38
+  const hoodSpans:[number,number,number][][]=[
+   [[HOOD_Y0,HOOD_Z0,6.85],[HOOD_BEND,HOOD_Z1,6.85]],
+   [[HOOD_BEND,HOOD_Z1,6.85],[24.7,hoodTop(24.7),6.40],[HOOD_END,HOOD_Z2,6.00]]
   ]
-  const nh=hoodStations.length-1
-  const hw=9.55
-  const hTop=grid(12,nh,(u,v)=>{
-   const [y,zt]=hoodStations[Math.round(v*nh)]
-   return [lerp(-hw,hw,u),sy*y,zt]
-  })
-  ensureFacing(hTop,[0,0,1])
-  put(root,hTop,satinAcross)
+  for(const span of hoodSpans){
+   const nh=span.length-1
+   const hTop=grid(10,nh,(u,v)=>{
+    const [y,zt]=span[Math.round(v*nh)]
+    return [lerp(-hw,hw,u),sy*y,zt]
+   })
+   ensureFacing(hTop,[0,0,1])
+   put(root,hTop,satin)
 
-  const hBot=grid(12,nh,(u,v)=>{
-   const [y,,zb]=hoodStations[Math.round(v*nh)]
-   return [lerp(-hw,hw,u),sy*y,zb]
-  })
-  ensureFacing(hBot,[0,0,-1])
-  put(root,hBot,soft)
+   const hBot=grid(8,nh,(u,v)=>{
+    const [y,,zb]=span[Math.round(v*nh)]
+    return [lerp(-hw,hw,u),sy*y,zb]
+   })
+   ensureFacing(hBot,[0,0,-1])
+   put(root,hBot,soft)
 
-  const [,ztEnd,zbEnd]=hoodStations[nh]
-  const hEnd=grid(12,4,(u,v)=>[lerp(-hw,hw,u),sy*27.0,lerp(ztEnd,zbEnd,v)])
+   for(const sx of [-1,1]){
+    const hSide=grid(3,nh,(u,v)=>{
+     const [y,zt,zb]=span[Math.round(v*nh)]
+     return [sx*hw,sy*y,lerp(zt,zb,u)]
+    })
+    ensureFacing(hSide,[sx,0,0])
+    put(root,hSide,steel)
+   }
+  }
+  const hEnd=grid(10,3,(u,v)=>[lerp(-hw,hw,u),sy*HOOD_END,lerp(HOOD_Z2,6.00,v)])
   ensureFacing(hEnd,[0,sy,0])
   put(root,hEnd,steel)
 
-  // Thin dark seam grooves flanking the central block (matches crisp dark line in govberg_front.jpg)
+  // Flush recessed dark shadow seam floor in the 0.18 mm channel between central hood and outer wings
+  const seamYs=[18.6,HOOD_BEND,26.85]
   for(const sx of [-1,1]){
-   box(root,resinMat,sx*9.62,sy*23.4,8.6,.18,6.8,2.2)
+   const seamG=grid(2,2,(u,v)=>{
+    const y=seamYs[Math.round(v*2)]
+    return [sx*lerp(hw-.02,9.58,u),sy*y,hoodTop(y)-.24]
+   })
+   ensureFacing(seamG,[0,0,1])
+   put(root,seamG,resinMat)
   }
 
-  // Two large titanium H-screws on each lug hood (horizontal slot!)
+  // Fitted black composite resin lug-pocket bridge tucked behind the rolled strap end (y <= 21.25, zero strap overlap)
+  box(root,resinMat,0,sy*19.8,4.98,18.7,2.85,3.15,.08)
+
+  // Two large titanium H-screws seated flush on the sloped front facet of each lug hood
+  const screwY=24.55
+  const screwZ=hoodTop(screwY)
   for(const sx of [-1,1]){
-   const screwY=sy*24.25
-   const screwZ=9.30
-   const sg=groupAt(root,sx*5.45,screwY,screwZ)
-   sg.rotation.x=sy*.34
-   buildHScrew(sg,0,0,.02,1.16,pi/2)
+   const sg=groupAt(root,sx*5.45,sy*screwY,screwZ)
+   sg.rotation.x=-sy*hoodTilt
+   buildHScrew(sg,0,0,.01,1.15,0)
   }
  }
 
@@ -523,7 +555,7 @@ function buildCase(root:T.Group){
  for(let i=0;i<6;i++){
   const ang=i*pi/3 // 0 = 12h (+Y), 60° = 2h, etc.
   const sx=sin(ang)*18.50,sy=cos(ang)*18.50
-  buildHScrew(root,sx,sy,14.20,1.24,-ang)
+  buildHScrew(root,sx,sy,14.19,1.24,-ang)
  }
 
  // Crown at 3 o'clock (steel core + black grooved rubber grip ring + raised Hublot H cap)
@@ -654,7 +686,7 @@ function buildBack(root:T.Group){
  // 6 caseback screws around perimeter (top stays flush above z=0 so zero wrist sink!)
  for(let i=0;i<6;i++){
   const a=i*pi/3+pi/6
-  buildHScrew(back,sin(a)*18.9,cos(a)*18.9,.04,.95,-a)
+  buildHScrew(back,sin(a)*18.9,cos(a)*18.9,.03,.95,-a)
  }
 
  // Recessed HUB4100 movement plate
@@ -753,10 +785,11 @@ function hublotBuckle(cover:Piece,inner:number,base:number){
 
  // Two small H-screws on the clasp cover plate (matching 06_url.jpg)
  for(const sx of [-1,1]){
-  const sy=7.8,sz=base+1.74+climb(sy)
-  const sm=cover.mount(sy,sz)
-  sm.rotation.x=-Math.atan(.95/14.5)
-  buildHScrew(sm,sx*(out-2.3),0,0,.78,pi/2)
+  const sy=7.8,sz=base+1.73+climb(sy)
+  const sm=cover.mount(sy,sz,sx*(out-2.3))
+  const sg=groupAt(sm,0,0,0)
+  sg.rotation.x=-Math.atan(.95/14.5)
+  buildHScrew(sg,0,0,.01,.78,0)
  }
 
  // Crisp engraved HUBLOT / GENEVE on the brushed cover plate
