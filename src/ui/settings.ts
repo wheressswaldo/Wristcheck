@@ -8,7 +8,7 @@ const KEY='wristcheck-choices'
 export const SPEEDS=[1,2,3]
 export const wristRange=(female:boolean)=>female?{min:12,max:20}:{min:13,max:22}
 const defaults=(female:boolean)=>female
- ?{cm:defaultWristCm(true),outfit:0,color:3,tone:1}
+ ?{cm:defaultWristCm(true),outfit:4,color:3,tone:1}
  :{cm:defaultWristCm(false),outfit:1,color:0,tone:2}
 
 /** Everything someone has chosen. Kept on their device between visits. */
@@ -16,7 +16,7 @@ export const settings={
  watch:FIRST_WATCH as string,
  ...defaults(false),
  otherArm:defaults(true),
- sleeveVersion:3,
+ sleeveVersion:4,
  unit:'in' as 'cm'|'in',
  female:false,
  nails:3,
@@ -32,27 +32,33 @@ export type Settings=typeof settings
 
 function restore(){
  let saved:Partial<Settings>
- try{saved=JSON.parse(localStorage.getItem(KEY)??'{}')}catch{return}
+ try{
+  const raw=localStorage.getItem(KEY)
+  if(!raw)return
+  saved=JSON.parse(raw)
+ }catch{return}
  if(!saved||typeof saved!=='object')return
  const index=(value:unknown,list:unknown[],usual:number)=>Number.isInteger(value)&&list[value as number]!==undefined?value as number:usual
  settings.watch=knownWatch(saved.watch)??settings.watch
  if(saved.unit==='cm')settings.unit='cm'
  settings.female=saved.female===true
- const legacy=saved.sleeveVersion!==3
- if(!legacy||saved.nails!==0)settings.nails=index(saved.nails,NAILS,settings.nails)
+ const version=typeof saved.sleeveVersion==='number'?saved.sleeveVersion:0
+ const pre3=version<3,pre4=version<4
+ if(!pre3||saved.nails!==0)settings.nails=index(saved.nails,NAILS,settings.nails)
  settings.hair=index(saved.hair,HAIR,settings.hair)
  function profile(values:Partial<Settings>,female:boolean){
   const list=outfitsFor(female),fallback=defaults(female),{min,max}=wristRange(female)
   const cm=typeof values.cm==='number'?Math.min(max,Math.max(min,values.cm)):fallback.cm
   // The old tone was shared. Keep custom colours and replace the inherited default.
-  const previous=legacy?saved.tone:values.tone
-  const tone=legacy&&female&&previous===2?fallback.tone:index(previous,TONES,fallback.tone)
-  const bare=female&&saved.sleeveVersion===2?1:3
-  if(legacy&&values.outfit===bare)return {cm,tone,outfit:list.length-1,color:0}
-  if(female&&legacy){
-   if(values.outfit===2)return {...fallback,cm,tone}
+  const previous=pre3?saved.tone:values.tone
+  const tone=pre3&&female&&previous===2?fallback.tone:index(previous,TONES,fallback.tone)
+  const bare=female&&version===2?1:3
+  if(pre3&&values.outfit===bare)return {cm,tone,outfit:list.length-1,color:0}
+  if(female&&pre3){
+   if(values.outfit===2||values.outfit===0&&(values.color===undefined||values.color===3))return {...fallback,cm,tone}
    return {cm,tone,outfit:0,color:index(values.color,list[0].cloth,fallback.color)}
   }
+  if(female&&pre4&&values.outfit===0&&values.color===3)return {...fallback,cm,tone}
   const outfit=index(values.outfit,list,fallback.outfit)
   return {cm,tone,outfit,color:index(values.color,list[outfit].cloth,0)}
  }
@@ -65,7 +71,7 @@ function restore(){
   Object.assign(settings,female)
  }else{
   Object.assign(settings,profile(saved,settings.female))
-  settings.otherArm=profile(saved.otherArm??defaults(!settings.female),!settings.female)
+  settings.otherArm=saved.otherArm?profile(saved.otherArm,!settings.female):defaults(!settings.female)
  }
  settings.scene=index(saved.scene,presets,settings.scene)
  if(typeof saved.animateSwap==='boolean')settings.animateSwap=saved.animateSwap

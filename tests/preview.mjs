@@ -155,7 +155,7 @@ async function desktop(){
  assert.equal(await swatch('tones'),'Skin tone 3')
  assert.ok(await page.locator('#nails').isHidden())
  await page.locator('#hair').getByText('Light').click()
- const femaleAssets=['sleeve-rib.bin','arm-female.bin','skin-female-normal.webp','skin-female-tint.webp','skin-female-mask.webp']
+ const femaleAssets=['sleeve-coat.bin','cloth-wool-normal.webp','cloth-wool-shade.webp','arm-female.bin','skin-female-normal.webp','skin-female-tint.webp','skin-female-mask.webp']
  const loaded=Promise.all(femaleAssets.map(file=>page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+file))))
  await page.locator('#arm-type').getByText('Female').click()
  for(const response of await loaded)assert.ok(response.ok(),response.url())
@@ -166,7 +166,8 @@ async function desktop(){
  await page.getByRole('button',{name:'Natural',exact:true}).click()
  const reading=page.locator('#reading')
  assert.equal(await reading.innerText(),'6.00 in')
- assert.equal(await pressed('#outfits button'),'Knit')
+ assert.equal(await pressed('#outfits button'),'Wool coat')
+ assert.equal(await swatch('colors'),'Cream')
  assert.deepEqual(await sleeveNames(),['Knit','Blouse','Jacket','Lace','Wool coat','Flare','Cardigan','Bare arm'])
  await page.locator('#circumference').focus()
  for(let i=0;i<3;i++)await page.keyboard.press('ArrowRight')
@@ -193,15 +194,18 @@ async function desktop(){
   await page.locator(`#colors [aria-label="${colour}"]`).click()
   assert.equal(await swatch('colors'),colour)
  }
+ await page.locator('#colors [aria-label="Camel"]').click()
+ assert.equal(await swatch('colors'),'Camel')
  await trySleeve('Blouse','blouse','dobby',5,'Rose')
  await trySleeve('Jacket','jacket','tweed',5,'Powder blue')
  await trySleeve('Lace','lace','lace',4,'Blush')
- await trySleeve('Wool coat','coat','wool',4,'Camel')
  await trySleeve('Cardigan','cardigan','cable',5,'Moss')
  await trySleeve('Flare','flare','crepe',5,'Emerald')
  await page.locator('#outfits button').last().click()
  assert.ok(await page.locator('#cloth').isHidden())
+ const knitLoaded=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/sleeve-rib.bin'))
  await page.locator('#outfits button').first().click()
+ assert.ok((await knitLoaded).ok())
  assert.ok(await page.locator('#cloth').isVisible())
 
  // A drag on the watch leaves the set view, and a double-click returns to it
