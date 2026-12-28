@@ -1,0 +1,34 @@
+{
+ "reference": "T2H281",
+ "size": {
+  "width": 35,
+  "length": 40.3,
+  "height": 8
+ },
+ "estimated": [
+  "height"
+ ],
+ "band": [
+  18,
+  16
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://timex.com/products/easy-reader-35mm-leather-strap-watch-t2h281"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0951/3720/2517/files/image440310306.jpg?v=1758663775",
+  "face": 13.95,
+  "seconds": 215.5,
+  "x": 981.2,
+  "y": 1000,
+  "scale": 32.356
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 3.5,
+   "why": "The straight strap end leaves a crescent on each side of the round case. In the front photo it ends 16.2 mm from the middle, so white shows through the same two corners."
+  }
+ ]
+}

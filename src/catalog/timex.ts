@@ -54,5 +54,23 @@ export const timex: WatchEntry[] = [
   case: [38, 45.1, 9],
   pinionHeight: 9.5,
   beatRate: 3600
+ },
+ {
+  id: 'timex-easy-reader',
+  model: 'timex/easy-reader',
+  brand: 'Timex',
+  type: 'Dress',
+  name: 'Easy Reader',
+  label: 'Easy Reader · 35 mm',
+  title: 'Timex Easy Reader',
+  caption: 'Easy Reader',
+  price: 73,
+  reference: 'T2H281',
+  size: '35 mm',
+  material: 'Brass · Leather strap',
+  metal: 'silver-tone brass',
+  case: [35, 40.3, 8],
+  pinionHeight: 7.03,
+  beatRate: 3600
  }
 ]
