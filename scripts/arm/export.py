@@ -7,7 +7,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from common import PUBLIC, WORK, normals
+from common import PUBLIC, WORK, normals, ss
 from shape import ARM, FEMALE, THUMB_BACK, bend, seat
 
 R = json.loads((WORK / "rig.json").read_text())
@@ -68,22 +68,22 @@ def pad4(a):
 
 def nail_plates(v, n, f):
     """Fit curved almond nails to the painted beds and bind each to its last joint."""
-    # Bed centres and directions toward the free edge in the 2048 px skin atlas.
-    # Length and width in mm are visual estimates, including the free edge.
+    # Atlas landmarks locate each bed. The cuticle distance, width and
+    # overhang are estimates in mm. The thumb has a steeper nail bed.
     beds = [
-        ("thumb", 76, 1291, .70, .70, 18, 9.4),
-        ("index-finger", 78, 1672, .70, .70, 16, 8.1),
-        ("middle-finger", 355, 1921, .15, 1, 16.5, 9),
-        ("ring-finger", 681, 1925, 0, 1, 16.5, 8.5),
-        ("pinky-finger", 976, 1757, -.3, .95, 14, 6.9),
+        ("thumb", 76, 1291, 6.6, 10.2, 2.2),
+        ("index-finger", 78, 1672, 6.1, 8.2, 2.6),
+        ("middle-finger", 355, 1921, 6.4, 8.8, 2.8),
+        ("ring-finger", 681, 1925, 6.1, 8.3, 2.5),
+        ("pinky-finger", 976, 1757, 5.1, 6.8, 2.1),
     ]
     rows, sides = 25, 24
     grid = np.arange(rows * sides).reshape(rows, sides)
     a = grid[:-1]
     faces = np.stack([a, np.roll(a, -1, 1), np.roll(a, -1, 1) + sides, a + sides], -1).reshape(-1, 4)
-    t, angle = np.meshgrid(np.linspace(.00001, .99999, rows), np.arange(sides)*2*np.pi/sides, indexing="ij")
+    t, angle = np.meshgrid((1 - np.cos(np.linspace(.001, np.pi - .001, rows))) / 2, np.arange(sides)*2*np.pi/sides, indexing="ij")
     t, angle = t.ravel(), angle.ravel()
-    for name, u, w, du, dw, length, width in beds:
+    for name, u, w, root, width, extension in beds:
         bone = name + "-phalanx-distal"
         bed = np.unique(f[np.linalg.norm(U * 2048 - [u, w], axis=2) < 21])
         centre = v[bed].mean(0)
@@ -93,24 +93,56 @@ def nail_plates(v, n, f):
         z -= x * (z @ x)
         z /= np.linalg.norm(z)
         y = np.cross(z, x)
-        # Round the cuticle, taper toward the tip and arch across the finger.
-        profile = (1 - abs(2*t - 1)**2.6)**.47
-        along = length * (t - .38)
-        across = width * .5 * profile * (1.14 - .42*t) * np.cos(angle)
-        high = .78 - .007 * along**2 - .056 * across**2 + .32 * profile * np.sin(angle)
-        if name == "thumb":
-            # The thumbnail bed tilts up toward the tip.
-            high += .14 * np.maximum(along, 0)
-        pos = centre + np.outer(along, x) + np.outer(across, y) + np.outer(high, z)
-        # Sample the same polish and natural free edge as the underlying bed.
-        uv = ([u, w] + np.outer(35*t - 13, [du, dw]) + np.outer(across, [dw, -du])) / 2048
-        yield pos, normals(pos, faces), uv, faces, R["bones"].index(bone)
+        joint = R["bones"].index(bone)
+        finger = np.flatnonzero(B["weights"][:, joint] > .99)
+        local = (v[finger] - centre) @ np.stack([x, y, z], 1)
+        tip = local[:, 0].max()
+        length = root + tip + extension
+        # Centre the plate on the finger from the cuticle to the pad.
+
+        def mid(at):
+            section = local[abs(local[:, 0] - at) < 1.3, 1]
+            return (section.min() + section.max()) / 2
+
+        left, right = mid(-root + 1), mid(tip - 2)
+
+        def axis(s):
+            return left + (right - left) * s
+
+        def half_width(s):
+            return width * .5 * (1 - abs(2*s - 1)**2.6)**.48 * (1.14 - .42*s)
+
+        def bed_height(a, b):
+            if name == "thumb":
+                return .34 + .055 * np.maximum(a, 0) - .087 * b**2
+            return .43 - .035 * a - .003 * a**2 - .093 * b**2
+
+        # Seat the top of the fingertip against the underside of its nail.
+        # Blend into the skin at the sidewalls and back of the cuticle.
+        a, b, h = local.T
+        s = np.clip((a + root) / length, 0, 1)
+        b = b - axis(s)
+        base = bed_height(a, b)
+        contact = ss(h - base, -2.2, -.65) * ss(half_width(s) - abs(b), -1.25, -.1)
+        contact *= ss(a, -root - 1.2, -root) * (1 - ss(a, tip - 2, tip))
+        v[finger] += np.outer(contact * (base - h), z)
+        along = length * t - root
+        across = half_width(t) * np.cos(angle)
+        high = bed_height(along, across) + .15 + .26 * np.sin(angle)
+        pos = centre + np.outer(along, x) + np.outer(across + axis(t), y) + np.outer(high, z)
+        uv = ([u, w] + np.stack([across, along], 1)) / 2048
+        # Zero is skin. The separate plate attribute also marks the natural free edge.
+        plate = .5 + .5 * ss(along, tip - 1.8, tip)
+        yield pos, normals(pos, faces), uv, faces, joint, plate
 
 
 def build():
     g = Buffer()
     v, n, W = B["v"], B["n"], B["weights"]
     f = ARM["f2"]
+    if FEMALE:
+        nails = list(nail_plates(v, n, f))
+        n = normals(v, f)
     # split at UV seams
     key = np.hstack([f.reshape(-1, 1), np.round(U.reshape(-1, 2) * 65535)]).astype("i8")
     u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
@@ -143,7 +175,9 @@ def build():
     [ex.extend([[lk[int(b)], lk[int(a)], m[int(a)]], [lk[int(b)], m[int(a)], m[int(b)]]]) for a, b in edge]
     tri = np.vstack([tri, np.array(ex)])
     if FEMALE:
-        for plate, normal, tex, faces, joint in nail_plates(v, n, f):
+        nail_mask = [np.zeros(len(pos))]
+        for plate, normal, tex, faces, joint, mask in nails:
+            nail_mask.append(mask)
             q = faces + len(pos)
             tri = np.vstack([tri, q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
             pos = np.vstack([pos, plate])
@@ -162,6 +196,8 @@ def build():
         },
         "indices": g.add(tri.astype("<u2").ravel(), "SCALAR", 5123, target=34963),
     }
+    if FEMALE:
+        prim["attributes"]["_NAIL"] = g.add(np.concatenate(nail_mask).astype("<f4"), "SCALAR", 5126, target=34962)
     g.v[g.a[prim["attributes"]["NORMAL"]]["bufferView"]]["byteStride"] = 4
     meshes = [{"primitives": [prim]}]
     if not FEMALE:

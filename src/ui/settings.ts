@@ -15,6 +15,7 @@ export const settings={
  watch:FIRST_WATCH as string,
  ...defaults(false),
  otherArm:defaults(true),
+ sleeveVersion:2,
  unit:'in' as 'cm'|'in',
  tone:2,
  female:false,
@@ -43,6 +44,12 @@ function restore(){
  function profile(values:Partial<Settings>,female:boolean){
   const list=outfitsFor(female),fallback=defaults(female),{min,max}=wristRange(female)
   const cm=typeof values.cm==='number'?Math.min(max,Math.max(min,values.cm)):fallback.cm
+  // The previous female list stored rib knit at 1 and bare arm at 3.
+  if(female&&saved.sleeveVersion!==2){
+   if(values.outfit===3)return {cm,outfit:1,color:0}
+   if(values.outfit===2)return {...fallback,cm}
+   return {cm,outfit:0,color:index(values.color,list[0].cloth,fallback.color)}
+  }
   const outfit=index(values.outfit,list,fallback.outfit)
   return {cm,outfit,color:index(values.color,list[outfit].cloth,0)}
  }
@@ -51,7 +58,7 @@ function restore(){
   settings.otherArm=profile(saved,false)
   const female=defaults(true)
   if(saved.cm!==defaults(false).cm)female.cm=profile(saved,true).cm
-  if(saved.outfit===0||saved.outfit===3)Object.assign(female,{outfit:saved.outfit,color:settings.otherArm.color})
+  if(saved.outfit===0||saved.outfit===3)Object.assign(female,{outfit:saved.outfit===3?1:0,color:settings.otherArm.color})
   Object.assign(settings,female)
  }else{
   Object.assign(settings,profile(saved,settings.female))

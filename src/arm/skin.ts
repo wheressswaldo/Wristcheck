@@ -24,7 +24,7 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:b
  const {relief,tint,mask}=skins.get(female)!
  const base=new T.Color(tone),mixed=(to:number,amount:number)=>({value:base.clone().lerp(new T.Color(to),amount)})
  const material=new T.MeshPhysicalMaterial({
-  color:tone,normalMap:relief,normalScale:new T.Vector2(1,1),
+  color:tone,normalMap:relief,normalScale:new T.Vector2(1,1).multiplyScalar(female ? .68:1),
   roughness:.5,ior:1.42,envMapIntensity:.9
  })
  material.onBeforeCompile=shader=>{
@@ -39,6 +39,13 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:b
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>','#include <common>\nvarying vec3 restPosition;\nvarying vec2 skinUv;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nrestPosition=position;\nskinUv=uv;')
+  if(female){
+   // Only the separate nail plates carry polish. The old atlas includes
+   // painted nails on the skin, which can extend past a plate's edge.
+   shader.vertexShader='attribute float _nail; varying float plate;\n'+shader.vertexShader
+    .replace('skinUv=uv;', 'skinUv=uv; plate=_nail;')
+   shader.fragmentShader='varying float plate;\n'+shader.fragmentShader
+  }
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>',`#include <common>
     varying vec3 restPosition;
@@ -48,6 +55,7 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:b
     uniform float contact,cuff,nailGloss;`)
    .replace('#include <map_fragment>',`
     vec3 marks=texture2D(tintMap,skinUv).rgb,zones=texture2D(maskMap,skinUv).rgb;
+    ${female?'zones.g=plate;':''}
     float blood=(marks.r-.5)*2.,nail=smoothstep(.1,.5,zones.g),edge=smoothstep(.5,1.,zones.g);
     vec3 tone=mix(diffuseColor.rgb,palmTone,zones.r);
     tone*=exp(blood*vec3(.10,-.42,-.36));
@@ -72,7 +80,7 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:b
      vec3 scattered=mix(lit,vec3(dotNL),.12);`)
     .replace(/reflectedLight\.directDiffuse \+= irradiance \*/g,'reflectedLight.directDiffuse += scattered*directLight.color *'))
  }
- material.customProgramCacheKey=()=>'skin'
+ material.customProgramCacheKey=()=>female?'skin-plates':'skin'
  return material
 }
 

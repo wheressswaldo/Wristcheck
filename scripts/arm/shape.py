@@ -109,6 +109,21 @@ def bend(p):
     c, s = np.cos(a), np.sin(a)
     X, Y = q[:, 0] * c - q[:, 1] * s, q[:, 0] * s + q[:, 1] * c
     p = np.stack([X + ELBOW, Y, q[:, 2]], 1)
+    if FEMALE:
+        # Follow an arc through the elbow. Rotating each ring around a
+        # single pivot folded the inner surface back on itself.
+        start, span, turn = -174, 124, radians(56)
+        run = np.clip(start - x, 0, span)
+        angle = turn * run / span
+        radius = span / turn
+        tail = np.minimum(x - start + span, 0)
+        y = q[:, 1] - np.interp(x, [-400, -300, -240, -205, -174], [-58, -26, -7, 0, 0])
+        curved = np.stack([
+            start - (radius + y) * np.sin(angle) + tail * np.cos(angle),
+            (radius + y) * np.cos(angle) - radius + tail * np.sin(angle),
+            q[:, 2] - np.interp(x, [-400, -300, -240, -174], [38, 18, 6, 0])
+        ], 1)
+        p = np.where((x < start)[:, None], curved, np.asarray(p))
     t = ELBOW_TWIST * (1 - twist(np.where(x < ELBOW, ELBOW, x)))
     c, s = np.cos(t), np.sin(t)
     p = np.stack([p[:, 0], p[:, 1] * c - p[:, 2] * s, p[:, 1] * s + p[:, 2] * c], 1)

@@ -1,6 +1,6 @@
 /** Unpack a file that scripts/arm/squeeze.py wrote. */
 export async function unpack(name:string){
- const response=await fetch(`./${name}.bin`)
+ const response=await fetch(`./${name}.bin${name==='arm-female'?'?v=plates-1':''}`)
  if(!response.ok)throw new Error(`${name}.bin: ${response.status}`)
  return new Response(response.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }

@@ -1,6 +1,6 @@
 /** Everything about the wearer that can be chosen. The interface draws these lists as they are. */
 export interface Cloth {name:string;color:string;swatch?:string}
-export interface OutfitChoice {name:string;kind:'knit'|'layered'|'shirt'|'rib'|'satin'|null;cloth:Cloth[]}
+export interface OutfitChoice {name:string;kind:'knit'|'layered'|'shirt'|'rib'|null;cloth:Cloth[]}
 
 const KNITS:Cloth[]=[
  {name:'Black',color:'#17181b',swatch:'#202226'},
@@ -21,15 +21,7 @@ export const OUTFITS:OutfitChoice[]=[
  {name:'Bare arm',kind:null,cloth:[]}
 ]
 const FEMALE_OUTFITS:OutfitChoice[]=[
- OUTFITS[0],
- {name:'Rib knit',kind:'rib',cloth:KNITS},
- {name:'Satin',kind:'satin',cloth:[
-  {name:'Pearl',color:'#eee2d2'},
-  {name:'Rose',color:'#ce9d9c'},
-  {name:'Sage',color:'#95a697'},
-  {name:'Wine',color:'#652339'},
-  {name:'Black',color:'#17181b'}
- ]},
+ {name:'Knit',kind:'rib',cloth:KNITS},
  OUTFITS[3]
 ]
 export const outfitsFor=(female:boolean)=>female?FEMALE_OUTFITS:OUTFITS

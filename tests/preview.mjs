@@ -152,7 +152,7 @@ async function desktop(){
  assert.ok(await page.locator('#nails').isHidden())
  await page.locator('#hair').getByText('Light').click()
  const femaleAssets=['arm-female.bin','skin-female-normal.webp','skin-female-tint.webp','skin-female-mask.webp']
- const loaded=Promise.all(femaleAssets.map(file=>page.waitForResponse(r=>r.url().endsWith('/'+file))))
+ const loaded=Promise.all(femaleAssets.map(file=>page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+file))))
  await page.locator('#arm-type').getByText('Female').click()
  for(const response of await loaded)assert.ok(response.ok(),response.url())
  assert.ok(await page.locator('#hair').isHidden()&&await page.locator('#hair-label').isHidden())
@@ -160,7 +160,7 @@ async function desktop(){
  const reading=page.locator('#reading')
  assert.equal(await reading.innerText(),'6.00 in')
  assert.equal(await pressed('#outfits button'),'Knit')
- assert.deepEqual(await page.locator('#outfits button').allTextContents(),['Knit','Rib knit','Satin','Bare arm'])
+ assert.deepEqual(await page.locator('#outfits button').allTextContents(),['Knit','Bare arm'])
  await page.locator('#circumference').focus()
  for(let i=0;i<3;i++)await page.keyboard.press('ArrowRight')
  assert.equal(await reading.innerText(),'6.15 in')
@@ -174,9 +174,6 @@ async function desktop(){
  assert.equal(await reading.innerText(),'15.0 cm')
 
  assert.equal(await page.locator('#circumference').getAttribute('max'),'80')
- await page.locator('#outfits').getByText('Satin').click()
- await page.locator('#colors [aria-label=Rose]').click()
- await page.locator('#outfits').getByText('Rib knit').click()
  // Sleeves offer only the colours they come in
  await page.locator('#outfits button').last().click()
  assert.ok(await page.locator('#cloth').isHidden())

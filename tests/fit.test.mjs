@@ -1,6 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {radii} from '../src/fit.ts'
 import {Euler,Vector3} from 'three'
 import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.ts'
@@ -117,4 +119,27 @@ test('every scene has a photo and a thumbnail',()=>{
   assert.ok(existsSync('public/'+image),title+' has no photo')
   assert.ok(existsSync('public/scenes/'+image.replace(/\.\w+$/,'')+'.webp'),title+' has no thumbnail: run node scripts/scene-thumbnails.mjs')
  }
+})
+
+test('polish is isolated to five nail plates bound to the last finger joints',async()=>{
+ const bytes=gunzipSync(readFileSync('public/arm-female.bin'))
+ const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
+ const {geometry,skeleton}=scene.getObjectByName('skin')
+ const {_nail,skinIndex,skinWeight}=geometry.attributes
+ const fingers=new Set(),triangles=geometry.index.array
+ for(let i=0;i<triangles.length;i+=3){
+  const a=triangles[i],b=triangles[i+1],c=triangles[i+2]
+  const onPlate=_nail.getX(a)>0
+  assert.equal(_nail.getX(b)>0,onPlate)
+  assert.equal(_nail.getX(c)>0,onPlate)
+  if(!onPlate)continue
+  const joint=skinIndex.getX(a)
+  for(const v of [a,b,c]){
+   assert.equal(skinIndex.getX(v),joint)
+   assert.equal(skinWeight.getX(v),1)
+   assert.ok(_nail.getX(v)>=.5&&_nail.getX(v)<=1)
+  }
+  fingers.add(skeleton.bones[joint].name)
+ }
+ assert.deepEqual(fingers,new Set(['thumb','index-finger','middle-finger','ring-finger','pinky-finger'].map(f=>f+'-phalanx-distal')))
 })

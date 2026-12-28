@@ -8,12 +8,11 @@ interface Part {geometry:T.BufferGeometry;material:T.Material}
 interface Button {at:[number,number,number];normal:[number,number,number];x:number}
 
 const WHITE='#f4f3ef'
-interface Piece {rings:number;sides:number;geometry:T.BufferGeometry}
+interface Piece {rings:number;sides:number;geometry:T.BufferGeometry;along:Float32Array}
 /** What each sleeve is made of: draped pieces, then fabrics. */
 const PARTS={
  knit:[['knit-cuff','knit-body'],['rib','knit']],
  rib:[['knit-cuff','knit-body'],['rib']],
- satin:[['knit-cuff','knit-body'],['cotton']],
  layered:[['shirt-cuff','over-cuff','over-body'],['cotton','rib','knit']],
  shirt:[['shirt-cuff','shirt-body'],['cotton']]
 } as const
@@ -97,7 +96,7 @@ const loadPiece=once(async(name:string)=>{
  g.setAttribute('normal',new T.BufferAttribute(normal,3))
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
  g.setAttribute('color',new T.BufferAttribute(color,3))
- pieces.set(name,{rings,sides,geometry:forearmWeights(g,i=>along[i])})
+ pieces.set(name,{rings,sides,along,geometry:forearmWeights(g,i=>along[i])})
 })
 const sew=(name:string)=>pieces.get(name)!.geometry
 
@@ -138,25 +137,35 @@ function sewButtons(shirt:string):Part[]{
 }
 
 /** Keep the draped shoulder and the same seam between cuff and sleeve. */
-function tailored(name:string,flare:boolean){
- const {geometry,sides}=pieces.get(name)!,g=geometry.clone(),p=g.attributes.position
- const raw=geometry.attributes.position
+function tailored(name:string){
+ const {geometry,sides,along}=pieces.get(name)!,g=geometry.clone(),p=g.attributes.position
  for(let i=0;i<p.count;i++){
-  const x=p.getX(i)
-  let y=p.getY(i),z=p.getZ(i)
-  // Average one rib of the knit cuff before shaping the satin folds.
-  if(flare&&name==='knit-cuff'){
-   const start=i-i%sides
-   y=z=0
-   for(let k=-6;k<=6;k++){
-    const j=start+(i%sides+k+sides-1)%(sides-1),weight=Math.abs(k)===6?1/24:1/12
-    y+=weight*raw.getY(j)
-    z+=weight*raw.getZ(j)
+  const x=p.getX(i),scale=1-.085*T.MathUtils.smoothstep(-x,22,105)
+  p.setXYZ(i,x,p.getY(i)*scale,p.getZ(i)*scale)
+ }
+ // Sweep the knit around the elbow arc in shape.py. The original drape
+ // has folds baked into a tighter bend, including their contact shadows.
+ if(name==='knit-body'){
+  const q=new T.Vector3(),original=new T.Vector3(),axis=new T.Vector3(0,.829,.559).normalize()
+  const arc=T.MathUtils.degToRad(56),radius=124/arc,color=g.attributes.color
+  for(let i=0;i<p.count;i+=sides){
+   const d=-along[i]-12,blend=T.MathUtils.smoothstep(d,148,205)
+   if(!blend)continue
+   const turn=arc*T.MathUtils.clamp((d-174)/124,0,1),tail=Math.max(0,d-298)
+   const drop=radius*(1-Math.cos(turn))+tail*Math.sin(turn)
+   const centre=new T.Vector3(-Math.min(174,d)-radius*Math.sin(turn)-tail*Math.cos(turn),-.559*drop,.829*drop)
+   const width=46+10*T.MathUtils.smoothstep(d,174,335)
+   for(let j=i;j<i+sides;j++){
+    const angle=2*Math.PI*(j-i)/(sides-1)-.64-.22*turn
+    const ripple=Math.cos(d*.24+3*Math.sin(angle))*Math.sin(angle-.9)**2
+    const r=width+1.6*Math.cos(3*angle+d*.018)+1.4*ripple
+    q.set(0,r*Math.cos(angle),r*Math.sin(angle)).applyAxisAngle(axis,turn).add(centre)
+    q.lerp(original.fromBufferAttribute(p,j),1-blend)
+    p.setXYZ(j,q.x,q.y,q.z)
+    const shade=T.MathUtils.lerp(color.getX(j),.94+.04*ripple,blend)
+    color.setXYZ(j,shade,shade,shade)
    }
   }
-  const wave=Math.cos(7*Math.atan2(z,y)),edge=T.MathUtils.smoothstep(x,-87,-27)
-  const scale=flare?1+edge*(.24+.065*wave):1-.085*T.MathUtils.smoothstep(-x,22,105)
-  p.setXYZ(i,x+(flare?edge*wave*1.7:0),y*scale,z*scale)
  }
  g.computeVertexNormals()
  // The UV seam has two copies of each point.
@@ -172,17 +181,9 @@ function tailored(name:string,flare:boolean){
 export function buildSleeves(outfit:Outfit):Part[]{
  if(!outfit)return []
  const {kind,color}=outfit,parts:Part[]=[]
- if(kind==='rib'||kind==='satin'){
-  const satin=kind==='satin'
-  return ['knit-cuff','knit-body'].map(name=>({
-   geometry:tailored(name,satin),
-   material:satin?new T.MeshPhysicalMaterial({
-    color,vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide,
-    ...fabrics.get('cotton'),normalScale:new T.Vector2(.28,.28),
-    roughness:.46,sheen:.85,sheenRoughness:.32,sheenColor:new T.Color(color).lerp(new T.Color(0xffffff),.28)
-   }):fabric('rib',color)
-  }))
- }
+ if(kind==='rib')return ['knit-cuff','knit-body'].map(name=>({
+  geometry:tailored(name),material:fabric('rib',color)
+ }))
  const add=(name:string,material:T.Material)=>parts.push({geometry:sew(name),material})
  if(kind!=='knit'){
   const shirt=kind==='shirt'?color:WHITE

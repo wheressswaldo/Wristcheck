@@ -181,9 +181,9 @@ export const HAND_POSES:HandPose[]=[
 ]
 // Stagger the resting curl and leave room for the free edges of the nails.
 export const FEMALE_POSES:HandPose[]=[
- {...fingers([[32,62,33],[39,66,35],[45,69,36],[49,66,34]],[8,3,-2,-11]),wrist:[-5,2],'thumb-metacarpal':[-3,16],'thumb-phalanx-proximal':[14],'thumb-phalanx-distal':[20]},
- {...fingers([[34,60,29],[40,65,33],[45,67,35],[49,66,34]],[6,2,-2,-10]),wrist:[-4,2],'thumb-metacarpal':[-3,16],'thumb-phalanx-proximal':[14],'thumb-phalanx-distal':[21]},
- {...fingers([[19,35,17],[24,41,21],[30,46,24],[36,48,25]],[5,1,-3,-11]),wrist:[-3],'thumb-metacarpal':[-2,9],'thumb-phalanx-proximal':[8],'thumb-phalanx-distal':[10]}
+ {...fingers([[5,12,5],[9,16,7],[13,19,9],[17,23,10]],[17,7,-4,-18]),wrist:[-9,0],'thumb-metacarpal':[-3,17],'thumb-phalanx-proximal':[8],'thumb-phalanx-distal':[12]},
+ {...fingers([[13,23,11],[18,30,12],[24,36,16],[28,38,17]],[17,7,-3,-18]),wrist:[-13,0],'thumb-metacarpal':[-3,16],'thumb-phalanx-proximal':[14],'thumb-phalanx-distal':[21]},
+ {...fingers([[7,15,6],[11,18,8],[14,21,9],[18,23,11]],[14,6,-3,-16]),wrist:[-3],'thumb-metacarpal':[-2,9],'thumb-phalanx-proximal':[8],'thumb-phalanx-distal':[10]}
 ]
 export function poseHand(bones:Map<string,T.Bone>,pose:HandPose){
  const turn=new T.Quaternion(),euler=new T.Euler()
