@@ -1,0 +1,66 @@
+{
+ "reference": "301.SB.131.RX",
+ "size": {
+  "width": 47,
+  "length": 54,
+  "height": 14.5
+ },
+ "band": [
+  23.4,
+  20
+ ],
+ "dials": [
+  {
+   "at": [
+    -8.05,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    8.05,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    0,
+    -7.95
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ],
+ "estimated": [
+  "length",
+  "band end",
+  "component heights",
+  "clasp blades",
+  "lume glow"
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "buttons": true,
+  "source": "https://www.watchfinder.com/watches/hublot/big-bang/301-sb-131-rx/448095"
+ },
+ "front": {
+  "url": "https://watchbox-cdn.imgix.net/posted-product-images/639328500185215758_hubl_5078547_44-1.png",
+  "face": 14.3,
+  "seconds": 0,
+  "hands": [
+   28.5,
+   30.5,
+   32.5,
+   49.5,
+   51,
+   52.5
+  ],
+  "x": 1813,
+  "y": 1680,
+  "scale": 45.45
+ }
+}
