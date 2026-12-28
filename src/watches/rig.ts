@@ -35,6 +35,8 @@ class Half {
  private bones:T.Bone[]=[]
  private skeleton:T.Skeleton
  private swapped:[T.Mesh,T.SkinnedMesh][]=[]
+ /** Loops for the tail, which slide along the strap. */
+ readonly keepers:Keeper[]=[]
  readonly restPoints:T.Vector3[]=[]
  /** Where the links end. What follows up to `length` is part of the clasp. */
  readonly links:number
@@ -76,7 +78,13 @@ class Half {
    group.add(bone)
   }
   this.skeleton=new T.Skeleton(this.bones,inverses)
-  for(const mesh of [...group.children])if(mesh instanceof T.Mesh&&mesh.geometry.attributes.station)this.skin(mesh)
+  for(const mesh of [...group.children])if(mesh instanceof T.Mesh&&mesh.geometry.attributes.station){
+   const loop=mesh.userData.keeper as {at:number;length:number}|undefined
+   if(loop){
+    mesh.updateMatrix()
+    this.keepers.push({mesh,...loop,rest:mesh.matrix.clone()})
+   }else this.skin(mesh)
+  }
  }
  private skin(mesh:T.Mesh){
   const g=mesh.geometry as T.BufferGeometry
@@ -106,6 +114,20 @@ class Half {
  at(s:number){
   const i=this.bone(s),{y,z}=this.restPoints[i],angle=this.rest[i]
   return {point:new T.Vector3(0,this.side*y,z),normal:new T.Vector3(0,-this.side*sin(angle),cos(angle))}
+ }
+ /** The space around a place on the closed band, between the bones too: X across, Z away from the wrist. */
+ frame(s:number){
+  const at=clamp(s/this.step,0,this.total),i=min(Math.floor(at),this.total-1),p=this.restPoints[i].clone().lerp(this.restPoints[i+1],at-i)
+  return new T.Matrix4().makeRotationX(this.side*lerp(this.rest[i],this.rest[i+1],at-i)).setPosition(0,this.side*p.y,p.z)
+ }
+ /** Half of the width of the strap at a station. */
+ width(s:number){
+  let most=0
+  for(const [mesh] of this.swapped){
+   const {position,station}=mesh.geometry.attributes
+   for(let i=0;i<position.count;i++)if(Math.abs(station.getX(i)-s)<1)most=max(most,Math.abs(position.getX(i)+mesh.position.x))
+  }
+  return most
  }
  /** Station nearest to a point of the watch. */
  nearest(p:T.Vector3){
@@ -165,6 +187,7 @@ class Half {
   })
  }
  dispose(){
+  for(const {mesh,rest} of this.keepers)rest.decompose(mesh.position,mesh.quaternion,mesh.scale)
   for(const [mesh,skinned] of this.swapped){
    this.group.add(mesh)
    skinned.removeFromParent()
@@ -176,6 +199,10 @@ class Half {
 }
 
 const AXIS=new T.Vector3(1,0,0)
+/** A loop for the tail, or a part of one: its middle and length in mm along the strap, and where it is drawn when worn. */
+interface Keeper {mesh:T.Mesh;at:number;length:number;rest:T.Matrix4}
+/** Where a keeper goes when it is pushed off the tail, and how much it widens on the way. */
+interface Slide {keeper:Keeper;to:number;wider:number}
 /** A plate that stands for a part of the watch. */
 interface Shell {plate:Plate;matrix:()=>T.Matrix4}
 /** A place on the clasp for a fingertip, with the way out of the surface, in the space of the watch. */
@@ -211,7 +238,7 @@ export interface Clasp {
  hold:number
  /** Deployant: how far the blade of the 12 o'clock half has come free of the plate, after that of the buckle. */
  wing:number
- /** Strap: tail drawn out of the keepers, bent away, pin swung out, and the strap drawn through the buckle. */
+ /** Strap: keepers pushed off the tail (or the tail drawn out of its slot), tail bent away, pin swung out, and the strap drawn through the buckle. */
  tail:number
  peel:number
  pin:number
@@ -232,8 +259,14 @@ export interface Room {
 
 /** Distance between the points of a strand. */
 const PITCH=4
-/** Tail that is drawn back to clear both keepers. */
+/** Where the fingers hold the tail, in mm beyond the buckle, and how much of a tucked tail comes out of its slot. */
 const TAIL=30
+/** How firmly an open strap keeps its shape while the watch comes down on the wrist. */
+const HELD=.03
+/** The most that leather bends, in radians per mm: around a finger, but not flat on itself. */
+const BEND=.08
+/** Share of the time for the keepers in which they move. */
+const SLIP=.6
 /** A strap that tucks its tail through a slot to the inside, in mm beyond the pin: where it lies free between the pin and
  *  the slot, how much comes out of the slot, and where the fingers hold it. The clasp has it in `userData.tuck`. */
 interface Tuck {from:number;to:number;slack:number;hold:number}
@@ -285,6 +318,12 @@ export class BandRig {
  private hinges:number[]=[]
  private drape=new Drape()
  private tuck:Tuck|undefined
+ /** Keepers that the fingers push off the tail, and the places between which the fingers go for that. */
+ private slides:Slide[]=[]
+ private track={from:0,to:0}
+ /** How far the keepers are off, and the place of the fingers along the 12 o'clock half meanwhile. */
+ private slid=0
+ private atKeeper:Spot[]=[]
  /** Both halves of a strap, half opened. */
  private braced:Hold[]=[]
 
@@ -339,18 +378,54 @@ export class BandRig {
   this.wings=this.rides.filter(r=>r.piece.name==='clasp-blade').map(ride=>ride.half===this.halves[0]?{ride,from:0,to:1}:{ride,from:last,to:last-1})
   this.strands=this.halves.map((half,i)=>this.string(half,i))
   if(this.leather)this.soften()
+  this.slides=this.plan()
   if(this.pins.length)this.fold(clasp)
   this.tailGrip=this.leather?this.findGrip(true):null
   this.grip=this.opens?this.tailGrip!:this.findGrip()
   this.enclose()
  }
+ /** Whether the fingers push keepers off the tail before it is free. */
+ get slips(){return this.slides.length>0}
  private get leather(){return this.opens||this.kind==='deployant'}
  /** A strap whose halves come apart. */
  get opens(){return this.kind==='buckle'||this.kind==='velcro'}
  /** The half with the loose end, and the place on it that the fingers take. */
  private get loose(){
   const half=this.halves[this.kind==='velcro'?0:1]
-  return {half,at:half.back?half.total*half.step-END:half.length+(this.tuck?.hold??TAIL)}
+  return {half,at:half.back?half.total*half.step-END:half.length+(this.tuck?.hold??min(TAIL,half.total*half.step-half.length-5))}
+ }
+ /** Find room for the keepers between the tip of the tail and the case. */
+ private plan():Slide[]{
+  const [twelve,six]=this.halves,loops=[...new Set(twelve.keepers.map(k=>k.at))].sort((a,b)=>b-a)
+  if(!this.leather||this.kind==='velcro'||this.tuck||!loops.length)return []
+  const tip=2*twelve.length-six.total*six.step,sizes=loops.map(at=>twelve.keepers.find(k=>k.at===at)!.length)
+  const places:number[]=[]
+  let edge=tip-.8
+  for(const size of sizes){places.push(edge-size/2);edge-=size+.6}
+  // On a small wrist they stop at the case.
+  const short=max(0,3-edge)
+  const to=places.map(p=>p+short)
+  this.track={from:(loops[0]+loops[loops.length-1])/2,to:(to[0]+to[to.length-1])/2}
+  return twelve.keepers.map(keeper=>{
+   const place=to[loops.indexOf(keeper.at)]
+   return {keeper,to:place,wider:max(1,twelve.width(place)/twelve.width(keeper.at))}
+  })
+ }
+ /** Slide the keepers along, on a band that may have opened. */
+ private slip(){
+  const [twelve]=this.halves
+  for(const {keeper:{mesh,at,rest},to,wider} of this.slides){
+   const s=lerp(at,to,this.off),scale=new T.Matrix4().makeScale(lerp(1,wider,this.off),1,1)
+   twelve.carry(s).multiply(twelve.frame(s)).multiply(twelve.frame(at).invert()).multiply(scale).multiply(rest).decompose(mesh.position,mesh.quaternion,mesh.scale)
+  }
+ }
+ /** Share of their way that the keepers have gone. The fingers need the rest of the time to go back to the tail. */
+ private get off(){return MathUtils.smootherstep(this.slid,0,SLIP)}
+ private get back(){return MathUtils.smootherstep(this.slid,SLIP,1)}
+ /** Where thumb and index finger are along the 12 o'clock half while they do that. */
+ private get reached(){
+  const {track:{from,to},halves:[twelve]}=this
+  return lerp(lerp(from,to,this.off),2*twelve.length-this.loose.at,this.back)
  }
  /** Stand-ins for every part that a hand can touch. */
  private enclose(){
@@ -394,11 +469,23 @@ export class BandRig {
   }
   for(const {piece} of this.rides)blocks(piece,6)
   for(const {mesh} of this.blades)blocks(mesh,8)
+  for(const {mesh} of this.halves[0].keepers)blocks(mesh,6)
   if(this.kind!=='coil'){
    this.spots=this.findSpots()
    if(this.tailGrip){
     const {half,at}=this.loose,{normal,width}=this.tailGrip
     this.end=[-1,1].map(side=>({move:()=>this.tail,spot:this.flank([half.group],half.at(at).point,normal,side,width/2)}))
+    if(this.slips){
+     const [twelve]=this.halves,{from}=this.track,{point:on,normal:up}=twelve.at(from),there=twelve.frame(2*twelve.length-at),here=twelve.frame(from).invert()
+     const loops=this.slides.map(s=>s.keeper.mesh),one=loops.reduce((a,b)=>Math.abs(a.userData.keeper.at-from)<=Math.abs(b.userData.keeper.at-from)?a:b).userData.keeper.at as number
+     // Two loops leave a gap in the middle. Both are equally wide, so the flank of one will do.
+     const at0=twelve.frame(one).multiply(here)
+     this.atKeeper=[-1,1].map(side=>{
+      const spot=this.flank(loops,on.clone().applyMatrix4(at0),up.clone().transformDirection(at0),side,width/2),move=there.clone().multiply(twelve.frame(one).invert())
+      // Written down as if the tail were held there.
+      return {point:spot.point.applyMatrix4(move),normal:spot.normal}
+     })
+    }
    }
    this.held=this.opens?this.end:this.findHold()
    if(this.latched)this.beside=this.flank([this.lock!.piece,...this.cover?[this.cover.piece]:[]],this.grip.point,this.grip.normal,1,this.grip.width/2)
@@ -476,9 +563,16 @@ export class BandRig {
   * Where thumb and index finger hold the clasp once it is free to open, now: on its buttons,
   * or else on the flanks of the cover, the buckle or the last link. The thumb comes first.
   */
- get hold(){return this.held.map(carried)}
+ get hold(){return this.opens?this.pinched:this.held.map(carried)}
  /** Where they hold the tail of a strap now. */
- get pinched(){return this.end.map(carried)}
+ get pinched():Spot[]{
+  const {slid,back,off}=this
+  if(!this.slips||slid>=1)return this.end.map(carried)
+  return this.end.map(({move,spot},i)=>{
+   const {point,normal}=this.atKeeper[i],wider=lerp(1,this.slides[0].wider,off)
+   return carried({move,spot:{point:point.clone().setX(point.x*wider).lerp(spot.point,back),normal:normal.clone().lerp(spot.normal,back).normalize()}})
+  })
+ }
  /** The flank of the closed clasp beside its catch, for the finger that braces it. */
  get brace(){return carried({move:()=>this.halves[1].carry(this.halves[1].length),spot:this.beside})}
  private findHold():Held[]{
@@ -568,14 +662,14 @@ export class BandRig {
   if(this.kind==='butterfly'&&half.links<hinge-2.5)pieces[pieces.length-1].at=[end,half.length]
   if(this.kind==='deployant'&&i){
    // The strap lies flat in the buckle and turns with it. Behind that its tail hangs from the buckle's bar.
-   const out=half.trace(tailShape(half,OUT,true)),bar=stations[stations.length-1],free=half.total*half.step-bar,steps=Math.round(free/8)
+   const out=half.trace(tailShape(half,OUT)),bar=stations[stations.length-1],free=half.total*half.step-bar,steps=Math.round(free/8)
    pieces[pieces.length-1].at=[end,bar]
    let prior=nodes[nodes.length-2],last=nodes[nodes.length-1],turn=drape.angle(prior,last)
    for(let k=1,before=out[half.bone(bar)];k<=steps;k++){
     const station=bar+free*k/steps,{y,z}=restPoints[half.bone(station)],node=drape.add(side*y,z,1.4),rest=drape.angle(last,node),at=out[half.bone(station)]
     const open=atan2(at.z-before.z,side*(at.y-before.y))
     drape.rod(last,node)
-    drape.joint(prior,last,node,-1.2,1.2,wrap(open-turn),.2)
+    drape.joint(prior,last,node,-BEND*8,BEND*8,wrap(open-turn),.2)
     pieces.push({a:last,b:node,rest,at:[bar+free*(k-.5)/steps]})
     tail.push({node,station})
     prior=last;last=node;turn=open;before=at
@@ -593,16 +687,17 @@ export class BandRig {
   this.drape.drag=this.opens?9:6
   if(this.opens)this.braced=this.strands.flatMap(({half,nodes,stations})=>{
    if(half.back)return []
-   // Keep some wrist curvature while the fingers hold the strap open.
-   const open=half.trace(half.rest.map(a=>lerp(half.rest[0],a,.6)))
+   // Keep some wrist curvature while the fingers hold the strap open. The halves for a small wrist spread more, or they land on the hand.
+   const small=1-MathUtils.smoothstep(half.length,57,77),open=half.trace(half.rest.map((a,i)=>lerp(half.rest[0],a,lerp(.45,.28,small))+.1*small*MathUtils.smoothstep(i*half.step,0,12)))
    return stations.slice(1).map((s,k)=>{
     const {y,z}=open[half.bone(s)]
-    return {point:nodes[k+2],at:[half.side*y,z] as Point,firm:0}
+    // Toward its tip it gives way more easily, so it bends as a whole when it touches the hand.
+    return {point:nodes[k+2],at:[half.side*y,z] as Point,firm:HELD*(1-.97*MathUtils.smoothstep(s,15,half.length+8))}
    })
   })
   for(const {half,nodes,stations,rest} of this.strands)for(let k=2;k<nodes.length;k++){
-   const turn=half.back?0:wrap(rest[k-1]-rest[k-2])*(stations[k-1]>half.length?.15:.4)
-   this.drape.joint(nodes[k-2],nodes[k-1],nodes[k],-.7,.7,turn,half.back?.03:.12)
+   const turn=half.back?0:wrap(rest[k-1]-rest[k-2])*(stations[k-1]>half.length?.15:.4),most=half.back?.7:BEND*PITCH
+   this.drape.joint(nodes[k-2],nodes[k-1],nodes[k],-most,most,turn,half.back?.03:.12)
   }
  }
  /** The folded steel that joins both halves. */
@@ -758,7 +853,7 @@ export class BandRig {
    this.fill()
    return
   }
-  const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.back?peeled(h,clasp):h.side<0&&this.leather&&this.kind!=='velcro'?tailShape(h,clasp,this.kind==='deployant',this.tuck):h.rest)
+  const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.back?peeled(h,clasp):h.side<0&&this.leather&&this.kind!=='velcro'?tailShape(h,clasp,this.tuck):h.rest)
   strands.forEach(({half,nodes,stations,tail},i)=>{
    if(shapes[i]===half.rest&&!tail.length)return
    const path=half.trace(shapes[i])
@@ -774,6 +869,7 @@ export class BandRig {
     drape.guide[nodes[k+1]]=[half.side*y,z]
    })
   })
+  this.slid=clasp.tail
   const e=room.moved.elements,held=this.hinges[0]??0,last=this.pins.length-1
   // Leather is light for how stiff it is.
   const weight=this.opens?.3:this.leather?.7:1,{latch}=this
@@ -783,7 +879,9 @@ export class BandRig {
    wall:room.wall,follow:closed,
    holds:this.kind==='deployant'?[
     {point:this.hinges[last],at:this.swung(last,last-1,clasp.lift,latch?1.9:1.3),firm:clasp.hold},
-    ...latch?[{point:held,at:this.swung(0,1,clasp.wing,1.2),firm:clasp.hold*Math.sign(clasp.wing)*.3}]:[]
+    ...latch?[{point:held,at:this.swung(0,1,clasp.wing,1.2),firm:clasp.hold*Math.sign(clasp.wing)*.3}]:[],
+    // The other half lies on the wrist until the tail is out of its way, and is back there before the tail comes down on it.
+    ...strands[0].nodes.slice(2).map(point=>({point,at:drape.guide[point],firm:clasp.hold*(1-MathUtils.smoothstep(clasp.lift,.6,.95))*.6}))
    ]:this.plated?[
     // Thumb and index finger keep the centre plate where it is by its buttons, and springs push both wings up from it.
     ...[1,2].map(i=>({point:this.hinges[i],at:[this.pins[i].y,this.pins[i].z] as Point,firm:clasp.hold})),
@@ -793,7 +891,7 @@ export class BandRig {
     {point:held,at:this.raised(clasp.lift),firm:clasp.hold},
     // Springs push the other wing of a butterfly clasp open as well.
     ...(this.kind==='butterfly'?[{point:this.hinges[3],at:this.sprung(clasp.lift),firm:clasp.hold*.5}]:[])
-   ]:this.braced.map(hold=>({...hold,firm:.005*clasp.brace}))
+   ]:this.braced.map(hold=>({...hold,firm:hold.firm*clasp.brace}))
   })
   strands.forEach(({half,pieces},i)=>{
    let last=half.back?half.rest[0]:0
@@ -816,6 +914,7 @@ export class BandRig {
    }))
    if(!i)this.coverTurn=((half.back?bend[bend.length-1]-half.rest[half.rest.length-1]:bend[bend.length-1])*(1-closed))
   })
+  this.slip()
   this.follow(clasp)
   this.unfold(clasp)
   this.fill()
@@ -862,7 +961,7 @@ export class BandRig {
    let turn=0
    if(ride===this.cover)turn=this.coverTurn-(half.turn(at))
    else if(ride===this.lock)turn=open*clasp.catch
-   else if(strap)turn=open*(piece.name==='buckle-pin'?clasp.pin:.6*clasp.draw)
+   else if(strap)turn=open*(piece.name==='buckle-pin'?.45*clasp.pin+.55*MathUtils.smoothstep(clasp.draw,0,.3):.6*clasp.draw)
    const hinge=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),turn)
    new T.Matrix4().compose(position,quaternion.clone().multiply(hinge),ONE).premultiply(half.carry(at)).decompose(piece.position,piece.quaternion,piece.scale)
   }
@@ -905,6 +1004,11 @@ export class BandRig {
  /** Where the tail of a strap has gone, from the place it has when worn. */
  get tail(){
   const {half,at}=this.loose
+  if(this.slips&&this.slid<1){
+   // On its way along the keepers, the hand goes over a strap that is still closed.
+   const [twelve]=this.halves
+   return twelve.frame(this.reached).multiply(twelve.frame(2*twelve.length-at).invert())
+  }
   return half.carry(at)
  }
  /** Continuous angle that the strap tail has turned around X from its closed pose. */
@@ -945,21 +1049,31 @@ const ONE=new T.Vector3(1,1,1)
 const OUT={tail:1,peel:1,draw:0}
 const wrap=(angle:number)=>angle-2*pi*Math.round(angle/(2*pi))
 
-/** The 6 o'clock half of a strap while its tail comes out of the keepers and the buckle. */
-function tailShape(half:Half,{tail,peel,draw}:Pick<Clasp,'tail'|'peel'|'draw'>,threaded=false,tuck?:Tuck):Shape{
+/** The frame of a buckle reaches this many mm to both sides of its middle. The strap stays flat in it. */
+const BAR=8
+/** The 6 o'clock half of a strap while its tail comes free and out of the buckle. */
+function tailShape(half:Half,{tail,peel,draw}:Pick<Clasp,'tail'|'peel'|'draw'>,tuck?:Tuck):Shape{
  const {length,step,total,rest}=half
- if(!tail&&!peel&&!draw)return rest
- // Between buckle and keepers the tail arches up until its end is free.
- const from=length+(tuck?.from??3.5),hump=arch(half,rest,from,length+(tuck?.to??10.5),tail*(tuck?.slack??TAIL),1.3)
- const root=Math.round(from/step),out=new Float32Array(total+1)
- for(let i=0;i<=total;i++){
-  // Then it is bent away from the wrist. A buckle that stays closed only lets it spring up over the keepers.
-  const away=threaded?rest[i]+.6*MathUtils.smoothstep(i*step,from,from+18):hump[min(i,root)]+1.9*MathUtils.smoothstep(i*step,from,from+16)
-  out[i]=i<=root?hump[i]:lerp(hump[i],away,peel)
+ if(tuck){
+  if(!tail&&!peel&&!draw)return rest
+  // Between pin and slot the tail arches up until its end is free. Then it is bent away from the wrist.
+  const from=length+tuck.from,hump=arch(half,rest,from,length+tuck.to,tail*tuck.slack,1.3),root=Math.round(from/step)
+  const out=hump.map((angle,i)=>i<=root?angle:lerp(angle,hump[root]+1.9*MathUtils.smoothstep(i*step,from,from+16),peel))
+  return arch(half,out,0,length,draw*5,.35)
  }
- // At last the strap is pushed back through the buckle, or bulges until its hole comes off the pin.
- return arch(half,out,0,length,draw*(tuck?5:24),.35)
+ if(!peel&&!draw)return rest
+ const from=length+BAR,root=rest[Math.round(from/step)]
+ const out=rest.map((angle,i)=>{
+  if(i*step<=from)return angle
+  // Fingers pull it straight and away from the wrist, in one wide bend. On a buckle that stays closed it springs up as far, clear of the other half that swings past it.
+  const away=root+1.05*MathUtils.smoothstep(i*step,from,from+22)
+  return lerp(angle,away,peel)
+ })
+ // At last the strap is pushed back under the far bar, and bulges until its tip is out.
+ return arch(half,out,0,length-BAR-2,draw*(total*step-length+LEFT),.35)
 }
+/** How far the tip of the tail is beyond the middle of the buckle, or short of it, when the halves part, in mm. */
+const LEFT=2
 /** The half of a strap that sticks to itself: peeled off from its tip on, straightened and drawn back through the ring. */
 function peeled(half:Half,{tail,peel,pin,draw}:Pick<Clasp,'tail'|'peel'|'pin'|'draw'>):Shape{
  const {length,step,total,rest}=half

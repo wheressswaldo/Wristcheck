@@ -247,14 +247,25 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 
 | Kind | On the model | What the hand does | Over the hand |
 | --- | --- | --- | --- |
-| Pin buckle | `buildStrap` | Draws the tail out of the keepers, bends it back, frees the pin, pulls the strap out | The strap opens flat, and the watch is lifted off |
+| Pin buckle | `buildStrap` | Pushes the keepers off the tail, lifts the tail, swings the pin back, pulls the strap out under the far bar | The strap opens flat, and the watch is lifted off |
 | Pin buckle on a NATO | `buildNato` | The same as a pin buckle | The strap opens flat, and the watch is lifted off with the strap still behind it |
 | Velcro strap (`velcro` in the facts) | `buildVelcro` | None | The free end peels off from its tip, slides back through the ring, and the strap falls open |
-| Deployant, two folds | `deployant` with `folds: 2` | Draws the tail out of the keepers, squeezes the buttons, lifts the buckle with its blade, then pulls the other blade off the plate | A closed loop, 7 to 8 cm longer |
+| Deployant, two folds | `deployant` with `folds: 2` | Pushes the keepers off the tail, lets the tail spring up, squeezes the buttons, lifts the buckle with its blade, then pulls the other blade off the plate | A closed loop, 7 to 8 cm longer |
 | Deployant, one fold | `deployant` with `folds: 1` | The same, but the buckle's blade swings off one long blade | A closed loop, 5 to 6 cm longer |
 | Folding cover on a bracelet | `clasp-cover`, with `clasp-lock` for a safety catch and `pusher` for buttons | Lifts the catch or squeezes the buttons, then lifts the cover | A closed loop |
 | Butterfly on a bracelet | `clasp-base` and four pins | Squeezes the buttons and keeps the centre plate in place by them, and both wings spring open around it | A closed loop |
 | Pin and tuck on a sport strap | `buildTuck` | Draws the tail out through the slot, bends it back, pulls the strap off the pin | The strap opens flat, and the watch is lifted off |
+
+#### Leather straps
+
+These rules hold for every strap with a tail, of rubber and resin too. `tests/swap.mjs` fails when a strap bends to a radius under 8 mm (`TIGHT`), or when its tail goes more than 0.6 mm into the half under it (`CUT`).
+
+- **The keepers move, not the tail.** To draw a 40 mm tail out of keepers 13 mm from the buckle, leather would have to stand up in a loop only 6 mm in radius. So the fingers push the keepers past the tip and then take the tail. On many real straps the keeper next to the buckle is stitched on. The animation slides it all the same.
+- `buildStrap` marks every part of a keeper with `userData.keeper`, its place and length in mm. If you draw a keeper or something on it yourself, set the same field, or that part stays behind. A strap without keepers (`loops:[]`) needs nothing.
+- **The buckle turns away from the wrist.** On the 12 o'clock half `userData.open` of `buckle-pin` and `clasp-cover` is positive. With the wrong sign the pin and the frame sink into the strap.
+- The strap stays flat for 8 mm to both sides of the middle of the buckle, where the frame holds it. A much longer frame needs `BAR` in `rig.ts` as a parameter.
+- Look at the strap with the right hand hidden, from close up: the hand covers most faults here. Try a 14 cm wrist as well, where the halves are shortest and land on the hand first.
+- Shiny black leather flashes white like steel when it bends toward the light. A `roughness` of about .4 is enough for semi-gloss.
 
 **A NATO strap** is one long band that runs over both spring bars and behind the case, so the watch sits higher:
 

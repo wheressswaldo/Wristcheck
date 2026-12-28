@@ -395,7 +395,7 @@ const leather=once(()=>{
  const stitched=canvasTex(512,2048,c=>paint(c,true,false))
  const stitchedBump=canvasTex(512,2048,c=>paint(c,true,true))
  stitchedBump.colorSpace=T.NoColorSpace
- const material=sharedStd({map:stitched,bumpMap:stitchedBump,bumpScale:1.15,roughness:.28,metalness:.03,envMapIntensity:.72})
+ const material=sharedStd({map:stitched,bumpMap:stitchedBump,bumpScale:1.15,roughness:.42,metalness:.03,envMapIntensity:.72})
  const loop=sharedStd({map:grain,bumpMap:grainBump,bumpScale:.75,roughness:.32,metalness:.02,envMapIntensity:.65})
  const lining=sharedStd({color:0xdad2c3,roughness:.78})
  // Engraved HAMILTON wordmark across the wide flat brushed steel buckle bar (unobstructed by prong).

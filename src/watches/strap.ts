@@ -154,9 +154,11 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
   const tip=clamp((s-length-tail+7)/7,0,1)
   return w*(1-(resin?.45*(1-Math.sqrt(1-tip*tip)):tip*tip*.62))
  }
+ /** Height of the padding in the middle of a half, which the tail lies on. */
+ const padded=(s:number)=>padding*smoothstep(s,1,5)*(1-smoothstep(s,length*.45,length*.95))
  // Past the middle of the wrist the band climbs onto the other half.
  const place=(s:number,h:number)=>{
-  const over=h+thick*.98*smoothstep(s,length-4,length+5)
+  const over=h+thick*.98*smoothstep(s,length-4,length+5)+(s>length?padded(2*length-s):0)
   if(s<=length)return path.above(s,over)
   const p=path.above(max(0,2*length-s),over)
   return {y:-p.y,z:p.z}
@@ -188,7 +190,7 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
   else put(side,strip(end,twelve?90:150,72,(u,s,turn)=>{
    const a=-u*tau,c=cos(a),d=sin(a),thin=lerp(1,.82,smoothstep(s,length*.6,length))
    const x=sign(c)*pow(abs(c),round*.86),flat=sign(d)*pow(abs(d),round*1.14)
-   const pad=d>0?padding*(1-x*x)*smoothstep(s,1,5)*(1-smoothstep(s,length*.45,length*.95)):0
+   const pad=d>0?padded(s)*(1-x*x):0
    return [x*half(s),flat*thick*.5*thin*cos(turn)+pad,-thick*.5*sin(turn)]
   }),spec.material)
   if(panel){
@@ -206,22 +208,22 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    for(let i=0;i<uv.count;i++)uv.setXY(i,(i%9)/8,uv.getY(i)*length/12)
    put(side,g,lining)
   }
-  if(twelve&&spec.keepers)for(const {at,length:long,thick:wall=.6,slot,dots} of spec.keepers)keeper(side,path,length-at,long,wall,last+.3,thick,slot,buckle.loop??spec.material,dots)
+  if(twelve&&spec.keepers)for(const {at,length:long,thick:wall=.6,slot,dots} of spec.keepers)keeper(side,path,length-at,long,wall,last+.3,thick,padded(length-at),slot,buckle.loop??spec.material,dots)
   else if(twelve)for(const at of spec.loops??[13,20]){
    // Keepers hold both layers together.
    const s0=length-at,loop=grid(64,6,(u,v)=>{
     const a=-u*tau,c=cos(a),d=sin(a),swell=.12*(1-(2*v-1)**2)
-    const x=sign(c)*pow(abs(c),.3)*(last+.55+swell),h=thick*.5+sign(d)*pow(abs(d),.4)*(thick*.98+.35+swell)
+    const x=sign(c)*pow(abs(c),.3)*(last+.55+swell),h=thick*.5+sign(d)*pow(abs(d),.4)*(thick*.98+.35+swell+(d>0?padded(s0):0))
     const p=path.above(s0+(v-.5)*4.4,d<0?max(h,-thick*.5-.1):h)
     return [x,p.y,p.z]
    })
    loop.setAttribute('station',new T.Float32BufferAttribute(new Array(loop.attributes.position.count).fill(s0),1))
    const {uv,position}=loop.attributes
    for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/(buckleWidth+1.6),.37+uv.getY(i)*4.4/length)
-   put(side,loop,buckle.loop??spec.material)
+   put(side,loop,buckle.loop??spec.material).userData.keeper={at:s0,length:4.4}
   }
   // Height of the outer face in the middle of the strap.
-  const crest=(s:number)=>thick*.5*lerp(1,.82,smoothstep(s,length*.6,length))+padding*smoothstep(s,1,5)*(1-smoothstep(s,length*.45,length*.95))
+  const crest=(s:number)=>thick*.5*lerp(1,.82,smoothstep(s,length*.6,length))+padded(s)
   const row=holes?Array.from({length:holes.before+holes.after+1},(_,i)=>(holes.from??6.5)+(i-holes.before)*holes.pitch):[-19.5,-13,6.5]
   if(!twelve||holes?.both)for(const at of row){
    const s=length+at,high=resin?thick*.5+resin.relief(0,s,twelve)+.03:crest(s)+.06,p=place(s,high),q=place(s+.5,high)
@@ -280,11 +282,11 @@ function molded({relief,hollow,steps=[],edge=.55}:Resin,thick:number,end:number,
  return g
 }
 /** A solid loop round both layers, with an optional slot across its top. */
-function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:number,inner:number,thick:number,slot:Pair|undefined,material:T.Material,dots?:{r:number;at:Pair[]}){
+function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:number,inner:number,thick:number,rise:number,slot:Pair|undefined,material:T.Material,dots?:{r:number;at:Pair[]}){
  // From the inside of one end over the outside to the inside of the other.
  const r=min(.45,wall/2),rows:Pair[]=[[-1,0],[-1,wall-r],...[1,2,3].map((k):Pair=>[-1+(1-cos(k*pi/6))*2*r/long,wall-r+r*sin(k*pi/6)]),[-.4,wall],[0,wall]]
  const profile=[...rows,...rows.slice(0,-1).reverse().map(([a,h]):Pair=>[-a,h])]
- const top=thick*1.5+.12,low=-thick/2-.1,corner=.8
+ const top=thick*1.5+.12+rise,low=-thick/2-.1,corner=.8
  const loop=grid(72,profile.length-1,(u,v)=>{
   const [along,out]=profile[nearest(v*(profile.length-1))],a=-u*tau,c=cos(a),d=sin(a)
   const x=sign(c)*pow(abs(c),.24)*(inner+out),h=(top+low)/2+sign(d)*pow(abs(d),.24)*((top-low)/2+(d<0?min(out,.35):out)*corner)
@@ -294,11 +296,13 @@ function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:num
  const still=(g:T.BufferGeometry)=>g.setAttribute('station',new T.Float32BufferAttribute(new Array(g.attributes.position.count).fill(middle),1))
  const {uv}=loop.attributes
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*8,uv.getY(i)*long/8)
- put(side,still(loop),material)
+ // The animation slides every part of the loop along the strap.
+ const slides={at:middle,length:long}
+ put(side,still(loop),material).userData.keeper=slides
  const cut=(hole:T.BufferGeometry,x:number,along:number)=>{
   const h=top+wall*corner+.02,p=path.above(middle+along,h),q=path.above(middle+along+.5,h)
   hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
-  put(side,still(hole),MAT.darkVoid,x,p.y,p.z)
+  put(side,still(hole),MAT.darkVoid,x,p.y,p.z).userData.keeper=slides
  }
  if(slot)cut(slotShape(...slot),0,0)
  for(const [x,along] of dots?.at??[])cut(new T.CircleGeometry(dots!.r,24),x,along)
@@ -310,14 +314,17 @@ export function slotShape(w:number,h:number){
  return new T.ShapeGeometry(s,10)
 }
 
+/** How far a pin swings back over its bar, in radians, to lie under the tail that leaves the buckle. */
+const PIN=2.8
+
 export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,depth,square=false,mark,prong,frame:drawn,bent}:Buckle,half:12|6){
  root.add(space.group)
  const inner=space.width/2+.35,outer=inner+bar*.62,near=-5,far=5.2
  if(bent){
-  const cover=space.piece('clasp-cover',half,near,0,-.9)
+  const cover=space.piece('clasp-cover',half,near,0,.9)
   bent.build(cover,inner,space.top+.05);cover.done()
   // The peg stands in its hole, below the outer face of the strap.
-  const pin=space.piece('buckle-pin',half,near,0,-1.4)
+  const pin=space.piece('buckle-pin',half,near,0,PIN)
   if(bent.tongue)bent.tongue(pin)
   else pin.tile({x:[-.55,.55],s:[bent.at-.55,bent.at+.55],top:space.top-.15,low:0,face:metal,bevel:.15})
   pin.done()
@@ -332,7 +339,7 @@ export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,dept
   for(const x of [...across].reverse())shape.lineTo(x*inner,far+bow(abs(x))*.92)
   shape.closePath()
  }
- const frame=space.piece('clasp-cover',half,near,0,-.9),base=space.top+.05
+ const frame=space.piece('clasp-cover',half,near,0,.9),base=space.top+.05
  const rim=.32,seat=frame.mount(0,base-.5)
  const body=new T.ExtrudeGeometry(shape,{depth:depth-2*rim,bevelThickness:rim,bevelSize:rim,bevelOffset:-rim,bevelSegments:6}),sink=drawn?.sink
  if(sink){
@@ -346,7 +353,7 @@ export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,dept
   if(sink)plate.rotation.x=Math.atan(sink(y-.5)-sink(y+.5))
  }
  frame.done()
- const pin=space.piece('buckle-pin',half,near,0,-1.4),reach=drawn?.reach??far+(square?.9:bar*.75)
+ const pin=space.piece('buckle-pin',half,near,0,PIN),reach=drawn?.reach??far+(square?.9:bar*.75)
  const seatPin=pin.mount(0,base)
  const line=new T.CatmullRomCurve3([[0,-1.2,.7],[0,.2,1.9],[0,2.4,2.25],[0,reach-1,depth-.1],[0,reach,depth-.75]].map(([x,y,z])=>new T.Vector3(x,y,z-(sink?.(y)??0))))
  if(prong){

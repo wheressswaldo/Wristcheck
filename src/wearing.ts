@@ -29,6 +29,8 @@ interface Fit {loose:number;stay:number;flat:number}
 const FLANKS:Fit={loose:.3,stay:.7,flat:3},BUTTONS:Fit={loose:.9,stay:.4,flat:8}
 /** Seconds to draw the tail of a deployant strap out of its keepers, and to move on to the buckle. */
 const UNTUCK=.85,REGRIP=.4
+/** Extra seconds to push keepers off the tail, which take longer than a tail that lies free. */
+const SLIP=.3
 /** Extra seconds to peel off a strap that sticks to itself. */
 const RIP=.65
 /** The wearer looks down at the wrist at an angle. In mm/s². */
@@ -279,6 +281,7 @@ export class Wearing {
  private strap:boolean
  /** Extra time that the strap takes to open. */
  private rip:number
+ private slip:number
  /** A loop too, but its tail has to come out of the keepers before the clasp opens. */
  private threaded:boolean
  private viewer:Viewer
@@ -317,11 +320,11 @@ export class Wearing {
   this.other=other
   const rig=this.rig=new BandRig(watch)
   this.strap=rig.opens
-  const rip=this.rip=rig.kind==='velcro'?RIP:0,late=rip
+  const rip=this.rip=rig.kind==='velcro'?RIP:0,slip=this.slip=rig.slips?SLIP:0,late=rip+slip
   this.threaded=rig.kind==='deployant'
   this.raised=max(viewer.below/ZOOM>DROP?LOWER:RAISED,viewer.angle)
-  const freed=1.1+UNTUCK,from=this.from=this.strap?1.2:this.threaded?freed+REGRIP+(rig.buttons?.2:.05):1.25+(rig.latched?CATCH:rig.buttons?SQUEEZED:0)
-  this.score=this.strap?{turn:[0,.9],come:[.2,1.15],over:[9,9.1],back:[2.35+rip,3.15+late],take:[2.65+late,3.45+late],slide:[3.45+late,4.65+late],out:[3.85+late,5.05+late],end:5.1+late}
+  const freed=1.1+UNTUCK+slip,from=this.from=this.strap?1.2:this.threaded?freed+REGRIP+(rig.buttons?.2:.05):1.25+(rig.latched?CATCH:rig.buttons?SQUEEZED:0)
+  this.score=this.strap?{turn:[0,.9],come:[.2,1.15],over:[9,9.1],back:[2.35+late,3.15+late],take:[2.65+late,3.45+late],slide:[3.45+late,4.65+late],out:[3.85+late,5.05+late],end:5.1+late}
    :{turn:[0,.9],come:[.2,1.05],over:this.threaded?[freed,freed+REGRIP]:rig.latched?[1.42,from]:[-1,0],back:[from+.9,from+1.75],take:[from+.9,from+1.8],slide:[from+1.85,from+3.9],out:[from+3.55,from+4.25],end:from+4.3}
   // Take the case directly and slide the spring over the hand.
   if(rig.kind==='coil')this.score={turn:[0,.9],back:[0,.9],come:[0,1],over:[-1,0],take:[.15,1.1],slide:[1.5,3.55],out:[3.2,3.9],end:3.95}
@@ -348,11 +351,11 @@ export class Wearing {
   this.hold=clear(contacts,hand.reach(contacts,{...seat(hand,upright(ALONG),upright(BACK),upright(V(74,-34,36))),bends:ARCH},{loose:.15,stay:.4}))
   if(rig.kind==='coil')this.first=this.second=this.hold
   else{
-   // The cover only shows its edges once the catch is up.
-   rig.update(this.clasp(from,false),still)
+   // The cover only shows its edges once the catch is up. The hand is fitted to a tail that is off its keepers.
+   rig.update({...this.clasp(from,false),...rig.slips&&{tail:1}},still)
    this.second=pinch(this.cover,PINCH,this.strap?PINCHING:FREE,rig.buttons?BUTTONS:FLANKS)
    this.lip=middle(rig.hold)
-   rig.update(this.clasp(0,false),still)
+   rig.update({...this.clasp(0,false),tail:rig.slips?1:0},still)
    // The hand hardly moves between the catch and the cover. The thumb does the first, and then takes the cover with the index finger.
    this.first=this.strap?this.second:this.threaded?pinch(this.tail,PINCH,PINCHING):rig.latched?pinch(this.latch):this.second
   }
@@ -391,7 +394,8 @@ export class Wearing {
     position:V(300*out,48*up-20*out,48*up+24*out),
     quaternion:new T.Quaternion().setFromEuler(new T.Euler(-.12*sin(up*pi),-.2*up,.1*up))
    }
-   return {position:V(300*out,-190*out,62*up+30*out),quaternion:new T.Quaternion().setFromEuler(new T.Euler(-.12*sin(up*pi),-.2*up,.1*up))}
+   // The open halves come down on both sides of the wrist. Any further to the side, and one of them would land on top and fold under.
+   return {position:V(300*out,-190*(arriving?out**4:out),62*up+30*out),quaternion:new T.Quaternion().setFromEuler(new T.Euler(-.12*sin(up*pi),-.2*up,.1*up))}
   }
   // Lift at the wrist, pass squarely over the knuckles, then follow the fingers down.
   const x=(other.reach+30)*smoothstep(t,...slide),on=span(x,0,28),{top,side}=other.at(x)
@@ -428,22 +432,22 @@ export class Wearing {
   return (this.raised-this.viewer.angle)*(span(t,a,b+.1)-span(t,c+.12,d+.12))-.05*this.give(t)
  }
  private clasp(t:number,arriving:boolean):Clasp{
-  const {from,rig,rip}=this,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0}
+  const {from,rig,rip,slip}=this,free=from+slip,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0}
   if(rig.kind==='coil')return {...none,closed:1-span(t,1.1,1.5)}
   if(this.strap)return {
    ...none,
-   tail:span(t,from,from+.6+rip*.85),
-   peel:span(t,from+.5+rip*.35,from+1+rip*.8),
-   pin:span(t,from+.85+rip*.45,from+1.2+rip*.85),
-   draw:span(t,from+1.05+rip*.5,from+1.55+rip*.95),
-   closed:1-span(t,from+1.55+rip*.95,from+2.2+rip*1.6),
+   tail:rig.slips?clamp((t-from)/(.55+slip),0,1):span(t,from,from+.6+rip*.85),
+   peel:span(t,free+(slip?.55:.5)+rip*.35,free+1+rip*.8),
+   pin:span(t,free+.85+rip*.45,free+1.2+rip*.85),
+   draw:span(t,free+1.05+rip*.5,free+1.55+rip*.95),
+   closed:1-span(t,free+1.55+rip*.95,free+2.2+rip*1.6),
    // Release the open ends during descent so long straps can fall around the wrist.
-   brace:arriving?span(t,3.55+rip,4+rip):0
+   brace:arriving?span(t,3.55+rip+slip,4+rip+slip):0
   }
   return {
    ...none,
    // One blade springs up with the buckle. The other one is pulled off the plate after it.
-   ...this.threaded&&{tail:span(t,1.1,1.1+UNTUCK*.75),peel:span(t,1.1+UNTUCK*.6,1.1+UNTUCK),wing:span(t,from+.5,from+.8)},
+   ...this.threaded&&{tail:rig.slips?clamp((t-1.1)/(UNTUCK+slip-.3),0,1):span(t,1.1,1.1+UNTUCK*.75),peel:span(t,1.1+slip+(slip?UNTUCK-.3:UNTUCK*.6),1.1+slip+UNTUCK),wing:span(t,from+.5,from+.8)},
    press:(this.threaded?span(t,from-.2,from-.05):span(t,1.05,1.2))*(1-span(t,from+.1,from+.3)),
    catch:rig.latched?span(t,1.08,1.08+CATCH*.75):0,
    lift:span(t,from,from+.8),
@@ -525,7 +529,7 @@ export class Wearing {
   const {rig,viewer,other,ride,score,strap}=this,{mount}=viewer,{watch}=rig
   const clasp={...this.clasp(t,arriving),...opening&&{lift:1,hold:1}},carried=span(t,score.slide[0]-.35,score.slide[0])
   other.pose(strap?0:span(t,...score.back)*(1-span(t,score.out[0]-.1,score.end)),this.snug,seconds)
-  other.arm.shade(1-(strap?span(t,2.5,3.6):max(.35*span(t,this.from,this.from+.6),span(t,score.slide[0],score.slide[0]+.4))))
+  other.arm.shade(1-(strap?span(t,2.5+this.slip,3.6+this.slip):max(.35*span(t,this.from,this.from+.6),span(t,score.slide[0],score.slide[0]+.4))))
   const space=new T.Quaternion().setFromRotationMatrix(mount.matrixWorld).invert(),fall=GRAVITY.clone().applyQuaternion(space)
   // The watch rests on the wrist until the fingers have it.
   let around:Wall|null=null,ring:Ring|undefined

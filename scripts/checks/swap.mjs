@@ -18,8 +18,10 @@ export const LOOSE=1.5,HELD=.6
 export const APART=1.5
 /** How far the middle of a fingertip may be from the middle of the button that it presses, along the band, in mm. Further off, only its edge touches. */
 export const BESIDE=5.5
+/** The tightest bend of a leather strap, as a radius in mm, and how far its tail may cut into the half under it, in mm. */
+export const TIGHT=8,CUT=.6
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(sunk<=0))return `The safety catch opens ${sunk.toFixed(0)} mm into the wrist instead of away from it`
@@ -27,6 +29,8 @@ export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,thro
  if(!(apart<=APART))return `The clasp comes ${apart.toFixed(1)} mm away from the link that it hangs on`
  if(!(beside<=BESIDE))return `A fingertip lies ${beside.toFixed(1)} mm beside the button that it should press`
  if(!(held>=HELD))return `Thumb and index finger hold the clasp only ${Math.round(held*100)}% of the time that they work on it`
+ if(!(bend>=TIGHT))return `The strap folds to a radius of ${bend.toFixed(1)} mm, and leather does not bend tighter than ${TIGHT}`
+ if(!(cut<=CUT))return `The tail of the strap cuts ${cut.toFixed(1)} mm into the half under it`
  if(!(through<=0))return `Skin breaks through the face by ${through.toFixed(1)} mm during the slide`
  if(!(twist<=TWITCH))return `The case changes its turn rate by ${twist.toFixed(0)}°/s in one frame`
  if(!(behind<=BEHIND))return `The watch is left ${behind.toFixed(0)} mm behind the hand that carries it`
@@ -39,7 +43,7 @@ export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,thro
  if(!(rise<=MOST))return `The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`
 }
 
-/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. `gap` is how far a fingertip is from what it holds in mm, and `apart` is how far in mm a part of a butterfly clasp comes away from the link that it hangs on, `beside` how far a fingertip is from the middle of its button, and `held` the share of the work on the clasp during which both fingers hold something. A `female` hand can wear it. Steps the clock itself and draws nothing. */
+/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. `bend` is the tightest radius of a leather strap in mm, and `cut` how far its tail goes into the half under it. `gap` is how far a fingertip is from what it holds in mm, and `apart` is how far in mm a part of a butterfly clasp comes away from the link that it hangs on, `beside` how far a fingertip is from the middle of its button, and `held` the share of the work on the clasp during which both fingers hold something. A `female` hand can wear it. Steps the clock itself and draws nothing. */
 export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  const {viewer}=window.wristcheck,frame=1000/fps,real=performance.now
  const load=path=>import(path),[{buildWatch},{radii},{WATCHES},swap,arms]=await Promise.all(['watches/index','fit','catalog','swap','arm/index'].map(f=>load(`/src/${f}.ts`)))
@@ -53,7 +57,7 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,look)
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0}
  const grip={frames:0,held:0}
  // From a point in the room to the drawn skin of a fingertip.
  const tips=new Map(),skin=viewer.mount.position.clone(),from=(arm,finger,point)=>{
@@ -165,6 +169,26 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
     for(const {finger,point} of touching)most.gap=Math.max(most.gap,from(arm,finger,point.clone().applyMatrix4(space)))
     // A cover turns on its hinge once it opens, away from the fingers, so there it counts while they press.
     if(rig.buttons&&(rig.plated||drive.time>=score.over[1]&&drive.time<drive.wearing.from+.1))for(const {finger} of touching)most.beside=Math.max(most.beside,beside(rig,arm,finger))
+   }
+   // Beyond the bar at the lugs, on which they turn, straps bend in wide curves, and the tail stays on the outside of the half that it lies on.
+   if((rig.kind==='buckle'||rig.kind==='deployant')&&!rig.tuck&&drive.time>score.come[1]){
+    const ways=rig.halves,[twelve,six]=ways.map(half=>half.bones.map(b=>[half.side*b.position.y,b.position.z]))
+    for(const [k,line] of [twelve,six].entries())for(let i=12;i<line.length;i+=2){
+     // A molded strap can start with a corner that never bends.
+     if(i<20&&Math.abs(ways[k].rest[8]-ways[k].rest[0])>.6)continue
+     const way=([a,b],[c,d])=>Math.atan2(d-b,c-a),raw=way(line[i-1],line[i])-way(line[i-8],line[i-7]),turn=Math.abs(raw-2*Math.PI*Math.round(raw/(2*Math.PI)))
+     most.bend=Math.min(most.bend,7/Math.max(.01,turn))
+    }
+    for(const [y,z] of six.slice(rig.halves[1].count+2)){
+     let near=9,side=0
+     for(let i=1;i<twelve.length-1;i++){
+      // Along the 12 o'clock half the wrist is on the right.
+      const [v,w]=twelve[i],far=Math.hypot(y-v,z-w),ay=twelve[i+1][0]-twelve[i-1][0],az=twelve[i+1][1]-twelve[i-1][1]
+      // Beside an end of it there is nothing to cut.
+      if(far<near){near=far;side=i>1&&i<twelve.length-2?((z-w)*ay-(y-v)*az)/Math.hypot(ay,az):0}
+     }
+     most.cut=Math.max(most.cut,-side)
+    }
    }
    // An open safety catch stands up from the bracelet on its hinge.
    if(rig.latched&&drive.time>drive.wearing.from&&drive.time<score.take[0]){
