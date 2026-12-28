@@ -1,18 +1,22 @@
 import * as T from 'three'
+import {buildBracelet} from '../bracelet.ts'
 import {jubilee,oyster} from '../bracelet-styles.ts'
-import {oysterlock} from '../clasp.ts'
+import {fold,oysterlock} from '../clasp.ts'
+import type {ClaspStyle} from '../clasp.ts'
+import {BandPath} from '../links.ts'
 import type {Fit} from '../bracelet-styles.ts'
 import {buildLugs,squareGuard,traced} from '../case.ts'
 import {inscription,signature} from '../dial-print.ts'
 import {narrowDigit,wideNumber} from '../bezel-type.ts'
 import {around,discRecess,engravedInsert,plainRecess} from '../engraving.ts'
 import type {Recess} from '../engraving.ts'
-import {box,chamfered,coin,flutes,grid,groupAt,handAt,polar as basePolar,put,slab,tau,wire as baseWire} from '../geometry.ts'
-import type {Pair} from '../geometry.ts'
-import {MAT,adaptLight,canvasTex as map,sharedStd} from '../materials.ts'
+import {box,chamfered,coin,facing,flutes,grid,groupAt,handAt,mirror as reflect,pierced,polar as basePolar,put,shapeWithHoles,slab,tau,wire as baseWire} from '../geometry.ts'
+import type {Pair,Surface} from '../geometry.ts'
+import {MAT,adaptLight,canvasTex as map,dialCanvas,once,sharedStd} from '../materials.ts'
+import {dial16610,digits16610} from '../print/submariner-16610-print.ts'
 import {ceramic,metal} from '../metal.ts'
 import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
-import {fitBand} from '../wrist.ts'
+import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi,sqrt}=Math
@@ -144,19 +148,27 @@ function dialAssembly(parent:T.Object3D,kind:Dial){
  const minute=handAt(p,'minute',gmt?1.49:1.32,-62.7*pi/180)
  slab(minute,[[-.26,-.56],[-.26,1.52],[-.59,1.98],[-.59,10.35],[0,12.42],[.59,10.35],[.59,1.98],[.26,1.52],[.26,-.56]],handMetal,0,.12,.055)
  box(minute,snow,0,5.94,.16,.84,7.95,.055)
- const seconds=handAt(p,'seconds',1.95,gmt?2.30:hasDate?1.39:-1.31)
+ finishDial(p,kind,handMetal,gmt?2.30:hasDate?1.39:-1.31)
+}
+
+function finishDial(p:T.Group,kind:Dial|'16610',handMetal:T.Material,angle:number){
+ const classic=kind==='16610'
+ const seconds=handAt(p,'seconds',1.95,angle)
  box(seconds,handMetal,0,4.42,0,.135,17,.12)
  box(seconds,kind==='chnr'?rosePrint:print,0,4.42,.066,.075,17,.019)
  coin(seconds,handMetal,.51,0,.16,0,-4.52)
- coin(seconds,snow,.63,.02,.11,0,7.27)
- wire(seconds,.689,.084,.126,0,7.27,handMetal)
+ const eye=classic?7.07:7.27
+ coin(seconds,classic?MAT.whiteLume:snow,.63,.02,.11,0,eye)
+ wire(seconds,.689,.084,.126,0,eye,handMetal)
  coin(p,handMetal,1.02,.61,1.01)
  coin(p,handMetal,.83,1.65,.48);wire(p,.76,.073,2.14,0,0,handMetal)
  coin(p,dark,.24,2.15,.08);wire(p,.22,.05,2.24)
  // One continuous sapphire edge, with a narrow dark seat below the bevel.
  put(p,polar([[14.91,2.56],[14.91,3.19],[14.90,3.24],[14.78,3.37],[14.73,3.39],[14.65,3.39],[0,3.39]]),crystal).renderOrder=1
- if(!hasDate)return
- cyclops(p,9.2,3.41,getLens())
+ if(kind==='noDate')return
+ const lens=cyclops(p,9.2,3.41,getLens())
+ // Undo the 40 mm GMT head scale so every Rolex shares the exact same 2.5x Cyclops size.
+ if(kind!=='date'&&!classic)lens.scale.set(40.48/40,40.48/40,12.33/12)
 }
 
 function scallopedRim(p:T.Object3D,edge:T.Material){
@@ -222,9 +234,12 @@ function housing(p:T.Group,lugInner:number,gold:boolean){
   guard:squareGuard(side,21.93,3.72,6.7,9.6),
   fall:.27,belly:.12,face:MAT.steelSatin,flank:mirror
  })
- // Triplock crown: flutes that stop short of a plain rounded cap.
- const shine=gold?rose:mirror
- const crown=groupAt(p,19.1,0,5.48)
+ triplock(p,gold?rose:mirror,19.1,5.48)
+}
+
+// Triplock crown: flutes that stop short of a plain rounded cap.
+function triplock(p:T.Group,shine:T.Material,x:number,z:number){
+ const crown=groupAt(p,x,0,z)
  crown.rotation.y=pi/2
  put(crown,polar([[.01,0],[3.05,0],[3.05,1.4]]),shine)
  const rib=(r:number,z:number,rise=0)=>({valley:[r-.34,z+rise] as Pair,ridge:[r,z] as Pair})
@@ -235,13 +250,260 @@ function housing(p:T.Group,lugInner:number,gold:boolean){
  for(let i=-1;i<=1;i++)coin(crown,shine,.16,5.02,.13,i*.62,-1.78-(i?0:.1))
 }
 
+// 2001 Submariner Date. Both walls of each lug are pierced on the spring-bar axis.
+const classicTop=traced([[0,8.7],[7,8.68],[12,8.18],[16,7.38],[19,6.48],[21,5.68],[22.3,4.98],[23.2,3.95],[23.75,2.6]])
+const classicEdge=traced([[0,19.29],[4,18.97],[8,17.78],[12,16.06],[16,14.46],[20,13.05],[22,12.35],[23.4,11.87],[23.75,11.48]])
+const under=(y:number)=>3.55-.008*Math.max(0,y-4)**2
+const guard16610=traced([[3.55,0],[3.75,1.92],[4.03,2.56],[4.48,2.62],[5,2.18],[6,1.18],[7,.45],[8.45,0]])
+const hole={p:21.55,q:2.96,r:.62}
+function case16610(p:T.Group){
+ // Brushed disc, polished sloping shoulder and the fine wrench teeth of the screw back.
+ put(p,polar([[10.74,0],[0,0]]),MAT.steelSatin).rotation.z=pi/3
+ put(p,polar([[14.06,1.9],[13.71,1.74],[10.91,.03],[10.73,0]]),mirror)
+ put(p,basePolar([[14.44,2.62],[14.44,1.95],[14.23,1.79],[13.64,1.75]],144,.21,1152),machined)
+ put(p,polar([[0,8.76],[18.57,8.76],[18.88,8.48],[18.88,3.72],[18.45,3.3],[17.9,3.16]]),mirror)
+ put(p,polar([[17.9,3.16],[17.76,2.97],[15.1,2.63],[14.25,2.55],[14.25,2.14]]),MAT.steelSatin)
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  const wing=(y:number)=>sx>0&&y>3.55&&y<8.45?guard16610(y):0
+  const inner=(y:number)=>sqrt(Math.max(10.03**2,18.55**2-y*y))
+  const edge=(y:number)=>classicEdge(y)+wing(y)
+  const top=(y:number)=>classicTop(y)-.38*wing(y)-.15
+  const bottom=(y:number)=>under(y)+.22*wing(y)
+  const flank:Surface=(y,z)=>[sx*(edge(y)+(.07+.14*wing(y))*sin(pi*(z-bottom(y))/(top(y)-bottom(y)))),sy*y,z]
+  const pocket:Surface=(y,z)=>[sx*inner(y),sy*y,z]
+  for(const g of pierced(flank,[0,23.75],[bottom,top],hole,.15))put(p,facing(g,[sx,0,0]),mirror)
+  for(const g of pierced(pocket,[0,23.75],[under,classicTop],hole,.19))put(p,facing(g,[-sx,0,0]),mirror)
+  // Follow the same section spacing as the pierced flank across the guard.
+  const strip=(surface:Surface)=>{
+   const end=hole.p-hole.r,steps=Math.ceil(end/.15)
+   return grid(8,steps+24,(u,v)=>{
+    const row=v*(steps+24)
+    return surface(u,row<steps?end*row/steps:end+(23.75-end)*(row-steps)/24)
+   })
+  }
+  const {lerp}=T.MathUtils
+  const grain=sx*sy*.73
+  const deck=strip((u,y)=>[sx*lerp(inner(y),edge(y)-.19,u),sy*y,classicTop(y)-.38*wing(y)*u*u])
+  put(p,deck.rotateZ(-grain),MAT.steelSatin).rotation.z=grain
+  put(p,strip((u,y)=>[sx*(edge(y)-.19*u),sy*y,top(y)+.15*u]),mirror)
+  put(p,strip((u,y)=>[sx*lerp(inner(y),edge(y),u),sy*y,under(y)+.22*wing(y)*u*u]),MAT.steelSatin)
+  const end=23.75
+  put(p,grid(12,12,(u,v)=>{
+   const z=lerp(under(end),top(end),v),x=lerp(inner(end),Math.abs(flank(end,z)[0]),u)
+   return [sx*x,sy*end,z+v*.15*Math.min(1,(edge(end)-x)/.19)]
+  }),mirror)
+  put(p,grid(96,1,(u,v)=>{
+   const y=hole.p+hole.r*cos(tau*u),z=hole.q+hole.r*sin(tau*u)
+   return [lerp(pocket(y,z)[0],flank(y,z)[0],v),sy*y,z]
+  }),metal('steel','frosted'))
+  const pin=groupAt(p,sx*9.98,sy*hole.p,hole.q)
+  pin.rotation.y=sx*pi/2
+  coin(pin,machined,.54,0,1.79)
+  coin(pin,mirror,.47,1.79,.05)
+ }
+ triplock(p,mirror,18.72,6.08)
+}
+
+// Silver paint lies flush with the sloping anodized insert. Only the pearl stands proud.
+const aluminum=once(()=>sharedStd({roughness:.38,metalness:.24,envMapIntensity:.5,map:dialCanvas(3072,19,c=>{
+ c.fillStyle='#101115';c.fillRect(-19,-19,38,38)
+ c.fillStyle='#f3f2ee'
+ c.beginPath();c.moveTo(-2.12,-18.78);c.lineTo(2.12,-18.78);c.lineTo(0,-15.66);c.fill()
+ for(let i=1;i<60;i++){
+  c.rotate(pi/30)
+  if(i%5){
+   if(i<15)c.fillRect(-.22,-17.38,.44,1.39)
+  }else if(i%10)c.fillRect(-.54,-18.68,1.08,2.75)
+  else{
+   const digit=i/10,gap=digit===1?.66:digit===4?.99:.93
+   for(const side of [-1,1]){
+    c.save();c.translate(side*gap-(digit===1?.26:0),-17.31)
+    c.fill(new Path2D(digits16610[side<0?digit:0]),'evenodd')
+    c.restore()
+   }
+  }
+ }
+})}))
+function bezel16610(root:T.Group){
+ const p=groupAt(root,0,0,.67)
+ put(p,polar([[18.25,8.06],[19.12,8.12],[19.12,8.46],[18.68,8.69]]),machined)
+ const rim=groupAt(p)
+ rim.scale.set(20/20.24,20/20.24,1)
+ scallopedRim(rim,mirror)
+ put(p,polar([[19.16,10.26],[19.24,10.76],[19.18,10.86],[18.98,10.93],[18.93,10.85]]),mirror)
+ const ring=polar([[15.48,11.62],[19,10.91]]),{position,uv}=ring.attributes
+ for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/38,.5+position.getY(i)/38)
+ put(p,ring,aluminum())
+ put(p,polar([[14.9,11.22],[15.18,11.54],[15.39,11.66],[15.5,11.63],[15.5,11.48]]),machined)
+ const pip=groupAt(p,0,17.54,11.19)
+ pip.rotation.x=-.2
+ coin(pip,mirror,1.22,-.02,.32)
+ wire(pip,1.11,.105,.3)
+ put(pip,new T.SphereGeometry(1.02,64,32),MAT.whiteLume,0,0,.31).scale.z=.24
+}
+
+const face16610=once(()=>{
+ const dial=adaptLight(new T.MeshLambertMaterial({map:dialCanvas(3072,14,c=>{
+  c.fillStyle='#0b0b0c';c.fillRect(-14,-14,28,28)
+  c.fillStyle='#faf9f7'
+  for(let i=0;i<60;i++){
+   const w=i%5?.084:.214
+   c.fillRect(-w/2,-13.37,w,Math.abs(i-30)<=2?.35:.67)
+   c.rotate(pi/30)
+  }
+  c.fill(new Path2D(dial16610),'evenodd')
+  wordmarkAt(c,-4.34,7.14,1.06)
+  inscription(c,'OYSTER PERPETUAL DATE',-3.26,11.05,.49,18)
+ })}))
+ dial.userData.shared=true
+ return dial
+})
+function dialAssembly16610(root:T.Group){
+ const p=groupAt(root,0,0,9.61),gold=metal('whiteGold','hand'),lume=MAT.whiteLume
+ put(p,new T.CircleGeometry(14,384),face16610())
+ put(p,polar([[13.47,0],[14.34,2.35]]),machined)
+ put(p,polar([[14.34,2.35],[14.43,2.42],[14.78,2.44],[14.93,2.38]]),gasket)
+ for(let i=0;i<12;i++){
+  if(i===3)continue
+  const m=groupAt(p,0,0,0,-i*pi/6)
+  if(!i){
+   slab(m,[[-1.46,12.05],[1.46,12.05],[0,8.12]],gold,.04,.31,.045)
+   slab(m,[[-1.19,11.85],[1.19,11.85],[0,8.69]],lume,.4,.04)
+  }else if(i%3===0){
+   chamfered(m,gold,10.34,1.32,3.49,.41,.09)
+   box(m,lume,0,10.34,.42,.94,3.08,.07)
+  }else{
+   coin(m,gold,1,.03,.31,0,11.06)
+   wire(m,.92,.08,.34,0,11.06,gold)
+   coin(m,lume,.83,.34,.065,0,11.06)
+  }
+ }
+ const hour=handAt(p,'hour',.84,55*pi/180),eye=4.59
+ const stem=reflect([[.24,.97],[.24,3.27]]),tip:Pair[]=[[-.27,5.96],[.27,5.96],[0,6.86]]
+ put(hour,shapeWithHoles(reflect([[.43,-.3],[.45,3.5],[.72,5.67],[0,7.72]]),[stem,tip],.12,.025),gold)
+ slab(hour,stem,lume,.025,.115,.01)
+ slab(hour,tip,lume,.025,.115,.01)
+ coin(hour,gold,1.43,0,.15,0,eye)
+ wire(hour,1.34,.09,.15,0,eye,gold)
+ coin(hour,lume,1.21,.16,.055,0,eye)
+ for(let i=0;i<3;i++){
+  const a=tau*i/3+pi/3
+  box(hour,gold,.62*sin(a),eye+.62*cos(a),.24,.21,1.31,.065).rotation.z=-a
+ }
+ const minute=handAt(p,'minute',1.32,-62.5*pi/180)
+ const slot=reflect([[.215,1.87],[.215,9.42]])
+ put(minute,shapeWithHoles(reflect([[.23,-.45],[.23,1.3],[.47,1.72],[.47,9.73],[0,12.11]]),[slot],.13,.03),gold)
+ slab(minute,slot,lume,.04,.105,.01)
+ finishDial(p,'16610',gold,1.59)
+}
+
+// The 93250's stamped cover mimics staggered Oyster links. Its coronet stays
+// on the cover when the two-panel safety catch flips open.
+const fliplock:ClaspStyle={half:19.3,build(space){
+ const end=20,joint=10,w=space.width/2+.54,c=4.58,{top,low}=space
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ const lock=space.piece('clasp-lock',6,end,top,1.9)
+ const face=MAT.steelSatin,edge=mirror
+ cover.tile({x:[-w,w],s:[-end,end-1],top:top+.12,low:low+.35,face,edge})
+ for(const side of [-1,1]){
+  const x:Pair=side<0?[-w,-c]:[c,w]
+  for(const [a,b] of [[-end,-10.6],[-10.6,-.3],[-.3,joint]]){
+   cover.tile({x,s:[a,b-.06],top:top+.36,low:top,face,edge,bevel:.1})
+  }
+  lock.tile({x:side<0?[-w-.45,-w+.12]:[w-.12,w+.45],s:[joint,end],top:top+.54,low:low+.45,face,edge})
+  // Adjustment holes and hinge pins on the sides of the pressed shell.
+  for(const s of [-14,-10.8,-7.6,-4.4,4.7,8.2,11.8,18.6]){
+   const catchPin=s>joint,piece=catchPin?lock:cover
+   const point=(r:number,h:number,u:number)=>{
+    const p=space.surface(s+r*cos(u*tau),.37+r*sin(u*tau))
+    return [side*(w+(catchPin?.45:0)+h),p.y,p.z,p.upY,p.upZ]
+   }
+   piece.links.sheet(mirror,32,1,(u,v)=>point(.45+.15*v,.07-.08*v,u))
+   piece.links.sheet(catchPin||s===-14?machined:dark,32,1,(u,v)=>point(.46*v,.045,u))
+  }
+ }
+ for(const [a,b] of [[-end,-12],[-12,-2.6],[-2.6,7],[7,joint]]){
+  cover.tile({x:[-c,c],s:[a,b-.06],top:top+.5,low:top,face,edge,bevel:.12})
+ }
+ appliedCoronet(cover.mount(2.45,top+.46),2.18,mirror)
+ cover.done()
+ for(const [a,b] of [[joint,15],[15,end]]){
+  for(const x of [[-w,-c],[-c,c],[c,w]] as Pair[]){
+   lock.tile({x,s:[a,b-.05],top:top+.54,low:top+.17,face,edge,bevel:.12})
+  }
+ }
+ lock.tile({x:[-3.85,3.85],s:[end-.5,x=>end+1.1-.065*x*x],top:top+.42,low:top-.1,face,edge,bevel:.18})
+ lock.done()
+ fold(space,[8.5,1.3],[-18,.9],[18,.5])
+}}
+
+// On the 93250 only the outer rows taper. The centre links stay 8.8 mm wide.
+function oyster93250(band:T.Group,a:number,b:number){
+ const path=new BandPath(wristCurve(a,b,22.8,2.32,1.95))
+ const face=MAT.steelSatin,edge=mirror,from=15.85,flange=17.98
+ buildBracelet(band,{
+  path,pitch:10.4,thick:3.3,arch:.38,roll:.7,taper:16/20,core:4.4,
+  columns:[
+   {x:-7.2,width:5.6,face,edge,side:edge},
+   {x:0,width:8.8,face,edge,phase:.32,lift:.06},
+   {x:7.2,width:5.6,face,edge,side:edge}
+  ],
+  endLink:{from,top:y=>classicTop(y)-.14,bend:19.4},clasp:fliplock
+ })
+ // Let the tops tuck under the bezel, but stop the lower edge at the back flange.
+ // Both halves share these meshes.
+ for(const link of band.getObjectByName('band-12')!.children){
+  if(!(link instanceof T.Mesh))continue
+  const {position,station}=link.geometry.attributes
+  for(let i=0;i<position.count;i++){
+   if(station.getX(i)===0&&position.getY(i)<from+.25&&position.getZ(i)<4)position.setY(i,flange)
+  }
+ }
+ // The brushed undersides follow the flange. A spring bar shows through each U-shaped slot.
+ const {y,z}=path.above(0,-1.65),to=y-.16,slot=to-1.27
+ const arc=(start:number,end:number):Pair[]=>Array.from({length:21},(_,i)=>{
+  const x=T.MathUtils.lerp(start,end,i/20)
+  return [x,Math.max(from,sqrt(flange*flange-x*x))]
+ })
+ const side:Pair[]=[...arc(4.44,9.85),[9.85,slot-.66],[8.22,slot-.66]]
+ for(let i=1;i<=16;i++)side.push([8.22-.66*sin(pi*i/16),slot-.66*cos(pi*i/16)])
+ side.push([9.85,slot+.66],[9.85,to],[4.44,to])
+ const centre:Pair[]=[...arc(-4.33,4.33),[4.33,to],[-4.33,to]]
+ const height=(v:number)=>z+2*(y-v)/(y-flange)-.13
+ for(const name of ['band-12','band-6']){
+  const half=band.getObjectByName(name)!
+  for(const points of [side,side.map(([x,y]):Pair=>[-x,y]),centre]){
+   const plate=shapeWithHoles(points,[],.22,.027)
+   const {position}=plate.attributes
+   for(let i=0;i<position.count;i++){
+    position.setZ(i,position.getZ(i)+height(position.getY(i)))
+   }
+   plate.computeVertexNormals()
+   plate.setAttribute('station',new T.BufferAttribute(new Float32Array(position.count),1))
+   put(half,plate,face)
+  }
+  for(const sign of [-1,1]){
+   const pin=new T.CylinderGeometry(.49,.49,2.18,32).rotateZ(pi/2).translate(sign*8.9,slot,height(slot)+.44)
+   pin.setAttribute('station',new T.BufferAttribute(new Float32Array(pin.attributes.position.count),1))
+   put(half,pin,mirror)
+  }
+ }
+}
+
 const fit:Fit={top:lugTop,startY:23.2,startZ:2.1,width:20.9,claspWidth:16}
-export function submariner(a:number,b:number,hasDate:boolean){
+export function submariner(a:number,b:number,kind:'date'|'noDate'|'16610'){
  const root=new T.Group()
- housing(root,10.5,false)
- fitBand(root,a,b,(band,a,b)=>oyster(band,a,b,fit,oysterlock(false)))
- bezel(root)
- dialAssembly(root,hasDate?'date':'noDate')
+ const classic=kind==='16610'
+ if(classic){
+  case16610(root)
+  bezel16610(root)
+  dialAssembly16610(root)
+ }else{
+  housing(root,10.5,false)
+  bezel(root)
+  dialAssembly(root,kind)
+ }
+ fitBand(root,a,b,classic?oyster93250:(band,a,b)=>oyster(band,a,b,fit,oysterlock(false)))
  return root
 }
 
@@ -261,8 +523,9 @@ export function gmtMaster(a:number,b:number,kind:GMT){
 }
 
 export const models:Models={
- 'rolex-submariner-date':(a,b)=>submariner(a,b,true),
- 'rolex-submariner':(a,b)=>submariner(a,b,false),
+ 'rolex-submariner-date':(a,b)=>submariner(a,b,'date'),
+ 'rolex-submariner':(a,b)=>submariner(a,b,'noDate'),
+ 'rolex-submariner-16610':(a,b)=>submariner(a,b,'16610'),
  'rolex-gmt-batman':(a,b)=>gmtMaster(a,b,'blnr'),
  'rolex-gmt-pepsi':(a,b)=>gmtMaster(a,b,'blro'),
  'rolex-gmt-root-beer':(a,b)=>gmtMaster(a,b,'chnr'),

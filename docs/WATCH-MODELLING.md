@@ -29,6 +29,7 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 - **Cancel camera tilt.** Measure the 12 and 6 o'clock sides separately and use their average. A front photo also foreshortens links that curve away, so read their length from a photo of the closed clasp.
 - **A sibling can carry the ruler.** Makers place versions of one model in the same picture. When the exact reference is only shown small, measure on a sibling's larger picture, then lay both over each other to confirm.
 - **Unroll the bezel.** Sample the photo by angle and radius, so that each ring becomes a straight band. Read the radius of every edge there and average it over the turn.
+- **Check a rotating bezel against the dial.** Compare the pearl and several five-minute marks with the dial ticks. If they all shift by the same angle, measure the insert from its own zero. Keep the dial upright.
 - **Read a profile at its own scale.** A crown and lug tips stand nearer to the camera than the bezel and look larger. Scale by the published height, then check the length against the front photo.
 - **Unroll shapes that are not round.** Compare radius against angle for the photo and the render. This shows a 0.3 mm error at a corner that a side-by-side view hides.
 - **Separate facts from estimates.** Keep published or caliper-measured dimensions explicitly separate from visual estimates (corner radii, local slopes, texture scale, colour tint, reflection strength) in the review record.

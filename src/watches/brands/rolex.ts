@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {inscription,signature} from '../dial-print.ts'
+import {signature} from '../dial-print.ts'
 import {grid,groupAt,put,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,adaptLight,canvasTex,sceneLight,sharedStd} from '../materials.ts'
@@ -88,7 +88,7 @@ export function rolexRehaut(alloy=0xffffff){
  * against it when the watch turns. The colour is that of the bevel around it. Another
  * brand passes its own print and half the width and height of the bevel and the disc.
  */
-export function dateLens(bevel:number,print:T.Texture=date28(),outer:Pair=[2.92,2.17],disc:Pair=[2.36,1.57]){
+export function dateLens(bevel:number,print:T.Texture=date28(),outer:Pair=[2.98,2.15],disc:Pair=[2.49,1.54]){
  const material=new T.ShaderMaterial({
   transparent:true,depthWrite:false,
   uniforms:{print:{value:print},bevel:{value:new T.Color(bevel)},tint:sceneLight.tint},
@@ -129,12 +129,15 @@ export function dateLens(bevel:number,print:T.Texture=date28(),outer:Pair=[2.92,
  material.userData.noShadow=true
  return material
 }
+// Traced from Rolex's 47.7 px/mm Submariner Date picture in mm, centered on the aperture.
+const DATE28='M-1.170 -1.059L-1.401 -0.995L-1.548 -0.918L-1.673 -0.824L-1.853 -0.597L-1.951 -0.366L-1.946 -0.307L-1.820 -0.277L-1.610 -0.271L-1.597 -0.282L-1.592 -0.303L-1.622 -0.387L-1.613 -0.471L-1.569 -0.576L-1.506 -0.662L-1.422 -0.726L-1.317 -0.773L-1.066 -0.823L-0.814 -0.800L-0.710 -0.764L-0.611 -0.701L-0.505 -0.555L-0.481 -0.345L-0.520 -0.261L-0.584 -0.207L-1.175 0.032L-1.652 0.271L-1.839 0.409L-1.925 0.514L-1.967 0.586L-1.980 0.660L-1.982 0.933L-1.960 0.975L-1.883 0.993L-1.380 0.989L-0.249 0.986L-0.186 0.958L-0.167 0.912L-0.169 0.681L-0.175 0.660L-0.186 0.641L-0.195 0.639L-0.207 0.638L-0.267 0.723L-0.312 0.741L-1.548 0.745L-1.644 0.723L-1.651 0.639L-1.622 0.577L-1.544 0.493L-1.422 0.409L-1.108 0.260L-0.500 0.036L-0.395 -0.023L-0.267 -0.157L-0.199 -0.324L-0.183 -0.513L-0.218 -0.680L-0.291 -0.809L-0.421 -0.932L-0.579 -1.016L-0.710 -1.053L-0.940 -1.074ZM0.841 -1.059L0.610 -1.006L0.422 -0.912L0.306 -0.806L0.212 -0.655L0.183 -0.513L0.227 -0.366L0.317 -0.252L0.491 -0.115L0.257 0.032L0.111 0.199L0.053 0.346L0.060 0.535L0.103 0.660L0.175 0.765L0.275 0.856L0.411 0.933L0.547 0.979L0.778 1.019L1.197 1.025L1.448 0.989L1.699 0.891L1.867 0.744L1.954 0.597L1.995 0.388L1.951 0.200L1.888 0.102L1.816 0.032L1.583 -0.115L1.595 -0.157L1.736 -0.261L1.832 -0.387L1.869 -0.492L1.866 -0.618L1.825 -0.739L1.763 -0.831L1.643 -0.932L1.520 -0.995L1.197 -1.063ZM0.799 -0.808L0.610 -0.749L0.511 -0.660L0.480 -0.534L0.495 -0.471L0.547 -0.389L0.694 -0.291L0.820 -0.259L1.029 -0.241L1.260 -0.253L1.469 -0.314L1.554 -0.387L1.582 -0.450L1.582 -0.513L1.522 -0.660L1.427 -0.740L1.260 -0.798L1.071 -0.820ZM0.778 0.008L0.568 0.064L0.485 0.110L0.413 0.178L0.371 0.262L0.352 0.367L0.367 0.472L0.404 0.556L0.526 0.673L0.715 0.747L1.071 0.782L1.268 0.765L1.490 0.711L1.595 0.653L1.651 0.597L1.687 0.535L1.704 0.451L1.689 0.325L1.652 0.241L1.553 0.132L1.344 0.037L1.092 -0.000Z'
 let print:T.CanvasTexture|undefined
 /** The 28th, as on the maker's own pictures. */
 function date28(){
  return print??=canvasTex(768,512,c=>{
   c.fillStyle='#000'
-  inscription(c,'28',244,574,286,18,384)
+  c.translate(384,256);c.scale(384/2.49,256/1.54*.97);c.translate(-.006,.024)
+  c.fill(new Path2D(DATE28),'evenodd')
  })
 }
 
@@ -167,6 +170,7 @@ export function cyclops(parent:T.Object3D,x:number,z:number,date:T.Material,scal
  }),lensEdge).renderOrder=4
  const flat=new T.Shape(Array.from({length:columns},(_,i)=>new T.Vector2(...outline(i*tau/columns))))
  put(lens,new T.ShapeGeometry(flat),date,0,0,.01).renderOrder=2
+ return lens
 }
 
 /** Raised five-point coronet used on dials, crowns and clasps, 2.07 times as high as `scale`. */
