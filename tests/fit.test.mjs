@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {radii} from '../src/fit.ts'
+import {defaultWristCm,radii} from '../src/fit.ts'
+import {Fit,fittable} from '../src/arm/rig.ts'
 import {Euler,Vector3} from 'three'
 import {MAX_TILT,PALM_UP,limitRoll,limitTilt,wristDelta} from '../src/rotation.ts'
 import {presets} from '../src/environments.ts'
@@ -121,14 +122,42 @@ test('every scene has a photo and a thumbnail',()=>{
  }
 })
 
-async function femaleSkin(){
- const bytes=gunzipSync(readFileSync('public/arm-female.bin'))
+async function armSkin(female=true){
+ const bytes=gunzipSync(readFileSync(female?'public/arm-female.bin':'public/arm.bin'))
  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
  return scene.getObjectByName('skin')
 }
 
+test('both hands follow wrist size without pinching the palm or stretching the watch seat',async()=>{
+ for(const female of [true,false]){
+  const {geometry}=await armSkin(female),fitted=fittable(geometry)
+  geometry.computeBoundingBox()
+  const base=defaultWristCm(female)
+  const sizes=female?[12,base,20]:[13,base,22]
+  const lengths=sizes.map(cm=>{
+   const fit=new Fit(cm,female),{a,b}=radii(cm)
+   fit.apply(geometry,fitted)
+   const p=fitted.attributes.position
+   let lo=Infinity,hi=-Infinity,tip=0
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i)
+    if(Math.abs(x)<1.5)assert.ok(Math.abs(Math.hypot(y/a,p.getZ(i)/b)-1)<.01)
+    if(Math.abs(geometry.attributes.position.getX(i)-78)<2){
+     lo=Math.min(lo,y)
+     hi=Math.max(hi,y)
+    }
+    tip=Math.max(tip,x)
+   }
+   assert.ok(hi-lo>2*a*1.15,'palm too narrow for wrist')
+   assert.ok(Math.abs(tip-fit.point(new Vector3(geometry.boundingBox.max.x,0,0)).x)<.1)
+   return tip
+  })
+  assert.ok(lengths[0]<lengths[1] && lengths[1]<lengths[2])
+ }
+})
+
 test('the female wrist tapers gradually beyond the bracelet',async()=>{
- const {geometry}=await femaleSkin(),p=geometry.attributes.position
+ const {geometry}=await armSkin(),p=geometry.attributes.position
  const width=x=>{
   const ys=[]
   for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-x)<1.75)ys.push(p.getY(i))
@@ -140,7 +169,7 @@ test('the female wrist tapers gradually beyond the bracelet',async()=>{
 })
 
 test('polish is isolated to five nail plates bound to the last finger joints',async()=>{
- const {geometry,skeleton}=await femaleSkin()
+ const {geometry,skeleton}=await armSkin()
  const {_nail,skinIndex,skinWeight}=geometry.attributes
  const fingers=new Set(),triangles=geometry.index.array
  for(let i=0;i<triangles.length;i+=3){

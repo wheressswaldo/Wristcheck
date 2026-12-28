@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {radii} from '../fit.ts'
+import {defaultWristCm,radii} from '../fit.ts'
 import {once,unpack} from './parts.ts'
 
 /**
@@ -39,24 +39,35 @@ export const loadHair=once(async(name:'hair')=>((await parse(name)).getObjectByN
 export const loadModel=(female=false)=>fetchModel(armName(female))
 export const armModel=(female:boolean)=>models.get(armName(female))!
 
-/** Girth of a wrist against the sculpted one. Hands vary far less than forearms do. */
+/** Preserve the watch seat and blend into the hand beyond the bracelet. */
 export class Fit {
  readonly a:number
  readonly b:number
  private arm:number
  private hand:number
- constructor(cm:number){
+ private stretch:number
+ constructor(cm:number,female:boolean){
   const {a,b}=radii(cm)
   this.a=a
   this.b=b
   this.arm=this.a/MODEL_WRIST
-  this.hand=1+(this.arm-1)*.35
+  const base=defaultWristCm(female),delta=cm/base-1
+  // Keep each default sculpt. Larger wrists need more palm width to avoid a pinch.
+  const palm=1+(radii(base).a/MODEL_WRIST-1)*.35
+  this.hand=palm*(1+delta*(delta>0 ? .88:.58))
+  this.stretch=delta*.43
  }
  at(x:number){
   return this.arm+(this.hand-this.arm)*smoothstep(x,14,72)
  }
+ // Ramp the length change in over 24 mm, then scale the palm and fingers evenly.
+ private along(x:number){
+  const d=Math.max(0,x-14)
+  return x+this.stretch*(d<24?d*d/48:d-12)
+ }
  point(p:T.Vector3){
   const s=this.at(p.x)
+  p.x=this.along(p.x)
   p.y*=s; p.z*=s
   return p
  }
@@ -66,11 +77,13 @@ export class Fit {
   const P=to.attributes.position,N=to.attributes.normal,point=P.array,normal=N.array
   for(let i=0;i<p.length;i+=3){
    const x=p[i],y=p[i+1],z=p[i+2],s=this.at(anchor?anchor.x:x)
-   point[i]=x
+   point[i]=anchor?x+this.along(anchor.x)-anchor.x:this.along(x)
    point[i+1]=anchor?y+(s-1)*anchor.y:y*s
    point[i+2]=anchor?z+(s-1)*anchor.z:z*s
    if(anchor||fibres)continue
-   const slope=(this.at(x+.5)-this.at(x-.5))/s,nx=n[i]-slope*(y*n[i+1]+z*n[i+2])/s,ny=n[i+1]/s,nz=n[i+2]/s,l=Math.hypot(nx,ny,nz)
+   const slope=this.at(x+.5)-this.at(x-.5),ny=n[i+1]/s,nz=n[i+2]/s
+   const nx=(n[i]-slope*(y*ny+z*nz))/(this.along(x+.5)-this.along(x-.5))
+   const l=Math.hypot(nx,ny,nz)
    normal[i]=nx/l
    normal[i+1]=ny/l
    normal[i+2]=nz/l

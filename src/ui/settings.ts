@@ -1,5 +1,6 @@
 import {HAIR,NAILS,outfitsFor,TONES} from '../arm/outfits.ts'
 import {FIRST_WATCH,knownWatch} from '../catalog.ts'
+import {defaultWristCm} from '../fit.ts'
 import {presets} from '../environments.ts'
 
 const KEY='wristcheck-choices'
@@ -7,8 +8,8 @@ const KEY='wristcheck-choices'
 export const SPEEDS=[1,2,3]
 export const wristRange=(female:boolean)=>female?{min:12,max:20}:{min:13,max:22}
 const defaults=(female:boolean)=>female
- ?{cm:6*2.54,outfit:0,color:3}
- :{cm:6.75*2.54,outfit:1,color:0}
+ ?{cm:defaultWristCm(true),outfit:0,color:3}
+ :{cm:defaultWristCm(false),outfit:1,color:0}
 
 /** Everything someone has chosen. Kept on their device between visits. */
 export const settings={

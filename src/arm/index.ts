@@ -71,7 +71,7 @@ export class Arm extends T.Group {
  }
  /** Change the size of the wrist, in centimetres. Takes a few milliseconds. */
  resize(cm:number){
-  const fit=new Fit(cm)
+  const fit=new Fit(cm,this.female)
   this.depth=fit.b
   for(const {source,fitted} of this.parts)fit.apply(source,fitted)
   fitSkeleton(armModel(this.female),this.skeleton,fit)
