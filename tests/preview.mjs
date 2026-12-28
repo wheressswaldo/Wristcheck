@@ -149,18 +149,25 @@ async function desktop(){
  await tab('wrist')
  assert.ok(await page.locator('#tones').isVisible()&&await page.locator('#outfits').isVisible())
  assert.equal(await pressed('#arm-type button'),'Male')
+ const sleeveNames=()=>page.locator('#outfits button').allTextContents()
+ assert.deepEqual(await sleeveNames(),['Knit','Knit + Shirt','Dress shirt','Leather','Trench','Sweatshirt','Denim','Bare arm'])
+ const swatch=id=>page.locator('#'+id+' [aria-pressed=true]').getAttribute('aria-label')
+ assert.equal(await swatch('tones'),'Skin tone 3')
  assert.ok(await page.locator('#nails').isHidden())
  await page.locator('#hair').getByText('Light').click()
- const femaleAssets=['arm-female.bin','skin-female-normal.webp','skin-female-tint.webp','skin-female-mask.webp']
+ const femaleAssets=['sleeve-rib.bin','arm-female.bin','skin-female-normal.webp','skin-female-tint.webp','skin-female-mask.webp']
  const loaded=Promise.all(femaleAssets.map(file=>page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+file))))
  await page.locator('#arm-type').getByText('Female').click()
  for(const response of await loaded)assert.ok(response.ok(),response.url())
  assert.ok(await page.locator('#hair').isHidden()&&await page.locator('#hair-label').isHidden())
- await page.getByRole('button',{name:'Cherry red'}).click()
+ assert.equal(await swatch('tones'),'Skin tone 2')
+ assert.equal(await swatch('nails'),'Cherry red')
+ await page.getByRole('button',{name:'Skin tone 4'}).click()
+ await page.getByRole('button',{name:'Natural',exact:true}).click()
  const reading=page.locator('#reading')
  assert.equal(await reading.innerText(),'6.00 in')
  assert.equal(await pressed('#outfits button'),'Knit')
- assert.deepEqual(await page.locator('#outfits button').allTextContents(),['Knit','Bare arm'])
+ assert.deepEqual(await sleeveNames(),['Knit','Blouse','Jacket','Lace','Wool coat','Flare','Cardigan','Bare arm'])
  await page.locator('#circumference').focus()
  for(let i=0;i<3;i++)await page.keyboard.press('ArrowRight')
  assert.equal(await reading.innerText(),'6.15 in')
@@ -175,6 +182,23 @@ async function desktop(){
 
  assert.equal(await page.locator('#circumference').getAttribute('max'),'80')
  // Sleeves offer only the colours they come in
+ async function trySleeve(label,mesh,fabric,count,colour){
+  const files=[`sleeve-${mesh}.bin`,`cloth-${fabric}-normal.webp`,`cloth-${fabric}-shade.webp`]
+  if(mesh==='cardigan')files.push('sleeve-cardigan-cuff.bin')
+  if(mesh==='jacket')files.push('sleeve-braid.bin','cloth-braid-normal.webp','cloth-braid-shade.webp')
+  const loading=Promise.all(files.map(file=>page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+file))))
+  await page.locator('#outfits').getByText(label,{exact:true}).click()
+  for(const response of await loading)assert.ok(response.ok(),response.url())
+  assert.equal(await page.locator('#colors button').count(),count)
+  await page.locator(`#colors [aria-label="${colour}"]`).click()
+  assert.equal(await swatch('colors'),colour)
+ }
+ await trySleeve('Blouse','blouse','dobby',5,'Rose')
+ await trySleeve('Jacket','jacket','tweed',5,'Powder blue')
+ await trySleeve('Lace','lace','lace',4,'Blush')
+ await trySleeve('Wool coat','coat','wool',4,'Camel')
+ await trySleeve('Cardigan','cardigan','cable',5,'Moss')
+ await trySleeve('Flare','flare','crepe',5,'Emerald')
  await page.locator('#outfits button').last().click()
  assert.ok(await page.locator('#cloth').isHidden())
  await page.locator('#outfits button').first().click()
@@ -233,19 +257,29 @@ async function desktop(){
  assert.equal(await reading.textContent(),'15.0 cm')
  await tab('wrist')
  assert.equal(await pressed('#arm-type button'),'Female')
- assert.equal(await page.locator('#nails [aria-pressed=true]').getAttribute('aria-label'),'Cherry red')
+ assert.equal(await swatch('nails'),'Natural')
+ assert.equal(await swatch('tones'),'Skin tone 4')
  await page.locator('#arm-type').getByText('Male',{exact:true}).click()
+ assert.equal(await swatch('tones'),'Skin tone 3')
  assert.equal(await pressed('#hair button'),'Light')
  assert.ok(await page.locator('#nails').isHidden()&&await page.locator('#nails-label').isHidden())
  assert.equal(await reading.textContent(),'17.1 cm')
  assert.equal(await pressed('#outfits button'),'Knit + Shirt')
+ await trySleeve('Leather','leather','leather',4,'Cognac')
+ await trySleeve('Trench','trench','twill',4,'Sand')
+ await trySleeve('Denim','denim','denim',4,'Indigo')
+ await trySleeve('Sweatshirt','sweatshirt','jersey',5,'Forest')
  await page.locator('#arm-type').getByText('Female').click()
+ assert.equal(await swatch('tones'),'Skin tone 4')
+ assert.equal(await pressed('#outfits button'),'Knit')
  for(const [key,value] of [['Home','12.0 cm'],['End','20.0 cm']]){
   await page.locator('#circumference').press(key)
   assert.equal(await reading.innerText(),value)
  }
  await page.locator('#arm-type').getByText('Male',{exact:true}).click()
  assert.equal(await reading.innerText(),'17.1 cm')
+ assert.equal(await pressed('#outfits button'),'Sweatshirt')
+ assert.equal(await swatch('colors'),'Forest')
  assert.equal(await page.locator('#circumference').getAttribute('max'),'90')
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
  // The link of a watch that left the catalogue opens its replacement
@@ -326,6 +360,14 @@ async function phone(){
    if(t==='skin'){
     await page.locator('#arm-type').getByText('Female').tap()
     assert.ok(await page.locator('#nails').isVisible()&&await page.locator('#hair').isHidden())
+   }
+   if(t==='sleeve'){
+    const grid=await page.locator('#outfits button').evaluateAll(buttons=>{
+     const rows=new Map()
+     for(const b of buttons)rows.set(b.offsetTop,(rows.get(b.offsetTop)??0)+1)
+     return {rows:[...rows.values()],overflow:buttons.filter(b=>b.scrollWidth>b.clientWidth).map(b=>b.textContent)}
+    })
+    assert.deepEqual(grid,{rows:[4,4],overflow:[]},`sleeve picker at ${width}`)
    }
    const spill=await page.evaluate(id=>{
     const panel=document.getElementById(id)

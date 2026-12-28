@@ -36,14 +36,76 @@ def sample(G, r, c):
     )
 
 
-buttons = []
+def finish(name, out, buttons):
+    # --- shade: how much open sky each point sees
+    vs = [arm]
+    fs = [ARM["f2"]]
+    o = len(arm)
+    for q in out:
+        vs.append(q["P"].reshape(-1, 3))
+        fs.append(quads(*q["P"].shape[:2], o))
+        o += q["P"].shape[0] * q["P"].shape[1]
+    if name == "over":
+        q = np.load(SHIRT_CUFF)
+        vs.append(q.reshape(-1, 3))
+        fs.append(quads(*q.shape[:2], o))
+    bvh = BVHTree.FromPolygons(np.concatenate(vs).tolist(), np.concatenate(fs).tolist())
+    rg = np.random.default_rng(1)
+    ray = rg.normal(size=(26, 3))
+    ray /= np.linalg.norm(ray, axis=1, keepdims=True)
+    for q in out:
+        P = q["P"]
+        n_ = gridnormals(P)
+        mid = P[:, :-1].mean(1, keepdims=True)
+        s = np.sign(np.median((n_ * (P - mid)).sum(2)[len(P) // 3 :]))
+        n_ = n_ * s
+        q["N"] = n_
+        q["flip"] = bool(s > 0)
+        ao = np.ones(P.shape[:2])
+        for i in range(P.shape[0]):
+            if q["D"][i, 0] > 300:
+                continue
+            for j in range(0, P.shape[1] - 1, 2):
+                v, nn = P[i, j], n_[i, j]
+                d_ = ray + nn * 1.02
+                d_ /= np.linalg.norm(d_, axis=1, keepdims=True)
+                o_ = Vector(v + nn * 0.45)
+                hit = 0
+                for t in d_:
+                    h_ = bvh.ray_cast(o_, Vector(t), 38)
+                    if h_[0] is not None:
+                        hit += 1 - h_[3] / 38 * 0.8
+                ao[i, j] = 1 - hit / len(d_)
+            ao[i, 1:-1:2] = (ao[i, 0:-2:2] + np.roll(ao[i, 0:-1:2], -1)[: len(ao[i, 1:-1:2])]) / 2
+            ao[i, -1] = ao[i, 0]
+        ao[:, :-1] = g1(g1(ao[:, :-1], 0.8, axis=1, mode="wrap"), 0.8, axis=0)
+        ao[:, -1] = ao[:, 0]
+        q["A"] = np.clip(ao * q["mark"], 0, 1)
+    if name == "shirt":
+        np.save(SHIRT_CUFF, out[0]["P"])
+    if buttons:
+        (WORK / "buttons.json").write_text(json.dumps(buttons))
+    np.save(
+        WORK / f"finished-{name}.npy",
+        np.array(out, dtype=object),
+        allow_pickle=True,
+    )
+
+
 for name in sys.argv[1:]:
+    buttons = []
     d = np.load(WORK / f"draped-{name}.npz")
     n, nr = int(d["n"]), int(d["nr"])
     G = d["p"].reshape(nr, n, 3).astype(float)
     D = d["D"].reshape(nr, n)[:, 0]
     X = d["X"].reshape(nr, n)[:, 0]
     XR = d["XR"].reshape(nr, n)[:, 0]
+    if name not in TH:
+        from outerwear import cut
+
+        pieces, studs = cut(name, G, D, X[0], sample, gridnormals)
+        finish(name, pieces, studs)
+        continue
     CU = 62 if name == "knit" else 58 if name == "over" else 64
     th = TH[name]
     out = []
@@ -303,56 +365,4 @@ for name in sys.argv[1:]:
         )
     for b in buttons:
         b["x"] = float(e0 - (e0 - b["x"]) * 0.4)
-    # --- shade: how much open sky each point sees
-    vs = [arm]
-    fs = [ARM["f2"]]
-    o = len(arm)
-    for q in out:
-        vs.append(q["P"].reshape(-1, 3))
-        fs.append(quads(*q["P"].shape[:2], o))
-        o += q["P"].shape[0] * q["P"].shape[1]
-    if name == "over":
-        q = np.load(SHIRT_CUFF)
-        vs.append(q.reshape(-1, 3))
-        fs.append(quads(*q.shape[:2], o))
-    bvh = BVHTree.FromPolygons(np.concatenate(vs).tolist(), np.concatenate(fs).tolist())
-    rg = np.random.default_rng(1)
-    ray = rg.normal(size=(26, 3))
-    ray /= np.linalg.norm(ray, axis=1, keepdims=True)
-    for q in out:
-        P = q["P"]
-        n_ = gridnormals(P)
-        mid = P[:, :-1].mean(1, keepdims=True)
-        s = np.sign(np.median((n_ * (P - mid)).sum(2)[len(P) // 3 :]))
-        n_ = n_ * s
-        q["N"] = n_
-        q["flip"] = bool(s > 0)
-        ao = np.ones(P.shape[:2])
-        st = 1
-        for i in range(P.shape[0]):
-            if q["D"][i, 0] > 300:
-                continue
-            for j in range(0, P.shape[1] - 1, 2):
-                v, nn = P[i, j], n_[i, j]
-                d_ = ray + nn * 1.02
-                d_ /= np.linalg.norm(d_, axis=1, keepdims=True)
-                o_ = Vector(v + nn * 0.45)
-                hit = 0
-                for t in d_:
-                    h_ = bvh.ray_cast(o_, Vector(t), 38)
-                    if h_[0] is not None:
-                        hit += 1 - h_[3] / 38 * 0.8
-                ao[i, j] = 1 - hit / len(d_)
-            ao[i, 1:-1:2] = (ao[i, 0:-2:2] + np.roll(ao[i, 0:-1:2], -1)[: len(ao[i, 1:-1:2])]) / 2
-            ao[i, -1] = ao[i, 0]
-        ao[:, :-1] = g1(g1(ao[:, :-1], 0.8, axis=1, mode="wrap"), 0.8, axis=0)
-        ao[:, -1] = ao[:, 0]
-        q["A"] = np.clip(ao * q["mark"], 0, 1)
-    if name == "shirt":
-        np.save(SHIRT_CUFF, out[0]["P"])
-        (WORK / "buttons.json").write_text(json.dumps(buttons))
-    np.save(
-        WORK / f"finished-{name}.npy",
-        np.array(out, dtype=object),
-        allow_pickle=True,
-    )
+    finish(name, out, buttons)

@@ -8,6 +8,7 @@ import gzip
 import json
 import os
 import struct
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -73,10 +74,11 @@ def only(js, blob, name):
     )
 
 
-glb = (WORK / "arm.glb").read_bytes()
-size = struct.unpack_from("<I", glb, 12)[0]
-for mesh, name in (("skin", "arm"), ("hair", "hair")):
-    save(name, only(json.loads(glb[20 : 20 + size]), glb[28 + size :], mesh))
+if "--female" not in sys.argv and "--outerwear" not in sys.argv:
+    glb = (WORK / "arm.glb").read_bytes()
+    size = struct.unpack_from("<I", glb, 12)[0]
+    for mesh, name in (("skin", "arm"), ("hair", "hair")):
+        save(name, only(json.loads(glb[20 : 20 + size]), glb[28 + size :], mesh))
 
 sleeves = (WORK / "sleeves.bin").read_bytes()
 size = struct.unpack_from("<I", sleeves)[0]
@@ -95,7 +97,9 @@ for piece in head["pieces"]:
         raw = grid.tobytes()
         planes += b"".join(raw[k :: grid.itemsize] for k in range(grid.itemsize))
     info = {k: piece[k] for k in ("rings", "sides", "flip")}
-    if piece["name"] == "shirt-body":
+    if piece["name"] in ("shirt-body", "jacket"):
         info["buttons"] = head["buttons"]
+    if "buttons" in piece:
+        info["buttons"] = piece["buttons"]
     text = json.dumps(info, separators=(",", ":")).encode()
     save("sleeve-" + piece["name"], struct.pack("<I", len(text)) + text + planes)

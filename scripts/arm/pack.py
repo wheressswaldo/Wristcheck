@@ -2,6 +2,7 @@
 
 import json
 import struct
+import sys
 
 import numpy as np
 
@@ -10,7 +11,10 @@ from common import WORK
 pieces = []
 blob = []
 count = 0
-for name in ("knit", "over", "shirt"):
+names = ("rib", "blouse", "jacket", "lace", "coat", "flare", "cardigan") if "--female" in sys.argv else ("knit", "over", "shirt")
+if "--outerwear" in sys.argv:
+    names = ("leather", "trench", "sweatshirt", "denim")
+for name in names:
     for q in np.load(WORK / f"finished-{name}.npy", allow_pickle=True):
         P = q["P"]
         r, s = P.shape[:2]
@@ -34,10 +38,9 @@ for name in ("knit", "over", "shirt"):
         rec["n"] = np.round(q["N"].reshape(-1, 3) * 127)
         rec["a"] = np.round(q["A"].ravel() * 255)
         assert rec.dtype.itemsize == 16
-        pieces.append(dict(name=q["name"], rings=r, sides=s, offset=count, flip=q["flip"]))
+        pieces.append(dict(name=q["name"], rings=r, sides=s, offset=count, flip=q["flip"], **q.get("details", {})))
         count += r * s
         blob.append(rec.tobytes())
-head = json.dumps(
-    dict(pieces=pieces, buttons=json.loads((WORK / "buttons.json").read_text())), separators=(",", ":")
-).encode()
+buttons = [] if "--outerwear" in sys.argv else json.loads((WORK / "buttons.json").read_text())
+head = json.dumps(dict(pieces=pieces, buttons=buttons), separators=(",", ":")).encode()
 (WORK / "sleeves.bin").write_bytes(struct.pack("<I", len(head)) + head + b"".join(blob))

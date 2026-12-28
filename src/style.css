@@ -211,7 +211,9 @@ body:not(.browsing) #scenes button{flex:0 0 118px}
  #skin .segments button{padding:0 6px}
  #sleeve h2{display:none}
  #sleeve{grid-template-columns:1fr!important}
- #sleeve .segments button{padding:0 6px}
+ #outfits.segments{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #outfits button{padding:0 2px;font-size:13px}
+ @media(max-width:369px){#outfits button{font-size:12px}}
  #views{left:50%;transform:translateX(-50%);bottom:calc(var(--dock,296px) + 12px);transition:translate var(--slide)}
  .browsing #dock{top:calc(var(--top) + 56px)}
  .browsing #panels{flex:1;height:auto;min-height:0}

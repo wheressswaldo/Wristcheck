@@ -1,4 +1,4 @@
-"""Drape one sleeve over the sculpted arm. usage: drape.py knit|over|shirt"""
+"""Drape one sleeve over the sculpted arm. usage: drape.py <name>"""
 
 import sys
 from math import tau
@@ -12,6 +12,61 @@ from shape import ARM, bend, seat, shape
 
 name = sys.argv[1]
 SP = dict(
+    denim=dict(
+        edge=-32, cuff=53, gap=5, ease=(8, 12), blouse=2.5,
+        extra=(.10, .08), sides=116, step=3, thick=2,
+        bendk=5, tens=24, mass=.45, comp=12, frames=33,
+    ),
+    cardigan=dict(
+        edge=-33, cuff=63, gap=3, ease=(10, 13), blouse=3,
+        extra=(.15, .08), sides=112, step=3, thick=2.5,
+        bendk=3.8, tens=18, mass=.4, comp=5, frames=34,
+    ),
+    rib=dict(
+        edge=-28, cuff=57, gap=2, ease=(6, 9), blouse=1.5,
+        extra=(.09, .07), sides=112, step=3, thick=2.3,
+        bendk=4, tens=17, mass=.34, comp=6, frames=34,
+    ),
+    lace=dict(
+        edge=-37, cuff=32, gap=3, ease=(5, 8), blouse=1,
+        extra=(.06, .04), sides=112, step=3, thick=1.3,
+        bendk=1.8, tens=20, mass=.21, comp=9, frames=33,
+    ),
+    coat=dict(
+        edge=-46, cuff=53, gap=8, ease=(12, 15), blouse=1,
+        extra=(.06, .05), sides=104, step=3.5, thick=3.6,
+        bendk=7, tens=28, mass=.56, comp=16, frames=32,
+    ),
+    flare=dict(
+        edge=-39, cuff=72, gap=4, ease=(6, 10), blouse=1,
+        extra=(.09, .05), sides=120, step=3, thick=1.2,
+        bendk=.75, tens=20, mass=.18, comp=9, frames=38,
+    ),
+    leather=dict(
+        edge=-34, cuff=67, gap=4, ease=(7, 10), blouse=1,
+        extra=(.08, .06), sides=100, step=3.5, thick=2.2,
+        bendk=5, tens=25, mass=.54, comp=14, frames=32,
+    ),
+    trench=dict(
+        edge=-41, cuff=49, gap=7, ease=(11, 14), blouse=2,
+        extra=(.085, .06), sides=100, step=3.5, thick=2,
+        bendk=3, tens=22, mass=.36, comp=10, frames=32,
+    ),
+    sweatshirt=dict(
+        edge=-29, cuff=56, gap=3, ease=(11, 15), blouse=3,
+        extra=(.12, .07), sides=104, step=3.5, thick=2.5,
+        bendk=2, tens=15, mass=.39, comp=6, frames=33,
+    ),
+    blouse=dict(
+        edge=-32, cuff=35, gap=3, ease=(16, 18), blouse=7,
+        extra=(0.22, 0.07), sides=144, step=2.8, thick=1.1,
+        bendk=0.32, tens=22, mass=0.16, comp=10, frames=44,
+    ),
+    jacket=dict(
+        edge=-44, cuff=50, gap=6, ease=(8, 12), blouse=1,
+        extra=(0.065, 0.05), sides=120, step=3, thick=2.7,
+        bendk=9, tens=20, mass=0.46, comp=7, frames=36,
+    ),
     knit=dict(
         edge=-28,
         cuff=62,

@@ -180,7 +180,6 @@ async function redraw(changes:Parameters<typeof save>[0]){
   save(lastArm)
   showArmOptions()
   showNails(lastArm.nails)
-  showTone(lastArm.tone)
   showHair(lastArm.hair)
   say('Couldn’t load the arm or sleeve. Check your connection and try again.',5)
   return
@@ -213,6 +212,7 @@ const showType=choices('#arm-type',[{name:'Male'},{name:'Female'}],Number(settin
 })
 function showArmOptions(){
  showType(Number(settings.female))
+ showTone(settings.tone)
  drawTape()
  describeWatch()
  showOutfits()
