@@ -277,12 +277,13 @@ deployant:{metal:MAT.steel,matt:metal('steel','frosted'),folds:2,length:39,butto
 
 Check daylight lume against the maker's front and at least two independent photos of the same reference. Compare the plots with nearby white print or the date wheel to spot a warm or cool cast. Check the hands and bezel pip separately. Compare Studio and Bright daylight renders with those photos, then check the glow against a low-light photo. Record any uncertainty when the sources disagree.
 
+- **`hand` counts from the middle of the mesh.** It tilts normals by the distance from there. Draw a date frame or marker around its own origin and move the mesh, or it turns black at the edge of the dial.
 - **One finish per face.** Decide polished or brushed for each face from an oblique photo, by looking for grain. Small concave cuts and bevels are often polished in the middle of brushed parts.
 - **Fine print.** Paint it as an `alphaMap` over one solid colour, on a material without metalness and on its own layer above the dial. A colour map with clear areas turns grey as it shrinks. Compare its brightness at normal viewing size, not in a close-up.
 - **Polished parts that look black.** The metal darkens reflections that dive toward the wrist. Give a part that looks past the wrist, such as the cut at the end of a case, an `outward` attribute along its own normal. The same goes for a bezel that slopes at 45° or more. List its `polar` profile from the inside out, or the normal points inward and the part turns blacker.
 - **Flat dial furniture.** Flat hands and markers share one normal, so they flip between dark grey and white as a whole. Give them the `hand` finish, which tilts the normals slightly outward and lets a highlight sweep across.
 - **Bead blasting.** `metal('steel', 'blasted')` is matte and grey all over, with a fine grain that fades with distance. `frosted` still shows clear reflections.
-- **Brushing.** `satin` brushes along the bracelet and `satinAcross` along X. The shader spreads the reflection across the grain and fades the lines once they are finer than a pixel. Do not add a brushed texture on top.
+- **Brushing.** `satin` brushes along the bracelet and `satinAcross` along X. The shader spreads the reflection across the grain and fades the lines once they are finer than a pixel. `turned` brushes in circles around the middle of the mesh, for a flat round bezel or caseback; keep the mesh centred on that circle. Do not add a brushed texture on top.
 - **Alloys.** Pick the alloy and finish with `metal(alloy, finish)` from [metal.ts](../src/watches/metal.ts). Reuse an existing alloy, so solid gold and two-tone models match. Judge colour on a brushed face, in the default wearing pose as well as at an angle, and in the Studio and Bright daylight scenes. Compare a dial gradient with at least three photos, at several distances from the centre.
 
 | Material | Code | Used for |

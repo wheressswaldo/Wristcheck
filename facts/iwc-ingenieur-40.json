@@ -1,0 +1,32 @@
+{
+ "reference": "IW328901",
+ "size": {
+  "width": 40,
+  "length": 45.7,
+  "height": 10.8
+ },
+ "band": [
+  24.3,
+  17.7
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://watchesbysjx.com/2023/03/iwc-ingenieur-automatic-40-iw3289.html"
+ },
+ "front": {
+  "url": "https://cms.gphg.org/uploads/gphg2023_Ingenieur_Automatic40_v2_001_911be7570d.jpg",
+  "face": 14.2,
+  "seconds": 216,
+  "x": 771.7,
+  "y": 820,
+  "scale": 32.09
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "upTo": 1.6,
+   "why": "The photo has a soft shadow on white beside the lower crown guard. At 31.9 px/mm the metal ends 18.75 mm from the pinion, 10 mm below it, and the shadow at 20.2 mm."
+  }
+ ]
+}

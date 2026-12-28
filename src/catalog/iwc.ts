@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const iwc: WatchEntry[] = [
  {
+  id: 'iwc-ingenieur-40',
+  model: 'iwc/ingenieur',
+  brand: 'IWC',
+  type: 'Sport',
+  name: 'Ingenieur Automatic 40',
+  label: 'Ingenieur Automatic · 40 mm',
+  title: 'IWC Ingenieur Automatic 40',
+  caption: 'Ingenieur 40',
+  price: 13500,
+  reference: 'IW328901',
+  size: '40 mm',
+  material: 'Steel · Integrated bracelet',
+  metal: 'steel',
+  case: [40, 45.7, 10.8],
+  pinionHeight: 9.63,
+  beatRate: 28800
+ },
+ {
   id: 'iwc-mark-xx',
   model: 'markxx',
   brand: 'IWC',

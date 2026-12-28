@@ -64,7 +64,7 @@ node scripts/check-watch.mjs <id>
 
 ### Materials & Dial Textures (`src/watches/materials.ts`, `src/watches/metal.ts`)
 - **Use `dialCanvas(2048, discRadius, c => ...)`** for every circular dial matching `CircleGeometry(discRadius)` — guarantees `1 unit = 1 mm` with zero scale drift and auto-guards tiny Safari/WebKit fonts! Never use `Math.random()` — always `seeded(int)`.
-- Metals: `metal(alloy, finish)` where `alloy` ∈ `'steel'|'titanium'|'whiteGold'|'platinum'|'yellowGold'|'everose'|'roseGold'|'gilt'|'blued'|'violet'|'pvd'` and `finish` ∈ `'polish'|'satin'|'satinAcross'|'soft'|'hand'|'blasted'|'frosted'|'coated'`.
+- Metals: `metal(alloy, finish)` where `alloy` ∈ `'steel'|'titanium'|'whiteGold'|'platinum'|'yellowGold'|'everose'|'roseGold'|'gilt'|'blued'|'violet'|'pvd'` and `finish` ∈ `'polish'|'satin'|'satinAcross'|'turned'|'soft'|'hand'|'blasted'|'frosted'|'coated'`.
 - Lume (3D geometry only, **never put metal over lume** — cut holes in hand frames instead!):
   - `MAT.lumeGreen` / `MAT.whiteLume` (white day → green night)
   - `MAT.creamLume` (`#e8e8c8` → green), `MAT.sandLume` (`#d3bc8c` vintage beige → green)

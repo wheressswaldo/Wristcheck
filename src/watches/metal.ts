@@ -37,6 +37,8 @@ interface Finish {
  spread?:number
  /** Brush along X instead of along the bracelet. */
  across?:boolean
+ /** Turned on a lathe: the brush lines run in circles around the middle of the mesh. */
+ turned?:boolean
  /** Tilt normals outward, so flat dial furniture catches light like a faceted part. */
  crowned?:boolean
  /** Blasted with fine beads: matt, with a grain of about a tenth of a millimetre. */
@@ -47,6 +49,7 @@ const FINISHES={
  soft:{roughness:.2},
  satin:{roughness:.21,spread:.36},
  satinAcross:{roughness:.21,spread:.36,across:true},
+ turned:{roughness:.21,spread:.3,turned:true},
  frosted:{roughness:.44},
  coated:{roughness:.5},
  blasted:{roughness:.5,blasted:true},
@@ -111,6 +114,9 @@ const fragmentShader=`
  uniform vec3 alloy,upper;
  uniform float roughness,spread,studioLods,exposure;
  uniform samplerCube studio;
+ #ifdef TURNED
+  uniform mat3 normalMatrix;
+ #endif
 
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){
@@ -157,10 +163,19 @@ const fragmentShader=`
   float ax=r*r,ay=r*r;
   vec3 grain=vec3(0.),across=vec3(0.);
   #ifdef SATIN
-   grain=normalize(vGrain-n*dot(vGrain,n)+1e-5);
+   #ifdef TURNED
+    vec3 ring=normalMatrix*vec3(-vLocal.y,vLocal.x,0.);
+    grain=normalize(ring-n*dot(ring,n)+1e-5);
+   #else
+    grain=normalize(vGrain-n*dot(vGrain,n)+1e-5);
+   #endif
    across=cross(n,grain);
    // The lines run along the grain on every face, so a flank needs the
    // coordinate that crosses its own grain. Rounded faces blend the two.
+   #ifdef TURNED
+    // Seen from the middle, the lines are arcs, long on the outside and short on the inside.
+    vec2 lines=brush(length(vLocal.xy)+.6*vLocal.z,atan(vLocal.y,abs(vLocal.x))*9.);
+   #else
    vec3 lie=abs(cross(dFdx(vLocal),dFdy(vLocal)));
    #ifdef ACROSS
     vec3 fibre=vec3(1.,0.,0.),flat_=vec3(0.,1.,0.),flank=vec3(0.,0.,1.);
@@ -171,6 +186,7 @@ const fragmentShader=`
    #endif
    float along=dot(vLocal,fibre);
    vec2 lines=mix(brush(dot(vLocal,flat_),along),brush(dot(vLocal,flank),along),smoothstep(.4,.6,turn));
+   #endif
    float fine=lines.x,coarse=lines.y;
    n=normalize(n+grain*(.05*fine+.035*coarse));
    // Gaussian fan of mirror facets around the grain.
@@ -243,7 +259,7 @@ const cache=new Map<string,T.ShaderMaterial>()
 function surface(id:string,finish:Finish,color:T.ColorRepresentation,defines:Record<string,number>={},upper=color){
  const cached=cache.get(id)
  if(cached)return cached
- const {roughness,spread=0,across=false,crowned=false,blasted=false}=finish
+ const {roughness,spread=0,across=false,turned=false,crowned=false,blasted=false}=finish
  const material=new T.ShaderMaterial({
   uniforms:{
    ...T.UniformsUtils.clone(T.UniformsLib.lights),
@@ -253,7 +269,7 @@ function surface(id:string,finish:Finish,color:T.ColorRepresentation,defines:Rec
    roughness:{value:roughness},
    spread:{value:spread}
   },
-  defines:{...defines,...(spread&&{SATIN:1}),...(across&&{ACROSS:1}),...(crowned&&{CROWNED:1}),...(blasted&&{BLASTED:1})},
+  defines:{...defines,...(spread&&{SATIN:1}),...(across&&{ACROSS:1}),...(turned&&{TURNED:1}),...(crowned&&{CROWNED:1}),...(blasted&&{BLASTED:1})},
   lights:true,side:T.DoubleSide,vertexShader,fragmentShader
  })
  material.name=id
