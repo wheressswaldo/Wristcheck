@@ -314,9 +314,9 @@ export class PosableHand {
  }
  /**
   * Find the pose that puts fingertips on their contacts while staying as close
-  * as possible to a natural one. `stay` holds the hand to where it starts. Damped least squares, solved once per grip.
+  * as possible to a natural one. `stay` holds the hand to where it starts, and `flat` turns the pads square to what they touch. Damped least squares, solved once per grip.
   */
- reach(contacts:Contact[],start:HandPose,{loose=.35,stay=0}={}):HandPose{
+ reach(contacts:Contact[],start:HandPose,{loose=.35,stay=0,flat=3}={}):HandPose{
   const used=contacts.map(c=>c.finger),n=6+4*used.length
   const placed=start.position.toArray().map(v=>v/10)
   const natural=used.flatMap(f=>start.bends[f])
@@ -334,7 +334,7 @@ export class PosableHand {
     const {point:p,facing,along}=this.pad(finger,pose.bends[finger],tip)
     p.applyQuaternion(pose.quaternion).add(pose.position).sub(point)
     facing.applyQuaternion(pose.quaternion).add(normal)
-    out.push(p.x,p.y,p.z,facing.x*3,facing.y*3,facing.z*3)
+    out.push(p.x,p.y,p.z,facing.x*flat,facing.y*flat,facing.z*flat)
     if(way)out.push((1-along.applyQuaternion(pose.quaternion).dot(way))*3)
    }
    for(let i=0;i<3;i++)out.push((x[i]-placed[i])*stay,x[i+3]*2/loose)

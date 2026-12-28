@@ -24,8 +24,9 @@ const span=(t:number,from:number,to:number)=>smootherstep(t,from,to)
 const CATCH=.52,SQUEEZED=.18
 /** Where the end of a finger meets what it holds, from the pad to the nail. */
 const SQUEEZE=.45
-/** How freely the hand turns to lay both pads flat on the buttons of a butterfly clasp. Flanks are held as they come. */
-const SQUARE=.9
+/** How freely the hand turns and moves to take hold of a clasp, and how much it wants the pads flat on what they hold. Buttons need the pads, and flanks are held as they come. */
+interface Fit {loose:number;stay:number;flat:number}
+const FLANKS:Fit={loose:.3,stay:.7,flat:3},BUTTONS:Fit={loose:.9,stay:.4,flat:8}
 /** Seconds to draw the tail of a deployant strap out of its keepers, and to move on to the buckle. */
 const UNTUCK=.85,REGRIP=.4
 /** Extra seconds to peel off a strap that sticks to itself. */
@@ -333,11 +334,11 @@ export class Wearing {
    return (v:T.Vector3)=>v.clone().applyQuaternion(back)
   }
   const inside=seen(TURNED,this.raised),upright=seen(levelled(viewer),viewer.angle)
-  const grip=(contacts:Contact[],bends:Bends,forward=inside(ALONG),back=inside(BACK),palm=inside(V(62,-42,38)),freedom=FREE,loose=.45)=>{
+  const grip=(contacts:Contact[],bends:Bends,forward=inside(ALONG),back=inside(BACK),palm=inside(V(62,-42,38)),freedom=FREE,fit=FLANKS)=>{
    palm.add(contacts.reduce((sum,c)=>sum.addScaledVector(c.point,1/contacts.length),V(0,0,0)))
-   return clear(contacts,hand.reach(contacts,{...seat(hand,forward,back,palm),bends},{loose,stay:.7}),freedom)
+   return clear(contacts,hand.reach(contacts,{...seat(hand,forward,back,palm),bends},fit),freedom)
   }
-  const pinch=(contacts:Contact[],bends=PINCH,freedom=FREE,loose=.3)=>grip(contacts,bends,undefined,undefined,undefined,freedom,loose)
+  const pinch=(contacts:Contact[],bends=PINCH,freedom=FREE,fit=FLANKS)=>grip(contacts,bends,undefined,undefined,undefined,freedom,fit)
   const [index,thumb]=[60,-120].map(degrees=>rim(rig.case[0].outline,degrees*pi/180)),z=start.z+1.2
   const contacts:Contact[]=[
    {finger:'thumb',point:V(thumb.point.x,thumb.point.y,z),normal:V(thumb.normal.x,thumb.normal.y,.1).normalize()},
@@ -349,7 +350,7 @@ export class Wearing {
   else{
    // The cover only shows its edges once the catch is up.
    rig.update(this.clasp(from,false),still)
-   this.second=pinch(this.cover,PINCH,this.strap?PINCHING:FREE,rig.plated?SQUARE:.3)
+   this.second=pinch(this.cover,PINCH,this.strap?PINCHING:FREE,rig.buttons?BUTTONS:FLANKS)
    this.lip=middle(rig.hold)
    rig.update(this.clasp(0,false),still)
    // The hand hardly moves between the catch and the cover. The thumb does the first, and then takes the cover with the index finger.

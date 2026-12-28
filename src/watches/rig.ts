@@ -239,7 +239,7 @@ const TAIL=30
 interface Tuck {from:number;to:number;slack:number;hold:number}
 /** Distance from the tip of a strap that sticks to itself to the fingers that peel it off. */
 const END=6
-/** How far past the middle of a button on a centre plate a fingertip reaches, in mm. */
+/** How far past the middle of a button a fingertip reaches, in mm. */
 const REACH=3.4
 /** The fastest a link turns against the case, in radians per second. */
 const SWING=14
@@ -493,8 +493,8 @@ export class BandRig {
    const point=new T.Vector3(),p=new T.Vector3(),box=new T.Box3()
    for(let i=0;i<position.count;i++)box.expandByPoint(p.fromBufferAttribute(position,i).applyMatrix4(rest))
    box.getCenter(point).setX(side>0?box.max.x:box.min.x)
-   // On a centre plate both fingers come in at a slant, the index finger from 6 o'clock and the thumb from 12. Each reaches past the middle, so its pad covers the button.
-   if(this.plated)point.y+=side*min(REACH,(box.max.y-box.min.y)*.45)
+   // Both fingers come in at a slant, the index finger from 6 o'clock and the thumb from 12. Each reaches past the middle, so its pad covers the button.
+   point.y+=side*min(REACH,(box.max.y-box.min.y)*.45)
    return {move:()=>inside().multiply(back),spot:{point,normal:new T.Vector3(side,0,0)}}
   })
   const buckle=kind==='deployant',lip=this.spot('lip').point,{normal,point}=this.spot('back')

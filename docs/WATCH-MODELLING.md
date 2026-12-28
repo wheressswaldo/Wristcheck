@@ -286,7 +286,7 @@ deployant:{metal:MAT.steel,matt:metal('steel','frosted'),folds:2,length:39,butto
 - A long buckle that curves with the wrist and hides its prong under the bar is drawn with `bent` in `Buckle`, and buttons on the blade with `housing`. See `alpinist.ts`, which folds once. `loops` places the leather keepers and `holes.from` the row of holes.
 - Not built yet: a deployant whose tail runs inside the strap, and one that hinges on the 12 o'clock side. Add them to `deployant.ts` when a watch needs them, not as a copy in the file of the watch.
 - A band whose free end lies inside against the wrist, like Omega's mesh: give each half its own path, with the 12 o'clock one lifted over the free end and the blades. Hang the free end on the `clasp-blade` of the 6 o'clock half, or it goes through the wrist when the clasp opens. See `clasp` in `omega/seamaster-007.ts`.
-- Look at the open clasp from the side, then run `ONLY=<id> node tests/swap.mjs`, and again with `CM=14`. It fails when a fingertip is more than 1.5 mm from the button, catch, link or strap end that it should hold. The app finds those places on the model itself: the outer face of a `pusher`, or else the flank of the cover, buckle, last link or strap end.
+- Look at the open clasp from the side, then run `ONLY=<id> node tests/swap.mjs`, and again with `CM=14`. It fails when a fingertip is more than 1.5 mm from the button, catch, link or strap end that it should hold, or lies more than 5.5 mm beside the middle of a button while it presses. The app finds those places on the model itself: the outer face of a `pusher`, or else the flank of the cover, buckle, last link or strap end.
 
 ---
 

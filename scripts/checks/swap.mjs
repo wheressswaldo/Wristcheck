@@ -16,7 +16,7 @@ export const UP=.1
 export const LOOSE=1.5,HELD=.6
 /** How far a part of the clasp may come away from the link that it hangs on, in mm. */
 export const APART=1.5
-/** How far the middle of a fingertip may be from the middle of the button of a butterfly clasp, along the band, in mm. Further off, only its edge touches. */
+/** How far the middle of a fingertip may be from the middle of the button that it presses, along the band, in mm. Further off, only its edge touches. */
 export const BESIDE=5.5
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
 export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0}){
@@ -163,7 +163,8 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
     grip.frames++
     if(['thumb','index'].every(f=>touching.some(c=>c.finger===f)))grip.held++
     for(const {finger,point} of touching)most.gap=Math.max(most.gap,from(arm,finger,point.clone().applyMatrix4(space)))
-    if(rig.plated)for(const {finger} of touching)most.beside=Math.max(most.beside,beside(rig,arm,finger))
+    // A cover turns on its hinge once it opens, away from the fingers, so there it counts while they press.
+    if(rig.buttons&&(rig.plated||drive.time>=score.over[1]&&drive.time<drive.wearing.from+.1))for(const {finger} of touching)most.beside=Math.max(most.beside,beside(rig,arm,finger))
    }
    // An open safety catch stands up from the bracelet on its hinge.
    if(rig.latched&&drive.time>drive.wearing.from&&drive.time<score.take[0]){
