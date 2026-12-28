@@ -1,0 +1,38 @@
+{
+ "reference": "H70405730",
+ "size": {
+  "width": 38,
+  "length": 44.7,
+  "height": 11.1
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://teddybaldassarre.com/products/hamilton-khaki-field-murph-38mm-black-on-leather-strap"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0951/3720/2517/files/image-1_97577e93-baa2-4cdd-aded-c60246ce9b07.jpg?v=1758581368",
+  "face": 14.5,
+  "seconds": 222.0,
+  "x": 945.0,
+  "y": 969.6,
+  "scale": 26.391
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "y -17.6",
+   "upTo": 5.0,
+   "why": "Official photos (03_wn.jpg and 18_wn.jpg) show a natural crescent of ~4.5 mm² between the straight 20 mm leather strap end and the round 38 mm midcase beside each lug."
+  },
+  {
+   "check": "small hand",
+   "near": "x -8.1, y 2.2",
+   "upTo": 0,
+   "why": "A slotted screw on the Caliber H-10 movement visible through the sapphire exhibition caseback. No subdial here."
+  }
+ ]
+}
