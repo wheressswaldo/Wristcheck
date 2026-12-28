@@ -1,0 +1,33 @@
+{
+ "reference": "Q2548440",
+ "size": {
+  "width": 24.4,
+  "length": 40.1,
+  "height": 7.56
+ },
+ "band": [
+  18,
+  16
+ ],
+ "estimated": [
+  "gadroon depth",
+  "component heights",
+  "clasp blades",
+  "caseback engraving"
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "buttons": false,
+  "source": "https://www.jaeger-lecoultre.com/us-en/watches/reverso/reverso-classic/reverso-classic-monoface-stainless-steel-q2548440"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/products/jaeger-lecoultre-reverso-classic-monoface-q2548440-497818.jpg?v=1622704948",
+  "face": [
+   8.8,
+   10.6
+  ],
+  "x": 780.5,
+  "y": 701.8,
+  "scale": 18.893
+ }
+}
