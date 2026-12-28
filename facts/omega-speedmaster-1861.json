@@ -1,0 +1,57 @@
+{
+ "reference": "311.30.42.30.01.005",
+ "size": {
+  "width": 42,
+  "length": 48.2,
+  "height": 13.8
+ },
+ "band": [
+  20,
+  18
+ ],
+ "dials": [
+  {
+   "at": [
+    -6.85,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    6.85,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    0,
+    -6.85
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ],
+ "estimated": [
+  "band end",
+  "component heights",
+  "clasp blades",
+  "seahorse relief"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.swisswatchexpo.com/watches/omega-speedmaster-moonwatch-steel-watch-31130423001005-box-29751/"
+ },
+ "front": {
+  "url": "https://cdn.swisswatchexpo.com/productphotos/9/28/omega-speedmaster-moonwatch-steel-watch-31130423001005-box-29751_0acff.jpg",
+  "face": 19.6,
+  "seconds": 90,
+  "x": 1094,
+  "y": 1190,
+  "scale": 41.3
+ }
+}
