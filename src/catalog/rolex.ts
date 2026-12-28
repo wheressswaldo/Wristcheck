@@ -56,6 +56,24 @@ export const rolex: WatchEntry[] = [
   beatRate: 28800
  },
  {
+  id: 'rolex-oyster-perpetual-41',
+  model: 'rolex/oyster-perpetual',
+  brand: 'Rolex',
+  type: 'Everyday',
+  name: 'Oyster Perpetual 41',
+  label: 'Oyster Perpetual 41 · Green · Oyster',
+  title: 'Rolex Oyster Perpetual 41',
+  caption: 'Oyster Perpetual',
+  price: 7050,
+  reference: '134300-0004',
+  size: '41 mm',
+  material: 'Oystersteel',
+  metal: 'steel',
+  case: [39.5, 46.5, 11.7],
+  pinionHeight: 11.01,
+  beatRate: 28800
+ },
+ {
   id: 'rolex-datejust-36',
   model: 'datejust',
   brand: 'Rolex',

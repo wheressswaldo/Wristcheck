@@ -1,0 +1,28 @@
+{
+ "reference": "134300-0004",
+ "size": {
+  "width": 39.5,
+  "length": 46.5,
+  "height": 11.7
+ },
+ "estimated": [
+  "height",
+  "band end"
+ ],
+ "band": [
+  21,
+  16
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "source": "https://www.rolex.com/en-us/watches/oyster-perpetual/m134300-0004"
+ },
+ "front": {
+  "url": "https://media.rolex.com/image/upload/q_auto:best/f_jpg/v1/a677b2c664f6/catalogue/2026/upright-c/m134300-0004",
+  "face": 15.0,
+  "x": 1984.5,
+  "y": 2953.0,
+  "scale": 46.96,
+  "seconds": 186.4
+ }
+}
