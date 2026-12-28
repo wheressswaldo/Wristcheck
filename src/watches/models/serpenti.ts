@@ -194,19 +194,28 @@ function tubogas(band:T.Group,a:number,b:number){
  const path=new BandPath(new T.CatmullRomCurve3(points)),links=new Links()
  coil.userData.path=path
  const count=Math.round(path.length/2.32)
- const edge=(u:number,sign:number)=>17.97*smoothstep(u,0,.89)+sign*lerp(7.83,4.85,u)
- for(let i=0;i<count;i++){
+ const edge=(u:number,sign:number)=>17.97*smoothstep(u,0,.89)+sign*(lerp(7.83,4.85,u)-.78*smoothstep(u,1-8/count,1-2/count))
+ for(let i=0;i<count-2;i++){
   const u=i/count,v=(i+1)/count,s=u*path.length,t=v*path.length
   const frame=path.frame(s,t)
-  const tip=i===count-1
-  const profile=linkProfile(t-s+.06,{thick:3.15,roll:tip?1:.4,arch:.16})
+  const profile=linkProfile(t-s+.06,{thick:3.15,roll:.4,arch:.16})
   // The steel spring is visible in the grooves between successive turns.
   const half=(t-s)/2+.12
   links.bar(frame,[{y:-half,z:-1,t:0},{y:-half,z:.62,t:0},{y:half,z:.62,t:1},{y:half,z:-1,t:1}],{
    left:[edge(u,-1)+.34,edge(v,-1)+.34],right:[edge(u,1)-.34,edge(v,1)-.34],face:channel
   })
-  links.bar(frame,profile,{left:[edge(u,-1),edge(v,-1)],right:[edge(u,1),edge(v,1)],face:steel,bevel:tip ? .52:.28,crown:.21})
+  links.bar(frame,profile,{left:[edge(u,-1),edge(v,-1)],right:[edge(u,1),edge(v,1)],face:steel,bevel:.28,crown:.21})
  }
+ // The last two pitches form one polished cap with a rounded nose.
+ const start=path.length*(1-2/count),length=path.length-start
+ const cap=new T.SphereGeometry(1,32,24)
+ const p=cap.attributes.position
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  p.setXYZ(i,4.15*x,(y>0?length-.2:.36)*y-length/2+.2,1.56*z)
+ }
+ cap.computeVertexNormals()
+ links.part(path.frame(start,path.length),cap,steel,17.97)
  links.build(coil)
 }
 

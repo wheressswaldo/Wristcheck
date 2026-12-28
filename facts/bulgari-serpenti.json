@@ -9,11 +9,12 @@
   "width",
   "height",
   "band end",
+  "rounded cap length",
   "coil pitch"
  ],
  "band": [
   16,
-  10
+  8.3
  ],
  "clasp": {
   "kind": "coil",
