@@ -4,7 +4,7 @@ import type {Shape} from './rig.ts'
 
 const loader=new T.TextureLoader()
 async function map(file:string){
- const tex=await loader.loadAsync(`./skin-${file}.webp`)
+ const tex=await loader.loadAsync(`./skin-${file}.webp${file==='female-tint'?'?v=2':''}`)
  tex.anisotropy=8
  tex.userData.shared=true
  return tex

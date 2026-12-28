@@ -268,12 +268,13 @@ veins(
 for y0, a in ((-2, 0.55), (-9.5, 0.45)):
     h += (0.35 if FEMALE else 1) * a * np.exp(-(((y - y0 - 0.04 * x) / 1.9) ** 2)) * im * ss(x, -85, -20) * (1 - ss(x, 8, 26))
 # --- spots
-sp = p[rng.integers(0, len(p), 900)]
-sp = sp[sp[:, 0] < 150]
-r = rng.gamma(2.2, 0.22, len(sp)) + 0.15
-st = rng.random(len(sp)) ** 2 * 0.22
-d, i = cKDTree(sp).query(p, workers=-1)
-mel += st[i] * np.exp(-((d / r[i]) ** 2)) * back
+if not FEMALE:
+    sp = p[rng.integers(0, len(p), 900)]
+    sp = sp[sp[:, 0] < 150]
+    r = rng.gamma(2.2, 0.22, len(sp)) + 0.15
+    st = rng.random(len(sp)) ** 2 * 0.22
+    d, i = cKDTree(sp).query(p, workers=-1)
+    mel += st[i] * np.exp(-((d / r[i]) ** 2)) * back
 crease = np.clip(crease, 0, 1)
 mel += 0.16 * crease
 blood += 0.2 * crease
