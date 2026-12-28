@@ -82,7 +82,7 @@ export function jubilee(root:T.Object3D,a:number,b:number,fit:Fit,clasp:ClaspSty
 export function president(root:T.Object3D,a:number,b:number,fit:Fit){
  const satin=metal(fit.alloy??'yellowGold','satin'),polish=metal(fit.alloy??'yellowGold','polish')
  buildBracelet(root,{
-  path:path(a,b,fit,3.1),pitch:4.5,thick:3.1,arch:.52,roll:1.25,gap:.06,taper:fit.claspWidth/fit.width,
+  path:path(a,b,fit,3.1),pitch:6.1,core:fit.width*.222,thick:3.1,arch:.52,roll:1.25,gap:.06,taper:fit.claspWidth/fit.width,
   columns:columns(fit.width,[.278,.444,.278],row=>row
    ? {face:satin,edge:polish,side:polish,bevel:.2}
    : {face:polish,phase:.5,lift:.08,bevel:.24}),

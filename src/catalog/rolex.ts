@@ -149,10 +149,10 @@ export const rolex: WatchEntry[] = [
   size: '36 mm',
   material: 'Yellow gold · President',
   metal: 'yellow gold',
-  case: [36, 43.4, 12],
+  case: [36, 43.4, 12.1],
   family: 'Day-Date',
   variant: '36',
-  pinionHeight: 11.18,
+  pinionHeight: 11.41,
   beatRate: 28800
  },
  {
@@ -172,7 +172,7 @@ export const rolex: WatchEntry[] = [
   case: [40, 47.4, 12],
   family: 'Day-Date',
   variant: '40',
-  pinionHeight: 11.18,
+  pinionHeight: 11.31,
   beatRate: 28800
  },
  {

@@ -117,9 +117,9 @@ export function buildBracelet(parent:T.Object3D,spec:BandSpec){
  parent.add(space.group)
  if(!clasp.half)middle(space,'clasp-cover',0,(piece,frame)=>{
   for(const c of columns)if(c.phase){
-   const x=c.x*spec.taper,w=c.width*spec.taper/2-gap/2
+   const left=across(c.x-c.width/2,usable)+gap/2,right=across(c.x+c.width/2,usable)-gap/2
    const lifted={...frame,origin:frame.origin.clone().addScaledVector(frame.up,c.lift??0)}
-   piece.links.bar(lifted,linkProfile(pitch-gap,{...spec,...c.shape}),{...c,left:[x-w,x-w],right:[x+w,x+w],open:[false,false]})
+   piece.links.bar(lifted,linkProfile(pitch-gap,{...spec,...c.shape}),{...c,left:[left,left],right:[right,right],open:[false,false]})
   }
  })
  clasp.build(space)

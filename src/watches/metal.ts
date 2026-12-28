@@ -19,6 +19,8 @@ export const ALLOYS={
  diamond:0xf4f7fb,
  titanium:0xc4bfb9,
  yellowGold:0xf3cf8a,
+ dayDateYellow:0xf9ce94,
+ dayDateEverose:0xf4bfa9,
  everose:0xf0c3a9,
  roseGold:0xecb58c,
  gilt:0xe9c888,

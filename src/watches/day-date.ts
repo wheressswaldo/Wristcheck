@@ -71,25 +71,18 @@ const LOW=10.62,HIGH=13.9,STROKE=.75
 function roman(holder:T.Group,hour:number,m:T.Material){
  const bar=(low:number,high:number,w=STROKE)=>ridged(holder,m,[[low-w/2,LOW],[low+w/2,LOW],[high+w/2,HIGH],[high-w/2,HIGH]],.24,.42)
  if(hour===10){
-  bar(.86,-1.14,.86)
-  // The thin stroke is interrupted on both sides of the broad one.
-  const slope=2/(HIGH-LOW),line=(y:number)=>-1.35+(y-LOW)*2.48/(HIGH-LOW),w=.32
-  const rim=(x0:number,side:number)=>{
-   // Where an edge of the thin stroke meets a line parallel to the broad stroke.
-   const k=2.48/(HIGH-LOW)
-   return LOW+(.86+side*.68-(x0-1.35))/(k+slope)
-  }
-  const low=[rim(-w,-1),rim(w,-1)],high=[rim(-w,1),rim(w,1)]
-  ridged(holder,m,[[line(LOW)-w,LOW],[line(LOW)+w,LOW],[line(low[1])+w,low[1]],[line(low[0])-w,low[0]]],.24,.42)
-  ridged(holder,m,[[line(high[0])-w,high[0]],[line(high[1])+w,high[1]],[line(HIGH)+w,HIGH],[line(HIGH)-w,HIGH]],.24,.42)
+  bar(.78,-1.1,.82)
+  // The two short polished strokes end at the sides of the horizontal bar.
+  ridged(holder,m,[[-1.44,LOW],[-.8,LOW],[-.33,11.35],[-.67,11.94]],.24,.3)
+  ridged(holder,m,[[.02,13.04],[.38,12.43],[1.13,HIGH],[.46,HIGH]],.24,.3)
  }else if(hour===6){
-  bar(1.13,1.24)
-  bar(-.58,-1.57)
-  ridged(holder,m,[[-.28,LOW+.35],[-.05,LOW+.35],[.6,HIGH],[-.12,HIGH]],.24,.36)
+  bar(1.07,1.24)
+  bar(-.53,-1.66)
+  ridged(holder,m,[[-.47,11.86],[-.1,10.81],[.58,HIGH],[-.07,HIGH]],.24,.31)
  }else if(hour===8){
   for(const x of [.02,1.08,2.14])bar(x,x)
-  bar(-1.32,-2.62)
-  ridged(holder,m,[[-1.02,LOW+.3],[-.62,LOW+.05],[-.5,HIGH],[-1.24,HIGH]],.24,.36)
+  bar(-1.34,-2.61)
+  ridged(holder,m,[[-1.38,11.99],[-.88,10.88],[-.47,HIGH],[-1.09,HIGH]],.24,.31)
  }else{
   const count=hour===2||hour===4?hour:1
   for(let j=0;j<count;j++)bar((j-(count-1)/2)*1.07,(j-(count-1)/2)*1.07)
