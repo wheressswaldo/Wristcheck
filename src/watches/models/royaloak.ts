@@ -25,6 +25,8 @@ interface Dial {
  /** Brightness at the light spot and at the rim, and of the grooves. */
  tone:[number,number]
  pit:number
+ step:number
+ square:number
  /** Inner and outer end of the minute marks. */
  minutes:Pair
  /** Middle and length of the markers, their width, and how far the pair at 12 stands apart. */
@@ -78,8 +80,8 @@ const SPECS:Record<'37'|'41',Spec>={
   side:8.15,crease:20.85,joint:25,middle:20.4,crown:20.4,band:26.1,clasp:16.5,
   flank:[[8.15,19.6],[10.18,18.57],[13.44,17.04],[16.7,15.72],[19.96,14.56],[23.2,13.54],[25,13.05]],
   dial:{
-   edge:15.15,tone:[46,22],pit:.5,minutes:[13.53,14.6],markers:[12.24,5.25,1.18,.655],plate:[-6.4,6.6,7.5,5.33],name:[-6.18,6.27,5.58,1.65,1.39],
-   swiss:[12.83,.172],date:[12.95,[1.78,1.5],[1.41,1.2]],hour:[55.4,9.1],minute:[-55.7,13.67],hub:.96,seconds:[-22,14.2,6.33]
+   edge:15.15,tone:[38,18],pit:.5,step:1.252,square:.86,minutes:[13.53,14.6],markers:[12.24,5.25,1.18,.655],plate:[-6.4,6.6,7.5,5.33],name:[-6.18,6.27,5.58,1.65,1.39],
+   swiss:[12.83,.172],date:[12.95,[1.78,1.5],[1.41,1.2]],hour:[55.4,9.1],minute:[-54.8,13.67],hub:.96,seconds:[-22,14.2,6.33]
   }
  },
  '37':{
@@ -87,7 +89,7 @@ const SPECS:Record<'37'|'41',Spec>={
   side:7.4,crease:19,joint:23.05,middle:18.5,crown:18.55,band:23.4,clasp:15.2,
   flank:[[7.4,17.85],[9.4,16.8],[12.4,15.39],[15.4,14.17],[18.43,13.13],[21.4,12.13],[23.05,11.7]],
   dial:{
-   edge:13.42,tone:[172,128],pit:.3,minutes:[11.96,12.93],markers:[11.13,4.08,1.03,.565],plate:[-5.6,5.67,6.8,5],name:[-5.38,5.35,5.21,1.36,1.08],
+   edge:13.42,tone:[208,162],pit:.24,step:1.292,square:.88,minutes:[11.96,12.93],markers:[11.13,4.08,1.03,.565],plate:[-5.6,5.67,6.8,5],name:[-5.38,5.35,5.21,1.36,1.08],
    swiss:[11.06,.196],date:[10.5,[1.48,1.25],[1.26,1.02]],three:[12.2,12.7],hour:[56.6,8.55],minute:[-51.4,12.2],hub:.85,seconds:[-206,12.3,5.25]
   }
  }
@@ -102,11 +104,11 @@ function octagon(t:number,r:number,foot:number){
  return sqrt((r+far)**2-(far*sin(a))**2)-far*cos(a)
 }
 
-const STEP=1.292,SQUARE=.88,faces=new Map<Dial,T.Material>()
+const faces=new Map<Dial,T.Material>()
 function dialFace(d:Dial){
  const known=faces.get(d)
  if(known)return known
- const S=2048,R=d.edge,span=R*1.03,[left,right,top,bottom]=d.plate
+ const S=2048,R=d.edge,span=R*1.03,STEP=d.step,SQUARE=d.square,[left,right,top,bottom]=d.plate
  const map=canvasTex(S,S,c=>{
   c.translate(S/2,S/2); c.scale(S/2/span,S/2/span)
   const [bright,dim]=d.tone,grey=(v:number)=>`rgb(${v*.985},${v*.99},${v*1.03})`
@@ -121,12 +123,12 @@ function dialFace(d:Dial){
    if((k+j)%2||max(away(x-STEP/2),away(y-STEP/2))<SQUARE/2)continue
    c.fillRect(x-.05,y-.05,.1,.1)
   }
-  const h=SQUARE/2,edge=.075
+  const h=SQUARE/2,edge=.075,darkEdge=bright>100?.24:.42
   eachSquare(STEP,R+1,(x,y)=>{
    c.fillStyle=grey(tone(x,y)); c.fillRect(x-h,y-h,SQUARE,SQUARE)
    c.fillStyle='rgba(248,247,243,.3)'
    c.fillRect(x-h,y-h,SQUARE,edge); c.fillRect(x-h,y-h,edge,SQUARE)
-   c.fillStyle='rgba(6,6,7,.42)'
+   c.fillStyle=`rgba(6,6,7,${darkEdge})`
    c.fillRect(x-h,y+h-edge,SQUARE,edge*1.4); c.fillRect(x+h-edge,y-h,edge*1.4,SQUARE)
   },.5)
   // A smooth plate carries the name.

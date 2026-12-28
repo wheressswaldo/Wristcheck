@@ -25,7 +25,7 @@ const blackHand=sharedStd({color:0x141517,roughness:.45,metalness:.05,envMapInte
 const frameSilver=sharedStd({color:0xd8dce0,roughness:.28,metalness:.72,envMapIntensity:.8})
 const grommetMat=metal('steel','blasted')
 
-const DIAL_R=14.85,DIAL_Z=7.2
+const DIAL_R=14.92,DIAL_Z=7.2
 
 // Hour numerals: bold geometric sans-serif skeletons in a 1x1 box, stroked with a round/butt pen.
 const DIGITS:Record<string,string>={
@@ -85,7 +85,7 @@ function materials(){
   for(let i=0;i<60;i++){
    if(i%5===0)continue
    c.save();c.rotate(i*tau/60)
-   c.beginPath();c.moveTo(0,-13.42);c.lineTo(0,-14.38);c.stroke()
+   c.beginPath();c.moveTo(0,-13.42);c.lineTo(0,-14.34);c.stroke()
    c.restore()
   }
 
@@ -95,7 +95,7 @@ function materials(){
   for(let i=0;i<12;i++){
    const label=i===0?'60':String(i*5)
    c.save();c.rotate(i*tau/12)
-   c.fillText(label,0,-13.94)
+   c.fillText(label,0,-13.86)
    c.restore()
   }
 
@@ -141,19 +141,24 @@ function materials(){
   c.fillStyle='#3c3e42'
   c.fillRect(dx+1.02,dy-dh/2+.10,.13,dh-.20)
   c.fillStyle='#111214'
+  const centerText=(text:string)=>{
+   const m=c.measureText(text)
+   const yOff=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2
+   c.fillText(text,0,yOff)
+  }
   c.save()
-  c.translate(dx-1.36,dy+.06)
+  c.translate(dx-1.36,dy)
   c.scale(.92,1)
   c.font='600 1.98px Arial, Helvetica, sans-serif'
-  c.textAlign='center';c.textBaseline='middle'
-  c.fillText('MON',0,0)
+  c.textAlign='center';c.textBaseline='alphabetic'
+  centerText('MON')
   c.restore()
   c.save()
-  c.translate(dx+2.40,dy+.06)
+  c.translate(dx+2.40,dy)
   c.scale(1.42,1)
   c.font='700 1.95px Arial, Helvetica, sans-serif'
-  c.textAlign='center';c.textBaseline='middle'
-  c.fillText('7',0,0)
+  c.textAlign='center';c.textBaseline='alphabetic'
+  centerText('7')
   c.restore()
  })
 
@@ -302,7 +307,7 @@ function casework(root:T.Object3D){
  open(put(root,polar([...bezelPts].reverse()),MAT.steel))
 
  // Dark inner rehaut wall down to the dial (listed inside-out so normals face the front).
- put(root,polar([[14.65,7.2],[14.72,7.28],[15.25,8.7],[15.32,8.95]]),rehautMat).receiveShadow=false
+ put(root,polar([[14.78,7.2],[14.84,7.28],[15.26,8.7],[15.32,8.95]]),rehautMat).receiveShadow=false
 
  // Slightly domed mineral crystal.
  put(root,grid(192,20,(u,v)=>[sin(u*tau)*15.36*v,cos(u*tau)*15.36*v,9.5-.34*v*v]),MAT.crystal).renderOrder=1

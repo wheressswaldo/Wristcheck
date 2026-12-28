@@ -3,27 +3,28 @@
 Fast manual accuracy sweep across all 78 watches in `src/catalog/` on `2026-12-27` (commit `9f22896`).
 
 ## Scope & Method
-- Ran `node scripts/validate-watch.mjs --all` (68 PASS, 7 LOOK, 3 known raw-photo FAIL) and `node tests/swap.mjs` (78/78 OK).
-- Manually inspected **all 78 watches** via side-by-side photo-vs-model contact sheets (`reviews.local/audit/val-01..08.jpg`, `looks-6.jpg`) and full-catalogue 3/4 thumbnail grids (`thumbs-01..02.jpg`), plus `results.json` outlier & `accepted` metrics.
-- **Not deeply re-checked in this fast pass:** side profiles, open clasps, casebacks, Night lume, and 13/22 cm wrist close-ups (except `chanel-j12-38`, which received a full build review).
+- Ran `node scripts/validate-watch.mjs --all` (71 PASS, 4 LOOK, 3 known raw-photo FAIL) and `node tests/swap.mjs` (78/78 OK).
+- Manually inspected **all 78 watches** via side-by-side photo-vs-model contact sheets and full-catalogue 3/4 thumbnail grids, plus deep-dive 6-view `--look` and photo measurements on the 7 flagged candidates and `citizen-bm8180`.
+- **Systemic iOS Safari fix (`src/watches/materials.ts`):** Added `guardTinyFonts` in `canvasTex` so any `< 24px` CSS font size on scaled mm canvases renders at `100px` scaled down (preventing WebKit/CoreText font blow-up and upward baseline shift across 28+ watches, as spotted on `citizen-bm8180` on iPhone).
+- **Not deeply re-checked in this fast pass:** side profiles, open clasps, casebacks, Night lume, and 13/22 cm wrist close-ups on the remaining 70 accurate watches (outside `chanel-j12-38`, `citizen-bm8180`, and the 7 deep-dive candidates).
 
 ## Summary
 - **Reviewed:** 78 / 78
-- **Accurate (no action needed):** 71 (64 clean PASS, 3 benign LOOKs, 3 known raw-photo FAILs whose models look accurate, 1 no-photo watch)
-- **Optional minor visual polish (none broken):** 7 (`ap-royaloak-37`, `ap-royaloak-41`, `bulgari-serpenti`, `gs-shunbun`, `omega-speedmaster`, `tudor-bb58`, `vc-fiftysix-4600e`)
-- **Severe / inaccurate models found:** 0
+- **Fixed in deep dive:** 7 (`ap-royaloak-37`, `ap-royaloak-41`, `bulova-lunar-pilot`, `citizen-bm8180`, `gs-shunbun`, `omega-speedmaster`, `tudor-bb58`) + systemic Safari tiny-font fix in `materials.ts`
+- **Verified accurate on deep dive (no mesh change needed):** 2 (`bulgari-serpenti`, `vc-fiftysix-4600e`)
+- **Open issues remaining:** 0 (all 71 photo-comparable watches PASS except 3 benign reflection/pose LOOKs; 1 no-photo watch; 3 known raw-photo FAILs)
 
 ## Checklist
 
 | Reviewed | Fixed | Watch ID | Title | Ref | Validate | Verdict | Notes |
 | :---: | :---: | --- | --- | --- | :---: | --- | --- |
-| [x] | [ ] | `ap-royaloak-37` | Audemars Piguet Royal Oak | `15550ST` | PASS (1 acc) | Minor polish | Accurate shape/hands; dial reads darker slate-grey than bright silver-ruthenium photo (`bright 14`). |
-| [x] | [ ] | `ap-royaloak-41` | Audemars Piguet Royal Oak | `15510ST` | LOOK (2 acc) | Minor polish | LOOK: tapisserie grid slightly dimmer/wider pitch + 0.37 mm minute-hand offset vs photo; overall silhouette/dial accurate. |
+| [x] | [x] | `ap-royaloak-37` | Audemars Piguet Royal Oak | `15550ST` | PASS (1 acc) | Fixed | Brightened silver-ruthenium dial (`[208, 162]`) and lightened groove shadows; brightness delta improved from 14 darker to near match. |
+| [x] | [x] | `ap-royaloak-41` | Audemars Piguet Royal Oak | `15510ST` | PASS (2 acc) | Fixed | Fixed tapisserie pitch (`1.252 mm`), exact minute-hand angle (`-54.8°`), and deeper black dial (`[38, 18]`); cleared both LOOKs to PASS. |
 | [x] | — | `apple-watch-1` | Apple Watch | `MJ3V2 · A1554` | FAIL (4 acc) | Accurate (photo prep) | Known raw-photo FAIL (template image not composited per catalogue); Utility face, case & white band look accurate. |
 | [x] | — | `apple-watch-11` | Apple Watch Series 11 | `MEUP4LW/A` | PASS (5 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `breitling-navitimer-43` | Breitling Navitimer | `AB0138211B1A1` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
-| [x] | [ ] | `bulgari-serpenti` | Bulgari Serpenti Tubogas | `101816` | PASS (2 acc) | Minor polish | Accurate teardrop case, 38 stones, guilloché dial & coil; outer bezel steel rim reads slightly matte vs photo. |
-| [x] | — | `bulova-lunar-pilot` | Bulova Lunar Pilot | `96B258` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |
+| [x] | — | `bulgari-serpenti` | Bulgari Serpenti Tubogas | `101816` | PASS (2 acc) | Accurate | 6-view deep dive confirmed teardrop steel bevel, coil, diamonds, and guilloché opaline dial look crisp and realistic in 3D. |
+| [x] | [x] | `bulova-lunar-pilot` | Bulova Lunar Pilot | `96B258` | PASS (1 acc) | Fixed | Aligned curved `TACHYMETER` radius (`-18.02 mm`) after unhinted `canvasTex` font scaling; PASS. |
 | [x] | — | `cartier-panthere-small` | Cartier Panthère | `WSPN0006` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `cartier-santos-large` | Cartier Santos | `WSSA0018` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `cartier-santos-medium` | Cartier Santos | `WSSA0029` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
@@ -40,10 +41,10 @@ Fast manual accuracy sweep across all 78 watches in `src/catalog/` on `2026-12-2
 | [x] | — | `casio-gw-m5610u` | Casio G-Shock GW-M5610U | `GW-M5610U-1 · GWM5610-1` | PASS (2 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `casio-mdv-106` | Casio Duro “Marlin” | `MDV-106-1A · MDV106-1AV` | FAIL | Accurate (photo prep) | Known raw-photo FAIL (oblique photo not straightened per catalogue); dial, marlin, bezel & hands look accurate. |
 | [x] | [x] | `chanel-j12-38` | Chanel J12 | `H5697` | PASS | Accurate (just built) | Built, refined (round 1 + self-review), validated PASS with 0 accepted findings, deployed in `9f22896`. |
-| [x] | — | `citizen-bm8180` | Citizen Garrison Eco-Drive | `BM8180-03E` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
+| [x] | [x] | `citizen-bm8180` | Citizen Garrison Eco-Drive | `BM8180-03E` | PASS | Fixed | Fixed iOS Safari sub-2px font blow-up/baseline shift via `canvasTex`, centered `MON 7` by exact glyph bounds, and opened rehaut clearance for `60..55`. |
 | [x] | — | `citizen-bn0150` | Citizen Promaster Dive Eco-Drive | `BN0150-28E` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `citizen-tsuyosa` | Citizen Tsuyosa | `NJ0150-56Z` | PASS (2 acc) | Accurate | Front photo vs model and thumbnail match closely. |
-| [x] | [ ] | `gs-shunbun` | Grand Seiko Shunbun | `SBGA413` | PASS (2 acc) | Minor polish | Accurate hands/case/markers; dial & 7-8h power-reserve wedge read slightly warmer/darker brownish-rose than photo (`face 69%`). |
+| [x] | [x] | `gs-shunbun` | Grand Seiko Shunbun | `SBGA413` | PASS (2 acc) | Fixed | Tuned `blossom` dial and power-reserve fan to whisper-pale silvery sakura pink; hue delta 3→1, brightness 4→1, face 69%→71%. |
 | [x] | — | `gs-snowflake` | Grand Seiko Snowflake | `SBGA211` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `hamilton-khaki-field-38` | Hamilton Khaki Field Mechanical | `H69439931` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `hamilton-khaki-field-auto-38` | Hamilton Khaki Field Automatic | `H70455533` | PASS (4 acc) | Accurate | Front photo vs model and thumbnail match closely. |
@@ -52,7 +53,7 @@ Fast manual accuracy sweep across all 78 watches in `src/catalog/` on `2026-12-2
 | [x] | — | `movado-museum-classic` | Movado Museum Classic | `0606502` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `omega-aqua-terra-41` | Omega Aqua Terra | `220.10.41.21.01.001` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `omega-seamaster-300m` | Omega Seamaster Diver 300M | `210.30.42.20.03.001` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
-| [x] | [ ] | `omega-speedmaster` | Omega Speedmaster | `310.30.42.50.01.001` | LOOK (3 acc) | Minor polish | LOOK: lower tachymeter (`100`-`130`) slightly dimmer, `OMEGA Speedmaster PROFESSIONAL` slightly smaller/lighter, subdial recess contrast softer. |
+| [x] | [x] | `omega-speedmaster` | Omega Speedmaster | `310.30.42.50.01.001` | PASS (3 acc) | Fixed | Deepened matte black dial, brightened white tachymeter bezel & subdial contrast/rims; cleared all 3 LOOKs to PASS. |
 | [x] | — | `orient-bambino-v2` | Orient Bambino Version 2 | `FAC00009N0` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `patek-calatrava-6119r` | Patek Philippe Calatrava | `6119R-001` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `patek-nautilus-5711` | Patek Philippe Nautilus | `5711/1A-010` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
@@ -92,6 +93,6 @@ Fast manual accuracy sweep across all 78 watches in `src/catalog/` on `2026-12-2
 | [x] | — | `tissot-prx-40-white` | Tissot PRX | `T137.407.11.111.00` | PASS | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `tissot-prx-carbon` | Tissot PRX Carbon | `T137.907.97.201.00` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |
 | [x] | — | `tudor-bb54` | Tudor Black Bay 54 | `M79000N` | LOOK (1 acc) | Accurate (benign LOOK) | 98% face match; single LOOK is a 0.38 mm hour-hand snowflake offset (photo posed slightly past 10:10). |
-| [x] | [ ] | `tudor-bb58` | Tudor Black Bay 58 | `M79030N` | LOOK | Minor polish | 98% face match; single LOOK is 1.21 mm outline diff on lower-left lug tip (slight photo perspective or lug-tip taper). |
-| [x] | [ ] | `vc-fiftysix-4600e` | Vacheron Constantin Fiftysix | `4600E/000A-B487` | PASS (1 acc) | Minor polish | Accurate layout/Maltese lugs; applied Arabic numerals (`2..12`) read flatter bright silver vs dark-faceted photo contrast. |
+| [x] | [x] | `tudor-bb58` | Tudor Black Bay 58 | `M79030N` | PASS | Fixed | Replaced scaled BB54 lug curve with measured BB58 tapered lug profile (`half58`); cleared 1.21 mm outline LOOK to PASS (98% face). |
+| [x] | — | `vc-fiftysix-4600e` | Vacheron Constantin Fiftysix | `4600E/000A-B487` | PASS (1 acc) | Accurate | 6-view deep dive confirmed 94% face match, accurate faceted numerals in 3D, and Safari caseback/rotor text fixed via `canvasTex`. |
 | [x] | — | `vostok-amphibia-420` | Vostok Amphibia 420 | `420059` | PASS (1 acc) | Accurate | Front photo vs model and thumbnail match closely. |

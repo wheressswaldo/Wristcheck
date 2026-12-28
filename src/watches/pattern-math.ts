@@ -128,7 +128,7 @@ function alligator(w:number,h:number):Pattern{
 /** Every pattern by name. The first two take the size in pixels and the pixels per mm. */
 export const PATTERNS={
  snow:(size:number,scale:number)=>weave(size,scale,[240,241,241],[128,136,146],.3,stroke=>snow(stroke,random(3))),
- blossom:(size:number,scale:number)=>weave(size,scale,[242,229,227],[158,130,134],.62,stroke=>blossom(stroke,random(7))),
+ blossom:(size:number,scale:number)=>weave(size,scale,[246,240,241],[182,174,179],.52,stroke=>blossom(stroke,random(7))),
  alligator
 }
 export type PatternName=keyof typeof PATTERNS

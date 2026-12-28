@@ -38,11 +38,11 @@ const registers=[[-6.85,0,-pi/3],[6.85,0,0],[0,-6.85,0]] as const
 const dialPrint=canvasTex(2048,2048,c=>{
  c.translate(1024,1024);c.scale(1024/DIAL,1024/DIAL)
  const ground=c.createRadialGradient(-3,-4,0,0,0,DIAL)
- ground.addColorStop(0,'#1a1b1e');ground.addColorStop(1,'#0e0f11')
+ ground.addColorStop(0,'#0e0f11');ground.addColorStop(1,'#060708')
  c.fillStyle=ground;c.fillRect(-DIAL,-DIAL,DIAL*2,DIAL*2)
 
  // Three divisions to a second, as the movement beats.
- c.fillStyle='#eef1f5'
+ c.fillStyle='#f6f8fa'
  for(let i=0;i<180;i++){
   if(i%15===0)c.fillRect(-.09,-15,.18,.55)
   else if(i%3===0)c.fillRect(-.036,-14.95,.072,2.37)
@@ -50,7 +50,7 @@ const dialPrint=canvasTex(2048,2048,c=>{
   c.rotate(tau/180)
  }
 
- const print='#e9ecef'
+ const print='#f6f8fa'
  // Labels: text and place. Lines beside a label are cut short.
  const subs:[number,number,number,[string,number,number][]][]=[
   [-6.85,0,12,[['60',0,-2.83],['20',1.99,1.24],['40',-1.99,1.24]]],
@@ -59,9 +59,11 @@ const dialPrint=canvasTex(2048,2048,c=>{
  ]
  for(const [x,y,ticks,labels] of subs){
   c.save();c.translate(x,y)
-  c.fillStyle='#0d0e10';c.beginPath();c.arc(0,0,subR,0,tau);c.fill()
-  c.strokeStyle='rgba(255,255,255,.05)';c.lineWidth=.035
+  c.fillStyle='#07080a';c.beginPath();c.arc(0,0,subR,0,tau);c.fill()
+  c.strokeStyle='rgba(255,255,255,.085)';c.lineWidth=.035
   for(let r=.75;r<subR-.1;r+=.125){c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
+  c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=.09
+  c.beginPath();c.arc(0,0,subR-.06,0,tau);c.stroke()
   c.fillStyle=print
   for(let i=0;i<ticks;i++){
    const label=i%(ticks/labels.length)===0
@@ -93,10 +95,10 @@ const dialPrint=canvasTex(2048,2048,c=>{
  line('PROFESSIONAL',-4.99,8.54,.6,16)
  for(const side of [-1,1]){c.save();c.rotate(-side*.085);line(side<0?'SWISS':'MADE',15.62,2.05,.46,14);c.restore()}
 })
-const dialFace=sharedStd({side:T.DoubleSide,map:dialPrint,roughness:.78,metalness:.04,envMapIntensity:.24})
+const dialFace=sharedStd({side:T.DoubleSide,map:dialPrint,roughness:.84,metalness:.02,envMapIntensity:.16})
 
 const RIM=19.6
-const insert=sharedStd({map:tachymeter(RIM),roughness:.36,metalness:.2,envMapIntensity:.5})
+const insert=sharedStd({map:tachymeter(RIM,0,1.05,'#f8fafc'),roughness:.42,metalness:.04,envMapIntensity:.36})
 
 const side=traced([[-2,20.85],[0,20.95],[2,20.85],[3.5,20.6],[5,20.25],[6.5,19.8],[8,19.27],[9.5,18.7],[11,18.13],[12.5,17.55],[14,16.9],[15.5,16.27],[17,15.65],[18.5,15.02],[20,14.37],[21.5,13.68],[23.75,12.45]])
 // Where the brushed top of a lug meets the polished facet beside it.

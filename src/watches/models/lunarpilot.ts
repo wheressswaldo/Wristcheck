@@ -246,11 +246,11 @@ function materials(){
   // Curved "TACHYMETER" between 12:00 (60) and 500.
   const word='TACHYMETER'
   c.font='700 1.24px "Arial Narrow", "Helvetica Neue", Arial, sans-serif'
-  const a0=7.5,a1=33.8
+  const a0=7.8,a1=33.8
   for(let i=0;i<word.length;i++){
    const deg=a0+(a1-a0)*i/(word.length-1)
    c.save();c.rotate(deg*pi/180)
-   c.fillText(word[i],0,-18.30)
+   c.fillText(word[i],0,-18.02)
    c.restore()
   }
 

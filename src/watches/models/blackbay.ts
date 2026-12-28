@@ -28,6 +28,7 @@ const SIZES:Record<'58'|'54',Size>={
 }
 const LUG_WIDTH=20
 const half=traced([[0,18.45],[2,18.42],[4,18.24],[5.2,18],[7.3,17.4],[9.45,16.72],[11.6,16.03],[13.7,15.36],[15.8,14.66],[18,14.03],[20.1,13.33],[22.2,12.5],[23,11.9]])
+const half58=traced([[0,19.48],[2,19.44],[4,19.24],[6,18.7],[8,17.98],[10,17.2],[12,16.43],[14,15.68],[16,14.95],[18,14.19],[20,13.34],[21,12.87],[22,12.25],[23,11.68],[23.875,11.15]])
 
 const DIAL=13.7,GILT='#dcb873'
 const dials=new Map<number,T.Material>()
@@ -196,7 +197,7 @@ export function blackbay(a:number,b:number,variant:'58'|'54'){
  }
  const kx=width/37,ky=length/45.8
  buildLugs(root,{
-  inner:LUG_WIDTH/2,length:L,clip:W-.4,edge:y=>half(y/ky)*kx,
+  inner:LUG_WIDTH/2,length:L,clip:W-.4,edge:variant==='58'?half58:y=>half(y/ky)*kx,
   top:lugTop,bottom:y=>2.5-1.2*(y/L)**2,
   bevel:.55,fall:0,belly:.05,face:MAT.steelSatin,flank:steel
  })

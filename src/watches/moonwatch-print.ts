@@ -18,10 +18,10 @@ const RATES:[number,number,number][]=[
  [300,17.57,6.26],[350,16.18,9.12],[400,14.79,11.15],[500,12.63,13.71]
 ]
 /** The insert out to its rim. `shift` moves everything outward, for a wider bezel, and `tall` stretches the type. */
-export const tachymeter=(rim:number,shift=0,tall=1)=>canvasTex(2048,2048,c=>{
+export const tachymeter=(rim:number,shift=0,tall=1,ink='#e8ebee')=>canvasTex(2048,2048,c=>{
  c.translate(1024,1024);c.scale(1024/rim,1024/rim)
- c.fillStyle='#0b0c0e';c.fillRect(-rim,-rim,rim*2,rim*2)
- c.fillStyle='#e8ebee'
+ c.fillStyle='#08090b';c.fillRect(-rim,-rim,rim*2,rim*2)
+ c.fillStyle=ink
  const angle=(rate:number)=>60/rate*tau
  for(let rate=61;rate<=135;rate++){
   if(rate<100?rate%5===0&&rate<=90:rate%10!==5)continue

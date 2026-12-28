@@ -53,12 +53,95 @@ function sharedBasic(color:number){
 /** Painted textures whose canvas is empty, and how to paint each one. */
 const painters=new WeakMap<T.Texture,()=>void>(),freed=new WeakSet<T.Texture>()
 
+const TINY_FONT=/(^|\s)(\d*\.?\d+)px(?=\s|$)/i
+const BIG_PX=100
+
+/**
+ * Safari/WebKit (CoreText) quantizes and clamps tiny CSS font sizes (< ~10 px)
+ * before applying canvas scale transforms, blowing up glyphs and shifting
+ * baselines on scaled mm canvases. Draw any sub-24 px font at 100 px scaled
+ * down so WebKit and Chrome render identical crisp typography.
+ */
+function guardTinyFonts(ctx:CanvasRenderingContext2D){
+ const fontDesc=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font')
+ if(!fontDesc?.get||!fontDesc.set)return
+ const origSave=ctx.save.bind(ctx)
+ const origRestore=ctx.restore.bind(ctx)
+ const origFill=ctx.fillText.bind(ctx)
+ const origStroke=ctx.strokeText.bind(ctx)
+ const origMeasure=ctx.measureText.bind(ctx)
+ let scale=1,raw=String(fontDesc.get.call(ctx))
+ const stack:[number,string][]=[]
+ Object.defineProperty(ctx,'font',{
+  configurable:true,
+  get:()=>raw,
+  set(value:string){
+   raw=String(value)
+   const m=raw.match(TINY_FONT)
+   const px=m?parseFloat(m[2]):0
+   if(m&&px>0&&px<24){
+    scale=BIG_PX/px
+    fontDesc.set!.call(ctx,raw.replace(TINY_FONT,`$1${BIG_PX}px`))
+   }else{
+    scale=1
+    fontDesc.set!.call(ctx,raw)
+   }
+  }
+ })
+ ctx.save=()=>{stack.push([scale,raw]);origSave()}
+ ctx.restore=()=>{if(stack.length)[scale,raw]=stack.pop()!;origRestore()}
+ ctx.fillText=(text:string,x:number,y:number,maxWidth?:number)=>{
+  if(scale===1||typeof ctx.fillStyle!=='string'){
+   if(maxWidth===undefined)origFill(text,x,y); else origFill(text,x,y,maxWidth)
+   return
+  }
+  origSave()
+  ctx.translate(x,y)
+  ctx.scale(1/scale,1/scale)
+  if(maxWidth===undefined)origFill(text,0,0); else origFill(text,0,0,maxWidth*scale)
+  origRestore()
+ }
+ ctx.strokeText=(text:string,x:number,y:number,maxWidth?:number)=>{
+  if(scale===1||typeof ctx.strokeStyle!=='string'){
+   if(maxWidth===undefined)origStroke(text,x,y); else origStroke(text,x,y,maxWidth)
+   return
+  }
+  origSave()
+  ctx.translate(x,y)
+  ctx.scale(1/scale,1/scale)
+  ctx.lineWidth*=scale
+  if(maxWidth===undefined)origStroke(text,0,0); else origStroke(text,0,0,maxWidth*scale)
+  origRestore()
+ }
+ ctx.measureText=(text:string)=>{
+  const m=origMeasure(text)
+  if(scale===1)return m
+  const k=scale
+  return {
+   width:m.width/k,
+   actualBoundingBoxLeft:m.actualBoundingBoxLeft/k,
+   actualBoundingBoxRight:m.actualBoundingBoxRight/k,
+   actualBoundingBoxAscent:m.actualBoundingBoxAscent/k,
+   actualBoundingBoxDescent:m.actualBoundingBoxDescent/k,
+   fontBoundingBoxAscent:m.fontBoundingBoxAscent/k,
+   fontBoundingBoxDescent:m.fontBoundingBoxDescent/k,
+   emHeightAscent:m.emHeightAscent/k,
+   emHeightDescent:m.emHeightDescent/k,
+   hangingBaseline:m.hangingBaseline/k,
+   alphabeticBaseline:m.alphabeticBaseline/k,
+   ideographicBaseline:m.ideographicBaseline/k
+  } as TextMetrics
+ }
+}
+
 /** A painted texture. `paint` runs again when a watch comes back, so it has to give the same picture each time. */
 export function canvasTex(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>void){
  const el=document.createElement('canvas')
  const fill=()=>{
   el.width=w; el.height=h
-  paint(el.getContext('2d')!)
+  const ctx=el.getContext('2d')!
+  guardTinyFonts(ctx)
+  paint(ctx)
  }
  fill()
  const tex=new T.CanvasTexture(el)

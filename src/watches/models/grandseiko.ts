@@ -77,14 +77,14 @@ function dialFace(variant:Variant){
   drawReserve(c,relief,pink)
   // Minutes: on the Shunbun they have a smooth ring of their own.
   if(pink){
-   c.fillStyle=relief?'#b0b0b0':'#fbf2f0'
+   c.fillStyle=relief?'#b0b0b0':'#f7f3f3'
    c.beginPath(); c.arc(0,0,radius*1.03,0,tau); c.arc(0,0,14.68,0,tau,true); c.fill()
   }
   print(c)
  })
  const map=paint(false,c=>{
   if(pink){
-   c.strokeStyle='rgba(150,112,114,.55)'; c.lineWidth=.06
+   c.strokeStyle='rgba(155,142,146,.42)'; c.lineWidth=.06
    c.beginPath(); c.arc(0,0,14.68,0,tau); c.stroke()
   }
   c.fillStyle='#17181a'
@@ -138,21 +138,21 @@ function drawReserve(ctx:CanvasRenderingContext2D,relief:boolean,pink:boolean){
 
  ctx.save(); ctx.translate(x,-y)
  ctx.save(); ctx.clip(fan)
- ctx.fillStyle=relief?'#5c5c5c':pink?'#ecd0cd':'#e8e9e9'; ctx.fillRect(-6,-6,12,12)
+ ctx.fillStyle=relief?'#5c5c5c':pink?'#f2e8e8':'#e8e9e9'; ctx.fillRect(-6,-6,12,12)
  ctx.lineWidth=.05
  for(let q=1;q<band;q+=.12){
   ctx.strokeStyle=relief?'rgba(200,200,200,.35)':'rgba(255,255,255,.4)'
   ctx.beginPath(); ctx.arc(0,0,q,0,tau); ctx.stroke()
  }
  const n=19,start=8*pi/180,step=4.85*pi/180
- for(let i=0;i<n;i++)for(const [from,to,tone] of [[0,.42,relief?'#383838':pink?'rgba(158,112,112,.45)':'rgba(120,124,128,.45)'],[.42,1,relief?'#c8c8c8':'rgba(255,255,255,.6)']] as const){
+ for(let i=0;i<n;i++)for(const [from,to,tone] of [[0,.42,relief?'#383838':pink?'rgba(162,146,150,.36)':'rgba(120,124,128,.45)'],[.42,1,relief?'#c8c8c8':'rgba(255,255,255,.6)']] as const){
   const a=turn(start+(i+from)*step),b=turn(start+(i+to)*step)
   ctx.fillStyle=tone
   ctx.beginPath(); ctx.arc(0,0,r-.1,a,b,true); ctx.arc(0,0,band,b,a); ctx.fill()
  }
  ctx.restore()
  if(!relief){
-  ctx.strokeStyle=pink?'rgba(140,96,98,.6)':'rgba(84,88,94,.5)'; ctx.lineWidth=.07; ctx.stroke(fan)
+  ctx.strokeStyle=pink?'rgba(145,134,138,.45)':'rgba(84,88,94,.5)'; ctx.lineWidth=.07; ctx.stroke(fan)
  }
  ctx.restore()
 }
