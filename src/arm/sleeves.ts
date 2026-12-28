@@ -15,7 +15,7 @@ interface Piece {rings:number;sides:number;geometry:T.BufferGeometry;along:Float
 const PARTS={
  knit:[['knit-cuff','knit-body'],['rib','knit']],
  rib:[['rib'],['rib']],
- lace:[['lace'],['lace']],
+ lace:[['lace','lace-cuff'],['lace','cotton']],
  coat:[['coat'],['wool']],
  flare:[['flare'],['crepe']],
  blouse:[['blouse'],['dobby']],
@@ -235,13 +235,13 @@ function jacketButtons():Part[]{
 }
 
 /** Shell buttons with four holes, sewn on with crossed thread. */
-function sewButtons(shirt:string):Part[]{
+function sewButtons(shirt:string,buttons:Button[]):Part[]{
  const disc=new T.LatheGeometry([[0,.55],[2.6,.55],[3.2,1.05],[4.3,1.15],[4.7,.8],[4.6,.1],[0,0]].reverse().map(([x,y])=>new T.Vector2(x,y)),40)
  const hole=new T.CylinderGeometry(.42,.42,.1,12),thread=new T.CapsuleGeometry(.2,2,4,8).rotateZ(Math.PI/2)
  const dark=shirt!==WHITE&&new T.Color(shirt).getHSL({h:0,s:0,l:0}).l<.3
  const shell=new T.MeshPhysicalMaterial({color:dark?0x2a2b30:0xe9e4d8,roughness:.28,clearcoat:.6,clearcoatRoughness:.2,iridescence:.35,iridescenceIOR:1.5})
  const dim=new T.MeshStandardMaterial({color:dark?0x08080a:0x6d675c,roughness:1}),cotton=new T.MeshStandardMaterial({color:dark?0x1c1d21:0xddd8cc,roughness:.95})
- const parts=pieces.get('shirt-body')!.buttons.flatMap(button=>[
+ const parts=buttons.flatMap(button=>[
   {geometry:place(disc,button,[0,.1,0]),material:shell},
   ...[[-.85,-.85],[.85,-.85],[-.85,.85],[.85,.85]].map(([x,z])=>({geometry:place(hole,button,[x,.62,z]),material:dim})),
   ...[Math.PI/4,-Math.PI/4].map(turn=>({geometry:place(thread,button,[0,.78,0],turn),material:cotton}))
@@ -301,6 +301,10 @@ export function buildSleeves(outfit:Outfit):Part[]{
   const {buttons}=pieces.get(kind)!
   add(kind,fabric(PARTS[kind][1][0],color))
   if(kind==='cardigan')add('cardigan-cuff',fabric('rib',color))
+  if(kind==='lace'){
+   add('lace-cuff',fabric('cotton',color))
+   parts.push(...sewButtons(color,pieces.get('lace-cuff')!.buttons))
+  }
   if(kind==='denim')parts.push(...denimButton(buttons[0]))
   if(kind==='leather')parts.push(...zipper(buttons))
   if(kind==='trench')parts.push(...buckle(buttons))
@@ -317,7 +321,7 @@ export function buildSleeves(outfit:Outfit):Part[]{
   parts.push({geometry:kind==='shirt'?sew('shirt-cuff'):tuckedCuff(),material:fabric('cotton',shirt)})
   if(kind==='shirt'){
    add('shirt-body',fabric('cotton',shirt))
-   parts.push(...sewButtons(shirt))
+   parts.push(...sewButtons(shirt,pieces.get('shirt-body')!.buttons))
   }
  }
  if(kind!=='shirt'){

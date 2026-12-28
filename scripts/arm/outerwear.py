@@ -27,7 +27,7 @@ def cut(name, drape, distances, edge, sample, gridnormals):
     m = 192 if name in ("blouse", "leather", "lace", "rib", "denim", "cardigan") else 144
     # Extra rings keep the stitching and the turned hem round in a close-up.
     fine = dict(blouse=39, jacket=12, leather=8, trench=48, sweatshirt=63,
-                rib=55, coat=59, lace=14, flare=72, denim=58, cardigan=66)[name]
+                rib=55, coat=59, lace=32, flare=72, denim=58, cardigan=66)[name]
     ds = np.r_[np.arange(0, fine, .5), np.arange(fine, 84, 1.5), np.arange(84, 445, 3.5)]
     a = tau * np.arange(m)[None] / m
     d = ds[:, None]
@@ -87,14 +87,20 @@ def cut(name, drape, distances, edge, sample, gridnormals):
         blend = ss(d, 65, 135)
         thickness, repeats, period = 2.4, 8, 41
     elif name == "lace":
-        # Scalloped embroidered edging over a fine lining.
-        scallop = (1 - np.cos(12*a))**.62
-        cord = np.exp(-((d-1.3)/.71)**2) + .61*np.exp(-((d-3.3)/.64)**2)
-        x = edge - d - 3.65*scallop*(1-ss(d, 0, 22)) + .48*np.cos(4*a)
-        r = .39*cord + .31*np.sin(7*a+.026*d)
-        y = (33.1 + .065*d + r)*np.cos(a)
-        z = (27.6 + .118*d + r)*np.sin(a)
-        mark -= .24*np.exp(-((d-2.4)/.44)**2)
+        # The lace gathers slightly into a straight cotton band with a buttoned overlap.
+        lap = (a-1.55+pi) % tau-pi
+        edge_fold = np.exp(-((lap+.064)/.07)**2) - .48*np.exp(-(lap/.043)**2)
+        stitches = np.exp(-((d-2)/.47)**2) + np.exp(-((d-22)/.47)**2)
+        join = np.exp(-((d-24.5)/.74)**2)
+        gather = ss(d, 24, 34)*(1-ss(d, 38, 70))
+        r = .25*np.sin(5*a+.016*d) + .78*edge_fold*(1-ss(d, 24, 52))
+        r += gather*(.95 + .76*np.sin(11*a+.012*d) + .36*np.cos(7*a))
+        r -= .28*stitches + .62*join
+        x = edge - d + .53*np.cos(2*a+.6)
+        y = (32.8 + .065*d + r)*np.cos(a)
+        z = (26.9 + .118*d + r)*np.sin(a)
+        mark -= .32*join + stitches*np.where(np.arange(m)%3, .13, .38)
+        mark -= .38*np.exp(-(lap/.038)**2)*(1-ss(d, 24, 52))
         blend = ss(d, 52, 104)
         thickness, repeats, period = 1.05, 8, 26
     elif name == "coat":
@@ -239,11 +245,14 @@ def cut(name, drape, distances, edge, sample, gridnormals):
 
     if name == "denim":
         pieces[0]["details"] = dict(buttons=[anchor(25, 1.18)])
-    elif name == "cardigan":
-        join = len(back) + len(roll) + np.searchsorted(ds, 61)
-        cuff = piece("cardigan-cuff", points[:join+1], places[:join+1], -length[:join+1]/41, shade[:join+1])
-        cuff["U"] = cuff["U"] * 8/7
-        pieces = [cuff, piece("cardigan", points[join:], places[join:], -length[join:]/period, shade[join:])]
+    elif name in ("cardigan", "lace"):
+        depth, tile, count = (24.5, 142, 2) if name == "lace" else (61, 41, 8)
+        join = len(back) + len(roll) + np.searchsorted(ds, depth)
+        cuff = piece(name+"-cuff", points[:join+1], places[:join+1], -length[:join+1]/tile, shade[:join+1])
+        cuff["U"] = cuff["U"] * count/repeats
+        if name == "lace":
+            cuff["details"] = dict(buttons=[anchor(12, 1.23)])
+        pieces = [cuff, piece(name, points[join:], places[join:], -length[join:]/period, shade[join:])]
     elif name == "jacket":
         # Raised braid laid over the hem, with both edges turned back into the cloth.
         rows = np.where((ds >= 3) & (ds <= 10))[0]

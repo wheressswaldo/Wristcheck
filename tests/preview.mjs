@@ -184,7 +184,7 @@ async function desktop(){
  // Sleeves offer only the colours they come in
  async function trySleeve(label,mesh,fabric,count,colour){
   const files=[`sleeve-${mesh}.bin`,`cloth-${fabric}-normal.webp`,`cloth-${fabric}-shade.webp`]
-  if(mesh==='cardigan')files.push('sleeve-cardigan-cuff.bin')
+  if(mesh==='cardigan'||mesh==='lace')files.push(`sleeve-${mesh}-cuff.bin`)
   if(mesh==='jacket')files.push('sleeve-braid.bin','cloth-braid-normal.webp','cloth-braid-shade.webp')
   const loading=Promise.all(files.map(file=>page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+file))))
   await page.locator('#outfits').getByText(label,{exact:true}).click()
