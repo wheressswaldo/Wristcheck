@@ -240,6 +240,9 @@ export const MAT={
  creamLume:lume(0xe8e8c8,0x3a3a26,0xc2ffc6,0x48ff62,1.65),
  // Tan paint that imitates aged radium.
  sandLume:lume(0xd3bc8c,0x3c321c,0xc2ffc6,0x48ff62,1.6),
+ // The same tan on Omega's 007 Edition, which glows blue but for the minute hand.
+ tanLumeBlue:lume(0xdba878,0x3a2716,0x94f3ff,0x1cd4ff,1.55),
+ tanLumeGreen:lume(0xdba878,0x3a2716,0xc8ffc4,0x46ff52,1.55),
  // Black Super-LumiNova (matte charcoal-black in daylight, soft legible glow at night).
  blackLume:lume(0x111215,0x040507,0x6ae6d2,0x16bea2,1.05),
  darkVoid:sharedBasic(0x07080a),

@@ -38,6 +38,24 @@ export const omega: WatchEntry[] = [
   beatRate: 25200
  },
  {
+  id: 'omega-seamaster-007',
+  model: 'omega/seamaster-007',
+  brand: 'Omega',
+  type: 'Diver',
+  name: 'Seamaster Diver 300M 007 Edition',
+  label: 'No Time to Die · 42 mm',
+  title: 'Omega Seamaster 007',
+  caption: 'No Time to Die',
+  price: 11300,
+  reference: '210.90.42.20.01.001',
+  size: '42 mm',
+  material: 'Titanium',
+  metal: 'titanium',
+  case: [42, 49.6, 13],
+  pinionHeight: 10.7,
+  beatRate: 25200
+ },
+ {
   id: 'omega-aqua-terra-41',
   model: 'aquaterra',
   brand: 'Omega',

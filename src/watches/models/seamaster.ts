@@ -18,9 +18,30 @@ const {lerp}=T.MathUtils
 const {steel,steelSatin:satin,steelHand,lumeBlue,lumeGreen}=MAT
 const soft=metal('steel','soft')
 
+/** What sets one Diver 300M of 42 mm apart from another. They share case, bezel and hands. */
+export interface Look {
+ steel:T.Material
+ satin:T.Material
+ soft:T.Material
+ /** Slopes of the lugs and the cuts in the bezel. */
+ slope:T.Material
+ cuts:T.Material
+ hand:T.Material
+ lume:T.Material
+ /** Minute hand and pip of the bezel. */
+ second:T.Material
+ insert:T.Material
+ scale:T.Material
+ /** How far the lugs reach down at their tips, from the middle of the case. */
+ drop:number
+}
+const blue=():Look=>({
+ steel,satin,soft,slope:steel,cuts:satin,hand:steelHand,lume:lumeBlue,second:lumeGreen,insert:ceramic(0x00284d),scale:enamel,drop:2.35
+})
+
 // Seamaster Diver 300M 42 mm. What lies in the plane of the dial is measured on
 // Omega's front picture, heights are read from oblique photos.
-const DIAL_Z=9.3,FACE=15.4
+export const DIAL_Z=9.3,FACE=15.4
 /** Crest of each wave from 6 to 12 o'clock, and the shape they share. */
 const WAVE={first:-13.45,pitch:1.309,depth:1.45,length:13.7,width:.21,reach:13.1}
 const wave=(crest:number,x:number)=>crest-WAVE.depth*(1-cos(x/WAVE.length*tau))/2
@@ -54,6 +75,47 @@ const paper=(size:number,paint:(c:CanvasRenderingContext2D)=>void)=>canvasTex(si
  c.translate(size/2,size/2);c.scale(size/2/FACE,size/2/FACE)
  paint(c)
 })
+/** Minute track and the words at its foot, in the current colour. `longer` stretches the marks of the hours inward. */
+export function track300(c:CanvasRenderingContext2D,size=1,longer=0){
+ c.save();c.scale(size,size)
+ // Minute track: a bracket over the four minutes between two hours.
+ for(let i=0;i<60;i++){
+  c.save();c.rotate(i*tau/60)
+  if(i%5===0){if(i===30)c.fillRect(-.09,-14.87,.18,1.05+longer);else c.fillRect(-.1,-14.8,.2,1.22+longer)}
+  else if(i===29||i===31)c.fillRect(-.035,-14.18,.07,.3)
+  else c.fillRect(-.036,-14.76,.072,.82)
+  c.restore()
+ }
+ c.lineWidth=.072
+ for(let i=0;i<12;i++){
+  const from=i*5+(i===6?2:1),to=i*5+(i===5?3:4)
+  c.beginPath();c.arc(0,0,14.73,from*tau/60-pi/2,to*tau/60-pi/2);c.stroke()
+ }
+ for(const [text,side] of [['SWISS',-1],['MADE',1]] as const){
+  c.save();c.rotate(-side*.108)
+  inscription(c,text,14.53,text==='SWISS'?1.85:1.8,.36,19)
+  c.restore()
+ }
+ c.restore()
+}
+/** What is printed above and below the hands. The lower lines can stand higher by `up`. */
+export function lines300(c:CanvasRenderingContext2D,up=0){
+ omega(c,0,-7.38,1.66)
+ wordmark(c,.07,-5.83,5.95)
+ // Extended capitals from their measured edges.
+ spaced(c,[['P',-3.42,-2.92],['R',-2.8,-2.28],['O',-2.2,-1.6],['F',-1.46,-1.05],['E',-.93,-.5],['S',-.4,.08],['S',.2,.7],['I',.83,.92],['O',1.06,1.66],['N',1.8,2.32],['A',2.4,2.98],['L',3.06,3.42]],-2.97,.47,.1)
+ c.save();c.translate(0,-up)
+ spaced(c,[['C',-2.1,-1.58],['O',-1.47,-.92]],4.02,.54,.085)
+ c.fillRect(-.78,3.98,.24,.085)
+ spaced(c,[['A',-.42,.05],['X',.22,.62],['I',.72,.81],['A',.95,1.47],['L',1.62,1.92]],4.02,.54,.085)
+ spaced(c,[['M',-4.22,-3.66],['A',-3.6,-3.1],['S',-3.05,-2.72],['T',-2.66,-2.28],['E',-2.2,-1.86],['R',-1.83,-1.5],['C',-1.22,-.74],['H',-.66,-.27],['R',-.16,.19],['O',.22,.75],['N',.84,1.22],['O',1.3,1.83],['M',1.88,2.45],['E',2.53,2.84],['T',2.88,3.25],['E',3.33,3.64],['R',3.72,4.08]],4.92,.55,.085)
+ const line=(text:string,x:number,w:number,h:number,y:number)=>inscription(c,text,y,w-.09,h-.09,16,x)
+ line('300',-2.44,1.58,.63,5.88);line('m',-1.24,.62,.63,5.88)
+ line('1',.38,.3,.63,5.88);line('000',1.55,1.68,.63,5.88);line('ft',2.73,.6,.63,5.88)
+ c.fillRect(.2,6.11,.4,.085)
+ c.lineWidth=.09;c.beginPath();c.moveTo(-.52,6.17);c.lineTo(-.22,5.56);c.stroke()
+ c.restore()
+}
 const dialMap=()=>paper(3072,c=>{
  const ground=c.createRadialGradient(0,0,2,0,0,FACE)
  ground.addColorStop(0,'#0b3a63');ground.addColorStop(.7,'#093052');ground.addColorStop(1,'#06233f')
@@ -65,37 +127,7 @@ const dialMap=()=>paper(3072,c=>{
 
  const white='#f1f4f6'
  c.fillStyle=c.strokeStyle=white
- // Minute track: a bracket over the four minutes between two hours.
- for(let i=0;i<60;i++){
-  c.save();c.rotate(i*tau/60)
-  if(i%5===0){if(i===30)c.fillRect(-.09,-14.87,.18,1.05);else c.fillRect(-.1,-14.8,.2,1.22)}
-  else if(i===29||i===31)c.fillRect(-.035,-14.18,.07,.3)
-  else c.fillRect(-.036,-14.76,.072,.82)
-  c.restore()
- }
- c.lineWidth=.072
- for(let i=0;i<12;i++){
-  const from=i*5+(i===6?2:1),to=i*5+(i===5?3:4)
-  c.beginPath();c.arc(0,0,14.73,from*tau/60-pi/2,to*tau/60-pi/2);c.stroke()
- }
- omega(c,0,-7.38,1.66)
- wordmark(c,.07,-5.83,5.95)
- // Extended capitals from their measured edges.
- spaced(c,[['P',-3.42,-2.92],['R',-2.8,-2.28],['O',-2.2,-1.6],['F',-1.46,-1.05],['E',-.93,-.5],['S',-.4,.08],['S',.2,.7],['I',.83,.92],['O',1.06,1.66],['N',1.8,2.32],['A',2.4,2.98],['L',3.06,3.42]],-2.97,.47,.1)
- spaced(c,[['C',-2.1,-1.58],['O',-1.47,-.92]],4.02,.54,.085)
- c.fillRect(-.78,3.98,.24,.085)
- spaced(c,[['A',-.42,.05],['X',.22,.62],['I',.72,.81],['A',.95,1.47],['L',1.62,1.92]],4.02,.54,.085)
- spaced(c,[['M',-4.22,-3.66],['A',-3.6,-3.1],['S',-3.05,-2.72],['T',-2.66,-2.28],['E',-2.2,-1.86],['R',-1.83,-1.5],['C',-1.22,-.74],['H',-.66,-.27],['R',-.16,.19],['O',.22,.75],['N',.84,1.22],['O',1.3,1.83],['M',1.88,2.45],['E',2.53,2.84],['T',2.88,3.25],['E',3.33,3.64],['R',3.72,4.08]],4.92,.55,.085)
- const line=(text:string,x:number,w:number,h:number,y:number)=>inscription(c,text,y,w-.09,h-.09,16,x)
- line('300',-2.44,1.58,.63,5.88);line('m',-1.24,.62,.63,5.88)
- line('1',.38,.3,.63,5.88);line('000',1.55,1.68,.63,5.88);line('ft',2.73,.6,.63,5.88)
- c.fillRect(.2,6.11,.4,.085)
- c.lineWidth=.09;c.beginPath();c.moveTo(-.52,6.17);c.lineTo(-.22,5.56);c.stroke()
- for(const [text,side] of [['SWISS',-1],['MADE',1]] as const){
-  c.save();c.rotate(-side*.108)
-  inscription(c,text,14.53,text==='SWISS'?1.85:1.8,.36,19)
-  c.restore()
- }
+ track300(c);lines300(c)
  // The formula of the ceramic is only a shade darker than the dial.
  c.strokeStyle='#0a1f3c';c.lineWidth=.07;c.lineCap='round'
  c.stroke(new Path2D('M-1.2 1.42H-1.38V2.35H-1.2M-1.08 1.52H-.66L-1.08 2.2H-.66M-.45 2.2V1.75M-.45 1.95Q-.42 1.75 -.24 1.76M-.08 1.85A.36 .36 0 1 0 .64 1.85A.36 .36 0 1 0 -.08 1.85M.76 2.02Q.78 1.88 .9 1.89Q1.03 1.92 .98 2.05L.76 2.31H1.02M1.13 1.42H1.3V2.35H1.13'))
@@ -113,25 +145,25 @@ const redLacquer=sharedStd({color:0xd01e28,roughness:.35,metalness:.05,envMapInt
 const enamel=sharedStd({color:0xf2f4f5,roughness:.32,metalness:0,envMapIntensity:.4,emissive:0x3b3e40})
 
 /** A flat hand with openings and thin polished edges. */
-function skeleton(parent:T.Object3D,outline:Pair[],holes:Pair[][],h=.16){
+function skeleton(parent:T.Object3D,outline:Pair[],holes:Pair[][],metal:T.Material,h=.16){
  const shape=new T.Shape(outline.map(p=>new T.Vector2(...p)))
  shape.holes=holes.map(hole=>new T.Path(hole.map(p=>new T.Vector2(...p))))
- return put(parent,new T.ExtrudeGeometry(shape,{depth:h,bevelThickness:.05,bevelSize:.05,bevelOffset:-.05,bevelSegments:2}),steelHand)
+ return put(parent,new T.ExtrudeGeometry(shape,{depth:h,bevelThickness:.05,bevelSize:.05,bevelOffset:-.05,bevelSegments:2}),metal)
 }
 const mirrored=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().filter(([x])=>x).map(([x,y]):Pair=>[-x,y])]
 function plate(parent:T.Object3D,outline:Pair[],material:T.Material,z:number,h=.05){
  return put(parent,new T.ExtrudeGeometry(new T.Shape(outline.map(p=>new T.Vector2(...p))),{depth:h,bevelEnabled:false}),material,0,0,z)
 }
 /** Lume that swells a little out of its frame. */
-function dome(parent:T.Object3D,w:number,l:number,z:number,x=0,y=0){
+function dome(parent:T.Object3D,lume:T.Material,w:number,l:number,z:number,x=0,y=0){
  const rise=.14
  put(parent,grid(14,14,(u,v)=>{
   const p=2*u-1,q=2*v-1
   return [p*w/2,q*l/2,rise*(1-p**4)*(1-q**6)]
- }),lumeBlue,x,y,z)
+ }),lume,x,y,z)
 }
 
-function dialAssembly(root:T.Object3D){
+function dialAssembly(root:T.Object3D,look:Look){
  const p=groupAt(root,0,0,DIAL_Z)
  made??={
   dial:sharedStd({map:dialMap(),roughness:.3,metalness:.05,envMapIntensity:.42}),
@@ -154,9 +186,7 @@ function dialAssembly(root:T.Object3D){
  put(p,polar([[15.55,2.5],[15.6,2.58],[15.72,2.6],[15.78,2.5]]),steel)
 
  const bar=(q:T.Object3D,w:number,l:number)=>{
-  chamfered(q,steelHand,0,w,l,.52,.1)
-  box(q,lumeBlue,0,0,.44,w-.4,l-.4,.22,.03)
-  dome(q,w-.46,l-.46,.55)
+  bar300(q,w,l,.4,look)
  }
  for(const x of [-.99,.99])bar(groupAt(p,x,11.18),1.64,4.06)
  for(const side of [-1,1])bar(groupAt(p,side*11.22,0,0,pi/2),1.62,4.06)
@@ -169,33 +199,43 @@ function dialAssembly(root:T.Object3D){
   put(q,new T.SphereGeometry(1.08,48,12,0,tau,0,pi/2).rotateX(pi/2),lumeBlue,0,0,.47).scale.z=.16
  }
 
+ hands300(p,look)
+}
+/** A long marker with its frame. */
+export function bar300(q:T.Object3D,w:number,l:number,rim:number,{hand,lume}:Look){
+ chamfered(q,hand,0,w,l,.52,.1)
+ box(q,lume,0,0,.44,w-rim,l-rim,.22,.03)
+ dome(q,lume,w-rim-.06,l-rim-.06,.55)
+}
+/** The three hands, over a dial at the middle of `p`. */
+export function hands300(p:T.Object3D,{hand,lume,second}:Look){
  const hour=handAt(p,'hour',.78,56*pi/180)
  skeleton(hour,mirrored([[.3,0],[.3,1.55],[.66,1.6],[.66,2.05],[.8,2.05],[1.42,7.62],[0,8.63]]),[
   [[.1,2.5],[.52,5.75],[-.52,5.75],[-.1,2.5]]
- ])
- for(const side of [-1,1])plate(hour,([[.32,2.4],[.6,2.4],[1,5.75],[.72,5.75]] as Pair[]).map(([x,y]):Pair=>[side*x,y]),lumeBlue,.19)
- coin(hour,lumeBlue,.92,.19,.06,0,7.08)
- coin(hour,steelHand,1.02,0,.2)
- wire(hour,steelHand,.95,.08,.2)
+ ],hand)
+ for(const side of [-1,1])plate(hour,([[.32,2.4],[.6,2.4],[1,5.75],[.72,5.75]] as Pair[]).map(([x,y]):Pair=>[side*x,y]),lume,.19)
+ coin(hour,lume,.92,.19,.06,0,7.08)
+ coin(hour,hand,1.02,0,.2)
+ wire(hour,hand,.95,.08,.2)
 
  const minute=handAt(p,'minute',1.16,-47.4*pi/180)
  skeleton(minute,mirrored([[.3,0],[.3,1.75],[.64,1.8],[.64,2.35],[.78,2.35],[1.72,10.4],[0,12.9]]),[
   [[.1,3],[.78,9.75],[-.78,9.75],[-.1,3]]
- ])
- for(const side of [-1,1])plate(minute,([[.3,2.75],[.6,2.75],[1.42,9.85],[1.05,9.85]] as Pair[]).map(([x,y]):Pair=>[side*x,y]),lumeGreen,.19)
- plate(minute,[[-1.02,10.6],[1.02,10.6],[0,12.3]],lumeGreen,.19)
- coin(minute,steelHand,.84,0,.26)
+ ],hand)
+ for(const side of [-1,1])plate(minute,([[.3,2.75],[.6,2.75],[1.42,9.85],[1.05,9.85]] as Pair[]).map(([x,y]):Pair=>[side*x,y]),second,.19)
+ plate(minute,[[-1.02,10.6],[1.02,10.6],[0,12.3]],second,.19)
+ coin(minute,hand,.84,0,.26)
 
  const seconds=handAt(p,'seconds',1.62,-223*pi/180)
- plate(seconds,mirrored([[.16,0],[.075,8.1]]),steelHand,0,.1)
+ plate(seconds,mirrored([[.16,0],[.075,8.1]]),hand,0,.1)
  plate(seconds,mirrored([[.1,9.6],[.075,14.2]]),redLacquer,0,.1)
- plate(seconds,mirrored([[.09,-2.4],[.09,0]]),steelHand,0,.1)
- box(seconds,steelHand,0,-3.88,.08,.48,3.1,.18,.04)
- coin(seconds,steelHand,.82,-.02,.14,0,8.9)
- wire(seconds,steelHand,.72,.09,.13,0,8.9)
- coin(seconds,lumeBlue,.63,.1,.07,0,8.9)
- put(seconds,polar([[.66,-.05],[.66,.12],[.46,.3],[0,.3]]),steelHand)
- coin(p,steelHand,.24,1.86,.16)
+ plate(seconds,mirrored([[.09,-2.4],[.09,0]]),hand,0,.1)
+ box(seconds,hand,0,-3.88,.08,.48,3.1,.18,.04)
+ coin(seconds,hand,.82,-.02,.14,0,8.9)
+ wire(seconds,hand,.72,.09,.13,0,8.9)
+ coin(seconds,lume,.63,.1,.07,0,8.9)
+ put(seconds,polar([[.66,-.05],[.66,.12],[.46,.3],[0,.3]]),hand)
+ coin(p,hand,.24,1.86,.16)
  coin(p,MAT.darkVoid,.11,2.02,.02)
 }
 
@@ -246,7 +286,7 @@ const ZEROES:Record<number,Pair>={10:[-.72,2.76],20:[.2,3.7],30:[.28,3.76],40:[.
 /** Outline of the bezel at a height. It bulges like a barrel. */
 const barrel=(z:number)=>21.18-(z>9.5?1.13*((z-9.5)/1.55)**2.9:.4*(9.5-z)**2)
 const TOP=11.05,FOOT=8.55,CUTS=12
-function bezel(root:T.Object3D){
+export function bezel300(root:T.Object3D,{steel,cuts,second,insert,scale}:Look){
  // Twelve lens-shaped cuts, brushed, in a polished ring.
  const half=14.4*pi/180
  const open=(t:number)=>max(0,1-(t/half)**2)
@@ -262,7 +302,7 @@ function bezel(root:T.Object3D){
   const t=(2*u-1)*half*.998,a=upper(t),b=lower(t),z=lerp(a,b,v)
   const r=lerp(barrel(a),barrel(b),v)-.06*open(t)*sin(pi*v),at=(i+.5)*tau/CUTS+t
   return [r*sin(at),r*cos(at),z]
- }),satin)
+ }),cuts)
  put(root,polar([[barrel(FOOT),FOOT],[20.3,FOOT-.02],[20.3,8.4]]),MAT.darkVoid)
  put(root,polar([[19.98,10.92],[20.0,11.06],[barrel(TOP),TOP]]),steel)
 
@@ -277,13 +317,13 @@ function bezel(root:T.Object3D){
  }
  const triangle=(top:number,x:number,foot:number):Pair[]=>[[-x,top],[x,top],[0,foot]]
  recesses.push(around({outline:triangle(1.1,2.7,-1.95),islands:[triangle(.91,2.27,-1.66)]},18.45,0,true))
- engravedInsert(root,[[16,11.72],[19.98,11.02]],recesses,ceramic(0x00284d),enamel,{depth:.015,draft:.006})
+ engravedInsert(root,[[16,11.72],[19.98,11.02]],recesses,insert,scale,{depth:.015,draft:.006})
  put(root,polar([[16,11.72],[15.93,11.62],[15.93,11.2]]),steel)
  const pip=groupAt(root,0,18.33,11.3)
  pip.rotation.x=-.17
  coin(pip,steel,.93,-.12,.36)
  wire(pip,steel,.8,.13,.24)
- coin(pip,lumeGreen,.68,.2,.08)
+ coin(pip,second,.68,.2,.08)
 }
 
 /** Half width of the case at each Y, measured from the middle between the lugs. */
@@ -291,16 +331,16 @@ const side=traced([[-3,20.75],[0,20.9],[3,20.75],[6,20.15],[8,19.4],[9.6,18.65],
 const facet=traced([[8,19.6],[11,17.6],[13.5,16.05],[15.4,14.75],[18.4,12.95],[20.7,11.75],[24.4,10.2]])
 const guardLine=traced([[2.9,22.95],[5.3,22.5],[6,22.15],[7,21.3],[8,20.42],[9.3,19.3],[11,18.05],[13,16.95],[15,16.02]])
 const HALF=24.95
-const lugTop=(y:number)=>{const t=min(1,max(0,y)/HALF);return 8.45-3.75*t*t-.35*t**10}
+export const lugTop=(y:number)=>{const t=min(1,max(0,y)/HALF);return 8.45-3.75*t*t-.35*t**10}
 
-function housing(root:T.Object3D){
+export function housing300(root:T.Object3D,{steel,satin,slope,drop}:Look){
  put(root,polar([[17.6,2.9],[19.9,2.7],[20.75,2.95],[20.85,3.2],[20.85,8.3],[20.7,8.42],[15.5,8.42]]),satin)
  buildLugs(root,{
   inner:10.05,length:HALF,clip:20.2,edge:side,
-  top:lugTop,bottom:y=>2.95-2.35*(y/HALF)**1.9,
+  top:lugTop,bottom:y=>2.95-drop*(y/HALF)**1.9,
   guard:{shoulder:2.95,width:y=>y<2.95||y>14.5?0:max(0,guardLine(y)-side(y))},
   fall:.12,face:satin,flank:satin,edgeFinish:steel,rake:1.75,tip:.5,
-  lyre:{from:facet,slope:.38,finish:steel}
+  lyre:{from:facet,slope:.38,finish:slope}
  })
  for(const [angle,out,grip,face,count,base] of [[0,21.1,3.06,2.35,20,2.5],[-150,20.3,2.95,2.42,18,2.6]] as const){
   // The crown at 3 and the helium valve at 10 stand on radial axes.
@@ -406,17 +446,21 @@ function back(root:T.Object3D){
  zone(edge,()=>20.05,(r,u)=>lerp(cone(edge(u)),2.75,(r-edge(u))/(20.05-edge(u))),satin,3)
 }
 
-export function seamaster(a:number,b:number){
- const root=new T.Group()
- housing(root)
- back(root)
- bezel(root)
- dialAssembly(root)
- // Domed sapphire that stands above the bezel.
+/** Domed sapphire that stands above the bezel. */
+export function sapphire300(root:T.Object3D){
  put(root,grid(256,24,(u,v)=>{
   const r=15.9*v,t=u*tau
   return [r*sin(t),r*cos(t),13.6-.95*v*v-.75*v**16]
  }),MAT.crystal).renderOrder=1
+}
+let looks:Look|undefined
+export function seamaster(a:number,b:number){
+ const root=new T.Group(),look=looks??=blue()
+ housing300(root,look)
+ back(root)
+ bezel300(root,look)
+ dialAssembly(root,look)
+ sapphire300(root)
  fitBand(root,a,b,(band,a,b)=>diver300(band,a,b,{top:y=>lugTop(y)-.15,startY:24.6,startZ:2.8,width:20,claspWidth:18,from:15}))
  return root
 }

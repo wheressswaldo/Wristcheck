@@ -1,0 +1,48 @@
+{
+ "reference": "210.90.42.20.01.001",
+ "size": {
+  "width": 42,
+  "length": 49.6,
+  "height": 13
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  20,
+  20
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.omegawatches.com/media/pdf/watches/product-sheet/us/en-us/21090422001001-en-us.pdf"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0278/9723/3501/files/omega-seamaster-diver-300m-co-axial-master-chronometer-42-mm-21090422001001-1-product-zoom.png",
+  "face": 15,
+  "seconds": 222,
+  "rows": 0.05,
+  "x": 967.4,
+  "y": 927.5,
+  "scale": 21.859
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "y -16.4",
+   "upTo": 7,
+   "why": "The real watch has the same opening between the straight bar of the mesh and the round case, as the front photo shows."
+  },
+  {
+   "check": "detail",
+   "near": "11 o'clock",
+   "upTo": 6,
+   "why": "A white reflection in the domed crystal covers the minute track there in the photo."
+  },
+  {
+   "check": "lone mark",
+   "near": "11 o'clock",
+   "why": "The edge of the same reflection."
+  }
+ ]
+}
