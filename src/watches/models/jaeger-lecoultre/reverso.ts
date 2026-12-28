@@ -12,7 +12,7 @@ import {buildStrap} from '../../strap.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
 import type {Models} from '../../index.ts'
 
-const {sin,cos,abs,PI:pi}=Math
+const {sin,cos,PI:pi}=Math
 const {lerp}=T.MathUtils
 
 const steel=metal('steel','polish')
@@ -27,6 +27,10 @@ const LUG_IN=9.00
 const H_TOTAL=7.56
 const CASE_TOP=7.38
 const DIAL_Z=6.12
+/** Top of the thin step around the dial. */
+const FRAME=7.22
+/** Where the gadroons begin, from the middle, and the height of the case between them. */
+const RIBS=11.62,RIB_Z=6.95
 const DIAL_W=8.92
 const DIAL_H=10.68
 const BAR_Y=17.55
@@ -134,11 +138,13 @@ const dialMat=once(()=>sharedStd({
   // JLC JL anchor emblem + JAEGER-LECOULTRE signature above center (canvas y negative = 12h)
   c.save()
   c.strokeStyle='#181a1f';c.fillStyle='#181a1f'
-  // Subtle JL anchor crest
+  // JL emblem, clear of the name below it
+  c.save();c.translate(0,-.42)
   c.lineWidth=.08
   c.beginPath();c.moveTo(-.48,-4.15);c.lineTo(.48,-4.15);c.stroke()
   c.beginPath();c.moveTo(-.14,-4.15);c.lineTo(-.14,-3.72);c.arc(-.34,-3.72,.20,0,pi*.8);c.stroke()
   c.beginPath();c.moveTo(.14,-4.15);c.lineTo(.14,-3.72);c.lineTo(.44,-3.72);c.stroke()
+  c.restore()
   // JAEGER-LECOULTRE serif wordmark + underline rule
   c.textAlign='center';c.textBaseline='middle'
   c.font='600 .66px Georgia,"Times New Roman",serif'
@@ -156,6 +162,30 @@ const dialMat=once(()=>sharedStd({
 
 /* ---------- Reversible Rectangular Art Deco Case with 3 Gadroons ---------- */
 
+/** Points of a crowned edge from the dial outward, each with the slope it is lit by: over the top, then rolled down by `round`. */
+function crown(from:number,to:number,round=.7){
+ const lean=-8*pi/180,turn=24*pi/180,wide=(to-from-round*(1-sin(turn)))/(sin(turn)-sin(lean)),out:[number,number,number][]=[]
+ // A crown this low mirrors the dark room behind the camera. Light it as if it were steeper, like the `hand` finish does.
+ for(let i=0;i<=20;i++){
+  const a=lerp(lean,turn,i/20)
+  out.push([from+wide*(sin(a)-sin(lean)),CASE_TOP-wide*(1-cos(a)),lerp(28,41,i/20)*pi/180])
+ }
+ const [x,z]=out[20]
+ for(let i=1;i<=10;i++){
+  const a=lerp(turn,pi/2,i/10)
+  out.push([x+round*(sin(a)-sin(turn)),z-round*(cos(turn)-cos(a)),lerp(41,90,i/10)*pi/180])
+ }
+ return out
+}
+/** Light a sheet by the slopes of its profile, leaning along `x` or `y`. */
+function lean(g:T.BufferGeometry,along:'x'|'y',sign:number,slope:(at:number)=>number){
+ const {position,normal}=g.attributes
+ for(let i=0;i<position.count;i++){
+  const a=slope(i),s=sign*sin(a)
+  normal.setXYZ(i,along==='x'?s:0,along==='y'?s:0,cos(a))
+ }
+}
+
 function buildCase(root:T.Group){
  // 1. Outer cradle base & sleek side carrier walls (z = 0.06 to 1.48 so back engraving at z=0.04 stays clear!)
  box(root,steel,0,0,.77,HALF_W*2,BODY_Y*2,1.42,.16)
@@ -163,37 +193,40 @@ function buildCase(root:T.Group){
  // 2. Reversible inner rectangular case body (z = 1.54 to CASE_TOP) with crisp subtle parting seam at z = 1.48
  box(root,MAT.darkVoid,0,0,1.50,HALF_W*2-.18,BODY_Y*2-.18,.12,.02)
 
- // Left & right polished vertical side pillars with gently crowned Art Deco bevels so polished steel gleams bright silver!
+ // The front is polished and crowned, so it mirrors the room as a gradient. A flat one mirrors a single grey spot.
+ // The sides run up to the gadroons, then roll over into the flanks.
+ const side=crown(DIAL_W+.16,HALF_W)
+ side.push([...side[side.length-1]],[HALF_W,1.54,pi/2])
  for(const sx of [-1,1]){
-  const rail=grid(32,36,(u,v)=>{
-   const y=lerp(-BODY_Y,BODY_Y,v)
-   const a=u*pi
-   const xIn=DIAL_W
-   const xOut=HALF_W
-   // Smoothly crowned top curve (30° bevel roll) -> vertical gleaming flank -> lower roll
-   const x=lerp(xIn,xOut,Math.pow(sin(a),.55))
-   const zMid=(CASE_TOP+1.54)/2,zHalf=(CASE_TOP-1.54)/2
-   const z=zMid+zHalf*Math.sign(cos(a))*Math.pow(abs(cos(a)),.55)
-   return [sx*x,y,z]
+  const rail=grid(side.length-1,36,(u,v)=>{
+   const [x,z]=side[Math.round(u*(side.length-1))]
+   return [sx*x,lerp(-RIBS-.1,RIBS+.1,v),z]
   })
-  ensureFacing(rail,[sx,0,0])
+  ensureFacing(rail,[sx,0,1])
+  lean(rail,'x',sx,i=>side[i%side.length][2])
   put(root,rail,steel)
  }
 
- // Top & bottom horizontal rectangular rails (between dial opening ±DIAL_H and BODY_Y = ±14.65)
- // carrying the iconic 3 horizontal Art Deco gadroons on BOTH top face and reverse caseback!
+ // Above and below the dial: a crowned strip, then the three gadroons on the front and the back
  for(const sy of [-1,1]){
-  const railD=BODY_Y-DIAL_H // 3.97 mm
-  box(root,steel,0,sy*(DIAL_H+railD/2),(CASE_TOP+1.54)/2,HALF_W*2-.08,railD,CASE_TOP-1.54,.16)
+  const railD=BODY_Y-RIBS
+  box(root,steel,0,sy*(RIBS+railD/2),(RIB_Z+1.54)/2,HALF_W*2-.08,railD,RIB_Z-1.54,.16)
+  const edge=crown(DIAL_H+.16,RIBS,.12)
+  const strip=grid(24,edge.length-1,(u,v)=>{
+   const [y,z]=edge[Math.round(v*(edge.length-1))]
+   return [lerp(-DIAL_W-.18,DIAL_W+.18,u),sy*y,z]
+  })
+  ensureFacing(strip,[0,0,1])
+  lean(strip,'y',sy,i=>edge[Math.floor(i/25)][2])
+  put(root,strip,steel)
 
   // Three signature horizontal gadroon ridges wrapping across front, flanks, and back!
   for(const gyOff of [12.05,12.95,13.85]){
    const y=sy*gyOff
-   // Front gadroon ridge (half-round gleaming bar + crisp dark shadow grooves)
-   const barF=new T.CylinderGeometry(.32,.32,HALF_W*2-.06,20).rotateZ(pi/2)
-   put(root,barF,steel,0,y,CASE_TOP-.04)
-   // Dark micro-groove beside each gadroon so the 3 lines read razor-sharp from front!
-   box(root,MAT.darkVoid,0,y-sy*.40,CASE_TOP-.08,HALF_W*2-.14,.12,.14)
+   // Front gadroon, touching the next one, with a dark groove between them
+   const barF=new T.CylinderGeometry(.43,.43,HALF_W*2-.06,28).rotateZ(pi/2)
+   put(root,barF,steel,0,y,H_TOTAL-.43)
+   box(root,MAT.darkVoid,0,y-sy*.45,RIB_Z,HALF_W*2-.14,.10,.14)
 
    // Side flank wrap of each gadroon (tucked flush with HALF_W so exact case width = 24.40 mm!)
    for(const sx of [-1,1]){
@@ -209,10 +242,10 @@ function buildCase(root:T.Group){
 
  // Inner stepped rectangular bezel bevel framing the dial opening (±DIAL_W x ±DIAL_H)
  for(const sx of [-1,1]){
-  box(root,steel,sx*(DIAL_W+.16),0,(CASE_TOP+DIAL_Z)/2,.36,DIAL_H*2+.68,CASE_TOP-DIAL_Z,.04)
+  box(root,steel,sx*(DIAL_W+.16),0,(FRAME+DIAL_Z)/2,.36,DIAL_H*2+.68,FRAME-DIAL_Z,.04)
  }
  for(const sy of [-1,1]){
-  box(root,steel,0,sy*(DIAL_H+.16),(CASE_TOP+DIAL_Z)/2,DIAL_W*2+.68,.36,CASE_TOP-DIAL_Z,.04)
+  box(root,steel,0,sy*(DIAL_H+.16),(FRAME+DIAL_Z)/2,DIAL_W*2+.68,.36,FRAME-DIAL_Z,.04)
  }
 
  // 3. Tapered Art Deco Lugs (y = ±BODY_Y to ±HALF_L = ±20.05 mm, inner strap opening = 18.0 mm!)
@@ -267,18 +300,18 @@ function buildCase(root:T.Group){
  }
 
  // 4. Fluted Stainless Steel Crown at 3 o'clock (matches jlc_profile_hd.jpg!)
- const crown=groupAt(root,HALF_W-.12,0,4.28)
- crown.rotation.y=pi/2
- put(crown,polar([[0,0],[1.75,0],[1.75,.35]],0,0,40),steel)
+ const knob=groupAt(root,HALF_W-.12,0,4.28)
+ knob.rotation.y=pi/2
+ put(knob,polar([[0,0],[1.75,0],[1.75,.35]],0,0,40),steel)
  const crib=(r:number,z:number,cut:number)=>({valley:[r-cut,z] as Pair,ridge:[r,z] as Pair})
- flutes(crown,24,[crib(2.22,.32,.14),crib(2.40,.58,.18),crib(2.40,1.82,.18),crib(2.22,2.08,.14)],steel)
- put(crown,polar([[2.22,2.08],[1.98,2.24],[0,2.28]],0,0,48),steel)
+ flutes(knob,24,[crib(2.22,.32,.14),crib(2.40,.58,.18),crib(2.40,1.82,.18),crib(2.22,2.08,.14)],steel)
+ put(knob,polar([[2.22,2.08],[1.98,2.24],[0,2.28]],0,0,48),steel)
  // Raised JL monogram on crown end cap
- box(crown,steel,-.34,0,2.29,.18,1.15,.07,.01)
- box(crown,steel,.34,0,2.29,.18,1.15,.07,.01)
- box(crown,steel,0,.52,2.29,1.10,.16,.07,.01)
- box(crown,steel,-.62,-.50,2.29,.52,.16,.07,.01)
- box(crown,steel,.62,-.50,2.29,.52,.16,.07,.01)
+ box(knob,steel,-.34,0,2.29,.18,1.15,.07,.01)
+ box(knob,steel,.34,0,2.29,.18,1.15,.07,.01)
+ box(knob,steel,0,.52,2.29,1.10,.16,.07,.01)
+ box(knob,steel,-.62,-.50,2.29,.52,.16,.07,.01)
+ box(knob,steel,.62,-.50,2.29,.52,.16,.07,.01)
 }
 
 /* ---------- Solid Polished Reverse Caseback ---------- */
