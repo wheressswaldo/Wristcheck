@@ -1,0 +1,32 @@
+{
+ "reference": "H5697",
+ "size": {
+  "width": 38,
+  "length": 44.4,
+  "height": 12.6
+ },
+ "band": [
+  18.1,
+  16.5
+ ],
+ "estimated": [
+  "length",
+  "band end",
+  "component heights",
+  "clasp blades",
+  "lume glow"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.hodinkee.com/articles/chanel-j12-paradoxe-hands-on"
+ },
+ "front": {
+  "url": "https://watchbox-product-cdn.imgix.net/new-goods/H5697.jpg?w=2400&q=95",
+  "face": 13.8,
+  "seconds": 231,
+  "x": 1197.8,
+  "y": 1175.8,
+  "scale": 26.512
+ }
+}
