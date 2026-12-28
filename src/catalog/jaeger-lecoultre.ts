@@ -18,5 +18,23 @@ export const jaegerLeCoultre: WatchEntry[] = [
   case: [24.4, 40.1, 7.56],
   pinionHeight: 6.95,
   beatRate: null
+ },
+ {
+  id: 'jlc-reverso-tribute',
+  model: 'jaeger-lecoultre/reverso-tribute',
+  brand: 'Jaeger-LeCoultre',
+  type: 'Dress',
+  name: 'Reverso Tribute Monoface Small Seconds',
+  label: 'Reverso Tribute Monoface · 27.4 mm',
+  title: 'Jaeger-LeCoultre Reverso Tribute',
+  caption: 'Reverso Tribute',
+  price: 12000,
+  reference: 'Q397848J',
+  size: '45.6 × 27.4 mm',
+  material: 'Stainless steel · calfskin',
+  metal: 'steel',
+  case: [27.4, 45.6, 8.51],
+  pinionHeight: 7.95,
+  beatRate: 21600
  }
 ]

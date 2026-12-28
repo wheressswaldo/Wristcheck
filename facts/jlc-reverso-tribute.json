@@ -1,0 +1,43 @@
+{
+ "reference": "Q397848J",
+ "size": {
+  "width": 27.4,
+  "length": 45.6,
+  "height": 8.51
+ },
+ "band": [
+  20,
+  18
+ ],
+ "estimated": [
+  "component heights",
+  "clasp blades"
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 2,
+  "buttons": false,
+  "source": "https://www.europeanwatch.com/watch/jaeger-lecoultre-q397848j-q397848j-reverso-tribute-small-seconds-70218"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/products/jaeger-lecoultre-reverso-tribute-small-seconds-q3978480-369492.jpg?v=1620867246",
+  "face": [
+   9.3,
+   11.75
+  ],
+  "x": 793.5,
+  "y": 681.5,
+  "scale": 20.6
+ },
+ "dials": [
+  {
+   "at": [
+    0,
+    -6.455
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 123.9
+  }
+ ]
+}
