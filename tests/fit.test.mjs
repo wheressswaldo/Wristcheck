@@ -121,10 +121,26 @@ test('every scene has a photo and a thumbnail',()=>{
  }
 })
 
-test('polish is isolated to five nail plates bound to the last finger joints',async()=>{
+async function femaleSkin(){
  const bytes=gunzipSync(readFileSync('public/arm-female.bin'))
  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
- const {geometry,skeleton}=scene.getObjectByName('skin')
+ return scene.getObjectByName('skin')
+}
+
+test('the female wrist tapers gradually beyond the bracelet',async()=>{
+ const {geometry}=await femaleSkin(),p=geometry.attributes.position
+ const width=x=>{
+  const ys=[]
+  for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-x)<1.75)ys.push(p.getY(i))
+  return Math.max(...ys)-Math.min(...ys)
+ }
+ assert.ok(Math.abs(width(0)-59)<.1)
+ // The old shoulder lost nearly 3 mm of width in one 3 mm slice.
+ for(let x=12;x<=30;x+=3)assert.ok(Math.abs(width(x)-width(x-3))<1.5,`wrist step at ${x} mm`)
+})
+
+test('polish is isolated to five nail plates bound to the last finger joints',async()=>{
+ const {geometry,skeleton}=await femaleSkin()
  const {_nail,skinIndex,skinWeight}=geometry.attributes
  const fingers=new Set(),triangles=geometry.index.array
  for(let i=0;i<triangles.length;i+=3){

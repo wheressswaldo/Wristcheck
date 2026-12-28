@@ -19,8 +19,8 @@ export const loadSkin=once(async(female:boolean)=>{
 
 export interface Shade {value:number}
 
-/** Skin of any tone. `contact` darkens the skin under the bracelet, `cuff` the skin inside the sleeve. */
-export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:boolean,polish?:string){
+/** The watch casts its own shadow. Only the inside of the sleeve needs extra shading. */
+export function skinMaterial(tone:string,cuff:number|null,female:boolean,polish?:string){
  const {relief,tint,mask}=skins.get(female)!
  const base=new T.Color(tone),mixed=(to:number,amount:number)=>({value:base.clone().lerp(new T.Color(to),amount)})
  const material=new T.MeshPhysicalMaterial({
@@ -29,7 +29,7 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:b
  })
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{
-   tintMap:{value:tint},maskMap:{value:mask},contact,cuff:{value:cuff??-1e4},
+   tintMap:{value:tint},maskMap:{value:mask},cuff:{value:cuff??-1e4},
    // Palms and nails carry little melanin, whatever the tone of the arm.
    palmTone:mixed(0xe3a68c,.42),
    nailTone:polish?{value:new T.Color(polish)}:mixed(0xe8b3a2,.5),
@@ -52,7 +52,7 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:b
     varying vec2 skinUv;
     uniform sampler2D tintMap,maskMap;
     uniform vec3 palmTone,nailTone,edgeTone;
-    uniform float contact,cuff,nailGloss;`)
+    uniform float cuff,nailGloss;`)
    .replace('#include <map_fragment>',`
     vec3 marks=texture2D(tintMap,skinUv).rgb,zones=texture2D(maskMap,skinUv).rgb;
     ${female?'zones.g=plate;':''}
@@ -62,11 +62,8 @@ export function skinMaterial(tone:string,contact:Shade,cuff:number|null,female:b
     tone*=exp(-(marks.g-.35)*vec3(1.5,2.1,2.5));
     tone*=mix(vec3(1.),vec3(.80,.93,1.),marks.b*.6);
     tone=mix(tone,mix(nailTone,edgeTone,edge),nail);
-    // Light cannot reach the skin under the band or up the sleeve.
-    float seat=1.-smoothstep(8.,17.,abs(restPosition.x));
     float inside=1.-smoothstep(cuff-9.,cuff+2.5,restPosition.x);
-    float reach=(1.-.62*seat*contact)*(1.-.9*inside);
-    diffuseColor.rgb=tone*reach;`)
+    diffuseColor.rgb=tone*(1.-.9*inside);`)
    .replace('#include <roughnessmap_fragment>',`
     float roughnessFactor=mix(.60-.26*(zones.b-.5),nailGloss,nail)+.07*zones.r;`)
    // Light entering skin leaves again a few millimetres away, red furthest.

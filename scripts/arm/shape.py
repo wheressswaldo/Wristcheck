@@ -48,8 +48,9 @@ def seat(p, raised=True):
     a = PchipInterpolator(kx, [37.3, 34, 30.8, HALF_WIDTH, HALF_WIDTH, 29.3, 30.5])(xx)
     b = PchipInterpolator(kx, [34, 27.6, 22.5, HALF_WIDTH * RATIO, HALF_WIDTH * RATIO, 21.8, 22.8])(xx)
     if FEMALE:
-        a = PchipInterpolator(kx, [31, 29.8, 29.5, HALF_WIDTH, HALF_WIDTH, 27, 28])(xx)
-        b = PchipInterpolator(kx, [30, 25, 22, HALF_WIDTH * RATIO, HALF_WIDTH * RATIO, 19.8, 19])(xx)
+        # Ease into the narrower palm over the whole wrist, without a ledge at the band edge.
+        a = PchipInterpolator(kx, [31, 30, 29.6, HALF_WIDTH, HALF_WIDTH, 29.1, 27.6])(xx)
+        b = PchipInterpolator(kx, [30, 25, 22, HALF_WIDTH * RATIO, HALF_WIDTH * RATIO, 21.05, 19.4])(xx)
     re = a * b / np.hypot(b * np.cos(th), a * np.sin(th))
     k = 1 - ss(abs(x), 10, 54)
     rn = r * (1 - k) + re * k
@@ -63,7 +64,7 @@ def seat(p, raised=True):
     if raised and FEMALE:
         # Leave the measured band seat intact. Narrow the wrist before the
         # palm flares and reduce palm depth. Joint heads follow the same fit.
-        y *= PchipInterpolator([12, 32, 48, 94, 150], [1, .94, .89, .88, .93])(np.clip(x, 12, 150))
+        y *= PchipInterpolator([12, 32, 48, 94, 150], [1, .98, .91, .88, .93])(np.clip(x, 12, 150))
         z *= 1 - .15 * ss(x, 12, 57) + .05 * ss(x, 105, 155)
         # Keep finger length in proportion to the narrower palm.
         x = x - .055 * np.maximum(x - 105, 0)

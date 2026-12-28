@@ -60,7 +60,7 @@ export class Arm extends T.Group {
    body.add(mesh)
    this.parts.push({source,fitted})
   }
-  attach(bareSkin(model,cuff),skinMaterial(tone,this.contact,cuff,female,polish))
+  attach(bareSkin(model,cuff),skinMaterial(tone,cuff,female,polish))
   if(hair){
    const {geometry,material}=buildHair(strands!,tone,hair===2,this.contact,cuff)
    attach(geometry,material,false)
@@ -95,7 +95,7 @@ export class Arm extends T.Group {
   for(const {source,fitted} of this.parts)fitted.setDrawRange(0,hidden?(source.userData as Shape).forearm??Infinity:Infinity)
  }
  pose(pose:HandPose){poseHand(this.joints,pose)}
- /** How dark the skin under the band is: 1 with a watch on, 0 without. */
+ /** How much the band presses down the hair, from 0 to 1. */
  shade(amount:number){this.contact.value=amount}
 }
 export const buildArm=(spec:ArmSpec)=>new Arm(spec)
