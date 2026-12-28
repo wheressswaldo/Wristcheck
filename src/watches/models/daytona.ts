@@ -11,7 +11,7 @@ import {box,chamfered,coin,flutes,groupAt,handAt,polar,put,slab,tau} from '../ge
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {ceramic,metal} from '../metal.ts'
-import {appliedCoronet,coronet,gasket,rolexRehaut,wordmarkAt} from '../rolex.ts'
+import {appliedCoronet,coronet,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
 

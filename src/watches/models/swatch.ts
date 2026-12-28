@@ -6,7 +6,7 @@ import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {blackResin,buildStrap,slotShape} from '../strap.ts'
-import {DATE,DAY,MAKER,NUMERALS,SWATCH,SWISS,TWO} from '../swatch-print.ts'
+import {DATE,DAY,MAKER,NUMERALS,SWATCH,SWISS,TWO} from '../print/swatch-print.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'
 

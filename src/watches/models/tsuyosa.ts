@@ -5,7 +5,7 @@ import {box,chamfered,coin,facets,facing,flutes,grid,groupAt,handAt,polar,put,sl
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
-import {cyclops,dateLens,gasket} from '../rolex.ts'
+import {cyclops,dateLens,gasket} from '../brands/rolex.ts'
 import {sunray} from '../sunray.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'

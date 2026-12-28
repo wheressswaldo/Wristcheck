@@ -54,7 +54,10 @@ test('picker names stay within 18 characters including spaces',()=>{
   assert.ok([...caption].length<=18,`${id} needs a shorter picker name than "${caption}"`)
 })
 test('every watch has a builder, and every builder a watch',()=>{
- const built=readdirSync('src/watches/models').flatMap(file=>{
+ const listModels=(dir,prefix='')=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>
+  e.isDirectory()?listModels(dir+'/'+e.name,prefix+e.name+'/'):e.name.endsWith('.ts')?[prefix+e.name]:[]
+ )
+ const built=listModels('src/watches/models').flatMap(file=>{
   const table=readFileSync('src/watches/models/'+file,'utf8').split('export const models:Models={')[1]
   return [...table.matchAll(/^ '([^']+)':/gm)].map(([,id])=>id+' '+file)
  })

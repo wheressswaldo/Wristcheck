@@ -10,8 +10,9 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 | Full process, geometry rules, shared builders, materials and commands | [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md), called "the guide" below |
 | Sizes, prices, photo sources and quirks of each watch | [docs/WATCH-CATALOGUE.md](docs/WATCH-CATALOGUE.md) |
 | The review sheet | [docs/WATCH-REVIEW.md](docs/WATCH-REVIEW.md) |
-| Catalogue entries, one file per brand | [src/catalog/](src/catalog/) |
-| The models | [src/watches/models/](src/watches/models/) |
+| Catalogue entries, one file per brand (auto-discovered) | [src/catalog/](src/catalog/) |
+| Watch models (supports `<brand>/<model>.ts` nesting) | [src/watches/models/](src/watches/models/) |
+| Brand kits & traced print data | [src/watches/brands/](src/watches/brands/), [src/watches/print/](src/watches/print/) |
 | Facts about the real watches, which the checks compare with | [facts/](facts/) |
 | App layout, setup and other tests | [README.md](README.md) |
 
@@ -28,8 +29,8 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 
 1. **Collect photos.** Run `python scripts/fetch-refs.py <id> "<Brand Model Ref>"` first — it queries authorized and pre-owned dealers in parallel, prints verified US retail prices, deduplicates full-res photos into `reviews.local/<id>-refs/`, and builds one labeled contact sheet (`refs-sheet.jpg`). Inspect `refs-sheet.jpg` against all six required angles (straight-on front ≥1200 px, 9h/crown profiles, first links/strap ends, clasp closed & open, caseback, night lume/wrist shot). **Fallback:** if any angle is missing or no exact SKU matched, use `search_web` (brand site, Hodinkee, Fratello, Worn & Wound, Chrono24, The 1916 Company, Mayors) and supplement via `python scripts/fetch-refs.py <id> --url <page_or_image_url ...>` (or save manually and run `--sheet-only`). Check on every photo that it shows your exact reference; record any part without a photo as an estimate.
 2. **Measure.** Run `python scripts/measure-watch.py <front_photo> --width <mm> --expected-lug <mm>` to read case/dial circles, scale cross-check, bezel rings, lug `edge(y)`, crown, minute-track count, hands, and dial RGB swatches in one pass with one combined `measure-sheet.jpg` (grid + 6 zoomed crops). Write `facts/<id>.json` before you build, with numbers from the real watch and never from the model.
-3. **Build** from the closest relative: outline and height first, then bezel, band and clasp, dial (`dialCanvas`), hands, print. Trace sharp print and 3D numerals in one pass with `python scripts/trace-print.py` (pure numpy + PIL; supports `--3d` and `preview=`).
-4. **Register** it: the `models` table in its model file, an entry in `src/catalog/<brand>.ts`, the facts file and the thumbnail (`node scripts/review-watches.mjs --thumbnails <id>`). A new brand also needs an import and a place in `WATCHES` in `src/catalog.ts`.
+3. **Build** from the closest relative: outline and height first, then bezel, band and clasp, dial (`dialCanvas`), hands (`mirror`, `shapeWithHoles`), crown (`flutedCrown`), print. Trace sharp print and 3D numerals in one pass with `python scripts/trace-print.py` (pure numpy + PIL; supports `--3d` and `preview=`) and put large traced paths in `src/watches/print/<name>-print.ts`. Share one parameterized builder per watch family across sibling sizes/variants, and group new models under `src/watches/models/<brand>/<model>.ts`.
+4. **Register** it: the `models` table in its model file, an entry in `src/catalog/<brand>.ts` (auto-discovered by `src/catalog.ts` — no `catalog.ts` edit needed for a new brand), the facts file and the thumbnail (`node scripts/review-watches.mjs --thumbnails <id>`).
 5. **Check and refine** as described below, until it meets "Done".
 6. **Write down what you learned.** Facts about this watch go in the catalogue, with links you have opened. A lesson for other watches goes into the rule it belongs to in the guide. Clean up `reviews.local/<id>-refs/` and temporary `sheet-*` renders when done.
 

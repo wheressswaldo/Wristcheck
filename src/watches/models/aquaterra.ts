@@ -7,7 +7,7 @@ import {coin,facets,flutes,grid,groupAt,handAt,polar,put,slab,tau,wire} from '..
 import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import {MAT,canvasTex,once,seeded,sharedStd} from '../materials.ts'
-import {omega,seamaster,wordmark} from '../omega.ts'
+import {omega,seamaster,wordmark} from '../brands/omega.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'
 

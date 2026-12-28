@@ -1,4 +1,4 @@
-import {sharedStd} from './materials.ts'
+import {sharedStd} from '../materials.ts'
 
 /** Silvered frame between the crystal and the dial. */
 export const seat=sharedStd({color:0xbfc0be,roughness:.42,metalness:.3,envMapIntensity:.6})

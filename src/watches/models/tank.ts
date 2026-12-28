@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {cartierDial,seat} from '../cartier.ts'
-import type {CartierDial} from '../cartier.ts'
+import {cartierDial,seat} from '../brands/cartier.ts'
+import type {CartierDial} from '../brands/cartier.ts'
 import {inscription,signature} from '../dial-print.ts'
 import {box,grid,groupAt,handAt,polar,put,slab} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'

@@ -1,4 +1,4 @@
-import {tau} from './geometry.ts'
+import {tau} from '../geometry.ts'
 
 /** Main plate, ratchet wheel, bridge and balance of Seiko's 4R36 and 6R35, on a disc of 13.4 mm. */
 export function movementPlate(c:CanvasRenderingContext2D){

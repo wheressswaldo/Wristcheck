@@ -35,7 +35,17 @@ node scripts/check-watch.mjs <id>
 
 ---
 
-## 2. Core Builders & Gotchas
+## 2. Architecture & 2,000-Model Conventions
+
+- **Zero-config catalogue (`src/catalog/<brand>.ts`):** `src/catalog.ts` auto-discovers every `src/catalog/*.ts` file in both Vite and Node 24. Never edit `src/catalog.ts` when adding a brand — just create `src/catalog/<brand>.ts`.
+- **Clean layer split under `src/watches/`:**
+  - `src/watches/*.ts` — core shared engine builders (`geometry.ts`, `case.ts`, `materials.ts`, `metal.ts`, `strap.ts`, `bracelet.ts`, `clasp.ts`, `links.ts`, `wrist.ts`, `dial-print.ts`).
+  - `src/watches/brands/*.ts` — reusable brand kits (`rolex.ts`, `cartier.ts`, `omega.ts`, `tissot.ts`, `gshock.ts`, `seiko-diver.ts`, `seiko-back.ts`).
+  - `src/watches/print/*.ts` — generated traced vector paths & 3D numeral polygons (`murph-print.ts`, `j12-print.ts`, etc.). Always keep large traced paths here instead of inline in model files.
+  - `src/watches/models/<brand>/<model>.ts` — model builders (`index.ts` globs `./models/**/*.ts`, supporting both brand-nested `'hamilton/murph'` and legacy flat `'murph'`). Prefer `<brand>/<model>.ts` for new brands/models so folders stay small at 2,000 models.
+- **Share one builder per family:** Sibling sizes or dial/bezel editions of one watch line should share one parameterized model file (like `submariner.ts`, `datejust.ts`, `prx.ts`) via a small config table rather than duplicating full files.
+
+## 3. Core Builders & Gotchas
 
 ### Coordinates & `polar()` winding (`src/watches/geometry.ts`)
 - Units = **mm**. `+X` toward 3 o'clock (crown), `+Y` toward 12 o'clock, `+Z` away from wrist. Caseback bottom = `z = 0`.
@@ -45,7 +55,7 @@ node scripts/check-watch.mjs <id>
   - **Midcase:** top inner deck → outer chamfer → down flank → underside tuck.
   - **Bezel:** inner crystal wall bottom → UP inner lip → OUTWARD & DOWN gentle top slope (`25°–38°` so polished metal gleams bright silver; slopes `≥ 45°` turn dark grey!) → outer vertical step.
   - **Rehaut (faces UP & INWARD):** dial outer edge `(r_dial, dialZ)` → UP & OUTWARD to inner bezel `(r_in, z_top)`.
-- Helpers: `put(parent, geom, mat, x, y, z)`, `groupAt(parent, x, y, z, rz)`, `handAt(parent, 'hour'|'minute'|'seconds'|'gmt'|'day', z, angleCCW, x, y)` (`angle=0` points to 12; CW photo angle `d°` → `-d*pi/180`), `coin(p, m, r, z, h, x, y)`, `box(p, m, x, y, z, w, h, d, bevel)`, `slab(p, pts, m, z, h, bevel)`, `flutes(parent, count, [{valley:[r,z], ridge:[r,z]}...], mat)`, `grid(nx, ny, (u,v)=>[x,y,z])`.
+- Helpers: `put(parent, geom, mat, x, y, z)`, `groupAt(parent, x, y, z, rz)`, `handAt(parent, 'hour'|'minute'|'seconds'|'gmt'|'day', z, angleCCW, x, y)` (`angle=0` points to 12; CW photo angle `d°` → `-d*pi/180`), `coin(p, m, r, z, h, x, y)`, `box(p, m, x, y, z, w, h, d, bevel)`, `slab(p, pts, m, z, h, bevel)`, `mirror(pts)`, `shapeWithHoles(outer, holes, depth, bevel)`, `crownRib(r, z, cut)`, `flutedCrown(parent, {x, z, radius, length, flutes, cut, dome, body, cap})`, `flutes(...)`, `grid(nx, ny, (u,v)=>[x,y,z])`.
 
 ### Lugs (`src/watches/case.ts`)
 - `buildLugs(root, {inner, length, clip, edge, top, bottom, fall, belly, bevel, tip, rake, face, flank, edgeFinish})`

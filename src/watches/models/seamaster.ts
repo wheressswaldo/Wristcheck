@@ -9,7 +9,7 @@ import {box,chamfered,coin,facets,flutes,grid,groupAt,handAt,polar,put,smooth,ta
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {ceramic,metal} from '../metal.ts'
-import {omega,seamaster as script,wordmark} from '../omega.ts'
+import {omega,seamaster as script,wordmark} from '../brands/omega.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
 

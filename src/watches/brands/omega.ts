@@ -1,5 +1,5 @@
-import {smooth} from './geometry.ts'
-import type {Pair} from './geometry.ts'
+import {smooth} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
 
 // The emblem and the wordmark, shared by the watches of the brand.
 

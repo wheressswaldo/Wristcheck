@@ -7,8 +7,9 @@ export type Models=Record<string,(a:number,b:number)=>Group>
 /** What a file does before it builds one of its watches, such as slow patterns in the background. */
 export type Prepare=(id:string)=>Promise<void>|undefined
 
-// Each file loads when one of its watches is first worn. The catalogue names the file in `model`.
-const files=import.meta.glob<{models:Models;prepare?:Prepare}>('./models/*.ts')
+// Each file loads when one of its watches is first worn. The catalogue names the file in `model`
+// (either flat like 'murph' or brand-nested like 'hamilton/murph').
+const files=import.meta.glob<{models:Models;prepare?:Prepare}>('./models/**/*.ts')
 
 /** Fit a watch to another wrist. Only the band is rebuilt. */
 export function refit(watch:Group,a:number,b:number){

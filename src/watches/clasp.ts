@@ -5,9 +5,9 @@ import {polar} from './geometry.ts'
 import {MAT,canvasTex,once,sharedStd} from './materials.ts'
 import {metal} from './metal.ts'
 import type {Alloy} from './metal.ts'
-import {appliedCoronet} from './rolex.ts'
+import {appliedCoronet} from './brands/rolex.ts'
 import {inscription,signature} from './dial-print.ts'
-import {omega,wordmark} from './omega.ts'
+import {omega,wordmark} from './brands/omega.ts'
 import {paintMonogram} from './monogram.ts'
 
 const {abs,ceil,max,min}=Math

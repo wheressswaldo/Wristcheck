@@ -1,6 +1,6 @@
-import {inscription} from './dial-print.ts'
-import {tau} from './geometry.ts'
-import {canvasTex} from './materials.ts'
+import {inscription} from '../dial-print.ts'
+import {tau} from '../geometry.ts'
+import {canvasTex} from '../materials.ts'
 
 const {sin,cos}=Math
 

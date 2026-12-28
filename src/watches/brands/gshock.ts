@@ -1,10 +1,10 @@
 import * as T from 'three'
-import {tau} from './geometry.ts'
-import type {Pair} from './geometry.ts'
-import type {BandPath} from './links.ts'
-import {metal} from './metal.ts'
-import type {Letter} from './square-type.ts'
-import {blackResin,buildStrap,slotShape} from './strap.ts'
+import {tau} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
+import type {BandPath} from '../links.ts'
+import {metal} from '../metal.ts'
+import type {Letter} from '../square-type.ts'
+import {blackResin,buildStrap,slotShape} from '../strap.ts'
 
 // What the G-Shocks share: outlines with rounded corners for the resin, the dimples, and the ribbed strap.
 

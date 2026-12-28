@@ -89,6 +89,41 @@ export function slab(parent:T.Object3D,points:Pair[],mat:T.Material,z:number,h:n
  return put(parent,new T.ExtrudeGeometry(path,{depth:h,bevelThickness:bevel,bevelSize:bevel,bevelSegments:4}),mat,0,0,z)
 }
 
+/** Mirror a right-half 2D outline across X = 0 (never mirror 3D parts with negative scale). */
+export const mirror=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().map(([x,y]):Pair=>[-x,y])]
+
+/** Extrude a 2D outline with cut-out holes (for windowed hands and 3D numerals with counters). */
+export function shapeWithHoles(outer:Pair[],holes:Pair[][],depth:number,bevel=.02){
+ const s=new T.Shape(outer.map(([x,y])=>new T.Vector2(x,y)))
+ for(const h of holes)s.holes.push(new T.Path(h.map(([x,y])=>new T.Vector2(x,y))))
+ return new T.ExtrudeGeometry(s,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3})
+}
+
+/** One flute row for `flutes()`, cutting `cut` mm inward from ridge radius `r` at height `z`. */
+export const crownRib=(r:number,z:number,cut:number):FluteRow=>({valley:[r-cut,z],ridge:[r,z]})
+
+export interface CrownSpec {
+ x:number;z:number;radius:number;length:number
+ neck?:number;neckLen?:number;flutes?:number;cut?:number;dome?:number;angle?:number
+ body:T.Material;cap?:T.Material
+}
+/** Standard fluted crown (local +Z points radially outward). Returns the crown group for adding an emblem or cabochon at `z = length`. */
+export function flutedCrown(parent:T.Object3D,{x,z,radius:r,length:L,neck=r*.6,neckLen=.38,flutes:n=36,cut=.24,dome=.52,angle=0,body,cap=body}:CrownSpec){
+ const g=groupAt(parent,x,0,z)
+ if(angle){g.rotation.order='ZYX';g.rotation.z=angle}
+ g.rotation.y=pi/2
+ put(g,polar([[r*.82,neckLen],[neck,neckLen*.92],[neck,0]]),body)
+ const gripEnd=L-dome
+ flutes(g,n,[
+  crownRib(r*.86,neckLen-.02,.02),
+  crownRib(r,neckLen+.26,cut),
+  crownRib(r,gripEnd-.22,cut),
+  crownRib(r*.91,gripEnd,.02)
+ ],body)
+ put(g,polar([[0,L],[r*.78,L-dome*.12],[r*.87,L-dome*.42],[r*.92,gripEnd-.02]]),cap)
+ return g
+}
+
 /** Flat faces with hard edges, for diamond-cut hands and markers. */
 export function facets(parent:T.Object3D,faces:Point[][],material:T.Material){
  const positions:number[]=[]

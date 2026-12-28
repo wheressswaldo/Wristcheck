@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {inscription} from './dial-print.ts'
-import {facets,groupAt,put,tau} from './geometry.ts'
-import type {Pair,Point} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
+import {inscription} from '../dial-print.ts'
+import {facets,groupAt,put,tau} from '../geometry.ts'
+import type {Pair,Point} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
 
 const {PI:pi,sin,cos}=Math
 

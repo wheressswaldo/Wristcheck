@@ -162,26 +162,26 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | [geometry.ts](../src/watches/geometry.ts) | `grid`, `polar`, `slab`, `facets`, `coin`, `wire` and `put` for cases, bezels, hands and markers. `patch` for part of a surface with exact normals, `pierced` for a surface around a round hole, `bore` for the wall and floor of that hole, `facing` to turn a mirrored sheet outward. `flutes` for V-shaped flutes on bezels, crowns and pushers, `chamfered` for bar markers |
 | [engraving.ts](../src/watches/engraving.ts) | `engravedInsert` for a ceramic insert with recessed, metal-filled numerals, `pathRecess`, `discRecess` and `plainRecess` for the markings, `around` to place them |
 | [bezel-type.ts](../src/watches/bezel-type.ts) | Rolex bezel numerals traced from the maker's pictures, as recesses or as dial print |
-| [rolex.ts](../src/watches/rolex.ts) | Coronet, wordmark, engraved inner ring, crystal seat and date lens. `cyclops` and `dateLens` also take another brand's size and date |
+| [rolex.ts](../src/watches/brands/rolex.ts) | Coronet, wordmark, engraved inner ring, crystal seat and date lens. `cyclops` and `dateLens` also take another brand's size and date |
 | [case.ts](../src/watches/case.ts) | `buildLugs` for round cases with separate lugs, `traced` for a side line through measured points, `squareGuard` for crown guards |
 | [links.ts](../src/watches/links.ts) | `Links` collects link geometry into one mesh per material. `BandPath` places links around the wrist |
 | [merge.ts](../src/watches/merge.ts) | `mergeWatch` runs on every finished watch and joins its unnamed still parts by material, and those of each hand, to save draw calls. Name a part that has to move or be found later, or it is merged |
 | [bracelet.ts](../src/watches/bracelet.ts) | `buildBracelet` for rows of links, `buildPlates` for links that span the full width |
 | [bracelet-styles.ts](../src/watches/bracelet-styles.ts) | Finished bracelets, some with a fixed first link or stud (`royalOakStud`): Oyster, Jubilee, President, riveted, Moonwatch, Diver 300M, Grand Seiko, Seiko 5, half-round with a fixed middle (`halfRound`, Tsuyosa), PRX, Royal Oak, Santos |
 | [strap.ts](../src/watches/strap.ts) | Leather, rubber and molded resin straps with buckle, pin, keepers, holes and tail. `rolled` loops the strap round the bar, `taper` narrows it evenly, `panel` lays a textured face on top, `lining` colors the inside, `blackCalf` is a pebbled leather. For resin, `resin.relief` (which also says whether it is the buckle half) gives the ribs and grooves, `resin.half` a free outline and `resin.steps` the places that need more points; `holes`, `keepers` and `tail` replace the leather defaults, and `blackResin` is the material. `resin.hollow` lifts the back under a wave, and `dots` puts round holes in a keeper. `frame.sink` bends a long buckle round the wrist, and `mark.y` moves its name to the other bar (`swatch.ts`, also for a strap hinged into the case) |
-| [seiko-diver.ts](../src/watches/seiko-diver.ts) | Case, bezel, dial, hands and wordmark of the 42.5 mm Seiko divers. A 5KX takes everything from `seiko5.ts` and changes `face` (markers, track, window), `hands`, the insert and the band. `diverCase` takes a text or a function for the back. `caseSkin` makes one side of any case from its outline seen from above, with guards, cuts for crowns and lugs in one surface; `alpinist.ts` uses it too |
-| [seiko-back.ts](../src/watches/seiko-back.ts) | `movementPlate` paints what shows of a 4R36 or 6R35 through a glass back |
+| [seiko-diver.ts](../src/watches/brands/seiko-diver.ts) | Case, bezel, dial, hands and wordmark of the 42.5 mm Seiko divers. A 5KX takes everything from `seiko5.ts` and changes `face` (markers, track, window), `hands`, the insert and the band. `diverCase` takes a text or a function for the back. `caseSkin` makes one side of any case from its outline seen from above, with guards, cuts for crowns and lugs in one surface; `alpinist.ts` uses it too |
+| [seiko-back.ts](../src/watches/brands/seiko-back.ts) | `movementPlate` paints what shows of a 4R36 or 6R35 through a glass back |
 | [nato.ts](../src/watches/nato.ts) | `buildNato` for a NATO strap that runs behind the case, with `webbing` for woven nylon and `strapLeather` for its leather parts |
 | [velcro.ts](../src/watches/velcro.ts) | `buildVelcro` for a one-sided hook and loop strap through a ring, with `canvasFabric`, `loopPile` and printed `label`s |
-| [moonwatch-print.ts](../src/watches/moonwatch-print.ts) | The Speedmaster `SCRIPT` and `tachymeter`, shared by the Speedmaster and the MoonSwatches |
+| [moonwatch-print.ts](../src/watches/print/moonwatch-print.ts) | The Speedmaster `SCRIPT` and `tachymeter`, shared by the Speedmaster and the MoonSwatches |
 | [digital.ts](../src/watches/digital.ts) | `buildScreen` for liquid crystal: rows of digits or letters and signs such as PM, which the app keeps at the time |
 | [square-type.ts](../src/watches/square-type.ts) | The wide square capitals on Casio's faces, from the measured edges of each letter |
 | [lit.ts](../src/watches/lit.ts) | `buildLit` for a screen that glows: a painted face and fields such as the date, which the app keeps at the time. `lit` for colors that ignore the light, `litHand` for drawn hands, `glassDome` for the curved glass over it |
 | [screen-type.ts](../src/watches/screen-type.ts) | Letters like Apple's San Francisco, straight (`screenText`) or on a circle (`screenArc`) |
 | [tuck.ts](../src/watches/tuck.ts) | `buildTuck` for a soft strap that closes with a pin and tucks its tail inside |
 | [sunray.ts](../src/watches/sunray.ts), [dial-print.ts](../src/watches/dial-print.ts) | `sunray` for a brushed dial whose shine moves with the light, with an optional plain centre. `spaced` prints a word from the measured edges of each letter in `capitals`, `serifs` does it with serifs, and `along` sets text on a circle |
-| [omega.ts](../src/watches/omega.ts) | Omega's emblem and wordmark, and the Seamaster script |
-| [cartier.ts](../src/watches/cartier.ts), [monogram.ts](../src/watches/monogram.ts), [tapisserie.ts](../src/watches/tapisserie.ts) | Cartier dials, the `AP` monogram and the squares of a Royal Oak |
+| [omega.ts](../src/watches/brands/omega.ts) | Omega's emblem and wordmark, and the Seamaster script |
+| [cartier.ts](../src/watches/brands/cartier.ts), [monogram.ts](../src/watches/monogram.ts), [tapisserie.ts](../src/watches/tapisserie.ts) | Cartier dials, the `AP` monogram and the squares of a Royal Oak |
 | [deployant.ts](../src/watches/deployant.ts) | The folding steel of a deployant on a strap, and Vacheron's buckle |
 | [clasp.ts](../src/watches/clasp.ts) | `ClaspSpace` and `Piece` for clasps with hinged parts, and every finished clasp |
 | [metal.ts](../src/watches/metal.ts), [materials.ts](../src/watches/materials.ts) | Metals, ceramic, crystal, lume and leather |
@@ -210,7 +210,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 
 **Hands beside a screen.** Look up what the screen shows while the hands tell the time: often the date and the seconds, not the hour. `blocks` in a field draws digits of three by five blocks, and `areas` in a sign draws bars. A weekday hand is `handAt(root,'day',…)`, posed on Sunday, with the turn from day to day in `userData.step`.
 
-**G-Shocks.** [gshock.ts](../src/watches/gshock.ts) has outlines with rounded corners (`outline`, `reach`), and the ribbed strap with buckle and keeper (`gShockStrap`), which takes the length of its ribs.
+**G-Shocks.** [gshock.ts](../src/watches/brands/gshock.ts) has outlines with rounded corners (`outline`, `reach`), and the ribbed strap with buckle and keeper (`gShockStrap`), which takes the length of its ribs.
 
 **Resin.** `blackResin` has a grain of 8 mm per tile. Set the UVs of case parts in mm for it, as `mold` in `f91w.ts` does. Turn each flat face of a pad outward from the pad's own middle, or its end faces vanish and skin shines through.
 

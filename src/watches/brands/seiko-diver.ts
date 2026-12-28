@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {traced} from './case.ts'
-import {engraving} from './clasp.ts'
-import {spaced} from './dial-print.ts'
-import {coin,flutes,grid,groupAt,handAt,polar,put,slab,tau,wire} from './geometry.ts'
-import type {Pair,Point} from './geometry.ts'
-import {MAT,canvasTex,sharedStd} from './materials.ts'
-import {metal} from './metal.ts'
+import {traced} from '../case.ts'
+import {engraving} from '../clasp.ts'
+import {spaced} from '../dial-print.ts'
+import {coin,flutes,grid,groupAt,handAt,polar,put,slab,tau,wire} from '../geometry.ts'
+import type {Pair,Point} from '../geometry.ts'
+import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {metal} from '../metal.ts'
 
 // The 42.5 mm Seiko diver with its crown near 4 o'clock: SKX007 and its relatives, and the Seiko 5 Sports
 // "5KX", which kept the case, the bezel, the layout of the dial and the hands. Measured on straightened photos.

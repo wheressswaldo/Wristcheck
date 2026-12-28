@@ -8,7 +8,7 @@ import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {BandPath} from '../links.ts'
 import {buildStrap} from '../strap.ts'
-import {TISSOT,powermatic80,buildDate} from '../tissot.ts'
+import {TISSOT,powermatic80,buildDate} from '../brands/tissot.ts'
 import {fitBand,integratedCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'
 

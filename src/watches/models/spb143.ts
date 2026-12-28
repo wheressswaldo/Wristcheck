@@ -7,7 +7,7 @@ import {box,coin,flutes,grid,groupAt,handAt,polar,put,slab,tau,wire} from '../ge
 import type {Pair} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import {MAT,canvasTex,once,seeded,sharedStd} from '../materials.ts'
-import {caseBack,caseSkin,dialCode,seikoMark} from '../seiko-diver.ts'
+import {caseBack,caseSkin,dialCode,seikoMark} from '../brands/seiko-diver.ts'
 import {sunray} from '../sunray.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'

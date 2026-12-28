@@ -7,7 +7,7 @@ import {inscription} from '../dial-print.ts'
 import {box,chamfered,coin,flutes,groupAt,handAt,polar,put,slab,tau,wire} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,adaptLight,canvasTex,sharedStd} from '../materials.ts'
-import {appliedCoronet,coronet,gasket,rolexRehaut,wordmarkAt} from '../rolex.ts'
+import {appliedCoronet,coronet,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
 

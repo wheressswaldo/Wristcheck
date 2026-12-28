@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {buildPlates} from '../bracelet.ts'
-import {seat} from '../cartier.ts'
+import {seat} from '../brands/cartier.ts'
 import {engraving,foldTwice} from '../clasp.ts'
 import {inscription,signature} from '../dial-print.ts'
 import {box,facets,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'

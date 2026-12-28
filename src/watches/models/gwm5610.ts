@@ -9,8 +9,8 @@ import {SAYS,buildScreen,isPm} from '../digital.ts'
 import {mask} from '../dial-print.ts'
 import {squareType} from '../square-type.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
-import {dimple,gShockStrap,line,outline,reach} from '../gshock.ts'
-import type {Corner,Ribs} from '../gshock.ts'
+import {dimple,gShockStrap,line,outline,reach} from '../brands/gshock.ts'
+import type {Corner,Ribs} from '../brands/gshock.ts'
 import type {Models} from '../index.ts'
 
 // G-Shock GW-M5610U-1 (module 3495, Tough Solar, Multi Band 6). Print, solar cell pattern and LCD are measured on

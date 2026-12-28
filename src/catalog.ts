@@ -1,32 +1,6 @@
-import {bulgari} from './catalog/bulgari.ts'
-import {chanel} from './catalog/chanel.ts'
-import {rolex} from './catalog/rolex.ts'
-import {tissot} from './catalog/tissot.ts'
-import {cartier} from './catalog/cartier.ts'
-import {omega} from './catalog/omega.ts'
-import {tudor} from './catalog/tudor.ts'
-import {audemarsPiguet} from './catalog/audemars-piguet.ts'
-import {grandSeiko} from './catalog/grand-seiko.ts'
-import {patekPhilippe} from './catalog/patek-philippe.ts'
-import {hamilton} from './catalog/hamilton.ts'
-import {iwc} from './catalog/iwc.ts'
-import {vacheronConstantin} from './catalog/vacheron-constantin.ts'
-import {casio} from './catalog/casio.ts'
-import {seiko} from './catalog/seiko.ts'
-import {apple} from './catalog/apple.ts'
-import {citizen} from './catalog/citizen.ts'
-import {swatch} from './catalog/swatch.ts'
-import {orient} from './catalog/orient.ts'
-import {breitling} from './catalog/breitling.ts'
-import {movado} from './catalog/movado.ts'
-import {vostok} from './catalog/vostok.ts'
-import {timex} from './catalog/timex.ts'
-import {bulova} from './catalog/bulova.ts'
-import {tagHeuer} from './catalog/tag-heuer.ts'
-
 export interface WatchEntry {
  id: string
- /** The file in src/watches/models/ that builds it. */
+ /** Path under src/watches/models/ without .ts (flat like 'murph' or nested like 'hamilton/murph'). */
  model: string
  brand: string
  type: string
@@ -53,15 +27,42 @@ export interface WatchEntry {
  beatRate: number | 'continuous' | null
 }
 
-const alphabetical=new Intl.Collator('en')
-/** One file per brand. The list shows the brands from A to Z, and the watches of each in the order of its file. */
-export const WATCHES: WatchEntry[] = [...rolex, ...tissot, ...cartier, ...omega, ...tudor, ...audemarsPiguet, ...grandSeiko, ...patekPhilippe, ...vacheronConstantin, ...hamilton, ...iwc, ...casio, ...seiko, ...citizen, ...apple, ...swatch, ...orient, ...timex, ...bulova, ...tagHeuer, ...vostok, ...movado, ...breitling, ...bulgari, ...chanel].sort((a,b)=>alphabetical.compare(a.brand,b.brand))
+/** Auto-load every brand file under src/catalog/*.ts in both Vite (browser) and Node 24 (tests/scripts). */
+function loadCatalogs(): WatchEntry[] {
+ try {
+  // Vite statically rewrites `import.meta.glob(...)` to eager ES imports; in Node 24 `import.meta.glob` is undefined and falls into catch.
+  return Object.values(import.meta.glob<Record<string, WatchEntry[]>>('./catalog/*.ts', {eager: true}))
+   .flatMap(mod => Object.values(mod).flat())
+ } catch {
+  // Direct Node 24 execution outside Vite; use getBuiltinModule + dynamic subdir string so Vite bundles zero Node built-ins or assets.
+  const getBuiltin = (globalThis as {process?: {getBuiltinModule?: (id: string) => unknown}}).process?.getBuiltinModule
+  const fs = getBuiltin?.('node:fs') as {readdirSync(p: URL): string[]} | undefined
+  const mod = getBuiltin?.('node:module') as {createRequire(url: string): (id: string) => Record<string, WatchEntry[]>} | undefined
+  if (!fs || !mod) return []
+  const req = mod.createRequire(import.meta.url)
+  const sub = './catalog/'
+  const dir = new URL(sub, import.meta.url)
+  return fs.readdirSync(dir).filter(f => f.endsWith('.ts')).sort().flatMap(f => Object.values(req(sub + f)).flat())
+ }
+}
+
+const alphabetical = new Intl.Collator('en')
+/** One file per brand under src/catalog/. Brands sort A–Z; watches keep their brand file's order. */
+export const WATCHES: WatchEntry[] = [...loadCatalogs()].sort((a, b) => alphabetical.compare(a.brand, b.brand))
 
 /** The watch on the wrist at a first visit. */
-export const FIRST_WATCH='rolex-submariner-date'
+export const FIRST_WATCH = 'rolex-submariner-date'
 
-const ids=new Map(WATCHES.map(w=>[w.id,w]))
-export const byId=(id:string)=>ids.get(id)
+const ids = new Map(WATCHES.map(w => [w.id, w]))
+export const byId = (id: string) => ids.get(id)
+
+const families = new Map<string, WatchEntry[]>()
+for (const w of WATCHES) {
+ if (!w.family) continue
+ let group = families.get(w.family)
+ if (!group) families.set(w.family, group = [])
+ group.push(w)
+}
 
 export function brands(): string[] {
  return [...new Set(WATCHES.map(w => w.brand))]
@@ -76,34 +77,34 @@ export function watchesFor(brand: string, type: string): WatchEntry[] {
 }
 
 /** Watches that left the catalogue, and the one that takes their place in saved choices and links. */
-const REPLACED:Record<string,string>={
- 'tissot-prx-35':'tissot-prx-35-ice-blue',
- 'tissot-prx-35-white':'tissot-prx-35-ice-blue',
- 'tissot-prx-40':'tissot-prx-40-white',
- 'tissot-prx-40-ice-blue':'tissot-prx-40-white'
+const REPLACED: Record<string, string> = {
+ 'tissot-prx-35': 'tissot-prx-35-ice-blue',
+ 'tissot-prx-35-white': 'tissot-prx-35-ice-blue',
+ 'tissot-prx-40': 'tissot-prx-40-white',
+ 'tissot-prx-40-ice-blue': 'tissot-prx-40-white'
 }
 
 /** The id of a watch to wear, from a saved choice or a link. */
-export function knownWatch(id=''){
- return byId(Object.hasOwn(REPLACED,id)?REPLACED[id]:id)?.id
+export function knownWatch(id = '') {
+ return byId(Object.hasOwn(REPLACED, id) ? REPLACED[id] : id)?.id
 }
 
 /** The same watch in its other sizes, itself included. Empty when it comes in one size. */
-export function sizesOf({family}:WatchEntry){
- return family?WATCHES.filter(w=>w.family===family):[]
+export function sizesOf({family}: WatchEntry) {
+ return family ? (families.get(family) ?? []) : []
 }
 
 /** The width that a watch is sold as, in whole mm. The measured case can be a millimeter off the size in its name. */
-const widths=WATCHES.map(w=>Math.round(Math.min(...w.size.match(/[\d.]+/g)!.map(Number))))
+const widths = WATCHES.map(w => Math.round(Math.min(...w.size.match(/[\d.]+/g)!.map(Number))))
 /** The smallest and largest width in the catalogue. */
-export const WIDTHS:readonly [number,number]=[widths.reduce((a,b)=>Math.min(a,b)),widths.reduce((a,b)=>Math.max(a,b))]
+export const WIDTHS: readonly [number, number] = [widths.reduce((a, b) => Math.min(a, b)), widths.reduce((a, b) => Math.max(a, b))]
 
-const normalize=(s:string)=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'')
+const normalize = (s: string) => s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
 /** What a search looks through, for each watch. Made at the first search, since thousands take a moment. */
-let texts:string[]|undefined
+let texts: string[] | undefined
 /** Watches that match a search, a brand (or any, when empty) and a range of widths, ends included. */
-export function findWatches(query:string,brand='',[from,to]=WIDTHS){
- const terms=query.trim().split(/\s+/).map(normalize)
- texts??=WATCHES.map(w=>[w.brand,w.title,w.name,w.caption,w.label,w.reference,w.size,w.material,w.type].map(normalize).join('\n'))
- return WATCHES.filter((w,i)=>(!brand||w.brand===brand)&&widths[i]>=from&&widths[i]<=to&&terms.every(term=>texts![i].includes(term)))
+export function findWatches(query: string, brand = '', [from, to] = WIDTHS) {
+ const terms = query.trim().split(/\s+/).map(normalize)
+ texts ??= WATCHES.map(w => [w.brand, w.title, w.name, w.caption, w.label, w.reference, w.size, w.material, w.type].map(normalize).join('\n'))
+ return WATCHES.filter((w, i) => (!brand || w.brand === brand) && widths[i] >= from && widths[i] <= to && terms.every(term => texts![i].includes(term)))
 }

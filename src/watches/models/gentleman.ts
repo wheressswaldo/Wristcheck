@@ -9,7 +9,7 @@ import type {Point} from '../geometry.ts'
 import type {Models} from '../index.ts'
 import {MAT,canvasTex,once} from '../materials.ts'
 import {sunray} from '../sunray.ts'
-import {buildDate,powermatic80,TISSOT} from '../tissot.ts'
+import {buildDate,powermatic80,TISSOT} from '../brands/tissot.ts'
 import {fitBand} from '../wrist.ts'
 
 const {sin,cos,PI:pi}=Math
