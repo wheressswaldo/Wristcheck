@@ -1,0 +1,26 @@
+{
+ "reference": "WGTA0011",
+ "size": {
+  "width": 25.5,
+  "length": 33.7,
+  "height": 6.6
+ },
+ "band": [
+  19,
+  16
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.watchesofswitzerland.com/products/cartier-tank-louis-cartier-wgta0011-17311388"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0712/8570/2900/files/17311388_1.jpg?v=1743890532",
+  "face": [
+   8.6,
+   10.4
+  ],
+  "x": 790.2,
+  "y": 744.6,
+  "scale": 19.454
+ }
+}

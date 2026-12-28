@@ -42,6 +42,24 @@ export const cartier: WatchEntry[] = [
   beatRate: null
  },
  {
+  id: 'cartier-tank-louis-large',
+  model: 'cartier/tank-louis',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Tank Louis Cartier Large',
+  label: 'Tank Louis Cartier · 25.5 mm',
+  title: 'Cartier Tank Louis Cartier',
+  caption: 'Tank Louis',
+  price: 15800,
+  reference: 'WGTA0011',
+  size: '33.7 × 25.5 mm',
+  material: '18K rose gold · Alligator',
+  metal: 'roseGold',
+  case: [25.5, 33.7, 6.6],
+  pinionHeight: 5.5,
+  beatRate: null
+ },
+ {
   id: 'cartier-tank-francaise',
   model: 'francaise',
   brand: 'Cartier',
