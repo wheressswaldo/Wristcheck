@@ -92,7 +92,7 @@ const FREE={move:.5,turn:1,bend:1}
 const PINCHING={move:.5,turn:.45,bend:1,spare:.35}
 
 /** The last bit of the way to what the fingers hold is up to thumb and index finger. */
-const LANDING={move:1,turn:1,bend:1,spare:0},NOTHING=new Group([])
+const LANDING={move:1,turn:1,bend:1,spare:0,stops:true},NOTHING=new Group([])
 
 const seat=(hand:PosableHand,forward:T.Vector3,back:T.Vector3,palm:T.Vector3)=>{
  const quaternion=hand.facing(forward,back)

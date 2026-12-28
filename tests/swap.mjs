@@ -7,10 +7,10 @@ import {fault,measure} from '../scripts/checks/swap.mjs'
 // And it fails when the hand that changes the watch is missing from the picture, jumps, or bends its wrist further to a side than a wrist can go, or when the band passes through the wrist or stands up stiffly instead of hanging.
 // And it fails when a fingertip does not touch the button, latch, link or strap end that it works on.
 // ONLY=rolex-day-date-40 checks one watch, or several with commas between them, SPEED=3 runs the animation three times as fast, CM=14 sets the wrist, FEMALE=1 puts it on a woman's hand and VIEW=390x844 the window. WAIT=3000 makes every watch load for three seconds.
-// A narrow window turns the hands around sooner, since the watch is out of it sooner. So every watch is tried in a wide one and on a phone.
+// A narrow window turns the hands around sooner, since the watch is out of it sooner, and a large one moves a strap in its own way. So every watch is tried in a small one, on a phone and on a PC.
 const PAGES=4
 // FPS=144 checks high refresh displays without speeding up the motion.
-const {ONLY,FEMALE,SPEED=1,CM=FEMALE?15.24:17.145,WAIT=0,FPS=60,VIEW='320x200,440x764'}=process.env
+const {ONLY,FEMALE,SPEED=1,CM=FEMALE?15.24:17.145,WAIT=0,FPS=60,VIEW='320x200,440x764,1280x800'}=process.env
 if(!Number.isFinite(+FPS)||+FPS<=0)throw Error('FPS must be positive')
 const views=VIEW.split(',').map(v=>v.split('x').map(Number))
 const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'})

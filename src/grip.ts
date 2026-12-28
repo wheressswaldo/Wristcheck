@@ -56,6 +56,8 @@ export interface Freedom {
  bend:number
  /** How far the three fingers outside a thumb and index grip may follow a correction. */
  spare?:number
+ /** Whether joints that are bent as far as they go leave the rest of the way to the hand. */
+ stops?:boolean
 }
 /** How much steel or skin sinks into a fingertip, in mm. */
 const GIVE=.5
@@ -232,7 +234,7 @@ export class PosableHand {
   * Move a hand out of whatever it overlaps, by as little as it takes, while the
   * fingertips in `contacts` stay on their spots. Fingers yield before the hand does.
   */
- settle(pose:HandPose,surface:Surface,{move,turn,bend,spare=1}:Freedom,contacts:Contact[]=[],rounds=3):HandPose{
+ settle(pose:HandPose,surface:Surface,{move,turn,bend,spare=1,stops=false}:Freedom,contacts:Contact[]=[],rounds=3):HandPose{
   const ease=[...Array(3).fill(move),...Array(3).fill(turn/3000),...Array(FREE-6).fill(bend/500)] as number[]
   let now=pose
   for(let round=0;round<rounds;round++){
@@ -265,12 +267,20 @@ export class PosableHand {
    }
    if(!rows.some(r=>r.both||r.miss>0))break
    const step=Array<number>(FREE).fill(0)
+   // How far each joint can still bend. What a joint at its stop can't do is left to the hand and the other joints.
+   const room=stops?FINGERS.flatMap(f=>{
+    const [low,high]=limits(f),was=bends[f]
+    return [0,1,2].map(i=>[min(0,max(-.3,low[i]-was[i])),max(0,min(.3,high[i]-was[i]))])
+   }):null
    for(let sweep=0;sweep<16;sweep++)for(const r of rows){
     const left=r.miss-r.slope.reduce((sum,v,i)=>sum+v*step[i],0)
     const push=r.both?r.push+left/r.size*.7:max(0,r.push+left/r.size)
     const more=push-r.push
     r.push=push
-    if(more)for(let i=0;i<FREE;i++)step[i]+=r.slope[i]*ease[i]*more
+    if(more)for(let i=0;i<FREE;i++){
+     step[i]+=r.slope[i]*ease[i]*more
+     if(room&&i>5)step[i]=clamp(step[i],...room[i-6] as [number,number])
+    }
    }
    // Keep the last three fingers curled together while the pads work the strap.
    if(spare<1)for(let i=6+3*FINGERS.indexOf('middle');i<FREE;i++)step[i]*=spare
