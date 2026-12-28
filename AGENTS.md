@@ -6,7 +6,8 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 
 | What | Where |
 | --- | --- |
-| The process, geometry rules, shared builders, materials and commands | [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md), called "the guide" below |
+| Fast 1-page API cheatsheet & token-efficient commands | [docs/WATCH-CHEATSHEET.md](docs/WATCH-CHEATSHEET.md) |
+| Full process, geometry rules, shared builders, materials and commands | [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md), called "the guide" below |
 | Sizes, prices, photo sources and quirks of each watch | [docs/WATCH-CATALOGUE.md](docs/WATCH-CATALOGUE.md) |
 | The review sheet | [docs/WATCH-REVIEW.md](docs/WATCH-REVIEW.md) |
 | Catalogue entries, one file per brand | [src/catalog/](src/catalog/) |
@@ -19,18 +20,18 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 ## Before you start
 
 1. Use Node.js 24 and an installed Google Chrome, then run `npm ci`. The checks start their own server and work without a graphics card.
-2. Read section 1 of the guide, then the row for your kind of watch in section 4 and that one model file. Read other shared files only when you use them. Reading everything costs more than the modelling.
+2. Read [docs/WATCH-CHEATSHEET.md](docs/WATCH-CHEATSHEET.md) and the closest sibling model file first; open [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md) or shared builders (`strap.ts`, `geometry.ts`, `materials.ts`) only when you need a detail not in the cheatsheet. Reading everything costs more than the modelling.
 3. Look at `git status`. Other people and agents work here, so keep changes that aren't yours.
 4. Settle the exact reference. If the request leaves it open, take the best known version and say so. The catalogue holds one color per model and size, so don't add a watch that differs only in color.
 
 ## Model a watch
 
-1. **Collect photos.** Look for the maker's largest straight front photo first, then the profile, first links or strap ends, clasp closed and open, and caseback. Check on every photo that it shows your reference. A part without a photo is a guess, so record it as an estimate. Photos stay in `reviews.local/`, which git ignores.
-2. **Measure.** Lay a grid in mm over the front photo and read all sizes at once. Check the scale against a second known size. Write `facts/<id>.json` before you build, with numbers from the real watch and never from the model.
-3. **Build** from the closest relative: outline and height first, then bezel, band and clasp, dial, hands, print. Trace the print with `scripts/trace-print.py` if the photo is sharp enough.
-4. **Register** it: the `models` table in its model file, an entry in `src/catalog/<brand>.ts`, the facts file and the thumbnail. A new brand also needs an import and a place in `WATCHES` in `src/catalog.ts`.
+1. **Collect photos.** Run `python scripts/fetch-refs.py <id> "<Brand Model Ref>"` first — it queries authorized and pre-owned dealers in parallel, prints verified US retail prices, deduplicates full-res photos into `reviews.local/<id>-refs/`, and builds one labeled contact sheet (`refs-sheet.jpg`). Inspect `refs-sheet.jpg` against all six required angles (straight-on front ≥1200 px, 9h/crown profiles, first links/strap ends, clasp closed & open, caseback, night lume/wrist shot). **Fallback:** if any angle is missing or no exact SKU matched, use `search_web` (brand site, Hodinkee, Fratello, Worn & Wound, Chrono24, The 1916 Company, Mayors) and supplement via `python scripts/fetch-refs.py <id> --url <page_or_image_url ...>` (or save manually and run `--sheet-only`). Check on every photo that it shows your exact reference; record any part without a photo as an estimate.
+2. **Measure.** Run `python scripts/measure-watch.py <front_photo> --width <mm> --expected-lug <mm>` to read case/dial circles, scale cross-check, bezel rings, lug `edge(y)`, crown, minute-track count, hands, and dial RGB swatches in one pass with one combined `measure-sheet.jpg` (grid + 6 zoomed crops). Write `facts/<id>.json` before you build, with numbers from the real watch and never from the model.
+3. **Build** from the closest relative: outline and height first, then bezel, band and clasp, dial (`dialCanvas`), hands, print. Trace sharp print and 3D numerals in one pass with `python scripts/trace-print.py` (pure numpy + PIL; supports `--3d` and `preview=`).
+4. **Register** it: the `models` table in its model file, an entry in `src/catalog/<brand>.ts`, the facts file and the thumbnail (`node scripts/review-watches.mjs --thumbnails <id>`). A new brand also needs an import and a place in `WATCHES` in `src/catalog.ts`.
 5. **Check and refine** as described below, until it meets "Done".
-6. **Write down what you learned.** Facts about this watch go in the catalogue, with links you have opened. A lesson for other watches goes into the rule it belongs to in the guide.
+6. **Write down what you learned.** Facts about this watch go in the catalogue, with links you have opened. A lesson for other watches goes into the rule it belongs to in the guide. Clean up `reviews.local/<id>-refs/` and temporary `sheet-*` renders when done.
 
 ## What to check
 
@@ -56,12 +57,13 @@ node scripts/validate-watch.mjs <id>            # after every round of changes
 
 ## What to refine
 
-Render, open every picture and look at it next to the photo:
+Render the complete visual review pack in one call (two sharp sheets: dial pair + Daylight/Night lume, and Studio views + caseback + 13/22 cm fit) and compare every panel side-by-side with your photos:
 
 ```sh
+node scripts/review-watches.mjs --sheet <id>
+# Optional single-view close-ups when tuning a specific detail:
 node scripts/review-watches.mjs --pair <id> <photo> x=<px> y=<px> scale=<px per mm> span=30
 node scripts/review-watches.mjs --look <id> front angle profile clasp back links
-node scripts/review-watches.mjs --watch <id>
 ```
 
 Work from the most visible fault to the least:
@@ -78,10 +80,8 @@ Then have someone with fresh eyes look for faults, with the brief in step 5 of t
 
 | When | Run |
 | --- | --- |
-| Always, at the end | `npm test`, `npm run build`, `node tests/preview.mjs`, `node scripts/validate-watch.mjs <id>` |
-| New watch, or a changed band or clasp | `ONLY=<id> node tests/swap.mjs`, then again with `CM=14` and with `CM=20`. It fails on a flying band, a stuck watch, an impossible bend of the wrist, or a hand that jumps or disappears |
+| New or updated watch (all-in-one quiet gate) | `node scripts/check-watch.mjs <id>` (runs `npm test`, `npm run build`, `validate-watch`, `scale.mjs`, `swap.mjs` at 17/14/20 cm, and `preview.mjs`; prints compact pass lines and full output only on failure) |
 | Changed shared geometry, metal, band or clasp code | `node scripts/validate-watch.mjs --all` and `node tests/swap.mjs`, before and after |
-| Changed the watch list or how the catalogue loads | `node tests/scale.mjs` |
 | Changed `scripts/checks/` | `node tests/validity.mjs` |
 
 - `npm run build` has to end without a type error. If it fails, `preview.mjs` tests the old build without a warning.

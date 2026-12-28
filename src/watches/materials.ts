@@ -151,6 +151,15 @@ export function canvasTex(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>
  return tex
 }
 
+/** Square dial texture in mm centred on the pinion, matching `CircleGeometry(radius)` UV mapping 1:1. */
+export function dialCanvas(size:number,radius:number,paint:(c:CanvasRenderingContext2D)=>void){
+ return canvasTex(size,size,c=>{
+  const s=size/(2*radius)
+  c.translate(size/2,size/2);c.scale(s,s)
+  paint(c)
+ })
+}
+
 /** Whether a texture is not painted yet, or was freed. */
 export const needsPaint=(tex?:T.Texture|null)=>!tex||freed.has(tex)
 

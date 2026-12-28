@@ -1,4 +1,4 @@
-import {mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import {WATCHES} from '../src/catalog.ts'
@@ -6,6 +6,9 @@ import {WATCHES} from '../src/catalog.ts'
 // Render the real application through the window.wristcheck hook, which the
 // development server exposes. Usage:
 //  --watch <id>         review pack for one watch
+//  --sheet <id> [photo x=… y=… scale=…]
+//                       full token-efficient review pack in 2 sharp composite sheets
+//                       (dial pair + daylight/night; studio views + caseback + 13/22 cm fit)
 //  --check [id …]       faults in the models of those watches, or of all
 //  --thumbnails [id …]  picker images for those watches, or for all
 //  --look <id> [cm=17] [span=50] [px=900] [scene=0] [lens=] [bare] [head] <view …>
@@ -17,7 +20,7 @@ import {WATCHES} from '../src/catalog.ts'
 //                       a straight-on photo beside the model at the same scale. x and y
 //                       are the pinion in photo pixels, scale is pixels per mm
 //  [cm]                 contact sheets of every watch at that wrist size
-const [mode='17',...rest]=process.argv.slice(2),closeUp=['--look','--pair'].includes(mode)
+const [mode='17',...rest]=process.argv.slice(2),closeUp=['--look','--pair','--sheet'].includes(mode)
 const ids=closeUp?rest.slice(0,1):rest,[id]=ids
 const entry=WATCHES.find(w=>w.id===id)
 if((mode==='--watch'||closeUp)&&!entry)throw Error('Expected '+mode+' followed by one catalogue ID')
@@ -54,7 +57,9 @@ function install({lens,bare,head}){
   Object.defineProperty(camera.position,'z',{get:()=>z*factor,set(value){z=value}})
   camera.near=20
  }
- window.shot=async(id,cm,px,[,roll,tilt,span,shift=0,across=0])=>{
+ window.shot=async(id,cm,px,[,roll,tilt,span,shift=0,across=0],opts={})=>{
+  const targetScene=opts.scene??window._defaultScene??0
+  if(window._scene!==targetScene){await viewer.setScene(targetScene);window._scene=targetScene}
   if(shown!==id+cm)await show(id,cm)
   shown=id+cm
   const {width,height}=viewer.preset
@@ -64,8 +69,10 @@ function install({lens,bare,head}){
   // Closer up, the lens has to grow, or the lower parts of the watch shrink.
   factor=lens||Math.max(1,250/span)
   camera.fov=2*Math.atan(wide/factor)*180/Math.PI
-  if(bare||head)viewer.armModel.visible=false
-  if(head)viewer.scene.getObjectByName('band').visible=false
+  const hideArm=opts.bare??bare,hideBand=opts.head??head
+  viewer.armModel.visible=!(hideArm||hideBand)
+  const band=viewer.scene.getObjectByName('band')
+  if(band)band.visible=!hideBand
   viewer.renderer.setPixelRatio(1)
   viewer.renderer.setSize(px,px,false)
   viewer.draw(true)
@@ -81,10 +88,42 @@ function install({lens,bare,head}){
   c.fillRect(0,0,sheet.width,sheet.height)
   c.fillStyle='white'
   c.font='14px sans-serif'
-  for(const [i,{id,cm,view,label}] of cells.entries()){
+  for(const [i,{id,cm,view,label,opts}] of cells.entries()){
    const x=i%columns*px,y=Math.floor(i/columns)*row
-   c.drawImage(await window.shot(id,cm,px,view),x,y)
+   c.drawImage(await window.shot(id,cm,px,view,opts),x,y)
    c.fillText(label,x+10,y+px+17)
+  }
+  return sheet.toDataURL()
+ }
+ /** Combined dial sheet: optional photo pair on top + Daylight front/angle + Night lume on bottom. */
+ window.dialSheet=async(id,photo,at,span)=>{
+  const topPx=900,botPx=600,w=1804,topH=topPx+24,botH=botPx+24
+  const sheet=document.createElement('canvas'),c=sheet.getContext('2d')
+  sheet.width=w;sheet.height=topH+botH
+  c.fillStyle='#4a4644';c.fillRect(0,0,w,sheet.height)
+  c.fillStyle='white';c.font='14px sans-serif'
+  if(photo&&at){
+   const image=new Image();image.src=photo;await image.decode()
+   const half=at.span*at.scale/2
+   c.drawImage(image,at.x+at.right*at.scale-half,at.y+at.down*at.scale-half,2*half,2*half,0,0,topPx,topPx)
+   c.fillText(`Photo (${at.span} mm)`,10,topPx+17)
+   c.drawImage(await window.shot(id,17,topPx,['',0,0,at.span,at.down,at.right],{scene:0}),topPx+4,0)
+   c.fillText(`Model (${at.span} mm / Studio)`,topPx+14,topPx+17)
+  }else{
+   c.drawImage(await window.shot(id,17,topPx,['',0,0,span],{scene:0}),0,0)
+   c.fillText(`Front (${span} mm / Studio)`,10,topPx+17)
+   c.drawImage(await window.shot(id,17,topPx,['',-.64,.42,span+12],{scene:0}),topPx+4,0)
+   c.fillText('Angle (Studio)',topPx+14,topPx+17)
+  }
+  const bottom=[
+   ['Bright daylight / front',0,0,50,2],
+   ['Bright daylight / angle',-.64,.42,50,2],
+   ['Night lume / front',0,0,46,5]
+  ]
+  for(const [i,[label,roll,tilt,sp,sc]] of bottom.entries()){
+   const x=i*botPx+(i*2)
+   c.drawImage(await window.shot(id,17,botPx,['',roll,tilt,sp],{scene:sc}),x,topH)
+   c.fillText(label,x+10,topH+botPx+17)
   }
   return sheet.toDataURL()
  }
@@ -163,7 +202,8 @@ try{
  await page.goto(server.resolvedUrls.local[0])
  await page.waitForFunction(()=>window.wristcheck)
  await page.evaluate(install,{lens:closeUp?option('lens',0):1,bare:rest.includes('bare'),head:rest.includes('head')})
- if(option('scene',0))await page.evaluate(i=>window.wristcheck.viewer.setScene(i),option('scene',0))
+ const initScene=option('scene',0)
+ await page.evaluate(async i=>{window._defaultScene=i;window._scene=i;if(i)await window.wristcheck.viewer.setScene(i)},initScene)
  const check=({id,beatRate})=>page.evaluate(a=>window.check(...a),[id,beatRate!==null])
  const sheet=(...args)=>page.evaluate(a=>window.sheet(...a),args)
 
@@ -175,6 +215,43 @@ try{
    await check(watch)
    console.log(watch.id+' passed')
   }
+ }else if(mode==='--sheet'){
+  await check(entry)
+  mkdirSync('reviews.local',{recursive:true})
+  // Auto-load facts/<id>.json and reviews.local/photos/<id>.{png,jpg,webp} unless overridden on CLI.
+  let photo=null,at=null
+  const factPath=`facts/${id}.json`
+  const facts=existsSync(factPath)?JSON.parse(readFileSync(factPath,'utf8')):null
+  const cliPhoto=rest[1]&&!rest[1].includes('=')?rest[1]:null
+  const photoFile=cliPhoto??['png','jpg','webp'].map(e=>`reviews.local/photos/${id}.${e}`).find(existsSync)??null
+  const dialSpan=Math.round(Math.max(30,(entry.case[0]??40)*.86))
+  if(photoFile){
+   const x=rest.some(a=>a.startsWith('x='))?option('x',0):facts?.front?.x
+   const y=rest.some(a=>a.startsWith('y='))?option('y',0):facts?.front?.y
+   const scale=rest.some(a=>a.startsWith('scale='))?option('scale',0):facts?.front?.scale
+   if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(scale)&&scale>0){
+    const kind=photoFile.endsWith('.png')?'png':photoFile.endsWith('.webp')?'webp':'jpeg'
+    photo=`data:image/${kind};base64,`+readFileSync(photoFile).toString('base64')
+    at={x,y,scale,span:option('span',dialSpan),down:option('down',0),right:option('right',0)}
+   }
+  }
+  save(`reviews.local/sheet-${id}-dial.png`,await page.evaluate(a=>window.dialSheet(...a),[id,photo,at,dialSpan]))
+  const backSpan=Math.round(Math.max(46,(entry.case[1]??48)+4))
+  const cells=[
+   {id,cm:17,view:['front',0,0,50],label:'front / 17 cm',opts:{scene:0}},
+   {id,cm:17,view:['angle',-.64,.42,50],label:'angle / 17 cm',opts:{scene:0}},
+   {id,cm:17,view:['profile',.08,-1.28,50],label:'profile / 17 cm',opts:{scene:0}},
+   {id,cm:17,view:['left',.08,1.28,50],label:'left / 17 cm',opts:{scene:0}},
+   {id,cm:17,view:['clasp',-3.14,0,50],label:'clasp / 17 cm',opts:{scene:0}},
+   {id,cm:17,view:['links',.85,.35,50],label:'links / 17 cm',opts:{scene:0}},
+   {id,cm:17,view:['caseback',0,3.1416,backSpan],label:'caseback (head)',opts:{scene:0,head:true}},
+   {id,cm:17,view:['back 3/4',3.14,.5,backSpan],label:'back 3/4 (head)',opts:{scene:0,head:true}},
+   {id,cm:13,view:FRONT,label:'Front / 13 cm',opts:{scene:0}},
+   {id,cm:13,view:PROFILE,label:'Profile / 13 cm',opts:{scene:0}},
+   {id,cm:22,view:FRONT,label:'Front / 22 cm',opts:{scene:0}},
+   {id,cm:22,view:PACK[5],label:'Clasp / 22 cm',opts:{scene:0}}
+  ]
+  save(`reviews.local/sheet-${id}-views.png`,await sheet(cells,4,option('px',600)))
  }else if(mode==='--look'){
   const cm=option('cm',17),span=option('span',50)
   const views=rest.slice(1).filter(a=>VIEWS[a]||a.includes(':')).map(name=>{
