@@ -97,8 +97,14 @@ const dialPrint=canvasTex(2048,2048,c=>{
 })
 const dialFace=sharedStd({side:T.DoubleSide,map:dialPrint,roughness:.84,metalness:.02,envMapIntensity:.16})
 
-const RIM=19.6
-const insert=sharedStd({map:tachymeter(RIM,0,1.05,'#f8fafc'),roughness:.42,metalness:.04,envMapIntensity:.36})
+const RIM=19.65
+const insert=sharedStd({map:tachymeter(RIM,-.18,1,'#f8fafc'),roughness:.42,metalness:.04,envMapIntensity:.36})
+// Thick domed Hesalite crystal wall refracts a bright translucent rim around the dial edge.
+const hesaliteEdge=sharedStd({roughness:.28,metalness:.14,envMapIntensity:.75,map:canvasTex(512,64,c=>{
+ const g=c.createLinearGradient(0,64,0,0)
+ for(const [at,col] of [[0,'#2a2d33'],[.18,'#7f858f'],[.44,'#c5cbd3'],[.62,'#dde2e8'],[.76,'#a3aab5'],[.90,'#4f545d'],[1,'#181a1e']] as const)g.addColorStop(at,col)
+ c.fillStyle=g;c.fillRect(0,0,512,64)
+})})
 
 const side=traced([[-2,20.85],[0,20.95],[2,20.85],[3.5,20.6],[5,20.25],[6.5,19.8],[8,19.27],[9.5,18.7],[11,18.13],[12.5,17.55],[14,16.9],[15.5,16.27],[17,15.65],[18.5,15.02],[20,14.37],[21.5,13.68],[23.75,12.45]])
 // Where the brushed top of a lug meets the polished facet beside it.
@@ -146,11 +152,12 @@ export function speedmaster(a:number,b:number){
   ]),steel)
  }
 
- put(root,polar([[19.85,9.35],[19.98,9.6],[19.98,10.3],[19.85,10.8],[RIM,11.1]]),steel)
- const bezelRing=new T.RingGeometry(16.4,RIM,192),{position,uv}=bezelRing.attributes
+ put(root,polar([[19.85,9.35],[20.02,9.6],[20.02,10.3],[19.98,10.95],[19.84,11.16],[RIM,11.18],[RIM-.02,11.12]]),steel)
+ const bezelRing=new T.RingGeometry(17.16,RIM,192),{position,uv}=bezelRing.attributes
  for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i)/(RIM*2)+.5,position.getY(i)/(RIM*2)+.5)
  put(root,bezelRing,insert,0,0,11.14)
- put(root,polar([[16.42,11.13],[16.4,10.75]]),MAT.pvd)
+ put(root,polar([[16.36,10.95],[16.6,11.18],[16.95,11.20],[17.14,11.16],[17.16,11.10]]),hesaliteEdge)
+ put(root,polar([[16.38,11.0],[16.35,10.72]]),MAT.pvd)
 
  // Stepped dial with three recessed registers.
  const dialZ=9.45
