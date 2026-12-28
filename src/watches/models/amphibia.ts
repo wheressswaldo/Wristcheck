@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex} from '../calendar.ts'
 import {buildBracelet} from '../bracelet.ts'
 import {traced} from '../case.ts'
 import {engraving,fold} from '../clasp.ts'
@@ -144,9 +145,9 @@ const print=once(()=>sunray(canvasTex(2048,2048,c=>{
  c.fill(new Path2D('M292 125Q296 94 326 103L337 110Q353 102 366 103L404 139Q426 143 429 164Q454 195 430 207L450 229L524 218L552 278Q536 282 526 301L508 239L447 264L392 215L428 262Q397 260 368 223L351 220L348 195Q323 178 311 179Q251 237 267 258L258 256L260 272L241 270Q244 204 297 152Q286 138 292 130Q304 166 323 132L340 123L336 118Q324 134 312 120ZM357 134Q365 152 395 157L373 185L414 155Q398 141 357 134ZM361 193L370 204L369 191ZM381 195L414 169L432 194L414 174ZM400 192L444 247L493 232L448 243ZM466 223Q485 203 509 219ZM523 214Q531 201 538 212Q544 228 572 231L575 263L528 230Z'),'evenodd')
  c.restore()
 }),{shade:new T.Color(0x093745),highlight:new T.Color(0x007dab),lettering:new T.Color(0xf0f3f4)}))
-const date=once(()=>sharedStd({map:canvasTex(384,256,c=>{
+const date=once(()=>sharedStd({map:calendarTex(384,256,{date:26},(c,roll)=>{
  c.fillStyle='#f3f3ed';c.fillRect(0,0,384,256)
- c.fillStyle='#15161b';c.font='205px Arial';c.textAlign='center';c.fillText('26',192,197)
+ c.fillStyle='#15161b';c.font='205px Arial';c.textAlign='center';roll('date',[0,0,384,256],value=>c.fillText(String(value),192,197))
 })}))
 function dial(root:T.Group){
  const p=groupAt(root,0,0,9.45)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../../calendar.ts'
 import {buildPlates} from '../../bracelet.ts'
 import {traced} from '../../case.ts'
 import {base,engraving,fold} from '../../clasp.ts'
@@ -237,9 +238,11 @@ const print=once(()=>{
  return sharedStd({color:0xe9e9ea,transparent:true,roughness:.6,envMapIntensity:.8,polygonOffset:true,polygonOffsetFactor:-2,alphaMap})
 })
 const DATE_X=10.42
-const dateDisc=once(()=>sharedStd({roughness:.65,envMapIntensity:.4,map:dialCanvas(512,1.6,c=>{
+const dateDisc=once(()=>sharedStd({roughness:.65,envMapIntensity:.4,map:calendarTex(512,512,{date:25},(c,roll)=>{
+ c.translate(256,256);c.scale(160,160)
  c.fillStyle='#111112';c.fillRect(-2,-2,4,4)
- c.translate(-DATE_X,0);c.fillStyle='#ededee';c.fill(new Path2D(DATE),'evenodd')
+ c.translate(-DATE_X,0);c.fillStyle=c.strokeStyle='#ededee'
+ roll('date',[DATE_X-1.6,-1.3,3.2,2.6],(value,posed)=>posed?c.fill(new Path2D(DATE),'evenodd'):figures(c,value,{x:10.36,y:.15,height:1.3,pen:.17,one:.9,two:2.04,gap:.34}))
 })}))
 
 /** Slot with round ends, along Y. */

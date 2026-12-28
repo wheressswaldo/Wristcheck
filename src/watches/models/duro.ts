@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import {along,spaced} from '../dial-print.ts'
@@ -252,11 +253,11 @@ function calendar(p:T.Object3D){
  const frame=shapeOf(rect(x0-.17,x1+.17,-y-.17,y+.17));frame.holes.push(new T.Path(a.map(([x,y])=>new T.Vector2(x,y))))
  put(p,new T.ExtrudeGeometry(frame,{depth:.03,bevelEnabled:false}),white,0,0,.005)
  const w=2.6,h=2
- paper??=sharedStd({roughness:.75,map:canvasTex(512,Math.round(512*h/w),c=>{
+ paper??=sharedStd({roughness:.75,map:calendarTex(512,Math.round(512*h/w),{date:5},(c,roll)=>{
   c.scale(512/w,512/w);c.fillStyle='#f1f2f2';c.fillRect(0,0,w,h)
   // The wide 5 of Casio's date wheels.
   c.translate(w/2-.78,h/2-.62);c.strokeStyle='#15161a';c.lineWidth=.15;c.lineJoin='round'
-  c.stroke(new Path2D('M1.42 .06H.32L.2 .56C.5 .42 .8 .4 1 .4C1.4 .4 1.52 .58 1.52 .78C1.52 1.05 1.3 1.18 .85 1.18C.4 1.18 .14 1.08 .08 .86'))
+  roll('date',[-.52,-.38,w,h],(value,posed)=>posed?c.stroke(new Path2D('M1.42 .06H.32L.2 .56C.5 .42 .8 .4 1 .4C1.4 .4 1.52 .58 1.52 .78C1.52 1.05 1.3 1.18 .85 1.18C.4 1.18 .14 1.08 .08 .86')):figures(c,value,{x:.78,y:.62,height:1.27,pen:.15,one:1.55,two:2.05}))
  })})
  put(p,new T.PlaneGeometry(w,h),paper,(u0+u1)/2,0,-deep)
 }

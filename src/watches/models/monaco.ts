@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex} from '../calendar.ts'
 import {engraving} from '../clasp.ts'
 import type {Piece} from '../clasp.ts'
 import {along,capitals} from '../dial-print.ts'
@@ -593,17 +594,15 @@ function getSubdialMat(kind:'min'|'sec'){
 let dateDiscMat:T.Material|undefined
 function getDateDisc(){
  if(dateDiscMat)return dateDiscMat
- const map=canvasTex(256,256,c=>{
+ const map=calendarTex(256,256,{date:31},(c,roll)=>{
   c.fillStyle='#edf0f2';c.fillRect(0,0,256,256)
   const sh=c.createLinearGradient(0,0,0,105)
   sh.addColorStop(0,'rgba(16,20,28,.24)');sh.addColorStop(1,'rgba(16,20,28,0)')
   c.fillStyle=sh;c.fillRect(0,0,256,105)
   c.fillStyle='#101216'
-  c.save();c.translate(128,134);c.scale(.92,1.06)
   c.font='600 154px "Helvetica Neue", Arial, Helvetica, sans-serif'
   c.textAlign='center';c.textBaseline='middle'
-  c.fillText('31',0,0)
-  c.restore()
+  roll('date',[0,0,256,256],value=>{c.translate(128,134);c.scale(.92,1.06);c.fillText(String(value),0,0)},'left')
  })
  return dateDiscMat=sharedStd({map,roughness:.54,metalness:.02,envMapIntensity:.3})
 }

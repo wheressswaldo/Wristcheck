@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {wheelAt} from '../src/watches/calendar.ts'
 import {Clock,HANDS,POSED_READING,secondsToday} from '../src/clock.ts'
 import {correction,narrow,untilChange} from '../src/time.ts'
 
@@ -115,4 +116,23 @@ test('a screen reads ten past ten, runs to the time of the viewer and stays ther
  assert.deepEqual(read(),[22,58,Math.floor(30+at.now/1000)%60].map((v,i)=>i===1?58+Math.floor((30+at.now/1000)/60):v))
  clock.set(false,at.now,false)
  assert.deepEqual(read().slice(0,2),[10,10])
+})
+
+test('date and weekday wheels go the short way to today, place by place, and back',()=>{
+ for(const [day,date,weekday] of [[28,28,1],[1,28,1],[31,1,0],[14,6,6]]){
+  const today=new Date(2026,11,day)
+  for(const [wheel,posed,places,from,to] of [['date',date,31,date-1,day-1],['weekday',weekday,7,weekday,today.getDay()]]){
+   const at=turn=>wheelAt(wheel,posed,{turn,today})
+   assert.equal(at(0),from)
+   assert.equal(at(1),to)
+   let before=from,way=0
+   for(let i=1;i<=4000;i++){
+    const now=at(i/4000),step=((now-before+1.5*places)%places)-places/2
+    assert.ok(Math.abs(step)<=.5,`${wheel} jumps by ${step}`)
+    way+=step
+    before=now
+   }
+   assert.ok(Math.abs(way)<=places/2+.01)
+  }
+ }
 })

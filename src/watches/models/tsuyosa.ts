@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {halfRound} from '../bracelet-styles.ts'
 import {along,inscription,mask,serifs,signature,spaced} from '../dial-print.ts'
 import {box,chamfered,coin,facets,facing,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
@@ -108,7 +109,10 @@ const paintFace=()=>face??=sunray(canvasTex(2048,2048,c=>{
  spaced(c,[['A',-3.9,-2.99],['U',-2.9,-2.15],['T',-2.04,-1.24],['O',-1.16,-.21],['M',-.05,.9],['A',1.04,1.95],['T',1.9,2.71],['I',2.9,3.01],['C',3.24,4.15]],7.67,.82,.13)
 }),{shade:new T.Color(0xe39a10),highlight:new T.Color(0xffc62a),lettering:new T.Color(0x0c0b0a)})
 /** The 7th, as on Citizen's own pictures. */
-const paintLens=()=>lens??=dateLens(0x9a5a08,canvasTex(768,666,c=>{c.fillStyle='#000';inscription(c,'7',340,500,520,14,384)}),[2.25,1.95],[1.73,1.5])
+const paintLens=()=>lens??=dateLens(0x9a5a08,calendarTex(768,666,{date:7},(c,roll)=>{
+ c.fillStyle=c.strokeStyle='#000'
+ roll('date',[0,0,768,666],(value,posed)=>posed?inscription(c,'7',340,500,520,14,384):figures(c,value,{x:384,y:340,height:590,pen:value>9?62:74,one:500,two:690}))
+}),[2.25,1.95],[1.73,1.5])
 
 /** An applied bar with lume along its flat top. */
 function marker(at:T.Object3D,r0:number,r1:number,x=0){

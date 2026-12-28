@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {capitals} from '../dial-print.ts'
+import {WEEKDAYS,calendarTex,figures} from '../calendar.ts'
 import {traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import {coin,facing,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
@@ -135,6 +137,8 @@ function buildBack(root:T.Object3D){
 /** The window, with the day on white and the date on black. */
 const WINDOW={x0:3.98,x1:11.56,y0:-1.6,y1:1.63}
 const INK='#17151a'
+/** The other days, in letters like those of FRI. */
+const day=(c:CanvasRenderingContext2D,name:string)=>{c.translate(6.68,0);capitals(c,name,-.43,2.95,2.27,.16,[.24,.24])}
 let faces:{dial:T.Material;days:T.Material;ring:T.Material;wall:T.Material;hand:T.Material}|undefined
 const finishes=()=>({
  dial:sharedStd({roughness:.6,envMapIntensity:.35,alphaTest:.5,map:canvasTex(2048,2048,c=>{
@@ -155,16 +159,18 @@ const finishes=()=>({
   c.strokeStyle='#85898c';c.lineWidth=.22;c.strokeRect(x0-.1,-y1-.1,x1-x0+.2,y1-y0+.2)
   c.clearRect(x0,-y1,x1-x0,y1-y0)
  })}),
- days:sharedStd({roughness:.7,envMapIntensity:.3,map:canvasTex(1024,512,c=>{
+ days:sharedStd({roughness:.7,envMapIntensity:.3,map:calendarTex(1024,512,{weekday:5,date:16},(c,roll)=>{
   const {x0,x1,y0,y1}=WINDOW
   c.scale(1024/(x1-x0),512/(y1-y0));c.translate(-x0,y1)
   c.fillStyle='#f4f4f3';c.fillRect(x0,-y1,x1-x0,y1-y0)
   const g=c.createLinearGradient(x0,0,4.9,0)
   g.addColorStop(0,'#a9acad');g.addColorStop(.6,'#b9bcbc');g.addColorStop(.72,'#e6e7e6');g.addColorStop(1,'#f4f4f3')
   c.fillStyle=g;c.fillRect(x0,-y1,.95,y1-y0)
-  c.fillStyle=INK;c.fill(new Path2D(DAY),'evenodd')
+  c.fillStyle=INK
+  roll('weekday',[x0,-y1,8.62-x0,y1-y0],(value,posed)=>posed?c.fill(new Path2D(DAY),'evenodd'):day(c,WEEKDAYS[value]))
   c.fillStyle='#08080a';c.fillRect(8.62,-y1,3,y1-y0)
-  c.fillStyle='#f2f2f1';c.fill(new Path2D(DATE),'evenodd')
+  c.fillStyle=c.strokeStyle='#f2f2f1'
+  roll('date',[8.62,-y1,x1-8.62,y1-y0],(value,posed)=>posed?c.fill(new Path2D(DATE),'evenodd'):figures(c,value,{x:10.1,y:-.25,height:2.38,pen:.2,one:1.1,two:2.25,gap:.36}))
  })}),
  ring:sharedStd({color:0x9a9da0,roughness:.3,envMapIntensity:.6}),
  wall:sharedStd({color:0x060607,roughness:.22,envMapIntensity:.45,side:T.DoubleSide}),

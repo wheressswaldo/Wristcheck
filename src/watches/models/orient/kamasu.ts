@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {WEEKDAYS,calendarTex} from '../../calendar.ts'
 import {buildBracelet} from '../../bracelet.ts'
 import type {Column} from '../../bracelet.ts'
 import {traced} from '../../case.ts'
@@ -308,15 +309,20 @@ const dialMat=once(()=>{
 })
 
 // Crisp white day-date wheel showing red SUN and bold black 8 (matching orientusa_0.png).
-const dayDateTex=once(()=>sharedStd({roughness:.62,metalness:0,envMapIntensity:.25,map:canvasTex(1024,384,c=>{
+const dayDateTex=once(()=>sharedStd({roughness:.62,metalness:0,envMapIntensity:.25,map:calendarTex(1024,384,{weekday:0,date:8},(c,roll)=>{
  c.fillStyle='#f1f1ef';c.fillRect(0,0,1024,384)
  const sg=c.createLinearGradient(0,0,0,64)
  sg.addColorStop(0,'rgba(0,0,0,.22)');sg.addColorStop(1,'rgba(0,0,0,0)')
  c.fillStyle=sg;c.fillRect(0,0,1024,64)
- c.fillStyle='#c92630';c.font='700 228px Arial,Helvetica,sans-serif';c.textAlign='center';c.textBaseline='middle'
- c.save();c.translate(275,204);c.scale(.94,1);c.fillText('SUN',0,0);c.restore()
+ c.textAlign='center';c.textBaseline='middle'
+ // Sunday is red and Saturday blue on Japanese wheels.
+ c.font='700 228px Arial,Helvetica,sans-serif'
+ roll('weekday',[7,0,540,384],value=>{
+  c.fillStyle=['#c92630','#151618','#151618','#151618','#151618','#151618','#2a62ae'][value]
+  c.translate(275,204);c.scale(.94,1);c.fillText(WEEKDAYS[value],0,0,505)
+ })
  c.fillStyle='#151618';c.font='700 258px Arial,Helvetica,sans-serif'
- c.save();c.translate(795,204);c.scale(1.12,.96);c.fillText('8',0,0);c.restore()
+ roll('date',[570,0,454,384],value=>{c.translate(795,204);c.scale(1.12,.96);c.fillText(String(value),0,0)})
 })}))
 
 function buildDialAndMarkers(root:T.Group){

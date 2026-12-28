@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {grandSeikoFive} from '../bracelet-styles.ts'
 import type {Fit} from '../bracelet-styles.ts'
 import {buildLugs,traced} from '../case.ts'
@@ -159,13 +160,19 @@ function drawReserve(ctx:CanvasRenderingContext2D,relief:boolean,pink:boolean){
 
 const appliedGold=sharedStd({color:0xcfa23a,roughness:.3,metalness:.55,envMapIntensity:1.2})
 const appliedSilver=sharedStd({color:0xb4b7bb,roughness:.3,metalness:.55,envMapIntensity:1.1})
-const dateDisc=sharedStd({map:canvasTex(256,256,c=>{
+const dateDisc=sharedStd({map:calendarTex(256,256,{date:6},(c,roll)=>{
  c.fillStyle='#f3f4f5'; c.fillRect(0,0,256,256)
  const g=c.createLinearGradient(0,0,0,60)
  g.addColorStop(0,'rgba(0,0,0,.28)'); g.addColorStop(1,'rgba(0,0,0,0)')
  c.fillStyle=g; c.fillRect(0,0,256,60)
- c.fillStyle='#14161a'
- inscription(c,'6',132,150,160,12,128)
+ c.fillStyle=c.strokeStyle='#14161a'
+ roll('date',[0,0,256,256],(value,posed)=>{
+  if(posed)inscription(c,'6',132,150,160,12,128)
+  else{
+   // The window is wider than high.
+   c.scale(1/1.32,1);figures(c,value,{x:169,y:132,height:179,pen:20,one:190,two:272,gap:26})
+  }
+ })
 }),roughness:.75,metalness:0,envMapIntensity:.25})
 
 /** Diamond-cut baton: a satin table inside polished chamfers. */

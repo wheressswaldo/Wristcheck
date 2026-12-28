@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {buildLugs,traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import {pathRecess} from '../engraving.ts'
@@ -137,12 +138,15 @@ function finishes(){
   // The window is cut out.
   c.clearRect(WINDOW.x-WINDOW.w/2,-WINDOW.h/2,WINDOW.w,WINDOW.h)
  })
- const date=canvasTex(512,384,c=>{
+ const date=calendarTex(512,384,{date:8},(c,roll)=>{
   c.fillStyle='#d9d9da';c.fillRect(0,0,512,384)
   c.translate(256,192);c.scale(150,150)
   c.strokeStyle='#211e18';c.lineWidth=.18
   // A wide eight, larger below.
-  for(const [y,rx,ry] of [[-.36,.79,.36],[.38,.9,.42]]){c.beginPath();c.ellipse(0,y,rx,ry,0,0,tau);c.stroke()}
+  roll('date',[-1.71,-1.28,3.42,2.56],(value,posed)=>{
+   if(posed)for(const [y,rx,ry] of [[-.36,.79,.36],[.38,.9,.42]]){c.beginPath();c.ellipse(0,y,rx,ry,0,0,tau);c.stroke()}
+   else figures(c,value,{x:0,y:.04,height:1.7,pen:.18,one:1.95,two:2.5})
+  })
  })
  const rim=canvasTex(16,256,c=>{
   // The thick edge of the crystal: the dial shines through it, then a pale band and a dim seam.

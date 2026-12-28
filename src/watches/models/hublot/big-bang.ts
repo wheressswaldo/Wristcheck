@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {windowTex} from '../../calendar.ts'
 import {engraving} from '../../clasp.ts'
 import type {Piece} from '../../clasp.ts'
 import {
@@ -201,10 +202,6 @@ const dialMat=once(()=>sharedStd({
   // Angled 4:30 date aperture at (+7.55, +7.45 in canvas), rotated +45° clockwise to match photo
   c.save();c.translate(7.55,7.45);c.rotate(pi/4)
   c.fillStyle='#242830';c.fillRect(-1.55,-1.35,3.10,2.70)
-  c.fillStyle='#050608';c.fillRect(-1.32,-1.12,2.64,2.24)
-  c.fillStyle='#f6f8fa';c.textAlign='center';c.textBaseline='middle'
-  c.font='600 1.75px Arial,sans-serif'
-  c.fillText('12',0,.06)
   c.restore()
 
   // Hublot H emblem & HUBLOT wordmark under 12 o'clock (canvas y is negative toward 12h)
@@ -225,6 +222,14 @@ const dialMat=once(()=>sharedStd({
   }
  })
 }))
+
+/** The date wheel in the angled window. */
+const dateWheel=once(()=>sharedStd({roughness:.58,metalness:.14,envMapIntensity:.55,map:windowTex(2.64,2.24,{date:12},(c,roll)=>{
+ c.fillStyle='#050608';c.fillRect(-2,-2,4,4)
+ c.fillStyle='#f6f8fa';c.textAlign='center';c.textBaseline='middle'
+ c.font='600 1.75px Arial,sans-serif'
+ roll('date',[-1.32,-1.12,2.64,2.24],value=>c.fillText(String(value),0,.06))
+})}))
 
 const rehautMat=once(()=>sharedStd({
  side:T.DoubleSide,roughness:.52,metalness:.06,envMapIntensity:.34,
@@ -816,6 +821,7 @@ export function hublotBigBang44(a:number,b:number){
  const dial=groupAt(root,0,0,DIAL_Z)
  // Flat stamped carbon-fiber dial disc
  put(dial,new T.CircleGeometry(DIAL_R,128),dialMat()).receiveShadow=true
+ put(groupAt(dial,7.55,-7.45,.006,-pi/4),new T.PlaneGeometry(2.64,2.24),dateWheel()).castShadow=false
 
  // Sloped black chapter ring (rehaut) rising from DIAL_R to REHAUT_OUT
  const rehaut=polar([[DIAL_R,0],[REHAUT_OUT,2.75]],0,0,160)

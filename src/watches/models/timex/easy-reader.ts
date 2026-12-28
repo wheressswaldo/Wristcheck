@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../../calendar.ts'
 import {buildLugs,traced} from '../../case.ts'
 import {engraving} from '../../clasp.ts'
 import {coin,facing,flutedCrown,grid,groupAt,handAt,polar,put,slab,tau} from '../../geometry.ts'
@@ -73,10 +74,11 @@ function finishes(){
   c.lineWidth=.165;c.strokeRect(7.46,-1.095,3.04,2.33)
   c.clearRect(WINDOW.x-WINDOW.w/2,-WINDOW.y-WINDOW.h/2,WINDOW.w,WINDOW.h)
  })
- const date=canvasTex(512,384,c=>{
+ const date=calendarTex(512,384,{date:14},(c,roll)=>{
   c.fillStyle='#f4f4f2';c.fillRect(0,0,512,384)
   c.translate(256,192);c.scale(512/2.7,512/2.7);c.translate(-WINDOW.x,WINDOW.y)
-  c.fillStyle=INK;c.fill(new Path2D(DATE),'evenodd')
+  c.fillStyle=c.strokeStyle=INK
+  roll('date',[WINDOW.x-1.35,-WINDOW.y-1.0125,2.7,2.025],(value,posed)=>posed?c.fill(new Path2D(DATE),'evenodd'):figures(c,value,{x:9.04,y:.095,height:1.34,pen:.17,one:1.15,two:2.1}))
  })
  return {
   dial:sharedStd({map,alphaTest:.5,roughness:.75,metalness:0,envMapIntensity:.3}),

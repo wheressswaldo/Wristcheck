@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {WEEKDAYS,calendarTex,fitted} from '../calendar.ts'
 import {buildLugs,traced} from '../case.ts'
 import {along,mask} from '../dial-print.ts'
 import {coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
@@ -241,17 +242,18 @@ const mirror=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().filter(
 const calendarWall=sharedStd({color:0x1b1c1f,roughness:.65,envMapIntensity:.25})
 const calendarPaper=once(()=>{
  const {x:[x0,x1],y:[y0,y1],split}=WIN,w=x1-x0+.3,h=y1-y0+.3
- return sharedStd({map:canvasTex(1024,Math.round(1024*h/w),c=>{
+ return sharedStd({map:calendarTex(1024,Math.round(1024*h/w),{weekday:6,date:20},(c,roll)=>{
   const k=1024/w
   c.scale(k,k);c.translate(.15-x0,y1+.15)
   c.fillStyle='#191a1c';c.fillRect(0,-5,20,10)
   c.fillStyle='#3c3f42';c.fillRect(split-.04,-5,.08,10)
-  const text=(s:string,from:number,to:number)=>{
-   c.fillStyle='#c8cdd2';c.font='600 200px Arial, Helvetica, sans-serif';c.textBaseline='alphabetic'
-   const m=c.measureText(s),wide=m.actualBoundingBoxLeft+m.actualBoundingBoxRight
-   c.save();c.translate(from,.76);c.scale((to-from)/wide,1.48/m.actualBoundingBoxAscent);c.fillText(s,m.actualBoundingBoxLeft,0);c.restore()
-  }
-  text('SAT',4.95,8.30);text('20',9.05,11.42)
+  const font='600 200px Arial, Helvetica, sans-serif'
+  roll('weekday',[x0-.15,-y1-.15,split-x0+.11,h],value=>{
+   c.fillStyle=value?'#c8cdd2':'#d23a3c'
+   fitted(c,WEEKDAYS[value],[4.95,8.3],.76,1.48,font,'SAT')
+  })
+  c.fillStyle='#c8cdd2'
+  roll('date',[split+.04,-y1-.15,x1-split+.11,h],value=>fitted(c,String(value),value>9?[9.05,11.42]:[9.5,10.97],.76,1.48,font,value>9?'20':'8'))
  }),roughness:.72,metalness:0,envMapIntensity:.25})
 })
 function calendar(p:T.Object3D){

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex} from '../calendar.ts'
 import {buildLugs,traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import {inscription} from '../dial-print.ts'
@@ -43,11 +44,11 @@ const dialMat=once(()=>sharedStd({roughness:.66,envMapIntensity:.43,map:canvasTe
   inscription(c,side===1?'SWISS':'MADE',15.66,2.13,.44,13);c.restore()
  }
 })}))
-const date=once(()=>sharedStd({roughness:.54,envMapIntensity:.42,map:canvasTex(400,280,c=>{
+const date=once(()=>sharedStd({roughness:.54,envMapIntensity:.42,map:calendarTex(400,280,{date:25},(c,roll)=>{
  const shade=c.createLinearGradient(0,0,50,36);shade.addColorStop(0,'#878787');shade.addColorStop(1,'#f2f2f2')
  c.fillStyle=shade;c.fillRect(0,0,400,280)
  c.fillStyle='#101114';c.font='240px Arial';c.textAlign='center';c.textBaseline='middle'
- c.fillText('25',202,160,336)
+ roll('date',[0,0,400,280],value=>c.fillText(String(value),202,160,336))
 })}))
 function dial(root:T.Group){
  const p=groupAt(root,0,0,7.76)

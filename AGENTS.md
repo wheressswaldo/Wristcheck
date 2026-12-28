@@ -111,6 +111,7 @@ The app shows a hand opening the clasp, taking the watch off and putting the nex
 ## Rules that are easy to break
 
 - Paint textures only with `canvasTex` and seeded random numbers, never `Math.random`. The app frees textures and paints them again.
+- Paint a date or weekday with `calendarTex` or `windowTex` (guide, "Date and weekday"), so it turns to today with Local time. Look at it with `node scripts/review-watches.mjs --calendar <id>`.
 - Build the band inside `fitBand`, with the groups, `station` values and clasp names that the guide lists under "Band layout". The animation that changes watches needs them.
 - Look up how the real clasp opens, and record its kind and source in the facts.
 - On a butterfly clasp, use `foldTwice` or `fold` with four pins, and `base` for its buttons. Say in `half` which side each end link belongs to, then look at the open clasp from the side: every link has to hang on its neighbour, and both fingers have to lie on the buttons. See "A butterfly clasp" in the guide.

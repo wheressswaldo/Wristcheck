@@ -53,9 +53,11 @@ export function wideNumber(text:string,gap:number,scale=1):Recess[]{
 }
 export const narrowDigit=(digit:string,x:number)=>pathRecess(narrow[digit],.01,x)
 export const bezelLetter=(letter:string)=>pathRecess(letters[letter],.01)
+/** Its width in the units of the tracing. */
+export const wideWidth=(text:string,gap:number)=>[...text].reduce((sum,digit)=>sum+widths[digit]+gap,-gap)
 /** The same numerals as print on a dial, centred on the origin. */
 export function printWide(c:CanvasRenderingContext2D,text:string,gap:number,width:number,height:number){
- const total=[...text].reduce((sum,digit)=>sum+widths[digit]+gap,-gap)
+ const total=wideWidth(text,gap)
  c.save();c.scale(width/total,height/266);c.translate(-total/2,0)
  for(const digit of text){
   c.translate(widths[digit]/2,0);c.fill(new Path2D(wide[digit]),'evenodd')

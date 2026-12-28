@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {inscription} from '../dial-print.ts'
 import {facets,groupAt,put,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
@@ -50,14 +51,14 @@ export const powermatic80=()=>powermatic??=sharedStd({map:canvasTex(1024,1024,c=
 const dateTextures=new Map<boolean,T.MeshStandardMaterial>()
 function getDateMaterial(darkDisc:boolean){
  if(dateTextures.has(darkDisc))return dateTextures.get(darkDisc)!
- const tex=canvasTex(352,256,c=>{
+ const tex=calendarTex(352,256,{date:8},(c,roll)=>{
   c.fillStyle=darkDisc?'#101216':'#f2f3f5'
   c.fillRect(0,0,352,256)
   const g=c.createLinearGradient(0,0,0,40)
   g.addColorStop(0,'rgba(0,0,0,.34)'); g.addColorStop(1,'rgba(0,0,0,0)')
   c.fillStyle=g; c.fillRect(0,0,352,40)
-  c.fillStyle=darkDisc?'#f3f5f8':'#14161a'
-  inscription(c,'8',134,142,184,11,176)
+  c.fillStyle=c.strokeStyle=darkDisc?'#f3f5f8':'#14161a'
+  roll('date',[0,0,352,256],(value,posed)=>posed?inscription(c,'8',134,142,184,11,176):figures(c,value,{x:176,y:134,height:204,pen:19.5,one:138,two:238,gap:26}))
  })
  const m=sharedStd({map:tex,roughness:.75,metalness:0,envMapIntensity:.25})
  dateTextures.set(darkDisc,m)

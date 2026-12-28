@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {figures,windowTex} from '../calendar.ts'
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js'
 import {screwed,screws} from '../bracelet-styles.ts'
 import {cartierDial,seat} from '../brands/cartier.ts'
@@ -8,7 +9,7 @@ import {inscription,signature} from '../dial-print.ts'
 import {box,facets,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {Links,linkProfile} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,sharedStd,once} from '../materials.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
 
@@ -203,12 +204,6 @@ function getDial(spec:SantosSpec){
    const slope=c.createLinearGradient(0,-h/2,0,h/2)
    slope.addColorStop(0,'#cfcfcc');slope.addColorStop(1,'#ffffff')
    c.fillStyle=slope;c.fillRect(-w/2+.26,-h/2+.26,w-.52,h-.52)
-   c.fillStyle='#d2d2d0';c.fillRect(-w/2+.42,-h/2+.45,w-.84,h-.9)
-   const shade=c.createLinearGradient(0,-h/2+.45,0,0)
-   shade.addColorStop(0,'rgba(60,60,60,.4)');shade.addColorStop(1,'rgba(60,60,60,0)')
-   c.fillStyle=shade;c.fillRect(-w/2+.42,-h/2+.45,w-.84,h/2)
-   c.fillStyle='#101114'
-   inscription(c,'18',.02,1.35,1.5,11)
    c.restore();c.fillStyle='#141519'
    inscription(c,'SWISS',foot,1.95,.29,15,-2.8);inscription(c,'MADE',foot,1.78,.29,15,2.77)
   }else inscription(c,'SWISS MADE',foot-.3,4,.29,16)
@@ -217,6 +212,18 @@ function getDial(spec:SantosSpec){
  dialCache.set(spec,m)
  return m
 }
+
+/** The date wheel in the framed window that is painted on the dial. */
+const dateWheel=once(()=>sharedStd({roughness:.52,metalness:.05,envMapIntensity:.38,map:windowTex(...DISC,{date:18},(c,roll)=>{
+ const [w,h]=DISC
+ c.fillStyle='#d2d2d0';c.fillRect(-w/2,-h/2,w,h)
+ const shade=c.createLinearGradient(0,-h/2,0,0)
+ shade.addColorStop(0,'rgba(60,60,60,.4)');shade.addColorStop(1,'rgba(60,60,60,0)')
+ c.fillStyle=shade;c.fillRect(-w/2,-h/2,w,h/2)
+ c.fillStyle=c.strokeStyle='#101114'
+ roll('date',[-w/2,-h/2,w,h],(value,posed)=>posed?inscription(c,'18',.02,1.35,1.5,11):figures(c,value,{x:0,y:.02,height:1.64,pen:.11,one:.72,two:1.42}),'left')
+})}))
+const DISC:Pair=[2.06,2.74]
 
 // Bend a shape made of long triangles without creasing it.
 function arched(g:T.BufferGeometry,k:number){
@@ -370,6 +377,7 @@ export function santos(a:number,b:number,variant:'medium'|'large'){
 
  const p=groupAt(root,0,0,dialZ)
  put(p,new T.PlaneGeometry(2*visible[0]+.8,2*visible[0]+.8),getDial(spec),0,0,.4).receiveShadow=true
+ if(spec.date)put(p,new T.PlaneGeometry(...DISC),dateWheel(),0,spec.date.y,.406).castShadow=false
 
  // Blued sword hands, widest near the point.
  for(const [name,z,angle,[reach,wide,half,foot]] of [['hour',.5,56.6,hands.hour],['minute',.8,-52.6,hands.minute]] as const){

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {diver300} from '../bracelet-styles.ts'
 import {buildLugs,traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
@@ -133,11 +134,11 @@ const dialMap=()=>paper(3072,c=>{
  c.stroke(new Path2D('M-1.2 1.42H-1.38V2.35H-1.2M-1.08 1.52H-.66L-1.08 2.2H-.66M-.45 2.2V1.75M-.45 1.95Q-.42 1.75 -.24 1.76M-.08 1.85A.36 .36 0 1 0 .64 1.85A.36 .36 0 1 0 -.08 1.85M.76 2.02Q.78 1.88 .9 1.89Q1.03 1.92 .98 2.05L.76 2.31H1.02M1.13 1.42H1.3V2.35H1.13'))
  c.fillStyle='#c8202c';script(c,.125)
 })
-const dateMap=()=>canvasTex(256,384,c=>{
+const dateMap=()=>calendarTex(256,384,{date:8},(c,roll)=>{
  c.fillStyle='#0a2a4d';c.fillRect(0,0,256,384)
  c.translate(128,192);c.scale(128,128)
  c.strokeStyle='#f1f4f6';c.lineWidth=.17
- c.stroke(new Path2D('M0 -.12A.35 .37 0 1 1 .001 -.12ZM0 -.12A.45 .47 0 1 0 .001 -.12Z'))
+ roll('date',[-1,-1.5,2,3],(value,posed)=>posed?c.stroke(new Path2D('M0 -.12A.35 .37 0 1 1 .001 -.12ZM0 -.12A.45 .47 0 1 0 .001 -.12Z')):figures(c,value,{x:0,y:-.02,height:1.85,pen:.17,one:1.06,two:1.7}),'left')
 })
 let made:{dial:T.Material;date:T.Material}|undefined
 const cut=sharedStd({color:0x0d3258,roughness:.45,metalness:.1,envMapIntensity:.6,side:T.DoubleSide})

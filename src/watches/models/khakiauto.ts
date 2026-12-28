@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex} from '../calendar.ts'
 import {buildLugs,traced} from '../case.ts'
 import {box,coin,facets,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
@@ -73,9 +74,9 @@ const dialMat=once(()=>sharedStd({roughness:.55,metalness:.09,envMapIntensity:.3
 
 // The date wheel sits below a four-sided polished surround.
 const recess=sharedStd({color:0x37383a,metalness:.86,roughness:.27,envMapIntensity:.5})
-const dateMat=once(()=>sharedStd({map:canvasTex(384,288,c=>{
+const dateMat=once(()=>sharedStd({map:calendarTex(384,288,{date:8},(c,roll)=>{
  c.fillStyle='white';c.fillRect(0,0,384,288)
- c.fillStyle='#09090a';c.font='260px Arial';c.textAlign='center';c.fillText('8',192,235)
+ c.fillStyle='#09090a';c.font='260px Arial';c.textAlign='center';roll('date',[0,0,384,288],value=>c.fillText(String(value),192,235))
 }),roughness:.6}))
 function calendar(dial:T.Group){
  const g=groupAt(dial,10.4,0,.014)

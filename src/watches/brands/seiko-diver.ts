@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {WEEKDAYS,calendarTex,fitted} from '../calendar.ts'
 import {traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import {spaced} from '../dial-print.ts'
@@ -309,17 +310,22 @@ function calendar(p:T.Object3D,spec:DiverDial){
  if(!mats){
   mats={
    wall:sharedStd({color:ground,roughness:.6,envMapIntensity:.3}),
-   paper:sharedStd({map:canvasTex(1024,Math.round(1024*h/w),c=>{
+   paper:sharedStd({map:calendarTex(1024,Math.round(1024*h/w),day.trim()?{weekday:WEEKDAYS.indexOf(day),date:+date}:{},(c,roll)=>{
     const k=1024/w
     c.scale(k,k);c.translate(.2-x0,y1+.2)
     c.fillStyle='#f3f4f4';c.fillRect(0,-9,20,20)
     c.fillStyle='#1b1c1e';c.fillRect(split-.035,-9,.07,20)
-    const text=(s:string,from:number,to:number,color:string,weight:number)=>{
-     c.fillStyle=c.strokeStyle=color;c.font=`${weight} 200px Arial, Helvetica, sans-serif`;c.textBaseline='alphabetic'
-     const m=c.measureText(s),wide=m.actualBoundingBoxLeft+m.actualBoundingBoxRight
-     c.save();c.translate(from,.8);c.scale((to-from)/wide,1.42/m.actualBoundingBoxAscent);c.lineWidth=face?.1:7;c.fillText(s,m.actualBoundingBoxLeft,0);c.strokeText(s,m.actualBoundingBoxLeft,0);c.restore()
+    const text=(s:string,edges:Pair,color:string,like:string)=>{
+     c.fillStyle=c.strokeStyle=color
+     fitted(c,s,edges,.8,1.42,'400 200px Arial, Helvetica, sans-serif',like,face?.1:7)
     }
-    text(day,d0,d1,dayColor,400);text(date,n0,n1,'#141517',400)
+    // Sunday is red and Saturday blue. A lone numeral is wider than each of two.
+    roll('weekday',[x0-.2,-y1-.2,split-x0+.165,h],value=>text(WEEKDAYS[value],[d0,d1],WEEKDAYS[value]===day?dayColor:value===0?'#d0202c':value===6?'#0b93d1':'#141517',day))
+    const lone=date.length<2,middle=(n0+n1)/2,one=lone?(n1-n0)/2:.84,two=lone?(x1-split)/2-.26:(n1-n0)/2
+    roll('date',[split+.035,-y1-.2,x1-split+.165,h],value=>{
+     const half=value>9?two:one
+     text(String(value),[middle-half,middle+half],'#141517',value>9?lone?'20':date:lone?date:'8')
+    })
    }),roughness:.75})
   }
   calendarCache.set(spec,mats)

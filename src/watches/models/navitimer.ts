@@ -1,6 +1,7 @@
 
 import * as T from 'three'
-import {printWide} from '../bezel-type.ts'
+import {calendarTex} from '../calendar.ts'
+import {printWide,wideWidth} from '../bezel-type.ts'
 import {buildBracelet} from '../bracelet.ts'
 import {buildLugs,traced} from '../case.ts'
 import {base,engraving,foldTwice} from '../clasp.ts'
@@ -133,9 +134,9 @@ const registers=once(()=>[60,30,12].map(count=>sharedStd({roughness:.56,map:canv
   for(const side of [-1,1])number(c,side<0?9:3,3.09*side,0,.86,.81)
  }else for(const side of [-1,1])number(c,side<0?count*2/3:count/3,2.17*side,1.41,1.84,.83)
 })})))
-const calendar=once(()=>sharedStd({map:canvasTex(256,320,c=>{
+const calendar=once(()=>sharedStd({map:calendarTex(256,320,{date:8},(c,roll)=>{
  c.fillStyle=paper;c.fillRect(0,0,256,320)
- c.fillStyle=ink;c.translate(128,160);printWide(c,'8',0,128,233)
+ c.fillStyle=ink;c.translate(128,160);roll('date',[-128,-160,256,320],value=>printWide(c,String(value),56,wideWidth(String(value),56)*(value>9?210/640:128/292),233),'left')
 })}))
 
 function wings(p:T.Group){

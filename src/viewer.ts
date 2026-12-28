@@ -5,7 +5,8 @@ import {Clock,HANDS,type HandName,type Reading} from './clock.ts'
 import {Pace} from './pace.ts'
 import {keyDirection,lightMetals} from './reflections.ts'
 import {PALM_UP,limitRoll,limitTilt,turned,wristDelta} from './rotation.ts'
-import {holdTextures,sceneLight,setLumePower,setSceneTint} from './watches/materials.ts'
+import {wheelsOf} from './watches/calendar.ts'
+import {holdTextures,painted,sceneLight,setLumePower,setSceneTint} from './watches/materials.ts'
 import {viewHeight} from './arm/skin.ts'
 import type {Arm} from './arm/index.ts'
 import type {WatchEntry} from './catalog.ts'
@@ -104,6 +105,8 @@ export class Viewer {
  private watch:T.Object3D|null=null
  private entry:WatchEntry|null=null
  private hands:Hand[]=[]
+ /** Set the date and weekday wheels. */
+ private wheels:((now:Reading)=>boolean)[]=[]
  private retired:T.Object3D[]=[]
  private canvas:HTMLCanvasElement
  private fade=document.createElement('canvas')
@@ -183,6 +186,7 @@ export class Viewer {
     return part?handOf(part,name):[]
    })
    for(const part of watch.getObjectByName('screen')?.children??[])this.hands.push(handOf(part))
+   this.wheels=wheelsOf(painted(watch))
    this.moveHands(performance.now())
   }
   this.queue()
@@ -347,6 +351,17 @@ export class Viewer {
    part.rotation.z=angle
    hand.moved=any=true
   }
+  if(this.wheels.length&&this.turnWheels(reading??this.clock.reading(now))){
+   any=true
+   // At midnight nothing else asks for a new picture.
+   if(!this.clock.turning(now))this.queue()
+  }
+  return any
+ }
+ /** Turn the date and weekday to what the clock reads. Returns whether anything changed. */
+ turnWheels(reading:Reading){
+  let any=false
+  for(const turn of this.wheels)if(turn(reading))any=true
   return any
  }
  /** Show the viewer's own time, or ten past ten. The hands wind there, or jump. */

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {jubilee,oyster,president} from '../bracelet-styles.ts'
 import {oysterclasp} from '../clasp.ts'
 import {buildLugs,traced} from '../case.ts'
@@ -12,7 +13,7 @@ import type {BandPath} from '../links.ts'
 import {MAT,canvasTex,once,sharedStd} from '../materials.ts'
 import {ALLOYS,metal} from '../metal.ts'
 import type {Alloy} from '../metal.ts'
-import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
+import {LENS,ROLEX,appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {DATE,DAY_DATE_36,DAY_DATE_40} from '../print/day-date-print.ts'
 import {sunray} from '../sunray.ts'
 import {fitBand} from '../wrist.ts'
@@ -168,11 +169,11 @@ function dialMaterial(spec:DatejustSpec,finish:Finish){
  return m
 }
 
-const dayDate28=once(()=>canvasTex(768,512,c=>{
+const dayDate28=once(()=>calendarTex(768,512,{date:28},(c,roll)=>{
  c.translate(384,256);c.scale(384/2.49,256/1.54)
  // The magnified print sits slightly below the centre of the aperture.
  c.translate(0,.23)
- c.fill(new Path2D(DATE),'evenodd')
+ roll('date',LENS,(value,posed)=>posed?c.fill(new Path2D(DATE),'evenodd'):figures(c,value,{...ROLEX,x:0,y:-.02,height:2.2,pen:.3,two:4.2}))
 }))
 type Finish=ReturnType<typeof finish>
 /** Sunray dial: colours across and along the light as sRGB, then the print and the bevel of the date window. */

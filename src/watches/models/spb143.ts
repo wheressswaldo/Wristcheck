@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {buildBracelet} from '../bracelet.ts'
 import {traced} from '../case.ts'
 import {seikoClasp} from '../clasp.ts'
@@ -97,10 +98,11 @@ const dialFinish=once(()=>sunray(canvasTex(2048,2048,c=>{
  const code=(text:string,x:number)=>dialCode(c,[...text].map((ch,i):[string,number]=>[ch,x+.33*i]),12.86)
  code('JAPAN 6R35-',-5.02);code('01A0 R 2',1.51)
 }),{shade:new T.Color(0x222226),highlight:new T.Color(0x676562),lettering:new T.Color(0xf7f8f6)}))
-const date=once(()=>sharedStd({roughness:.67,map:canvasTex(384,272,c=>{
+const date=once(()=>sharedStd({roughness:.67,map:calendarTex(384,272,{date:6},(c,roll)=>{
  c.fillStyle='white';c.fillRect(0,0,384,272)
  c.translate(192,136);c.scale(128,128);c.translate(-11.13,-.06)
- c.fillStyle='#101112';c.fill(new Path2D(DATE),'evenodd')
+ c.fillStyle=c.strokeStyle='#101112'
+ roll('date',[9.63,-1.0025,3,2.125],(value,posed)=>posed?c.fill(new Path2D(DATE),'evenodd'):figures(c,value,{x:11.13,y:.095,height:1.43,pen:.2,one:1.8,two:2.4}))
 })}))
 const mark=once(()=>[.29,.62,1].map(t=>sharedStd({
  color:new T.Color(0xf4f4f4).multiplyScalar(t),metalness:.49,roughness:.27,transparent:true,depthWrite:false,

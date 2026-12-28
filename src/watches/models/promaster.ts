@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import {along} from '../dial-print.ts'
@@ -164,10 +165,17 @@ function markers(p:T.Group){
  }
 }
 
-const dateDisc=once(()=>sharedStd({roughness:.65,map:canvasTex(384,384,c=>{
+const dateDisc=once(()=>sharedStd({roughness:.65,map:calendarTex(384,384,{date:7},(c,roll)=>{
  c.fillStyle='#fbfbfb';c.fillRect(0,0,384,384)
  c.fillStyle='#0e0d0d'
- c.fill(new Path2D('M59 71H324V118Q206 190 183 308H118Q168 192 265 111H77V132H59Z'))
+
+ roll('date',[0,0,384,384],(value,posed)=>{
+  if(posed)c.fill(new Path2D('M59 71H324V118Q206 190 183 308H118Q168 192 265 111H77V132H59Z'))
+  else{
+   // The window is wider than high.
+   c.strokeStyle='#0e0d0d';c.scale(1/1.236,1);figures(c,value,{x:237,y:190,height:238,pen:44,one:300,two:400,gap:32})
+  }
+ })
 })}))
 function dial(root:T.Group){
  const p=groupAt(root,0,0,DIAL)

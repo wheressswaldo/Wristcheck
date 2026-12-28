@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,typed} from '../calendar.ts'
 import {buildBracelet} from '../bracelet.ts'
 import {seikoClasp} from '../clasp.ts'
 import {BandPath} from '../links.ts'
@@ -207,8 +208,8 @@ const chapterScale=once(()=>sharedStd({roughness:.55,envMapIntensity:.45,map:can
  }
  hours(c,14.16,false)
 })}))
-const magnifiedSix=once(()=>dateLens(0x1d1d21,canvasTex(768,512,c=>{
- c.font='398px Arial';c.textAlign='center';c.translate(384,399);c.scale(2.07,1);c.fillText('6',0,0)
+const magnifiedSix=once(()=>dateLens(0x1d1d21,calendarTex(768,512,{date:6},(c,roll)=>{
+ roll('date',[0,0,768,512],value=>typed(c,value,{font:'398px Arial',x:384,y:399,one:2.07,two:1.32}))
 }),[2.3,1.74],[1.93,1.31]))
 const red=sharedStd({color:0xd91b2c,roughness:.32,metalness:.18})
 const gmtDial:DiverDial={

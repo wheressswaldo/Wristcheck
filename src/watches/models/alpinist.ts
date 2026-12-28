@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import type {Piece} from '../clasp.ts'
@@ -245,7 +246,10 @@ function dialwork(root:T.Object3D){
  put(root,polar([[16.2,DIAL_Z+2.3],[17.02,12.35],[17,12.46]]),crystalEdge)
  put(root,polar([[17,12.42],[16.95,12.55],[16.25,TOP-.02]]),crystalEdge)
  put(root,polar([[16.27,TOP-.03],[16.15,TOP],[.001,TOP]]),MAT.crystal).renderOrder=1
- lens??=dateLens(0xb9c2bf,canvasTex(768,533,c=>{c.translate(384,266.5);c.scale(768/(2*WINDOW[0]),533/(2*WINDOW[1]));six(c)}),[WINDOW[0]+.05,WINDOW[1]+.05],WINDOW)
+ lens??=dateLens(0xb9c2bf,calendarTex(768,533,{date:6},(c,roll)=>{
+  c.translate(384,266.5);c.scale(768/(2*WINDOW[0]),533/(2*WINDOW[1]));c.strokeStyle='#000'
+  roll('date',[-WINDOW[0],-WINDOW[1],2*WINDOW[0],2*WINDOW[1]],(value,posed)=>posed?six(c):figures(c,value,{x:value>9?.12:.33,y:.15,height:2.46,pen:.32,one:3,two:3.7}))
+ }),[WINDOW[0]+.05,WINDOW[1]+.05],WINDOW)
  cyclops(root,LENS_X,TOP+.01,lens,.8)
 }
 

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {buildPlates} from '../bracelet.ts'
 import {fold} from '../clasp.ts'
 import type {ClaspStyle} from '../clasp.ts'
@@ -468,12 +469,15 @@ const dialPrint=()=>printMat??=sharedStd({
   capitals(c,'SWISS',13.02,2.3,.36,.075,[.08,.08,.08,.08])
  })
 })
-const dateDisc=sharedStd({roughness:.7,envMapIntensity:.4,map:canvasTex(548,436,c=>{
+const dateDisc=sharedStd({roughness:.7,envMapIntensity:.4,map:calendarTex(548,436,{date:8},(c,roll)=>{
  c.fillStyle='#f3f3f1';c.fillRect(0,0,548,436)
  // The window is 2.74 by 2.18 mm. The 8 stands a little left of its middle.
  c.translate(274,218);c.scale(200,200)
  c.strokeStyle='#17171a';c.lineWidth=.23
- for(const [y,rx,ry] of [[-.475,.36,.4],[.4,.425,.475]]){c.beginPath();c.ellipse(-.13,y,rx,ry,0,0,tau);c.stroke()}
+ roll('date',[-1.37,-1.09,2.74,2.18],(value,posed)=>{
+  if(posed)for(const [y,rx,ry] of [[-.475,.36,.4],[.4,.425,.475]]){c.beginPath();c.ellipse(-.13,y,rx,ry,0,0,tau);c.stroke()}
+  else figures(c,value,{x:value>9?0:-.13,y:0,height:1.98,pen:.23,one:1.08,two:2.15})
+ })
 })})
 const windowFrame=sharedStd({color:0x16202e,metalness:.5,roughness:.35,envMapIntensity:.7})
 

@@ -398,5 +398,6 @@ if(import.meta.env.DEV)Object.assign(window,{wristcheck:{
    if(hand)hand.rotation.z=hand.userData.baseAngle
   }
   for(const field of worn!.watch.getObjectByName('screen')?.children??[])field.userData.show(POSED_READING)
+  viewer.turnWheels(POSED_READING)
  }
 }})

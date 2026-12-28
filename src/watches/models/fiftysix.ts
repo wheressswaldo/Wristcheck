@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import {malteseFrame} from '../deployant.ts'
@@ -286,11 +287,11 @@ function lumed(parent:T.Object3D,shape:T.Shape,height:number,[w,a,b]:Point,round
 }
 const outline=(points:Pair[])=>new T.Shape([...points,...points.filter(([x])=>x>0).reverse().map(([x,y]):Pair=>[-x,y])].map(p=>new T.Vector2(...p)))
 
-const dateDisc=sharedStd({roughness:.6,envMapIntensity:.4,map:canvasTex(560,410,c=>{
+const dateDisc=sharedStd({roughness:.6,envMapIntensity:.4,map:calendarTex(560,410,{date:9},(c,roll)=>{
  c.fillStyle='#164277';c.fillRect(0,0,560,410)
  c.translate(280,205);c.scale(200,200)
  c.strokeStyle='#f2f5f9';c.lineWidth=.19;c.lineCap='butt';c.lineJoin='round'
- c.stroke(new Path2D('M-.52 .62C-.4 .66 -.3 .66 -.1 .65C.3 .62 .52 .32 .52 .02C.52 -.32 .25 -.48 -.05 -.48C-.35 -.48 -.52 -.32 -.52 -.12C-.52 .1 -.35 .23 -.12 .23C.02 .23 .1 .18 .18 .06'))
+ roll('date',[-1.4,-1.025,2.8,2.05],(value,posed)=>posed?c.stroke(new Path2D('M-.52 .62C-.4 .66 -.3 .66 -.1 .65C.3 .62 .52 .32 .52 .02C.52 -.32 .25 -.48 -.05 -.48C-.35 -.48 -.52 -.32 -.52 -.12C-.52 .1 -.35 .23 -.12 .23C.02 .23 .1 .18 .18 .06')):figures(c,value,{x:0,y:.085,height:1.33,pen:.19,one:1.2,two:2.05}))
 })})
 const windowFrame=sharedStd({color:0x24508a,metalness:.45,roughness:.3,envMapIntensity:.9,flatShading:true})
 

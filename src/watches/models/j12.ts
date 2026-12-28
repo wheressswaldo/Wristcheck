@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {figures,windowTex} from '../calendar.ts'
 import {buildBracelet} from '../bracelet.ts'
 import {buildLugs,traced} from '../case.ts'
 import {foldTwice} from '../clasp.ts'
@@ -124,12 +125,14 @@ const crosshairMat=once(()=>{
 
 /** Recessed deep black date disc matching the lacquer dial, with crisp white J12 numeral '8' at 4:30. */
 const dateMat=once(()=>{
- const R=12.0
- const map=canvasTex(1024,1024,c=>{
-  c.fillStyle='#010102'; c.fillRect(0,0,1024,1024)
-  c.translate(512,512); c.scale(512/R,512/R)
-  c.fillStyle='#f4f5f2'
-  c.fill(new Path2D(DATE8),'evenodd')
+ const map=windowTex(3.6,3.6,{date:8},(c,roll)=>{
+  c.fillStyle='#010102'; c.fillRect(-2,-2,4,4)
+  c.fillStyle=c.strokeStyle='#f4f5f2'
+  c.rotate(pi/4)
+  roll('date',[-1.26,-.96,2.52,1.92],(value,posed)=>{
+   if(posed){c.rotate(-pi/4);c.translate(-6.99,-6.99);c.fill(new Path2D(DATE8),'evenodd')}
+   else figures(c,value,{x:0,y:0,height:1.5,pen:.26,one:1.05,two:2,gap:.2})
+  })
  })
  return sharedStd({map,roughness:.18,metalness:.02,envMapIntensity:.12})
 })
@@ -338,7 +341,7 @@ function buildDial(p:T.Group){
   [[w0,y1,0],[-w0,y1,0],[-w1,y1i,-.25],[w1,y1i,-.25]],
   [[-w0,y1,0],[-w0,y0,0],[-w1,y0i,-.25],[-w1,y1i,-.25]]
  ],wallMat)
- put(p,new T.CircleGeometry(12.0,96),dateMat(),0,0,-.24).receiveShadow=true
+ put(p,new T.PlaneGeometry(3.6,3.6),dateMat(),6.99,-6.99,-.24).receiveShadow=true
  put(p,new T.CircleGeometry(13.8,64),dialLacquer(),0,0,-.30)
 
  // Print overlays: follow the inner 0.18 mm recess and sloped outer chapter ring cleanly.

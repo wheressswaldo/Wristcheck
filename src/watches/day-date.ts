@@ -1,33 +1,40 @@
 import * as T from 'three'
+import {calendarTex} from './calendar.ts'
 import {inscription} from './dial-print.ts'
 import {box,facets,grid,groupAt,put,tau} from './geometry.ts'
 import type {Pair,Point} from './geometry.ts'
-import {canvasTex,sharedStd} from './materials.ts'
+import {sharedStd} from './materials.ts'
 import {metal} from './metal.ts'
 
-const {sin,cos,PI:pi}=Math
+const {sin,cos,min,PI:pi}=Math
 
 /** Radii of the day window at the dial surface and of the text on the wheel, in mm. */
 export interface DayWindow {inner:number;outer:number;text:number;width:number}
 const HALF=.44,DEEP=.32,SLANT=.36
+/** Room for the longest day, as an angle. */
+const LONGEST=.8
 
-// The static catalogue date is Monday the 28th. The letters follow the arc of the wheel.
+// In the maker's pictures it is Monday the 28th. The letters follow the arc of the wheel.
+const NAMES=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY']
 const wheelCache=new Map<string,T.MeshStandardMaterial>()
 const WHEEL={width:12,height:4.5,px:110}
 function getWheel({text,width}:DayWindow){
  const key=`${text},${width}`
  let wheel=wheelCache.get(key)
  if(!wheel){
-  wheel=sharedStd({map:canvasTex(WHEEL.width*WHEEL.px,WHEEL.height*WHEEL.px,c=>{
+  wheel=sharedStd({map:calendarTex(WHEEL.width*WHEEL.px,WHEEL.height*WHEEL.px,{weekday:1},(c,roll)=>{
    c.fillStyle='#f4f4f3';c.fillRect(0,0,c.canvas.width,c.canvas.height)
    c.scale(WHEEL.px,WHEEL.px);c.translate(WHEEL.width/2,WHEEL.height/2+text)
    c.fillStyle='#121114'
-   const step=width/5.75/text
-   for(const [i,ch] of [...'MONDAY'].entries()){
-    c.save();c.rotate((i-2.5)*step)
-    inscription(c,ch,-text,ch==='M'?1.24:1.06,.86,15)
-    c.restore()
-   }
+   roll('weekday',[-WHEEL.width/2,-text-WHEEL.height/2,WHEEL.width,WHEEL.height],value=>{
+    const name=NAMES[value],step=min(width/5.75,LONGEST*text/(name.length-.2))/text,narrow=step*text*5.75/width
+    for(const [i,ch] of [...name].entries()){
+     c.save();c.rotate((i-(name.length-1)/2)*step)
+     inscription(c,ch,-text,('MW'.includes(ch)?1.24:ch==='I'?.16:1.06)*narrow,.86,15)
+     c.restore()
+    }
+   // The wheel turns about the pinion, and the next day comes from the left.
+   },share=>c.rotate(share*2.1*HALF))
   }),metalness:0,roughness:.8,side:T.DoubleSide})
   wheelCache.set(key,wheel)
  }

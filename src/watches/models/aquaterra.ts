@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {figures,windowTex} from '../calendar.ts'
 import {buildBracelet} from '../bracelet.ts'
 import {buildLugs,traced} from '../case.ts'
 import {base,engraving,foldTwice} from '../clasp.ts'
@@ -54,7 +55,11 @@ const finish=once(()=>({
   seamaster(c,.15)
   c.fill(new Path2D(CERT),'evenodd')
   c.fillStyle='#000';c.fillRect(-1.31,10.34,2.62,3.03)
-  c.fillStyle='#fff';c.fill(new Path2D(DATE),'evenodd')
+ })}),
+ date:sharedStd({roughness:.39,metalness:.22,envMapIntensity:.38,map:windowTex(2.62,3.03,{date:8},(c,roll)=>{
+  c.fillStyle='#000';c.fillRect(-2,-2,4,4)
+  c.translate(0,-11.855);c.fillStyle=c.strokeStyle='#fff'
+  roll('date',[-1.31,10.34,2.62,3.03],(value,posed)=>posed?c.fill(new Path2D(DATE),'evenodd'):figures(c,value,{x:.05,y:11.94,height:2.2,pen:.32,one:1.25,two:2,gap:.2}),'left')
  })}),
  logo:sharedStd({metalness:.65,roughness:.22,transparent:true,map:canvasTex(768,512,c=>{
   c.translate(384,1024);c.scale(112,112);c.fillStyle='#fff';c.fill(new Path2D(LOGO),'evenodd')
@@ -73,6 +78,7 @@ function ridge(p:T.Object3D,start:number,end:number,a:number,b:number,h:number){
 function dial(root:T.Object3D){
  const p=groupAt(root,0,0,dialZ)
  put(p,new T.CircleGeometry(face,192),finish().dial)
+ put(p,new T.PlaneGeometry(2.62,3.03),finish().date,0,-11.855,.006).castShadow=false
  put(p,new T.PlaneGeometry(768/112,512/112),finish().logo,0,768/112,.15).castShadow=false
  for(let i=0;i<12;i++){
   if(i===6)continue

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {WEEKDAYS,calendarTex,figures} from '../calendar.ts'
 import {buildPlates} from '../bracelet.ts'
 import {traced} from '../case.ts'
 import {engraving,fold} from '../clasp.ts'
@@ -119,13 +120,15 @@ const dialFinish=once(()=>sharedStd({roughness:.58,envMapIntensity:.44,map:canva
   c.restore()
  }
 })}))
-const calendar=once(()=>sharedStd({roughness:.6,envMapIntensity:.47,map:canvasTex(800,272,c=>{
+const calendar=once(()=>sharedStd({roughness:.6,envMapIntensity:.47,map:calendarTex(800,272,{weekday:3,date:14},(c,roll)=>{
  c.scale(100,100);c.translate(-3,1.36)
  c.fillStyle='#ededeb';c.fillRect(3,-1.36,8,2.72)
  c.fillStyle='#0e1932';c.fillRect(3.22,-1.13,7.56,2.26)
  c.fillStyle='#e9e9e6';c.fillRect(3.46,-.91,4.17,1.82);c.fillRect(8.07,-.91,2.46,1.82)
- c.fillStyle='#090b10';inscription(c,'WED',0,3.8,1.12,16,5.54)
- c.fill(new Path2D(DATE),'evenodd')
+ c.fillStyle=c.strokeStyle='#090b10'
+ // FRI is shorter, with letters as wide as the others.
+ roll('weekday',[3.46,-.91,4.17,1.82],value=>inscription(c,WEEKDAYS[value],0,value===5?2.92:3.8,1.12,16,5.54))
+ roll('date',[8.07,-.91,2.46,1.82],(value,posed)=>posed?c.fill(new Path2D(DATE),'evenodd'):figures(c,value,{x:9.33,y:-.015,height:1.31,pen:.18,one:1.1,two:2.1}))
 })}))
 function dial(root:T.Group){
  const p=groupAt(root,0,0,7.31)

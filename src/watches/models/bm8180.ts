@@ -1,11 +1,12 @@
 import * as T from 'three'
+import {WEEKDAYS,windowTex} from '../calendar.ts'
 import {buildLugs,squareGuard,traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import {serifs} from '../dial-print.ts'
 import {coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,sharedStd,once} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {buildStrap} from '../strap.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
@@ -64,6 +65,27 @@ function drawHours(c:CanvasRenderingContext2D){
   c.stroke(p)
  }
 }
+
+/** White weekday and date wheels in one window, with the bar between them. */
+const wheels=once(()=>sharedStd({roughness:.86,metalness:0,envMapIntensity:.14,map:windowTex(7.67,2.57,{weekday:1,date:7},(c,roll)=>{
+ const w=7.35,h=2.25,bar=1.02
+ c.fillStyle='#101113';c.fillRect(-4,-2,8,4)
+ c.fillStyle='#f3f2ec';c.beginPath();c.roundRect(-w/2,-h/2,w,h,.26);c.fill()
+ c.fillStyle='#3c3e42';c.fillRect(bar,-h/2,.13,h)
+ c.textAlign='center';c.textBaseline='alphabetic'
+ const centered=(text:string,x:number,wide:number)=>{
+  const m=c.measureText(text)
+  c.translate(x,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);c.scale(wide,1)
+  c.fillText(text,0,0)
+ }
+ c.font='600 1.98px Arial, Helvetica, sans-serif'
+ roll('weekday',[-w/2,-h/2,bar+w/2,h],value=>{
+  c.fillStyle=['#c4242c','#111214','#111214','#111214','#111214','#111214','#1f5aa8'][value]
+  centered(WEEKDAYS[value],-1.36,.92)
+ })
+ c.fillStyle='#111214';c.font='700 1.95px Arial, Helvetica, sans-serif'
+ roll('date',[bar+.13,-h/2,w/2-bar-.13,h],value=>centered(String(value),2.4,value>9?1.02:1.42))
+})}))
 
 /** Small inward-pointing triangle at hours 1..11: outer base r=12.95, inner tip r=12.02. */
 const SMALL_TRI={base:12.95,tip:12.02,halfW:.62}
@@ -136,30 +158,6 @@ function materials(){
   const dx=6.92,dy=0,dw=7.55,dh=2.45
   c.fillStyle='#101113'
   c.beginPath();c.roundRect(dx-dw/2-.06,dy-dh/2-.06,dw+.12,dh+.12,.36);c.fill()
-  c.fillStyle='#f3f2ec'
-  c.beginPath();c.roundRect(dx-dw/2+.10,dy-dh/2+.10,dw-.20,dh-.20,.26);c.fill()
-  c.fillStyle='#3c3e42'
-  c.fillRect(dx+1.02,dy-dh/2+.10,.13,dh-.20)
-  c.fillStyle='#111214'
-  const centerText=(text:string)=>{
-   const m=c.measureText(text)
-   const yOff=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2
-   c.fillText(text,0,yOff)
-  }
-  c.save()
-  c.translate(dx-1.36,dy)
-  c.scale(.92,1)
-  c.font='600 1.98px Arial, Helvetica, sans-serif'
-  c.textAlign='center';c.textBaseline='alphabetic'
-  centerText('MON')
-  c.restore()
-  c.save()
-  c.translate(dx+2.40,dy)
-  c.scale(1.42,1)
-  c.font='700 1.95px Arial, Helvetica, sans-serif'
-  c.textAlign='center';c.textBaseline='alphabetic'
-  centerText('7')
-  c.restore()
  })
 
  // Caseback engraving overlay (Citizen globe & text) directly on the brushed steel caseback.
@@ -339,6 +337,7 @@ function dialwork(root:T.Object3D){
   ],MAT.lumeGreen,.02,.04,.008)
  }
 
+ put(dial,new T.PlaneGeometry(7.67,2.57),wheels(),6.92,0,.006).castShadow=false
  // 3D metallic silver rounded-rectangle surround around the day-date window at 3 o'clock.
  const dd=groupAt(dial,6.92,0,0)
  const ow=7.92,oh=2.82,iw=7.48,ih=2.38,rOut=.46,rIn=.28

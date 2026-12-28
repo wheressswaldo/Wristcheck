@@ -11,9 +11,9 @@ const POSED=(10*60+10)*60,FIRST=37
 /** The day that screens show at ten past ten, a Sunday as in Casio's photos. */
 const POSED_DAY=new Date(2024,5,30)
 /** What a digital watch reads. */
-export interface Reading {/** From 0 to 23. */hours:number;minutes:number;seconds:number;day:Date}
+export interface Reading {/** From 0 to 23. */hours:number;minutes:number;seconds:number;day:Date;/** How far date and weekday wheels are on their way from the maker's picture, 0, to `today`, 1. */turn:number;today:Date}
 /** What it reads at first, for thumbnails and photos. */
-export const POSED_READING:Reading={hours:10,minutes:10,seconds:FIRST,day:POSED_DAY}
+export const POSED_READING:Reading={hours:10,minutes:10,seconds:FIRST,day:POSED_DAY,turn:0,today:POSED_DAY}
 const mod=(a:number,b:number)=>((a%b)+b)%b
 /** The same place on a circle of `b`, from -b/2 to b/2. */
 const nearest=(a:number,b:number)=>mod(a+b/2,b)-b/2
@@ -95,11 +95,11 @@ export class Clock {
 
  /** What a screen reads. Between the two times the digits run through the minutes, as when a button is held to set them. */
  reading(now:number):Reading{
-  const share=this.share(now),posed=this.posed(now),day=share<.5?POSED_DAY:new Date(this.read()+this.offset)
+  const share=this.share(now),posed=this.posed(now),date=new Date(this.read()+this.offset),day=share<.5?POSED_DAY:date
   if(!share)return {...POSED_READING,seconds:Math.floor(mod(posed,60))}
   const today=this.today(),seconds=Math.floor(share===1?mod(today,60):mod(posed+share*this.lag,60))
   // The digits take the short way round, as the hands do. Morning turns into afternoon halfway.
   const time=share===1?today:mod(POSED+share*(today-POSED-this.halfDays*HALF_DAY)+(share<.5?0:this.halfDays*HALF_DAY),DAY)
-  return {hours:Math.floor(time/3600),minutes:Math.floor(time/60)%60,seconds,day}
+  return {hours:Math.floor(time/3600),minutes:Math.floor(time/60)%60,seconds,day,turn:share,today:date}
  }
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {windowTex} from '../calendar.ts'
 import {buildBracelet} from '../bracelet.ts'
 import {buildLugs,traced} from '../case.ts'
 import {base,engraving,foldTwice} from '../clasp.ts'
@@ -6,7 +7,7 @@ import type {ClaspStyle} from '../clasp.ts'
 import {box,coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,sharedStd,once} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models} from '../index.ts'
@@ -227,9 +228,6 @@ function materials(){
   c.fillRect(-1.34,-1.06,2.68,2.12)
   c.strokeStyle='#2f3237';c.lineWidth=.08
   c.strokeRect(-1.38,-1.10,2.76,2.20)
-  c.fillStyle='#f4f6f8'
-  c.font='400 1.62px "Helvetica Neue", Arial, sans-serif'
-  c.fillText('18',0,.08)
   c.restore()
  })
 
@@ -582,6 +580,14 @@ function casework(root:T.Object3D){
 
 const sym=(pts:Pair[]):Pair[]=>[...pts,...[...pts].reverse().map(([x,y]):Pair=>[-x,y])]
 
+/** The date wheel in the angled window. */
+const dateWheel=once(()=>sharedStd({roughness:.84,metalness:.03,envMapIntensity:.18,map:windowTex(2.6,2.04,{date:18},(c,roll)=>{
+ c.fillStyle='#08090b';c.fillRect(-2,-2,4,4)
+ c.fillStyle='#f4f6f8';c.textAlign='center';c.textBaseline='middle'
+ c.font='400 1.62px "Helvetica Neue", Arial, sans-serif'
+ roll('date',[-1.3,-1.02,2.6,2.04],value=>c.fillText(String(value),0,.08))
+})}))
+
 function dialwork(root:T.Object3D){
  const {dial:dialMat,tachy:tachyMat}=materials()
  const p=groupAt(root,0,0,DIAL_Z)
@@ -640,6 +646,7 @@ function dialwork(root:T.Object3D){
  const dOut=new T.Shape([new T.Vector2(-1.46,-1.18),new T.Vector2(1.46,-1.18),new T.Vector2(1.46,1.18),new T.Vector2(-1.46,1.18)])
  const dHole=new T.Path([new T.Vector2(-1.30,-1.02),new T.Vector2(-1.30,1.02),new T.Vector2(1.30,1.02),new T.Vector2(1.30,-1.02)])
  dOut.holes.push(dHole)
+ put(dd,new T.PlaneGeometry(2.6,2.04),dateWheel(),0,0,.006).castShadow=false
  put(dd,new T.ExtrudeGeometry(dOut,{depth:.07,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:2}),dateFrameMat,0,0,.01)
 
  // Three subdial hands (6 o'clock drives running seconds via handAt!).

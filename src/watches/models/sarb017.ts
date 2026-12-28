@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {traced} from '../case.ts'
 import {along,mask} from '../dial-print.ts'
 import {pathRecess} from '../engraving.ts'
@@ -290,12 +291,12 @@ const DATE={x:10.75,ow:3.88,oh:2.74,iw:3.06,ih:1.90,midW:3.38,midH:2.24,deep:.34
 let dateDiscMat:T.Material|undefined,dateWallMat:T.Material|undefined
 function dateMaterials(){
  dateWallMat??=sharedStd({color:0x17321e,roughness:.5,metalness:.06,envMapIntensity:.38,side:T.DoubleSide})
- dateDiscMat??=sharedStd({roughness:.66,metalness:0,envMapIntensity:.22,map:canvasTex(512,384,c=>{
+ dateDiscMat??=sharedStd({roughness:.66,metalness:0,envMapIntensity:.22,map:calendarTex(512,384,{date:6},(c,roll)=>{
   c.fillStyle='#090c0b';c.fillRect(0,0,512,384)
   c.translate(256,192);c.scale(512/3.18,384/2.02)
   // Bold wide white Seiko 6R15 "6" matching Seiko's official cutout.
   c.strokeStyle='#f8faf9';c.lineWidth=.28;c.lineCap='butt';c.lineJoin='round'
-  c.stroke(new Path2D('M.62 -.46C.46 -.58 .26 -.62 .06 -.62C-.38 -.62 -.66 -.32 -.66 .06C-.66 .44 -.34 .64 .08 .64C.52 .64 .74 .46 .74 .22C.74 -.04 .48 -.15 .08 -.15C-.28 -.15 -.58 -.02 -.64 .19'))
+  roll('date',[-1.59,-1.01,3.18,2.02],(value,posed)=>posed?c.stroke(new Path2D('M.62 -.46C.46 -.58 .26 -.62 .06 -.62C-.38 -.62 -.66 -.32 -.66 .06C-.66 .44 -.34 .64 .08 .64C.52 .64 .74 .46 .74 .22C.74 -.04 .48 -.15 .08 -.15C-.28 -.15 -.58 -.02 -.64 .19')):figures(c,value,{x:.02,y:.01,height:1.54,pen:.28,one:1.66,two:2.5,gap:.2}))
  })})
  return {disc:dateDiscMat,wall:dateWallMat}
 }

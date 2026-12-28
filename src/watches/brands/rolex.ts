@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures,type Figures,type Opening} from '../calendar.ts'
 import {signature} from '../dial-print.ts'
 import {grid,groupAt,put,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
@@ -134,12 +135,15 @@ const DATE28='M-1.170 -1.059L-1.401 -0.995L-1.548 -0.918L-1.673 -0.824L-1.853 -0
 let print:T.CanvasTexture|undefined
 /** The 28th, as on the maker's own pictures. */
 function date28(){
- return print??=canvasTex(768,512,c=>{
+ return print??=calendarTex(768,512,{date:28},(c,roll)=>{
   c.fillStyle='#000'
   c.translate(384,256);c.scale(384/2.49,256/1.54*.97);c.translate(-.006,.024)
-  c.fill(new Path2D(DATE28),'evenodd')
+  roll('date',LENS,(value,posed)=>posed?c.fill(new Path2D(DATE28),'evenodd'):figures(c,value,ROLEX))
  })
 }
+/** The opening under the lens, and Rolex's numerals in it, in mm. */
+export const LENS:Opening=[-2.6,-1.7,5.2,3.4]
+export const ROLEX:Figures={x:.01,y:-.035,height:2.08,pen:.28,one:2,two:3.97,gap:.22}
 
 /** What shows of the crystal's seat around the engraved ring. */
 export const gasket=sharedStd({color:0xaab3b9,metalness:.1,roughness:.42,envMapIntensity:.7})

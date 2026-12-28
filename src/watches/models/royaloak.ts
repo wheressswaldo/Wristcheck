@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {royalOakLinks,royalOakStud} from '../bracelet-styles.ts'
 import {traced} from '../case.ts'
 import {inscription,signature} from '../dial-print.ts'
@@ -172,10 +173,16 @@ function dateDisc(d:Dial){
  let disc=discs.get(d)
  if(!disc){
   const v=round(d.tone[1]*.8)
-  disc=sharedStd({map:canvasTex(256,256,c=>{
+  disc=sharedStd({map:calendarTex(256,256,{date:8},(c,roll)=>{
    c.fillStyle=`rgb(${v},${v},${v+2})`; c.fillRect(0,0,256,256)
-   c.fillStyle='#f2f4f6'
-   inscription(c,'8',128,118,198,13,128)
+   c.fillStyle=c.strokeStyle='#f2f4f6'
+   roll('date',[0,0,256,256],(value,posed)=>{
+    if(posed)inscription(c,'8',128,118,198,13,128)
+    else{
+     const [,,[ww,wh]]=d.date,wide=ww/wh
+     c.scale(1/wide,1);figures(c,value,{x:128*wide,y:128,height:222,pen:23,one:140,two:244,gap:26})
+    }
+   })
   }),roughness:.75,metalness:0,envMapIntensity:.25})
   discs.set(d,disc)
  }

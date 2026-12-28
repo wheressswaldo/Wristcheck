@@ -16,7 +16,7 @@ On a phone, the controls sit below the watch:
 | --- | --- | --- |
 | <img src="docs/screenshots/phone-watches.jpg" alt="Choosing a watch on a phone" width="250"> | <img src="docs/screenshots/phone-wrist.jpg" alt="Setting the wrist size on a phone" width="250"> | <img src="docs/screenshots/phone-scenes.jpg" alt="Choosing a scene on a phone" width="250"> |
 
-Watches stand at ten past ten until you switch on Local time. Then they show the time in your time zone. [src/clock.ts](src/clock.ts) turns the hands, and [src/time.ts](src/time.ts) corrects the device's clock by the clock of the server that hosts the site.
+Watches stand at ten past ten until you switch on Local time. Then they show the time in your time zone, and the date and weekday turn to today. [src/clock.ts](src/clock.ts) turns the hands, and [src/time.ts](src/time.ts) corrects the device's clock by the clock of the server that hosts the site.
 
 This independent visual study estimates fit. Dimensions and finishes are approximate. No affiliation with any of the brands.
 

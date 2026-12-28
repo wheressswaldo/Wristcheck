@@ -62,7 +62,11 @@ const BIG_PX=100
  * baselines on scaled mm canvases. Draw any sub-24 px font at 100 px scaled
  * down so WebKit and Chrome render identical crisp typography.
  */
+const guarded=new WeakMap<CanvasRenderingContext2D,()=>void>()
 function guardTinyFonts(ctx:CanvasRenderingContext2D){
+ // A canvas that is painted again keeps its context, and only its state starts over.
+ const again=guarded.get(ctx)
+ if(again){again();return}
  const fontDesc=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font')
  if(!fontDesc?.get||!fontDesc.set)return
  const origSave=ctx.save.bind(ctx)
@@ -72,6 +76,7 @@ function guardTinyFonts(ctx:CanvasRenderingContext2D){
  const origMeasure=ctx.measureText.bind(ctx)
  let scale=1,raw=String(fontDesc.get.call(ctx))
  const stack:[number,string][]=[]
+ guarded.set(ctx,()=>{scale=1;raw=String(fontDesc.get!.call(ctx));stack.length=0})
  Object.defineProperty(ctx,'font',{
   configurable:true,
   get:()=>raw,
@@ -151,6 +156,13 @@ export function canvasTex(w:number,h:number,paint:(c:CanvasRenderingContext2D)=>
  return tex
 }
 
+/** Paint a texture again after something on it changed. A freed one waits until its watch comes back. */
+export function repaint(tex:T.Texture){
+ if(freed.has(tex))return
+ painters.get(tex)!()
+ tex.needsUpdate=true
+}
+
 /** Square dial texture in mm centred on the pinion, matching `CircleGeometry(radius)` UV mapping 1:1. */
 export function dialCanvas(size:number,radius:number,paint:(c:CanvasRenderingContext2D)=>void){
  return canvasTex(size,size,c=>{
@@ -164,7 +176,7 @@ export function dialCanvas(size:number,radius:number,paint:(c:CanvasRenderingCon
 export const needsPaint=(tex?:T.Texture|null)=>!tex||freed.has(tex)
 
 /** The painted textures of a watch. */
-function painted(root:T.Object3D){
+export function painted(root:T.Object3D){
  const found=new Set<T.Texture>()
  root.traverse(o=>{
   if(!(o instanceof T.Mesh))return

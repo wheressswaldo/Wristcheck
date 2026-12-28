@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {calendarTex,figures} from '../calendar.ts'
 import {buildLugs,traced} from '../case.ts'
 import {engraving} from '../clasp.ts'
 import type {Piece} from '../clasp.ts'
@@ -410,11 +411,11 @@ function finishes(){
  bump.colorSpace=T.NoColorSpace
 
  // Date wheel showing Seiko's signature wide bold black 4R35 '6' on crisp satin white.
- const dateTex=canvasTex(512,384,c=>{
+ const dateTex=calendarTex(512,384,{date:6},(c,roll)=>{
   c.fillStyle='#f4f6f8';c.fillRect(0,0,512,384)
   c.translate(256,192);c.scale(148,144)
   c.strokeStyle='#0d0f12';c.lineWidth=.29;c.lineCap='butt'
-  c.stroke(new Path2D('M.84 -.48C.58 -.60 .28 -.65 -.02 -.65C-.64 -.65 -1.00 -.26 -1.00 .18C-1.00 .66 -.56 .88 .04 .88C.70 .88 1.04 .66 1.04 .32C1.04 -.02 .68 -.16 .04 -.16C-.46 -.16 -.90 .04 -.98 .28'))
+  roll('date',[-1.73,-1.34,3.46,2.68],(value,posed)=>posed?c.stroke(new Path2D('M.84 -.48C.58 -.60 .28 -.65 -.02 -.65C-.64 -.65 -1.00 -.26 -1.00 .18C-1.00 .66 -.56 .88 .04 .88C.70 .88 1.04 .66 1.04 .32C1.04 -.02 .68 -.16 .04 -.16C-.46 -.16 -.90 .04 -.98 .28')):figures(c,value,{x:.02,y:.115,height:1.82,pen:.29,one:2.3,two:2.85,gap:.22}))
  })
 
  // Refractive rim gradient visible through the steep outer wall of the box Hardlex crystal.

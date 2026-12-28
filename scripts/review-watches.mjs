@@ -16,6 +16,7 @@ import {WATCHES} from '../src/catalog.ts'
 //                       VIEWS or roll:tilt:span:down:right, in radians and mm. The camera
 //                       stands half a metre away. lens=1 gives the camera of the app,
 //                       bare hides the arm, and head the arm and the band, to see the caseback
+//  --calendar [id …]    the date and weekday of those watches, or of all, as in the photo and on other days
 //  --pair <id> <photo> x=… y=… scale=… [span=20] [down=0] [right=0]
 //                       a straight-on photo beside the model at the same scale. x and y
 //                       are the pinion in photo pixels, scale is pixels per mm
@@ -27,7 +28,7 @@ if((mode==='--watch'||closeUp)&&!entry)throw Error('Expected '+mode+' followed b
 const unknown=ids.filter(id=>!WATCHES.some(w=>w.id===id))
 if(unknown.length)throw Error('Not in the catalogue: '+unknown.join(', '))
 const sheetSize=Number(mode)
-if(!closeUp&&!['--watch','--thumbnails','--check'].includes(mode)&&!(sheetSize>=13&&sheetSize<=22))throw Error('Expected a wrist size from 13 to 22 cm')
+if(!closeUp&&!['--watch','--thumbnails','--check','--calendar'].includes(mode)&&!(sheetSize>=13&&sheetSize<=22))throw Error('Expected a wrist size from 13 to 22 cm')
 
 // Name, roll, tilt, visible height in mm and how far to move the view down.
 const FRONT=['Front',0,0,64],ANGLE=['Angle',-.64,.42,64],PROFILE=['Profile',.08,-1.28,64]
@@ -75,9 +76,26 @@ function install({lens,bare,head}){
   if(band)band.visible=!hideBand
   viewer.renderer.setPixelRatio(1)
   viewer.renderer.setSize(px,px,false)
+  viewer.turnWheels({turn:opts.day?opts.turn??1:0,today:new Date(2026,10,opts.day??1)})
   viewer.draw(true)
   if(viewer.renderer.getContext().isContextLost())throw Error('Lost WebGL context for '+id)
   return canvas
+ }
+ /** Middle of the date and weekday wheels in the watch's own mm, and how wide a picture shows them. */
+ window.wheels=async id=>{
+  const {hasWheels}=await import('/src/watches/calendar.ts')
+  await show(id,17);shown=id+17
+  const watch=viewer.watchModel,places=[]
+  watch.updateMatrixWorld(true)
+  const back=watch.matrixWorld.clone().invert()
+  watch.traverse(o=>{
+   const map=o.material?.map??o.material?.uniforms?.print?.value
+   if(!map||!hasWheels(map))return
+   o.geometry.computeBoundingBox()
+   const box=o.geometry.boundingBox.clone().applyMatrix4(back.clone().multiply(o.matrixWorld))
+   places.push([(box.min.x+box.max.x)/2,(box.min.y+box.max.y)/2,Math.max(5,(box.max.x-box.min.x)*1.15)])
+  })
+  return places
  }
  window.sheet=async(cells,columns,px)=>{
   const sheet=document.createElement('canvas'),row=px+24
@@ -201,7 +219,7 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(server.resolvedUrls.local[0])
  await page.waitForFunction(()=>window.wristcheck)
- await page.evaluate(install,{lens:closeUp?option('lens',0):1,bare:rest.includes('bare'),head:rest.includes('head')})
+ await page.evaluate(install,{lens:closeUp||mode==='--calendar'?option('lens',0):1,bare:rest.includes('bare'),head:rest.includes('head')})
  const initScene=option('scene',0)
  await page.evaluate(async i=>{window._defaultScene=i;window._scene=i;if(i)await window.wristcheck.viewer.setScene(i)},initScene)
  const check=({id,beatRate})=>page.evaluate(a=>window.check(...a),[id,beatRate!==null])
@@ -252,6 +270,13 @@ try{
    {id,cm:22,view:PACK[5],label:'Clasp / 22 cm',opts:{scene:0}}
   ]
   save(`reviews.local/sheet-${id}-views.png`,await sheet(cells,4,option('px',600)))
+ }else if(mode==='--calendar'){
+  // Every digit and every weekday, and one picture on the way. November 2026 starts on a Sunday.
+  const days=[[],[1],[4],[7],[12],[16],[23],[27],[30],[20,.13]],cells=[]
+  for(const {id} of WATCHES)if(!ids.length||ids.includes(id))for(const [x,y,span] of await page.evaluate(id=>window.wheels(id),id))
+   for(const [day,turn] of days)cells.push({id,cm:17,view:['date',0,0,span,-y,x],label:day?turn?'turning':'day '+day:id,opts:{scene:0,bare:true,day,turn}})
+  mkdirSync('reviews.local',{recursive:true})
+  for(let i=0;i<cells.length;i+=130)save(`reviews.local/calendar-${i/130+1}.png`,await sheet(cells.slice(i,i+130),days.length,200))
  }else if(mode==='--look'){
   const cm=option('cm',17),span=option('span',50)
   const views=rest.slice(1).filter(a=>VIEWS[a]||a.includes(':')).map(name=>{
