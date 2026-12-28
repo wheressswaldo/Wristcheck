@@ -143,6 +143,8 @@ interface PlateSpec {
  /** Length of the first link, when it differs. */
  first?:number
  pitch:number
+ /** Fewest plates after the first, six unless the links are long. */
+ least?:number
  thick:number
  width:number
  claspWidth:number
@@ -166,7 +168,7 @@ export function buildPlates(parent:T.Object3D,spec:PlateSpec){
  const links=new Links()
  const {path,thick,pitch:ideal,first=ideal}=spec
  const usable=path.length-spec.clasp.half
- const count=max(6,round((usable-first)/ideal)),pitch=(usable-first)/count
+ const count=max(spec.least??6,round((usable-first)/ideal)),pitch=(usable-first)/count
  const share=(s:number)=>spec.evenTaper?1-max(0,1-s/spec.evenTaper)**1.3:smoothstep(s,0,spec.taperLength??52)
  const width=(s:number)=>lerp(spec.width,spec.claspWidth,share(s))
  for(let index=0;index<=count;index++){

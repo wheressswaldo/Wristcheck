@@ -136,5 +136,23 @@ export const cartier: WatchEntry[] = [
   variant: 'Large',
   pinionHeight: 8.95,
   beatRate: 28800
+ },
+ {
+  id: 'cartier-ballon-bleu-36',
+  model: 'cartier/ballon-bleu',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Ballon Bleu de Cartier 36 mm',
+  label: 'Ballon Bleu · 36 mm',
+  title: 'Cartier Ballon Bleu',
+  caption: 'Ballon Bleu 36',
+  price: 7500,
+  reference: 'WSBB0048',
+  size: '36 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [36.6, 38.3, 12.1],
+  pinionHeight: 8.99,
+  beatRate: 28800
  }
 ]

@@ -1,0 +1,35 @@
+{
+ "reference": "WSBB0048, Ballon Bleu de Cartier 36 mm, steel, automatic, case 3489",
+ "size": {
+  "width": 36.6,
+  "length": 38.3,
+  "height": 12.1
+ },
+ "band": [
+  17.85,
+  17.85
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.watchadvice.com.au/?p=65629"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0015/2335/1646/products/WSBB0048.jpg?v=1669839475",
+  "face": 13.8,
+  "x": 929.9,
+  "y": 759.9,
+  "scale": 21.882
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "x 17",
+   "why": "The open well around the crown goes right through the watch, so skin shows beside the blue stone, as in Cartier's photos.",
+   "upTo": 9
+  }
+ ]
+}
