@@ -62,10 +62,14 @@ def seat(p, raised=True):
         z = z + PchipInterpolator(RX, RAISE)(np.clip(x, RX[0], RX[-1]))
     y *= f
     if raised and FEMALE:
-        # Leave the measured band seat intact. Narrow the wrist before the
-        # palm flares and reduce palm depth. Joint heads follow the same fit.
+        # Carry the wrist edges into the palm. The thumb flares sooner than
+        # the little-finger edge, so ease the two sides out independently.
         y *= PchipInterpolator([12, 32, 48, 94, 150], [1, .98, .91, .88, .93])(np.clip(x, 12, 150))
-        z *= 1 - .15 * ss(x, 12, 57) + .05 * ss(x, 105, 155)
+        side = ss(y, -24, 20)
+        outer = 5.2 * ss(x, 12, 55) * (1 - ss(x, 55, 106))
+        thumb = 2.7 * ss(x, 12, 33) * (1 - ss(x, 33, 60))
+        y += side * outer - (1 - side) * thumb
+        z *= 1 - .15 * ss(x, 34, 76) + .05 * ss(x, 105, 155)
         # Keep finger length in proportion to the narrower palm.
         x = x - .055 * np.maximum(x - 105, 0)
     return np.stack([x, y, z], 1)

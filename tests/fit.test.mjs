@@ -158,12 +158,18 @@ test('both hands follow wrist size without pinching the palm or stretching the w
 
 test('the female wrist tapers gradually beyond the bracelet',async()=>{
  const {geometry}=await armSkin(),p=geometry.attributes.position
- const width=x=>{
+ const edges=x=>{
   const ys=[]
   for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-x)<1.75)ys.push(p.getY(i))
-  return Math.max(...ys)-Math.min(...ys)
+  return {thumb:Math.min(...ys),outer:Math.max(...ys)}
  }
+ const width=x=>edges(x).outer-edges(x).thumb
  assert.ok(Math.abs(width(0)-59)<.1)
+ // Total width alone hides a hollow on one side as the thumb fans out.
+ for(let x=12;x<=60;x+=4){
+  const {thumb,outer}=edges(x)
+  assert.ok(outer>26.5 && thumb< -28.5,`inward pinch at ${x} mm`)
+ }
  // The old shoulder lost nearly 3 mm of width in one 3 mm slice.
  for(let x=12;x<=30;x+=3)assert.ok(Math.abs(width(x)-width(x-3))<1.5,`wrist step at ${x} mm`)
 })
