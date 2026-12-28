@@ -24,6 +24,8 @@ const span=(t:number,from:number,to:number)=>smootherstep(t,from,to)
 const CATCH=.52,SQUEEZED=.18
 /** Where the end of a finger meets what it holds, from the pad to the nail. */
 const SQUEEZE=.45
+/** How freely the hand turns to lay both pads flat on the buttons of a butterfly clasp. Flanks are held as they come. */
+const SQUARE=.9
 /** Seconds to draw the tail of a deployant strap out of its keepers, and to move on to the buckle. */
 const UNTUCK=.85,REGRIP=.4
 /** Extra seconds to peel off a strap that sticks to itself. */
@@ -305,7 +307,7 @@ export class Wearing {
  private partedTurn=0
  private late:Late|null=null
  /** What the fingertips have firm hold of now, in the space that holds the watch. */
- touching:{finger:FingerName;point:T.Vector3}[]=[]
+ touching:{finger:FingerName;point:T.Vector3;normal:T.Vector3}[]=[]
  private towed=towed()
 
  constructor(viewer:Viewer,watch:T.Object3D,hand:PosableHand,other:OtherHand){
@@ -335,7 +337,7 @@ export class Wearing {
    palm.add(contacts.reduce((sum,c)=>sum.addScaledVector(c.point,1/contacts.length),V(0,0,0)))
    return clear(contacts,hand.reach(contacts,{...seat(hand,forward,back,palm),bends},{loose,stay:.7}),freedom)
   }
-  const pinch=(contacts:Contact[],bends=PINCH,freedom=FREE)=>grip(contacts,bends,undefined,undefined,undefined,freedom,.3)
+  const pinch=(contacts:Contact[],bends=PINCH,freedom=FREE,loose=.3)=>grip(contacts,bends,undefined,undefined,undefined,freedom,loose)
   const [index,thumb]=[60,-120].map(degrees=>rim(rig.case[0].outline,degrees*pi/180)),z=start.z+1.2
   const contacts:Contact[]=[
    {finger:'thumb',point:V(thumb.point.x,thumb.point.y,z),normal:V(thumb.normal.x,thumb.normal.y,.1).normalize()},
@@ -347,7 +349,7 @@ export class Wearing {
   else{
    // The cover only shows its edges once the catch is up.
    rig.update(this.clasp(from,false),still)
-   this.second=pinch(this.cover,PINCH,this.strap?PINCHING:FREE)
+   this.second=pinch(this.cover,PINCH,this.strap?PINCHING:FREE,rig.plated?SQUARE:.3)
    this.lip=middle(rig.hold)
    rig.update(this.clasp(0,false),still)
    // The hand hardly moves between the catch and the cover. The thumb does the first, and then takes the cover with the index finger.
@@ -632,7 +634,7 @@ export class Wearing {
    press(()=>this.cover,(rig.latched?span(t,b-.15,b):closing)*leaving)
   }
   press(()=>this.hold.contacts.map(c=>({...c,point:c.point.clone()})),span(t,score.take[1]-.25,score.take[1]))
-  this.touching=grips.filter(g=>g.amount>.99).map(({contact:{finger,point}})=>({finger,point}))
+  this.touching=grips.filter(g=>g.amount>.99).map(({contact:{finger,point,normal}})=>({finger,point,normal}))
   // Ease into corrections from the fingertip solver without delaying the reach.
   const pinchingTail=tail?(buckle?1-over:1-releaseFree):0
   const freedom=pinchingTail>0?{...FREE,turn:lerp(1,PINCHING.turn,pinchingTail),spare:lerp(1,PINCHING.spare,pinchingTail)}:FREE

@@ -14,12 +14,18 @@ export const HIGH=55
 export const UP=.1
 /** How far the skin of a fingertip may be from the place it holds, in mm, and the least share of the work on the clasp during which thumb and index finger both hold something. */
 export const LOOSE=1.5,HELD=.6
+/** How far a part of the clasp may come away from the link that it hangs on, in mm. */
+export const APART=1.5
+/** How far the middle of a fingertip may be from the middle of the button of a butterfly clasp, along the band, in mm. Further off, only its edge touches. */
+export const BESIDE=5.5
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(sunk<=0))return `The safety catch opens ${sunk.toFixed(0)} mm into the wrist instead of away from it`
  if(!(gap<=LOOSE))return `A fingertip is ${gap.toFixed(1)} mm away from what it should hold`
+ if(!(apart<=APART))return `The clasp comes ${apart.toFixed(1)} mm away from the link that it hangs on`
+ if(!(beside<=BESIDE))return `A fingertip lies ${beside.toFixed(1)} mm beside the button that it should press`
  if(!(held>=HELD))return `Thumb and index finger hold the clasp only ${Math.round(held*100)}% of the time that they work on it`
  if(!(through<=0))return `Skin breaks through the face by ${through.toFixed(1)} mm during the slide`
  if(!(twist<=TWITCH))return `The case changes its turn rate by ${twist.toFixed(0)}°/s in one frame`
@@ -33,7 +39,7 @@ export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,thro
  if(!(rise<=MOST))return `The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`
 }
 
-/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. `gap` is how far a fingertip is from what it holds in mm, and `held` the share of the work on the clasp during which both fingers hold something. A `female` hand can wear it. Steps the clock itself and draws nothing. */
+/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. `gap` is how far a fingertip is from what it holds in mm, and `apart` is how far in mm a part of a butterfly clasp comes away from the link that it hangs on, `beside` how far a fingertip is from the middle of its button, and `held` the share of the work on the clasp during which both fingers hold something. A `female` hand can wear it. Steps the clock itself and draws nothing. */
 export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  const {viewer}=window.wristcheck,frame=1000/fps,real=performance.now
  const load=path=>import(path),[{buildWatch},{radii},{WATCHES},swap,arms]=await Promise.all(['watches/index','fit','catalog','swap','arm/index'].map(f=>load(`/src/${f}.ts`)))
@@ -47,7 +53,7 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,look)
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0}
  const grip={frames:0,held:0}
  // From a point in the room to the drawn skin of a fingertip.
  const tips=new Map(),skin=viewer.mount.position.clone(),from=(arm,finger,point)=>{
@@ -61,6 +67,51 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
   }
   return Math.min(...tips.get(finger).map(i=>mesh.applyBoneTransform(i,skin.fromBufferAttribute(position,i)).applyMatrix4(mesh.matrixWorld).distanceTo(point)))
  }
+ // Where a part of the clasp meets the last link of its own half, on both sides of the band: two points that belong together.
+ const spare=viewer.mount.position.clone(),place=(mesh,i)=>{
+  const p=spare.clone().fromBufferAttribute(mesh.geometry.attributes.position,i)
+  return (mesh.isSkinnedMesh?mesh.applyBoneTransform(i,p):p).applyMatrix4(mesh.matrixWorld)
+ }
+ const meshes=rig=>{
+  const out=[]
+  rig.watch.traverse(o=>{if(o.isMesh)out.push(o)})
+  return out
+ }
+ const seams=rig=>rig.halves.flatMap(half=>{
+  const points=(roots,use=()=>true)=>{
+   const out=[]
+   for(const root of roots)root.traverse(mesh=>{
+    const {position}=mesh.geometry?.attributes??{}
+    for(let i=0;i<(position?.count??0);i++)if(use(mesh,i))out.push({mesh,i,at:place(mesh,i)})
+   })
+   return out
+  }
+  const station=(mesh,i)=>mesh.geometry.attributes.station?.getX(i)??-1,all=points([half.group]),end=Math.max(...all.map(({mesh,i})=>station(mesh,i)))
+  const links=all.filter(({mesh,i})=>station(mesh,i)>end-.5),parts=points(rig.rides.filter(r=>r.half===half&&/^clasp-(cover|link|lock)$/.test(r.piece.name)).map(r=>r.piece))
+  if(!parts.length)return []
+  const own=p=>rig.watch.worldToLocal(p.clone()).x
+  return [-1,1].flatMap(side=>{
+   let best=null
+   const near=parts.filter(({at})=>own(at)*side>1)
+   for(const a of links)if(own(a.at)*side>1)for(const b of near){
+    const far=a.at.distanceTo(b.at)
+    if(!best||far<best.far)best={a,b,far}
+   }
+   if(!best||best.far>=1)return []
+   // The next watch is built the same way, so its meshes come in the same order.
+   const order=meshes(rig),{a,b,far}=best,[ka,kb]=[order.indexOf(a.mesh),order.indexOf(b.mesh)]
+   return [now=>place(meshes(now)[ka],a.i).distanceTo(place(meshes(now)[kb],b.i))-far]
+  })
+ })
+ // How far the middle of a fingertip is from the middle of its button, along the band.
+ const beside=(rig,arm,finger)=>{
+  const mesh=arm.getObjectByProperty('isSkinnedMesh',true),list=tips.get(finger),button=rig.pushers.find(p=>p.side===(finger==='index'?1:-1)).mesh
+  const mean=spare.clone().set(0,0,0)
+  for(const i of list)mean.add(place(mesh,i))
+  const own=p=>button.parent.worldToLocal(p)
+  return Math.abs(own(mean.divideScalar(list.length)).y-own(button.getWorldPosition(spare.clone())).y)
+ }
+ let joints=null
  let now=performance.now(),before=null,at=null,over=false,rotation=null,turn=null
  performance.now=()=>now
  void done.then(()=>{over=true})
@@ -79,7 +130,11 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
     continue
    }
    if(drive.wearing.pace<.5)most.slow+=frame/1000*speed
-   const {rig,score,hand:{arm}}=drive.wearing,tip=arm.joints.get('index-finger-tip')
+   const {rig,score,hand:{arm}}=drive.wearing
+   // The first watch is still closed in the first picture.
+   joints??=rig.kind==='butterfly'?seams(rig):[]
+   for(const far of joints)most.apart=Math.max(most.apart,far(rig))
+   const tip=arm.joints.get('index-finger-tip')
    // Compare successive rotations relative to the arm, including reversals.
    const q=rig.watch.quaternion
    if(rotation){
@@ -108,6 +163,7 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
     grip.frames++
     if(['thumb','index'].every(f=>touching.some(c=>c.finger===f)))grip.held++
     for(const {finger,point} of touching)most.gap=Math.max(most.gap,from(arm,finger,point.clone().applyMatrix4(space)))
+    if(rig.plated)for(const {finger} of touching)most.beside=Math.max(most.beside,beside(rig,arm,finger))
    }
    // An open safety catch stands up from the bracelet on its hinge.
    if(rig.latched&&drive.time>drive.wearing.from&&drive.time<score.take[0]){

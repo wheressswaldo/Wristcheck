@@ -113,6 +113,7 @@ The app shows a hand opening the clasp, taking the watch off and putting the nex
 - Paint textures only with `canvasTex` and seeded random numbers, never `Math.random`. The app frees textures and paints them again.
 - Build the band inside `fitBand`, with the groups, `station` values and clasp names that the guide lists under "Band layout". The animation that changes watches needs them.
 - Look up how the real clasp opens, and record its kind and source in the facts.
+- On a butterfly clasp, use `foldTwice` or `fold` with four pins, and `base` for its buttons. Say in `half` which side each end link belongs to, then look at the open clasp from the side: every link has to hang on its neighbour, and both fingers have to lie on the buttons. See "A butterfly clasp" in the guide.
 - Never mirror a part with a negative scale.
 - Give each watch its own line in the `models` table. `npm test` doesn't find a second one on the same line.
 - When you take a watch out of the catalogue, name its successor in `REPLACED` in `src/catalog.ts`, so that saved choices still open.

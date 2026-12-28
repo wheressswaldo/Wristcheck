@@ -36,6 +36,8 @@ class Half {
  private skeleton:T.Skeleton
  private swapped:[T.Mesh,T.SkinnedMesh][]=[]
  readonly restPoints:T.Vector3[]=[]
+ /** Where the links end. What follows up to `length` is part of the clasp. */
+ readonly links:number
 
  constructor(group:T.Object3D){
   this.group=group
@@ -45,11 +47,13 @@ class Half {
   this.count=Math.ceil(this.length)
   this.step=this.length/this.count
   this.start=path.at(0)
-  let end=this.length
+  let end=this.length,links=0
   for(const mesh of group.children){
    const station=mesh instanceof T.Mesh&&mesh.geometry.attributes.station as T.BufferAttribute|undefined
-   if(station)for(let i=0;i<station.count;i++)end=max(end,station.getX(i))
+   if(station)for(let i=0;i<station.count;i++)links=max(links,station.getX(i))
   }
+  end=max(end,links)
+  this.links=min(links,this.length)
   this.back=path.length>this.length+20&&end>this.length+20
   this.total=Math.ceil(end/this.step-1e-3)
   // The tail lies over the other half, which is this one mirrored.
@@ -235,6 +239,8 @@ const TAIL=30
 interface Tuck {from:number;to:number;slack:number;hold:number}
 /** Distance from the tip of a strap that sticks to itself to the fingers that peel it off. */
 const END=6
+/** How far past the middle of a button on a centre plate a fingertip reaches, in mm. */
+const REACH=3.4
 /** The fastest a link turns against the case, in radians per second. */
 const SWING=14
 
@@ -253,6 +259,8 @@ export class BandRig {
  /** Has a safety catch or a lever to lift before the clasp opens. */
  readonly latched:boolean
  readonly buttons:boolean
+ /** The buttons are those of a butterfly clasp, on its centre plate. */
+ get plated(){return this.kind==='butterfly'&&!!this.base&&this.buttons}
  /** On the clasp, or on the tail of a strap with a plain buckle. */
  readonly grip:Grip
  /** On the tail of a strap. */
@@ -263,6 +271,8 @@ export class BandRig {
  private cover:Ride|undefined
  private lock:Ride|undefined
  private base:Ride|undefined
+ /** The half of a butterfly clasp whose end reaches over the other: 0 for the one at 12 o'clock. */
+ private upper=1
  /** Blades that are part of the model, by the hinge they start from and the one they end at. */
  private wings:{ride:Ride;from:number;to:number}[]=[]
  /** Holds the 12 o'clock blade of a deployant on its plate until it is pulled free. */
@@ -312,6 +322,19 @@ export class BandRig {
   this.latched=!!this.lock
   this.buttons=this.pushers.length>0
   this.base=find('clasp-base')
+  // Which end reaches past the middle, in the space of the watch.
+  watch.updateMatrixWorld(true)
+  const back=watch.matrixWorld.clone().invert(),past=(half:number)=>{
+   let most=0
+   for(const {piece} of this.rides)if(piece!==this.base?.piece&&piece.userData.half===(half?6:12))piece.traverse(o=>{
+    if(!(o instanceof T.Mesh))return
+    o.geometry.computeBoundingBox()
+    const {min:a,max:b}=(o.geometry.boundingBox as T.Box3).clone().applyMatrix4(back.clone().multiply(o.matrixWorld))
+    most=max(most,half?b.y:-a.y)
+   })
+   return most
+  }
+  this.upper=past(0)>past(1)?0:1
   const last=this.pins.length-1
   this.wings=this.rides.filter(r=>r.piece.name==='clasp-blade').map(ride=>ride.half===this.halves[0]?{ride,from:0,to:1}:{ride,from:last,to:last-1})
   this.strands=this.halves.map((half,i)=>this.string(half,i))
@@ -470,6 +493,8 @@ export class BandRig {
    const point=new T.Vector3(),p=new T.Vector3(),box=new T.Box3()
    for(let i=0;i<position.count;i++)box.expandByPoint(p.fromBufferAttribute(position,i).applyMatrix4(rest))
    box.getCenter(point).setX(side>0?box.max.x:box.min.x)
+   // On a centre plate both fingers come in at a slant, the index finger from 6 o'clock and the thumb from 12. Each reaches past the middle, so its pad covers the button.
+   if(this.plated)point.y+=side*min(REACH,(box.max.y-box.min.y)*.45)
    return {move:()=>inside().multiply(back),spot:{point,normal:new T.Vector3(side,0,0)}}
   })
   const buckle=kind==='deployant',lip=this.spot('lip').point,{normal,point}=this.spot('back')
@@ -514,7 +539,8 @@ export class BandRig {
 
  private string(half:Half,i:number):Strand{
   const {drape,cover,leather}=this,strap=this.opens
-  const end=strap?half.total*half.step:i||!cover?half.nearest(this.pins[i?this.pins.length-1:0])-2.5:cover.at
+  const hinge=strap?0:half.nearest(this.pins[i?this.pins.length-1:0])
+  const end=strap?half.total*half.step:i||!cover?this.kind==='butterfly'?min(hinge-2.5,half.links):hinge-2.5:cover.at
   const count=Math.round(end/PITCH),stations=Array.from({length:count+1},(_,k)=>end*k/count)
   const {start,rest,side,restPoints}=half
   const before=drape.add(side*(start.y-cos(rest[0])*PITCH),start.z-sin(rest[0])*PITCH,0,true)
@@ -538,6 +564,8 @@ export class BandRig {
    this.limit(nodes[k-2],nodes[k-1],nodes[k],side,hinge?-.7:-.05,hinge?.7:.55,rest)
   }
   const pieces=angles.map((angle,k):Piece=>({a:nodes[k],b:nodes[k+1],rest:angle,at:[k?(stations[k-1]+stations[k])/2:0]})),tail:Strand['tail']=[]
+  // The end link of a butterfly clasp is as stiff as any other, and hangs on the last one of the bracelet.
+  if(this.kind==='butterfly'&&half.links<hinge-2.5)pieces[pieces.length-1].at=[end,half.length]
   if(this.kind==='deployant'&&i){
    // The strap lies flat in the buckle and turns with it. Behind that its tail hangs from the buckle's bar.
    const out=half.trace(tailShape(half,OUT,true)),bar=stations[stations.length-1],free=half.total*half.step-bar,steps=Math.round(free/8)
@@ -756,6 +784,11 @@ export class BandRig {
    holds:this.kind==='deployant'?[
     {point:this.hinges[last],at:this.swung(last,last-1,clasp.lift,latch?1.9:1.3),firm:clasp.hold},
     ...latch?[{point:held,at:this.swung(0,1,clasp.wing,1.2),firm:clasp.hold*Math.sign(clasp.wing)*.3}]:[]
+   ]:this.plated?[
+    // Thumb and index finger keep the centre plate where it is by its buttons, and springs push both wings up from it.
+    ...[1,2].map(i=>({point:this.hinges[i],at:[this.pins[i].y,this.pins[i].z] as Point,firm:clasp.hold})),
+    {point:held,at:this.swung(0,1,this.wing(clasp.lift,0),WING),firm:clasp.hold*.6},
+    {point:this.hinges[3],at:this.swung(3,2,this.wing(clasp.lift,1),WING),firm:clasp.hold*.6}
    ]:this.hinges.length?[
     {point:held,at:this.raised(clasp.lift),firm:clasp.hold},
     // Springs push the other wing of a butterfly clasp open as well.
@@ -815,6 +848,8 @@ export class BandRig {
   const [dy,dz]=[from.y-y,from.z-z],c=cos(turn),s=sin(turn)
   return [y+c*dy+s*dz,z+c*dz-s*dy]
  }
+ /** How far a wing is up. The one whose end lies over the other goes first, and comes down last. */
+ private wing(lift:number,half:number){return clamp(lift*1.25-(half===this.upper?0:.25),0,1)}
  private sprung(lift:number):Point{
   const pin=this.pins[3]
   return [pin.y-5*lift,pin.z-13*lift]
@@ -901,6 +936,8 @@ export class BandRig {
   this.blades.length=this.knuckles.length=0
  }
 }
+/** How far the wings of a butterfly clasp swing up from the centre plate, in radians. */
+const WING=1.75
 /** Blades are as round as the wrist. */
 const bow=(length:number)=>length*length/300
 const ONE=new T.Vector3(1,1,1)

@@ -251,7 +251,7 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 | Deployant, two folds | `deployant` with `folds: 2` | Draws the tail out of the keepers, squeezes the buttons, lifts the buckle with its blade, then pulls the other blade off the plate | A closed loop, 7 to 8 cm longer |
 | Deployant, one fold | `deployant` with `folds: 1` | The same, but the buckle's blade swings off one long blade | A closed loop, 5 to 6 cm longer |
 | Folding cover on a bracelet | `clasp-cover`, with `clasp-lock` for a safety catch and `pusher` for buttons | Lifts the catch or squeezes the buttons, then lifts the cover | A closed loop |
-| Butterfly on a bracelet | `clasp-base` and four pins | Squeezes the buttons, and both wings spring open | A closed loop |
+| Butterfly on a bracelet | `clasp-base` and four pins | Squeezes the buttons and keeps the centre plate in place by them, and both wings spring open around it | A closed loop |
 | Pin and tuck on a sport strap | `buildTuck` | Draws the tail out through the slot, bends it back, pulls the strap off the pin | The strap opens flat, and the watch is lifted off |
 
 **A NATO strap** is one long band that runs over both spring bars and behind the case, so the watch sits higher:
@@ -263,6 +263,14 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 - The animation needs nothing extra. It takes the band parts for a pin-buckle strap, and what lies behind the case stays with the watch.
 
 **A pin and tuck** is closed by a pin near the end of the 12 o'clock half, which lies inside. The 6 o'clock half lies over it, and its tail goes through a slot to the skin. `TuckSpec` lists what to measure: the pin to the slot, the slot, both ends, the holes and the plate behind the pin. `buildTuck` writes `clasp.userData.tuck`, which tells the animation where the tail enters the slot and how much of it has to come out. A small wrist takes less of the tail. Put `"kind": "tuck"` in the facts.
+
+**A butterfly clasp** has a centre plate on the wrist and a wing at each end of it. Both wings fold inward and carry the last links, which meet in the middle:
+
+- Give the four pins in order: the end of the 12 o'clock wing, both ends of the plate, the end of the 6 o'clock wing. `foldTwice` does this for a plate of 25 mm.
+- Put the buttons on the plate with `base`, not on a link. The fingers hold the plate by them, and the wings swing up around it. Leave `base` out if the real clasp has no buttons. The fingers then pull on the last link.
+- If the end links are clasp pieces of their own (`half` in `ClaspStyle` above 0), make one piece for each side with `space.piece(name, 12)` or `space.piece(name, 6)`. Each hangs on the last link of its own side and moves as one stiff part. Its `half` has to match the real length, or it comes off the bracelet.
+- An end that reaches over the other, like the tongue with the name on the Ingenieur, belongs to one side only. That side opens first and closes last by itself.
+- `tests/swap.mjs` fails when an end link comes more than 1.5 mm away from its neighbour, or when a fingertip lies more than 5.5 mm beside its button. It can't tell whether the opening looks right, so look at it while the watch comes off and while it goes on.
 
 **A deployant on a strap** needs one more field in `buildStrap`:
 
