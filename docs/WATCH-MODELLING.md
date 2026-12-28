@@ -224,7 +224,7 @@ For a band that fastens, the swap animation needs these parts:
 - Groups `band-12` and `band-6`, each with its `BandPath` in `userData.path`. `band-6` is modelled like `band-12` and turned 180° about Z.
 - A `station` attribute on every vertex: millimetres along the path, constant within a link, by row on a strap and 0 on an end link. The builders write it.
 - A group `clasp` whose moving children are named `clasp-cover`, `clasp-lock`, `clasp-link`, `clasp-base`, `clasp-blade` or `buckle-pin`. Each has its origin on its hinge and turns about X. `userData.open` is the open angle, negative for a catch on the 6 o'clock side so that it lifts away from the wrist, and `userData.half` is the side it stays on.
-- Release buttons are meshes named `pusher`, with `userData.side` as -1 or 1. They push in along X.
+- Release buttons are meshes named `pusher`, with `userData.side` as -1 or 1. They push in along X. During a change of watch the thumb and index finger rest on them until the clasp is open, so put them where the real ones are.
 - `clasp.userData.fold` lists the pins of the folding blades from the 12 o'clock side to the 6 o'clock side, in the closed position. Two blades fold under a cover. A clasp that parts in the middle has a centre plate, which also carries `clasp-base`, and a blade at each end. The animation draws the blades.
 - A strap with a pin buckle has no `fold`. Its buckle, pin and keepers sit on the 12 o'clock half and the holes on the 6 o'clock half.
 - A strap with a deployant has a `fold`, and its blades are modelled as `clasp-blade`, because they are seen when it is open. The keepers stay on the 12 o'clock half, but the buckle and its pin have `half` 6: they leave with the strap that is threaded through them.
@@ -267,7 +267,7 @@ deployant:{metal:MAT.steel,matt:metal('steel','frosted'),folds:2,length:39,butto
 - The buckle is still a `Buckle`. If its outline is more than a bent bar, draw it as `frame`, like `malteseFrame` in [deployant.ts](../src/watches/deployant.ts).
 - A long buckle that curves with the wrist and hides its prong under the bar is drawn with `bent` in `Buckle`, and buttons on the blade with `housing`. See `alpinist.ts`, which folds once. `loops` places the leather keepers and `holes.from` the row of holes.
 - Not built yet: a deployant whose tail runs inside the strap, and one that hinges on the 12 o'clock side. Add them to `deployant.ts` when a watch needs them, not as a copy in the file of the watch.
-- Look at the open clasp from the side, then run `ONLY=<id> node tests/swap.mjs`, and again with `CM=14`.
+- Look at the open clasp from the side, then run `ONLY=<id> node tests/swap.mjs`, and again with `CM=14`. It fails when a fingertip is more than 1.5 mm from the button, catch, link or strap end that it should hold. The app finds those places on the model itself: the outer face of a `pusher`, or else the flank of the cover, buckle, last link or strap end.
 
 ---
 

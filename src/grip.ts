@@ -17,15 +17,18 @@ export interface HandPose {position:T.Vector3;quaternion:T.Quaternion;bends:Bend
 /**
  * A fingertip on a surface. The normal points out of the surface, and it all lives
  * in one space. `tip` is how far it touches beyond the pad, up to 1 at the nail.
+ * `along` is where the end of the finger should point, if that matters.
  */
-export interface Contact {finger:FingerName;point:T.Vector3;normal:T.Vector3;tip?:number}
+export interface Contact {finger:FingerName;point:T.Vector3;normal:T.Vector3;tip?:number;along?:T.Vector3}
 
 const LOW:Bend=[-.28,-.15,0,0],HIGH:Bend=[.35,1.48,1.68,1.05]
 const THUMB_LOW:Bend=[-.15,-.15,-.2,-.25],THUMB_HIGH:Bend=[.95,.75,.85,1.05]
 const limits=(f:FingerName)=>f==='thumb'?[THUMB_LOW,THUMB_HIGH]:[LOW,HIGH]
 /** Middle of the finger pad, from the last joint to the tip. */
-const PAD=.62
-const {max,min}=Math,{clamp}=T.MathUtils
+const PAD=.55
+/** Places on the skin that are looked up from the pad to the nail, and how far around the end the last one is, in radians. */
+const TIPS=8,ROUND=1.15
+const {max,min,sqrt}=Math,{clamp}=T.MathUtils
 
 /** How far a wrist bends before the forearm has to follow, in radians: into the palm or back, and to a side, where a wrist gives much less. */
 export const WRIST={bend:.75,side:.35}
@@ -38,8 +41,10 @@ interface Chain {
  after:T.Quaternion[]
  flex:T.Vector3[]
  swing:T.Vector3
- /** Distance from the bone to the skin of the finger pad. */
- pad:number
+ /** The skin from the pad to the nail, with the way out of it, in the open hand. */
+ pad:{point:T.Vector3;normal:T.Vector3}[]
+ /** Where the last part of the finger points in the open hand. */
+ axis:T.Vector3
 }
 
 /** A ball of flesh with the joints that move it: `link` of them along `finger`, or none in the palm. */
@@ -114,18 +119,40 @@ export class PosableHand {
     ? joints[1].clone().sub(joints[0]).cross(this.back.clone().negate()).normalize()
     : this.back.clone()
    this.chains[f]={
-    bones,joints,flex,swing,pad:0,
+    bones,joints,flex,swing,pad:[],axis:new T.Vector3(),
     before:bones.slice(0,3).map(b=>turn(b.parent!).invert()),
     after:bones.slice(0,3).map(turn)
    }
   }
   const links=new Map(FINGERS.flatMap(f=>this.chains[f].bones.slice(0,3).map((b,i)=>[b.name,{finger:f,link:i}] as const)))
   this.bulk=flesh(arm).map(({bone,at,radius}:Ball)=>({...links.get(bone)??{finger:null,link:-1},at,radius}))
-  for(const f of FINGERS){
-   const chain=this.chains[f],{joints,flex}=chain,along=joints[3].clone().sub(joints[2]).normalize(),facing=flex[2].clone().cross(along)
-   const root=joints[2].clone().lerp(joints[3],PAD),off=new T.Vector3()
-   for(const {finger,link,at,radius} of this.bulk)if(finger===f&&link===2&&Math.abs(off.copy(at).sub(root).dot(along))<4)chain.pad=max(chain.pad,off.dot(facing)+radius)
+  const {geometry:{attributes:{position,normal,skinIndex,skinWeight}},skeleton}=arm.getObjectByProperty('isSkinnedMesh',true) as T.SkinnedMesh
+  const heaviest=(i:number)=>[0,1,2,3].reduce((a,b)=>skinWeight.getComponent(i,b)>skinWeight.getComponent(i,a)?b:a)
+  const ends=FINGERS.map(f=>this.chains[f].bones.slice(2) as T.Object3D[]),skin=FINGERS.map(():{at:T.Vector3;out:T.Vector3}[]=>[])
+  for(let i=0;i<position.count;i++){
+   const bone=skeleton.bones[skinIndex.getComponent(i,heaviest(i))],k=ends.findIndex(list=>list.includes(bone))
+   if(k>=0)skin[k].push({at:new T.Vector3().fromBufferAttribute(position,i),out:new T.Vector3().fromBufferAttribute(normal,i)})
   }
+  FINGERS.forEach((f,j)=>{
+   const {joints:[,,from],flex,pad,axis}=this.chains[f],off=new T.Vector3()
+   for(const {at} of skin[j])axis.add(off.copy(at).sub(from).divideScalar(skin[j].length))
+   axis.normalize()
+   const down=flex[2].clone().cross(axis).normalize(),length=skin[j].reduce((most,{at})=>max(most,off.copy(at).sub(from).dot(axis)),0)
+   for(let k=0;k<=TIPS;k++){
+    // The skin in one direction from the middle of the fingertip, averaged over a few points.
+    const tip=k/TIPS,turn=tip*ROUND,way=down.clone().multiplyScalar(Math.cos(turn)).addScaledVector(axis,Math.sin(turn)),root=from.clone().addScaledVector(axis,length*PAD+max(0,length*(1-PAD)-6)*tip)
+    let sum=0,far=0
+    const mean=new T.Vector3()
+    for(const {at,out} of skin[j]){
+     const on=off.copy(at).sub(root).dot(way),aside=sqrt(max(0,off.lengthSq()-on*on))
+     if(on<=0||aside>4||out.dot(way)<.2)continue
+     const w=Math.exp(-aside*aside)
+     sum+=w;far+=w*on;mean.addScaledVector(out,w)
+    }
+    if(!sum)throw Error('A finger without skin: '+f)
+    pad.push({point:root.addScaledVector(way,far/sum),normal:mean.normalize()})
+   }
+  })
  }
  /** Where the joints of a finger are and how far each has turned, in the space of the bones. */
  private bent(finger:FingerName,bend:Bend){
@@ -144,12 +171,12 @@ export class PosableHand {
    return i?q:q.premultiply(new T.Quaternion().setFromAxisAngle(chain.swing,bend[0]))
   })
  }
- /** The pad of a finger and the direction it faces, in the space of the hand. */
+ /** A place on the skin of a fingertip, the way out of it and where the finger points, in the space of the hand. */
  pad(finger:FingerName,bend:Bend,tip=0){
-  const {joints,flex,pad}=this.chains[finger],{turns:[,,q],places}=this.bent(finger,bend)
-  const along=joints[3].clone().sub(joints[2]).normalize(),facing=flex[2].clone().cross(along).applyQuaternion(q)
-  const p=places[2].lerp(places[3],PAD+(1.06-PAD)*tip).addScaledVector(facing,pad*(1-.45*tip))
-  return {point:this.out(p),facing:this.out(facing)}
+  const {joints,pad,axis}=this.chains[finger],{turns:[,,q],places}=this.bent(finger,bend),at=clamp(tip,0,1)*TIPS,i=min(Math.floor(at),TIPS-1)
+  const point=pad[i].point.clone().lerp(pad[i+1].point,at-i).sub(joints[2]).applyQuaternion(q).add(places[2])
+  const facing=pad[i].normal.clone().lerp(pad[i+1].normal,at-i).normalize().applyQuaternion(q)
+  return {point:this.out(point),facing:this.out(facing),along:this.out(axis.clone().applyQuaternion(q))}
  }
  /**
   * Put the hand in place. The forearm comes from the direction of `elbow`, as far
@@ -293,11 +320,12 @@ export class PosableHand {
   }
   const miss=(x:number[])=>{
    const pose=read(x),out:number[]=[]
-   for(const {finger,point,normal,tip} of contacts){
-    const {point:p,facing}=this.pad(finger,pose.bends[finger],tip)
+   for(const {finger,point,normal,tip,along:way} of contacts){
+    const {point:p,facing,along}=this.pad(finger,pose.bends[finger],tip)
     p.applyQuaternion(pose.quaternion).add(pose.position).sub(point)
     facing.applyQuaternion(pose.quaternion).add(normal)
     out.push(p.x,p.y,p.z,facing.x*3,facing.y*3,facing.z*3)
+    if(way)out.push((1-along.applyQuaternion(pose.quaternion).dot(way))*3)
    }
    for(let i=0;i<3;i++)out.push((x[i]-placed[i])*stay,x[i+3]*2/loose)
    used.forEach((f,k)=>{

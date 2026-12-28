@@ -238,6 +238,12 @@ const END=6
 /** The fastest a link turns against the case, in radians per second. */
 const SWING=14
 
+/** A place that a part of the watch carries along: how the part has moved since the band was closed, and the place then. */
+interface Held {move:()=>T.Matrix4;spot:Spot}
+const carried=({move,spot:{point,normal}}:Held):Spot=>{
+ const m=move()
+ return {point:point.clone().applyMatrix4(m),normal:normal.clone().transformDirection(m)}
+}
 /** Two edges for thumb and finger to pinch, in the space of the watch. */
 export interface Grip {width:number;normal:T.Vector3;point:T.Vector3}
 
@@ -365,7 +371,15 @@ export class BandRig {
   }
   for(const {piece} of this.rides)blocks(piece,6)
   for(const {mesh} of this.blades)blocks(mesh,8)
-  if(this.kind!=='coil')this.spots=this.findSpots()
+  if(this.kind!=='coil'){
+   this.spots=this.findSpots()
+   if(this.tailGrip){
+    const {half,at}=this.loose,{normal,width}=this.tailGrip
+    this.end=[-1,1].map(side=>({move:()=>this.tail,spot:this.flank([half.group],half.at(at).point,normal,side,width/2)}))
+   }
+   this.held=this.opens?this.end:this.findHold()
+   if(this.latched)this.beside=this.flank([this.lock!.piece,...this.cover?[this.cover.piece]:[]],this.grip.point,this.grip.normal,1,this.grip.width/2)
+  }
   this.fill()
  }
  /** The outline of the case seen from the side, for the band to knock against. */
@@ -434,6 +448,60 @@ export class BandRig {
    m=ride.piece.matrix.clone().multiply(new T.Matrix4().compose(ride.position,ride.quaternion,ONE).invert())
   }else m=half.carry(half.length)
   return {point:point.clone().applyMatrix4(m),normal:normal.clone().transformDirection(m)}
+ }
+ /**
+  * Where thumb and index finger hold the clasp once it is free to open, now: on its buttons,
+  * or else on the flanks of the cover, the buckle or the last link. The thumb comes first.
+  */
+ get hold(){return this.held.map(carried)}
+ /** Where they hold the tail of a strap now. */
+ get pinched(){return this.end.map(carried)}
+ /** The flank of the closed clasp beside its catch, for the finger that braces it. */
+ get brace(){return carried({move:()=>this.halves[1].carry(this.halves[1].length),spot:this.beside})}
+ private findHold():Held[]{
+  const {cover,kind,watch,halves:[twelve,six]}=this
+  if(this.buttons)return [-1,1].map(side=>{
+   const {mesh}=this.pushers.find(p=>p.side===side)!,inside=()=>{
+    const m=new T.Matrix4()
+    for(let o:T.Object3D=mesh;o!==watch;o=o.parent!){o.updateMatrix();m.premultiply(o.matrix)}
+    return m
+   }
+   const rest=inside(),back=rest.clone().invert(),{position}=(mesh as T.Mesh).geometry.attributes
+   const point=new T.Vector3(),p=new T.Vector3(),box=new T.Box3()
+   for(let i=0;i<position.count;i++)box.expandByPoint(p.fromBufferAttribute(position,i).applyMatrix4(rest))
+   box.getCenter(point).setX(side>0?box.max.x:box.min.x)
+   return {move:()=>inside().multiply(back),spot:{point,normal:new T.Vector3(side,0,0)}}
+  })
+  const buckle=kind==='deployant',lip=this.spot('lip').point,{normal,point}=this.spot('back')
+  const at=buckle?this.grip:{normal,point:lip.lerp(point.addScaledVector(normal,-2.4),.45)}
+  const half=buckle?six:twelve,on=cover?[cover.piece]:[half.group,...this.rides.filter(r=>r.half===half).map(r=>r.piece)]
+  const move=()=>{
+   if(!cover)return half.carry(half.length)
+   cover.piece.updateMatrix()
+   return cover.piece.matrix.clone().multiply(new T.Matrix4().compose(cover.position,cover.quaternion,ONE).invert())
+  }
+  return [-1,1].map(side=>({move,spot:this.flank(on,at.point,at.normal,side,this.grip.width/2)}))
+ }
+ /** The outermost place of some parts on one side of the watch, where a plane across the band cuts them. All as they are when the band is closed. */
+ private flank(parts:T.Object3D[],at:T.Vector3,up:T.Vector3,side:number,width:number):Spot{
+  const inverse=this.watch.matrixWorld.clone().invert(),along=AXIS.clone().cross(up).normalize(),found:[x:number,h:number][]=[]
+  for(const part of parts)part.traverse(o=>{
+   if(!(o instanceof T.Mesh))return
+   const {index,attributes:{position}}=o.geometry as T.BufferGeometry,m=inverse.clone().multiply(o.matrixWorld)
+   if('bindMatrix' in o)m.multiply(o.bindMatrix as T.Matrix4)
+   const points=Array.from({length:position.count},(_,i)=>new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(m).sub(at)),off=points.map(p=>p.dot(along))
+   const corner=(i:number)=>index?index.getX(i):i
+   for(let i=0,n=index?.count??position.count;i<n;i++){
+    const a=corner(i),b=corner(i%3<2?i+1:i-2)
+    if(off[a]*off[b]>0||off[a]===off[b])continue
+    const p=points[a].clone().lerp(points[b],off[a]/(off[a]-off[b])),h=p.dot(up)
+    if(Math.abs(h)<5)found.push([p.x*side,h])
+   }
+  })
+  const far=found.reduce((most,[x])=>max(most,x),0),edge=found.filter(([x])=>x>far-.4)
+  if(far<width*.5)return {point:at.clone().setX(side*width),normal:new T.Vector3(side,0,0)}
+  const h=(edge.reduce((most,[,v])=>max(most,v),-Infinity)+edge.reduce((least,[,v])=>min(least,v),Infinity))/2
+  return {point:at.clone().addScaledVector(up,h).setX(side*far),normal:new T.Vector3(side,0,0)}
  }
  /** Where the band leaves the lugs at 12 o'clock. */
  get start(){return this.halves[0].start}
@@ -730,6 +798,9 @@ export class BandRig {
  readonly band:Plate[]=[]
  /** The first plate of each half, at the lugs. */
  readonly roots:Plate[]=[]
+ private held:Held[]=[]
+ private end:Held[]=[]
+ private beside:Spot={point:new T.Vector3(),normal:new T.Vector3(1,0,0)}
  private spots:{ride:Ride|null;half:Half;spot:Spot}[]=[]
  /** Where the fingers bring the first hinge: up from the wrist and toward 12 o'clock. */
  private raised(lift:number):Point{
