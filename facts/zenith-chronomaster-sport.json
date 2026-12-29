@@ -1,0 +1,54 @@
+{
+ "reference": "03.3100.3600/69.M3100",
+ "size": {
+  "width": 41,
+  "length": 47.2,
+  "height": 13.6
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  20,
+  16
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.exquisitetimepieces.com/products/zenith-chronomaster-sport-03-3100-3600-21-m3100-210009n44195"
+ },
+ "dials": [
+  {
+   "at": [
+    7.0,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    -7.0,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    0,
+    -6.91
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ],
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0278/9723/3501/files/03.3100.3600.69.M3100.png?v=1690037176",
+  "face": 15.2,
+  "x": 959.0,
+  "y": 916.0,
+  "scale": 21.268,
+  "seconds": 219.4
+ }
+}
