@@ -1,0 +1,25 @@
+{
+ "reference": "4520V/210A-B128",
+ "size": {
+  "width": 41,
+  "length": 47.8,
+  "height": 10.69
+ },
+ "estimated": [
+  "length"
+ ],
+ "band": [23.1, 18.2],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.europeanwatch.com/watch/vacheron-constantin-4520v-210a-b128-overseas-4520v-210r-automatic-55974"
+ },
+ "front": {
+  "url": "https://watchbox-cdn.imgix.net/posted-product-images/639147718831152315_vach_5062001_41-35.png",
+  "face": 14,
+  "seconds": 153,
+  "x": 1817.5,
+  "y": 1772.5,
+  "scale": 44.2
+ }
+}

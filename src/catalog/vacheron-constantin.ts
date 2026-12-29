@@ -18,5 +18,23 @@ export const vacheronConstantin: WatchEntry[] = [
   case: [40, 47.4, 9.6],
   pinionHeight: 7.86,
   beatRate: 28800
+ },
+ {
+  id: 'vc-overseas-4520v',
+  model: 'vacheron-constantin/overseas',
+  brand: 'Vacheron Constantin',
+  type: 'Sport',
+  name: 'Overseas Self-Winding',
+  label: 'Overseas 4520V · 41 mm',
+  title: 'Vacheron Constantin Overseas',
+  caption: 'Overseas 41',
+  price: 29200,
+  reference: '4520V/210A-B128',
+  size: '41 mm',
+  material: 'Steel · Bracelet',
+  metal: 'steel',
+  case: [41, 47.8, 10.69],
+  pinionHeight: 9.37,
+  beatRate: 28800
  }
 ]
