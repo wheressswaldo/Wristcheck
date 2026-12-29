@@ -1,0 +1,32 @@
+{
+ "reference": "104.010",
+ "size": {
+  "width": 41,
+  "length": 46.5,
+  "height": 11.9
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.seriouswatches.com/collections/all-products/products/sinn-18mm-polished-buckle"
+ },
+ "front": {
+  "url": "https://www.jurawatches.co.uk/cdn/shop/files/SN-302.jpg",
+  "face": 14.5,
+  "seconds": 224.1,
+  "x": 603.1,
+  "y": 997.7,
+  "scale": 27.532
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "y -14.8",
+   "upTo": 1.6,
+   "why": "The real strap ends in a straight line, and Sinn's front picture shows an open corner of about 1 mm between it, the lug and the round case. It shows only on a 13 cm wrist, seen from below."
+  }
+ ]
+}
