@@ -14,7 +14,7 @@ export const aLangeSoehne: WatchEntry[] = [
   reference: '191.032',
   size: '38.5 mm',
   material: '18k pink gold · alligator',
-  metal: 'roseGold',
+  metal: 'rose gold',
   case: [38.5, 46.1, 9.8],
   pinionHeight: 8.68,
   beatRate: 21600

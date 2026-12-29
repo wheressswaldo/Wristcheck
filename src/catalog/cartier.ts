@@ -54,7 +54,7 @@ export const cartier: WatchEntry[] = [
   reference: 'WGTA0011',
   size: '33.7 × 25.5 mm',
   material: '18K rose gold · Alligator',
-  metal: 'roseGold',
+  metal: 'rose gold',
   case: [25.5, 33.7, 6.6],
   pinionHeight: 5.5,
   beatRate: null

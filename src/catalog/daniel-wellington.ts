@@ -14,7 +14,7 @@ export const danielWellington: WatchEntry[] = [
   reference: 'DW00100007',
   size: '40 mm',
   material: 'Rose gold-plated steel · leather',
-  metal: 'roseGold',
+  metal: 'rose gold-plated steel',
   case: [40, 45.5, 6],
   pinionHeight: 5.34,
   beatRate: null

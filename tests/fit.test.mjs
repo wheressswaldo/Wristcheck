@@ -54,6 +54,10 @@ test('picker names stay within 18 characters including spaces',()=>{
  for(const {id,caption} of WATCHES)
   assert.ok([...caption].length<=18,`${id} needs a shorter picker name than "${caption}"`)
 })
+test('case metals read as plain words, not material names from the code',()=>{
+ for(const {id,metal} of WATCHES)
+  assert.match(metal,/^[a-z -]+$/,`${id} shows "${metal}" under its name`)
+})
 test('no two watches share a picker name',()=>{
  const taken=new Map()
  for(const {id,caption} of WATCHES){
