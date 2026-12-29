@@ -174,5 +174,23 @@ export const cartier: WatchEntry[] = [
   case: [36.6, 38.3, 12.1],
   pinionHeight: 8.99,
   beatRate: 28800
+ },
+ {
+  id: 'cartier-baignoire-small',
+  model: 'cartier/baignoire',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Baignoire Small',
+  label: 'Baignoire · 23.1 mm',
+  title: 'Cartier Baignoire',
+  caption: 'Baignoire',
+  price: 13900,
+  reference: 'WGBA0007',
+  size: '31.4 × 23.1 mm',
+  material: '18K yellow gold · Alligator',
+  metal: 'yellow gold',
+  case: [23.1, 31.4, 7],
+  pinionHeight: 4.75,
+  beatRate: null
  }
 ]
