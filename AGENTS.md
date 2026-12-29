@@ -73,6 +73,8 @@ node scripts/review-watches.mjs --pair <id> <photo> x=<px> y=<px> scale=<px per 
 node scripts/review-watches.mjs --look <id> front angle profile clasp back links
 ```
 
+A bezel has a profile. A domed or raised insert (Blancpain Fifty Fathoms) looks like flat aluminium as a cone, and every front check passes: compare angled and side photos, and give `engravedInsert` the curve as more than two points.
+
 Don't assume a ring or a dial is regular. See in the photo which way each bezel numeral stands, which hours have no marker, and which parts of a link are one piece.
 
 Work from the most visible fault to the least:

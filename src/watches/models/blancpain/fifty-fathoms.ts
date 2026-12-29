@@ -96,11 +96,14 @@ function bezel(root:T.Group){
  const cuts=[FIFTEEN,THIRTY,FORTY_FIVE].flatMap(path=>pathRecess(path,1))
  cuts.push(plainRecess([[0,17.02],[1.65,18.9],[0,20.78],[-1.65,18.9]]))
  for(let i=1;i<60;i++)if(i%5===0){if(i%15)cuts.push(bar(.33,17.4,20.5,i))}else if(i<15)cuts.push(bar(.24,17.4,i===1?18.28:19.1,i))
- // Luminous paint under sapphire: the recess is only as deep as it takes to give it an edge.
- engravedInsert(root,[[16.75,11.78],[21.05,10.98]],cuts,sapphire,mintLume,{depth:.012,draft:.004})
- put(root,polar([[21.05,10.98],[21.28,10.9],[21.43,10.76],[21.47,10.55]]),sapphire)
+ // Luminous paint under a domed sapphire ring: the recess is only as deep as it takes to give it an edge.
+ const dome=smooth([[16.75,11.7],[17,12.2],[17.6,12.55],[18.5,12.68],[19.4,12.52],[20.2,12.1],[20.75,11.6],[21.05,11.15]],4)
+ engravedInsert(root,dome,cuts,sapphire,mintLume,{depth:.012,draft:.004})
+ put(root,polar([[21.05,11.15],[21.28,10.85],[21.4,10.55]]),sapphire)
+ // The gloss of the sapphire runs over the ring and the paint under it alike.
+ put(root,polar(dome.map(([r,z]):Pair=>[r,z+.015])),MAT.crystal).renderOrder=1
  put(root,polar([[15.38,9.68],[15.5,11.9]]),sharedWall())
- put(root,polar([[15.5,11.9],[15.6,12.08],[15.8,12.2],[16.1,12.22],[16.4,12.12],[16.62,11.94],[16.76,11.7]]),steel)
+ put(root,polar([[15.5,11.9],[15.62,12.02],[15.9,12.08],[16.3,12.04],[16.6,11.9],[16.76,11.7]]),steel)
  put(root,grid(256,30,(u,v)=>{
   // A tall edge that rolls over into the dome.
   const r=15.72*sin(v*pi/2)**.8,z=13.1+2.4*sqrt(max(0,1-(r/15.85)**2))-.12*v**30

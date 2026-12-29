@@ -63,10 +63,32 @@ function inset(points:Pair[],by:number):Pair[]{
  })
 }
 
-/** Top of a ceramic insert with recessed, metal-filled markings. */
-export function engravedInsert(parent:T.Object3D,[[r0,z0],[r1,z1]]:Cone,recesses:Recess[],ceramic:T.Material,fill:T.Material,{depth=.13,draft=.035}={}){
- const slope=(z1-z0)/(r1-r0),tilt=hypot(slope,1)
- const height=(x:number,y:number)=>z0+(hypot(x,y)-r0)*slope
+/** Height and slope along a profile that runs outward. The slope turns smoothly from point to point. */
+function along(profile:Pair[]){
+ const fall=profile.slice(1).map(([r,z],i)=>(z-profile[i][1])/(r-profile[i][0]))
+ const at=profile.map((_,i)=>((fall[i-1]??fall[i])+(fall[i]??fall[i-1]))/2)
+ return (r:number):Pair=>{
+  let i=0
+  while(i<profile.length-2&&r>profile[i+1][0])i++
+  const [a,z]=profile[i],[b,y]=profile[i+1],u=(r-a)/(b-a)
+  return [z+(y-z)*u,at[i]+(at[i+1]-at[i])*u]
+ }
+}
+
+/** Points no further apart than `step`, so that walls follow a curved top. */
+const dense=(points:Pair[],step:number)=>points.flatMap(([x,y],i)=>{
+ const [nx,ny]=points[(i+1)%points.length],n=ceil(hypot(nx-x,ny-y)/step)||1
+ return Array.from({length:n},(_,k):Pair=>[x+(nx-x)*k/n,y+(ny-y)*k/n])
+})
+
+/**
+ * Top of a ceramic insert with recessed, metal-filled markings. Two points make
+ * a cone. More make a domed insert, given from the inner edge to the outer.
+ */
+export function engravedInsert(parent:T.Object3D,profile:Cone|Pair[],recesses:Recess[],ceramic:T.Material,fill:T.Material,{depth=.13,draft=.035}={}){
+ const r0=profile[0][0],r1=profile.at(-1)![0],curved=profile.length>2,section=along(profile)
+ const height=(x:number,y:number)=>section(hypot(x,y))[0]
+ const edge=curved?.6:1.6
  const sheet=()=>({position:[] as number[],normal:[] as number[],occlusion:[] as number[]})
  const top=sheet(),metal=sheet()
 
@@ -77,7 +99,7 @@ export function engravedInsert(parent:T.Object3D,[[r0,z0],[r1,z1]]:Cone,recesses
   // Both neighbours of an edge halve it at the same point.
   const add=(a:Pair,b:Pair,c:Pair)=>{
    const ab=hypot(a[0]-b[0],a[1]-b[1]),bc=hypot(b[0]-c[0],b[1]-c[1]),ca=hypot(c[0]-a[0],c[1]-a[1]),longest=max(ab,bc,ca)
-   if(longest>1.6){
+   if(longest>edge){
     if(longest===bc)[a,b,c]=[b,c,a]
     else if(longest===ca)[a,b,c]=[c,a,b]
     const m:Pair=[(a[0]+b[0])/2,(a[1]+b[1])/2]
@@ -86,7 +108,7 @@ export function engravedInsert(parent:T.Object3D,[[r0,z0],[r1,z1]]:Cone,recesses
     return
    }
    for(const [x,y] of [a,b,c]){
-    const r=hypot(x,y)
+    const r=hypot(x,y),slope=section(r)[1],tilt=hypot(slope,1)
     to.position.push(x,y,height(x,y)-drop)
     to.normal.push(-slope*x/r/tilt,-slope*y/r/tilt,1/tilt)
     to.occlusion.push(0)
@@ -110,7 +132,8 @@ export function engravedInsert(parent:T.Object3D,[[r0,z0],[r1,z1]]:Cone,recesses
  const circle=(r:number)=>Array.from({length:360},(_,i):Pair=>[r*cos(i*tau/360),r*sin(i*tau/360)])
  const holes=[circle(r0).reverse()]
  for(const recess of recesses){
-  const outline=turned(recess.outline,false),islands=recess.islands.map(island=>turned(island,true))
+  const fine=(points:Pair[])=>curved?dense(points,edge):points
+  const outline=fine(turned(recess.outline,false)),islands=recess.islands.map(island=>fine(turned(island,true)))
   const foot=inset(outline,draft),feet=islands.map(island=>inset(island,draft))
   holes.push([...outline].reverse())
   for(const island of islands)face(top,[...island].reverse(),[],0)

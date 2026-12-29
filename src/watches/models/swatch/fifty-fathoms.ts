@@ -83,8 +83,11 @@ function bezel(root:T.Group){
  const cuts=[FIFTEEN,THIRTY,FORTY_FIVE].flatMap(path=>pathRecess(path,SCALE))
  cuts.push(plainRecess([[0,16.45],[1.5,18.1],[0,19.75],[-1.5,18.1]]))
  for(let i=1;i<60;i++)if(i%5===0){if(i%15)cuts.push(bar(.3,16.75,19.4,i))}else if(i<15)cuts.push(bar(.21,18,19.3,i))
- engravedInsert(root,[[15.45,10.95],[19.8,10.2]],cuts,insert,white,{depth:.012,draft:.004})
- put(root,polar([[19.8,10.2],[20.05,10.12],[20.2,9.95],[20.25,9.7]]),insert)
+ // A glossy domed ring, lower than the 45 mm watch's sapphire.
+ const dome=smooth([[15.45,10.95],[15.7,11.4],[16.3,11.72],[17.25,11.85],[18.2,11.68],[18.95,11.32],[19.5,10.85],[19.8,10.4]],4)
+ engravedInsert(root,dome,cuts,insert,white,{depth:.012,draft:.004})
+ put(root,polar([[19.8,10.4],[20.08,10.1],[20.25,9.7]]),insert)
+ put(root,polar(dome.map(([r,z]):Pair=>[r,z+.015])),MAT.crystal).renderOrder=1
  put(root,polar([[13.95,dialZ-.1],[14.1,11]]),wall())
  put(root,polar([[14.1,11],[14.2,11.18],[14.45,11.3],[14.95,11.32],[15.25,11.22],[15.45,10.95]]),body())
  put(root,grid(256,30,(u,v)=>{
