@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const seiko: WatchEntry[] = [
  {
+  id: 'seiko-srpe93',
+  model: 'seiko/turtle',
+  brand: 'Seiko',
+  type: 'Diver',
+  name: 'Prospex Turtle',
+  label: 'Black · 45 mm',
+  title: 'Seiko Prospex Turtle',
+  caption: 'Prospex Turtle',
+  price: 525,
+  reference: 'SRPE93',
+  size: '45 mm',
+  material: 'Steel · silicone strap',
+  metal: 'steel',
+  case: [45, 47.7, 13.4],
+  pinionHeight: 11.05,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-spb143',
   model: 'spb143',
   brand: 'Seiko',

@@ -1,0 +1,27 @@
+{
+ "reference": "SRPE93",
+ "size": {
+  "width": 45,
+  "length": 47.7,
+  "height": 13.4
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  22,
+  20
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://seikousa.com/products/srpe93"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0019/1184/9012/files/SRPE93_1_cc36718a-b6bb-4ed8-a66b-5346dd475784_f89cbfbf-7dd2-4a13-9cf9-2ae96c276009.png?v=1792710038",
+  "x": 616.3,
+  "y": 1005.4,
+  "scale": 24.56,
+  "face": 14.7,
+  "seconds": 251
+ }
+}
