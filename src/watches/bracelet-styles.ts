@@ -40,15 +40,15 @@ function columns(width:number,shares:number[],style:(row:number)=>Omit<Column,'x
  })
 }
 
-/** Three flat links whose tops arch along the bracelet. The centre row trails by half a link. */
-export function oyster(root:T.Object3D,a:number,b:number,fit:Fit,clasp:ClaspStyle,polishedCentre=false){
+/** Three flat links whose tops arch along the bracelet. The centre row trails by `phase` of a link. */
+export function oyster(root:T.Object3D,a:number,b:number,fit:Fit,clasp:ClaspStyle,polishedCentre=false,{pitch=6.3,phase=.5}={}){
  const {alloy='steel',centre=alloy}=fit
  const satin=metal(alloy,'satin'),polish=metal(alloy,'polish')
  buildBracelet(root,{
-  path:path(a,b,fit,3.3),pitch:6.3,thick:3.3,arch:.38,roll:.7,taper:fit.claspWidth/fit.width,
+  path:path(a,b,fit,3.3),pitch,thick:3.3,arch:.38,roll:.7,taper:fit.claspWidth/fit.width,
   columns:columns(fit.width,[.288,.424,.288],row=>row
    ? {face:satin,edge:polish,side:polish}
-   : {face:metal(centre,polishedCentre?'polish':'satin'),edge:metal(centre,'polish'),phase:.5,lift:.06}),
+   : {face:metal(centre,polishedCentre?'polish':'satin'),edge:metal(centre,'polish'),phase,lift:.06}),
   endLink:endLink(fit),
   clasp
  })

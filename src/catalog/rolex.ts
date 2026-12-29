@@ -306,6 +306,24 @@ export const rolex: WatchEntry[] = [
   beatRate: 28800
  },
  {
+  id: 'rolex-explorer-ii-42',
+  model: 'rolex/explorer-ii',
+  brand: 'Rolex',
+  type: 'GMT',
+  name: 'Explorer II',
+  label: 'Explorer II · 42 mm · Oyster',
+  title: 'Rolex Explorer II',
+  caption: 'Explorer II',
+  price: 10600,
+  reference: '226570-0001',
+  size: '42 mm',
+  material: 'Oystersteel',
+  metal: 'steel',
+  case: [42, 50, 12],
+  pinionHeight: 10.94,
+  beatRate: 28800
+ },
+ {
   id: 'rolex-daytona-panda',
   model: 'daytona',
   brand: 'Rolex',

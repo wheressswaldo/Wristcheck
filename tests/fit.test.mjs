@@ -32,7 +32,8 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  ])
  assert.deepEqual(watchesFor('Rolex','GMT').map(w=>[w.reference,w.label.split(' ').at(-1)]),[
   ['126710BLNR','Oyster'],['126710BLRO','Jubilee'],
-  ['126711CHNR','Oyster'],['126710GRNR','Jubilee']
+  ['126711CHNR','Oyster'],['126710GRNR','Jubilee'],
+  ['226570-0001','Oyster']
  ])
  assert.deepEqual(watchesFor('Rolex','Chronograph').map(w=>w.reference),['126500LN','126500LN-0002','126506-0001'])
  const ids=new Set()

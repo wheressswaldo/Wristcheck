@@ -1,0 +1,42 @@
+{
+ "reference": "226570-0001",
+ "size": {
+  "width": 42,
+  "length": 50,
+  "height": 12
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  22,
+  16
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.rolex.com/en-us/watches/explorer-ii/m226570-0001"
+ },
+ "front": {
+  "url": "https://media.rolex.com/image/upload/q_auto:best/f_jpg/v1/a677b2c664f6/catalogue/2026/upright-c/m226570-0001",
+  "face": 20.4,
+  "seconds": 186.3,
+  "x": 1984.7,
+  "y": 2953,
+  "scale": 47.284
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "on the crown side, 8 mm below the centre",
+   "upTo": 0.65,
+   "why": "the photo is taken from slightly below 6 o'clock, so its lower crown guard reaches lower than the upper one; the model is symmetrical and follows the mean of both"
+  },
+  {
+   "check": "position",
+   "near": "10 mm from the centre toward 3 o'clock",
+   "upTo": 0.45,
+   "why": "the same tilt moves the magnified date down against the lens; the bare dial shows the window level with the centre"
+  }
+ ]
+}

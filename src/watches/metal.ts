@@ -39,6 +39,8 @@ interface Finish {
  across?:boolean
  /** Turned on a lathe: the brush lines run in circles around the middle of the mesh. */
  turned?:boolean
+ /** Brush lines that run straight out from the middle of the mesh. */
+ radial?:boolean
  /** Tilt normals outward, so flat dial furniture catches light like a faceted part. */
  crowned?:boolean
  /** Blasted with fine beads: matt, with a grain of about a tenth of a millimetre. */
@@ -50,6 +52,7 @@ const FINISHES={
  satin:{roughness:.21,spread:.36},
  satinAcross:{roughness:.21,spread:.36,across:true},
  turned:{roughness:.21,spread:.3,turned:true},
+ radial:{roughness:.21,spread:.3,radial:true},
  frosted:{roughness:.44},
  coated:{roughness:.5},
  blasted:{roughness:.5,blasted:true},
@@ -114,7 +117,7 @@ const fragmentShader=`
  uniform vec3 alloy,upper;
  uniform float roughness,spread,studioLods,exposure;
  uniform samplerCube studio;
- #ifdef TURNED
+ #if defined(TURNED) || defined(RADIAL)
   uniform mat3 normalMatrix;
  #endif
 
@@ -166,6 +169,9 @@ const fragmentShader=`
    #ifdef TURNED
     vec3 ring=normalMatrix*vec3(-vLocal.y,vLocal.x,0.);
     grain=normalize(ring-n*dot(ring,n)+1e-5);
+   #elif defined(RADIAL)
+    vec3 ray=normalMatrix*vec3(vLocal.xy,0.);
+    grain=normalize(ray-n*dot(ray,n)+1e-5);
    #else
     grain=normalize(vGrain-n*dot(vGrain,n)+1e-5);
    #endif
@@ -175,6 +181,9 @@ const fragmentShader=`
    #ifdef TURNED
     // Seen from the middle, the lines are arcs, long on the outside and short on the inside.
     vec2 lines=brush(length(vLocal.xy)+.6*vLocal.z,atan(vLocal.y,abs(vLocal.x))*9.);
+   #elif defined(RADIAL)
+    float across_=atan(vLocal.y,abs(vLocal.x))*length(vLocal.xy);
+    vec2 lines=brush(across_,length(vLocal.xy));
    #else
    vec3 lie=abs(cross(dFdx(vLocal),dFdy(vLocal)));
    #ifdef ACROSS
@@ -259,7 +268,7 @@ const cache=new Map<string,T.ShaderMaterial>()
 function surface(id:string,finish:Finish,color:T.ColorRepresentation,defines:Record<string,number>={},upper=color){
  const cached=cache.get(id)
  if(cached)return cached
- const {roughness,spread=0,across=false,turned=false,crowned=false,blasted=false}=finish
+ const {roughness,spread=0,across=false,turned=false,radial=false,crowned=false,blasted=false}=finish
  const material=new T.ShaderMaterial({
   uniforms:{
    ...T.UniformsUtils.clone(T.UniformsLib.lights),
@@ -269,7 +278,7 @@ function surface(id:string,finish:Finish,color:T.ColorRepresentation,defines:Rec
    roughness:{value:roughness},
    spread:{value:spread}
   },
-  defines:{...defines,...(spread&&{SATIN:1}),...(across&&{ACROSS:1}),...(turned&&{TURNED:1}),...(crowned&&{CROWNED:1}),...(blasted&&{BLASTED:1})},
+  defines:{...defines,...(spread&&{SATIN:1}),...(across&&{ACROSS:1}),...(turned&&{TURNED:1}),...(radial&&{RADIAL:1}),...(crowned&&{CROWNED:1}),...(blasted&&{BLASTED:1})},
   lights:true,side:T.DoubleSide,vertexShader,fragmentShader
  })
  material.name=id
