@@ -34,7 +34,7 @@ export const vostok: WatchEntry[] = [
   material: 'Stainless Steel',
   metal: 'steel',
   case: [41.6,46,15],
-  pinionHeight: 11.3,
+  pinionHeight: 12.25,
   beatRate: 19800
  }
 ]

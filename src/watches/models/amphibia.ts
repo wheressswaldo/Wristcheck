@@ -19,10 +19,12 @@ const steel=MAT.steel,hand=MAT.steelHand
 const white=sharedStd({color:0xf5f6ed,roughness:.65})
 const red=sharedStd({color:0xc51c26,roughness:.36}),black=sharedStd({color:0x111015,roughness:.45})
 const deck=traced([[0,9.3],[14,9.25],[17,8.88],[20,7.45],[23,5.68]])
-type Case={flank:(y:number)=>number,inner:number,crown:number,band:number,dial:number}
+type Case={flank:(y:number)=>number,inner:number,crown:number,band:number,dial:number,wide?:boolean}
 const C420:Case={flank:traced([[0,19.8],[5,19.3],[10,17.3],[14,14.4],[17,12.4],[20,11.45],[22.4,10.94],[23,10.35]]),inner:9.07,crown:0,band:18,dial:1}
-const C710:Case={flank:traced([[0,20.8],[4,20.65],[9,19.9],[13,18.7],[16,17.3],[19,15.4],[21,13.6],[22.4,12.4],[23,11.8]]),inner:11.07,crown:1.1,band:22,dial:1.033}
-function shell(root:T.Group,{flank,inner,crown:out}:Case){
+const C710:Case={flank:traced([[0,20.8],[4,20.65],[9,19.9],[13,18.7],[16,17.3],[19,15.4],[21,13.6],[22.4,12.4],[23,11.8]]),inner:11.07,crown:1.1,band:22,dial:1.033,wide:true}
+function shell(root:T.Group,{flank,inner,crown:out,wide}:Case){
+ // The 710's deck closes between the lugs up to the end link.
+ if(wide)for(const y of [-17,17])box(root,steel,0,y,6.55,2*inner+.1,4.4,5.3,.1)
  // Rounded shoulders slope down over the pin. The inside walls are straight.
  for(const side of [1,-1]){
   const lip:Pair[]=[[inner,0],[inner,.94],[inner+.16,1],[inner+.43,1]]
@@ -46,13 +48,15 @@ function shell(root:T.Group,{flank,inner,crown:out}:Case){
  }
  put(root,polar([[0,0],[11.6,0],[12.9,.18],[14.8,1.1],[15.5,1.85],[15.5,2.35],[16.6,2.4],[17.4,3],[17.55,3.5],[17.55,4],[18.38,4.45],[18.78,5.2],[18.78,9.3],[0,9.3]]),steel)
  put(root,polar([[0,-.01],[11.7,-.01],[13,.2],[14.9,1.12]]),MAT.steelSatin)
- for(let i=0;i<8;i++)box(groupAt(root,0,0,0,i*pi/4),MAT.steelSatin,0,16.21,2.39,1.8,1.15,.08)
- const back=put(root,new T.PlaneGeometry(23,23),stamp(),0,0,-.025)
+ const notches=wide?6:8
+ for(let i=0;i<notches;i++)box(groupAt(root,0,0,0,i*tau/notches),MAT.steelSatin,0,16.21,2.39,1.8,1.15,.08)
+ const back=put(root,new T.PlaneGeometry(23,23),stamp(!!wide)(),0,0,-.025)
  back.rotation.y=pi
  const crown=groupAt(root,out,0,7.25)
  crown.rotation.y=pi/2
  put(crown,polar([[2.16,19],[2.16,20],[3.26,20],[3.35,20.25]]),steel)
- put(crown,polar([[3.35,20.2],[3.48,20.48],[3.48,23.54],[3.31,23.88]],24,.18),steel)
+ const deep=wide?1:0
+ put(crown,polar([[3.35,20.2-deep],[3.48,20.48-deep],[3.48,23.54],[3.31,23.88]],24,.18),steel)
  put(crown,polar([[3.32,23.84],[3.13,24],[0,24]]),MAT.steelSatin)
 }
 
@@ -62,14 +66,28 @@ function arc(c:CanvasRenderingContext2D,text:string,r:number,step:number,bottom=
  for(const ch of text){c.fillText(ch,0,bottom?r:-r);c.rotate(step)}
  c.restore()
 }
-const stamp=once(()=>engraving(23,23,c=>{
+function back710(c:CanvasRenderingContext2D){
+ c.textAlign='center';c.textBaseline='middle'
+ c.font='1.25px Arial'
+ arc(c,'ВОДОНЕПРОНИЦАЕМЫЕ 200 М',9.7,.095)
+ arc(c,'АВТОПОДЗАВОД',9.7,-.12,true)
+ c.font='bold 1.6px Arial';c.fillText('ПРОТИВОУДАРНЫЕ',0,-4.2,17)
+ // The name stands raised and bright on a stippled band across the disc.
+ for(let x=-11;x<=11;x+=.32)for(let y=-2.6;y<=2.6;y+=.32)c.fillRect(x+(y*31%1)*.1,y,.11,.11)
+ c.font='italic bold 4.6px Arial'
+ c.globalCompositeOperation='destination-out';c.lineWidth=.8;c.strokeText('Амфибия',0,0,20)
+ c.globalCompositeOperation='source-over';c.lineWidth=.14;c.strokeText('Амфибия',0,0,20)
+}
+const stamps=[false,true].map(wide=>once(()=>engraving(23,23,c=>{
+ if(wide){back710(c);return}
  c.textAlign='center';c.textBaseline='middle';c.font='1.1px Arial'
  arc(c,'ВОДОНЕПРОНИЦАЕМЫЕ 200 М',9.6,.092)
  arc(c,'АВТОПОДЗАВОД',9.6,-.105,true)
  c.fillText('ПРОТИВОУДАРНЫЕ',0,-3.3)
  c.font='italic bold 3.4px Arial';c.fillText('Амфибия',0,0)
  for(const y of [-2,2])c.fillRect(-8,y,16,.12)
-}))
+})))
+const stamp=(wide:boolean)=>stamps[Number(wide)]
 
 function bezel(root:T.Group){
  put(root,polar([[15.1,9.28],[18.8,9.28],[19.28,9.58],[19.46,9.9]]),steel)
@@ -139,9 +157,9 @@ const marks=once(()=>canvasTex(2048,2048,c=>{
    if(i%5===0)c.fillRect(-.52,-19.05,1.04,2.05)
    else{c.fillStyle='#b81822';c.beginPath();c.roundRect(-.25,-18.7,.5,1.3,.25);c.fill()}
   }else if(i%10===0){
-   c.lineWidth=.68
+   c.lineWidth=.62
    for(const [k,d] of [...String(i)].entries()){
-    c.save();c.translate(k?1.55:-1.55,-17.85);c.scale(1.08,1.05);c.stroke(new Path2D(DIGITS[d]));c.restore()
+    c.save();c.translate(k?1.85:-1.85,-17.85);c.scale(1.38,1.08);c.stroke(new Path2D(DIGITS[d]));c.restore()
    }
   }else if(i%10===5){c.beginPath();c.arc(0,-18.1,.6,0,tau);c.fill()}
   c.restore()
@@ -152,8 +170,10 @@ function flatBezel(root:T.Group){
  put(root,polar([[15.1,9.28],[19.2,9.28],[19.75,9.58],[19.93,9.9]]),steel)
  put(root,polar([[19.93,9.88],[20.07,10.08],[20.07,11.45],[19.9,11.65]],180,.12,1440),steel)
  put(root,polar([[19.9,11.65],[19.82,11.92],[19.55,12.14]]),steel)
- put(root,polar([[15.98,12.14],[15.7,11.89],[15.6,11.6],[15.25,11.5],[15.25,12.36],[14.95,12.46],[14,10.2],[13.95,9.2]]),steel)
- put(root,new T.RingGeometry(15.97,19.56,256),metal('steel','frosted'),0,0,12.14)
+ put(root,polar([[15.98,12.14],[15.7,11.89],[15.6,11.6],[15.25,11.5],[15.25,12.36],[15.05,12.46]]),steel)
+ // A short brushed wall, so the raised dial shows out to its lettering.
+ put(root,polar([[15.05,12.46],[14.6,10.45],[14.55,9.2]]),MAT.steelSatin)
+ put(root,new T.RingGeometry(15.97,19.56,256),metal('steel','radial'),0,0,12.14)
  put(root,new T.RingGeometry(16.4,19.5,256),engraved(),0,0,12.155)
  crystal(root)
 }
@@ -165,14 +185,14 @@ function monogram(c:CanvasRenderingContext2D){
  c.beginPath();c.ellipse(0,0,1.17,.89,0,0,tau);c.stroke()
  c.stroke(new Path2D('M-.42 .58V-.51Q.85-.75 .19-.02Q.92 .12 .31 .63'))
 }
-const print=once(()=>sunray(canvasTex(2048,2048,c=>{
+const prints=[false,true].map(wide=>once(()=>sunray(canvasTex(2048,2048,c=>{
  c.translate(1024,1024);c.scale(1024/14,1024/14)
  c.fillStyle=c.strokeStyle='white';c.textAlign='center';c.textBaseline='middle'
  for(let i=0;i<60;i++){
   if(i%5)c.fillRect(-.041,-13.67,.082,.64)
   c.rotate(tau/60)
  }
- c.font='bold .72px Arial';arc(c,'СДЕЛАНО    В РОССИИ',12.24,-.045,true)
+ c.font=wide?'.72px Arial':'bold .72px Arial';arc(c,wide?'СДЕЛАНО   В РОССИИ':'СДЕЛАНО    В РОССИИ',12.24,wide?-.049:-.045,true)
  c.lineWidth=.11;c.save();c.translate(0,4.66);monogram(c);c.restore()
  // The owner's macro rectified on the lume circle, 38 px/mm.
  c.save();c.scale(1/38,1/38);c.translate(-244,-355)
@@ -190,22 +210,25 @@ const print=once(()=>sunray(canvasTex(2048,2048,c=>{
  }
  c.fill(new Path2D('M292 125Q296 94 326 103L337 110Q353 102 366 103L404 139Q426 143 429 164Q454 195 430 207L450 229L524 218L552 278Q536 282 526 301L508 239L447 264L392 215L428 262Q397 260 368 223L351 220L348 195Q323 178 311 179Q251 237 267 258L258 256L260 272L241 270Q244 204 297 152Q286 138 292 130Q304 166 323 132L340 123L336 118Q324 134 312 120ZM357 134Q365 152 395 157L373 185L414 155Q398 141 357 134ZM361 193L370 204L369 191ZM381 195L414 169L432 194L414 174ZM400 192L444 247L493 232L448 243ZM466 223Q485 203 509 219ZM523 214Q531 201 538 212Q544 228 572 231L575 263L528 230Z'),'evenodd')
  c.restore()
-}),{shade:new T.Color(0x093745),highlight:new T.Color(0x007dab),lettering:new T.Color(0xf0f3f4)}))
+}),
+ // The 710's dealer photos show an even petrol dial, the 420's macro a strong sunray.
+ {shade:new T.Color(wide?0x08505c:0x093745),highlight:new T.Color(wide?0x0a5e6c:0x007dab),lettering:new T.Color(0xf0f3f4)})))
 const date=once(()=>sharedStd({map:calendarTex(384,256,{date:26},(c,roll)=>{
  c.fillStyle='#f3f3ed';c.fillRect(0,0,384,256)
  c.fillStyle='#15161b';c.font='205px Arial';c.textAlign='center';roll('date',[0,0,384,256],value=>c.fillText(String(value),192,197))
 })}))
-function dial(root:T.Group,size:number){
- const p=groupAt(root,0,0,9.45)
+function dial(root:T.Group,size:number,wide=false){
+ // The 710's window sits further out in a frame that is open toward 3, and its long hands are shorter.
+ const p=groupAt(root,0,0,wide?10.4:9.45),shift=wide?.1:0,reach=wide?.92:1
  p.scale.set(size,size,1)
  const plate=new T.Shape()
  plate.absarc(0,0,14,0,tau)
  const aperture=new T.Path()
- aperture.moveTo(9.46,-1.21);aperture.lineTo(9.46,1.21);aperture.lineTo(12.58,1.21);aperture.lineTo(12.58,-1.21)
+ aperture.moveTo(9.46+shift,-1.21);aperture.lineTo(9.46+shift,1.21);aperture.lineTo(12.58+shift,1.21);aperture.lineTo(12.58+shift,-1.21)
  plate.holes.push(aperture)
  const surface=new T.ShapeGeometry(plate,96),{position,uv}=surface.attributes
  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/28,.5+position.getY(i)/28)
- put(p,surface,print())
+ put(p,surface,prints[Number(wide)]())
  for(let i=0;i<12;i++){
   if(i===3)continue
   const g=groupAt(p,0,0,0,-i*pi/6)
@@ -222,11 +245,11 @@ function dial(root:T.Group,size:number){
   }
  }
  for(const side of [-1,1]){
-  box(p,hand,11.02+side*1.8,0,.09,.39,3.96,.18)
-  box(p,hand,11.02,side*1.77,.09,3.26,.42,.18)
+  if(!wide||side<0)box(p,hand,11.02+shift+side*1.8,0,.09,.39,3.96,.18,wide?.09:undefined)
+  box(p,hand,11.02+shift,side*1.77,.09,wide?3.7:3.26,.42,.18,wide?.09:undefined)
  }
- box(p,black,11.02,0,-.119,3.5,2.85,.05)
- put(p,new T.PlaneGeometry(3.04,2.16),date(),11.02,0,-.08)
+ box(p,black,11.02+shift,0,-.119,3.5,2.85,.05)
+ put(p,new T.PlaneGeometry(3.04,2.16),date(),11.02+shift,0,-.08)
  const h=handAt(p,'hour',.62,54*pi/180)
  slab(h,[[-.6,0],[-.6,5.61],[-1.78,5.61],[0,8.41],[1.78,5.61],[.6,5.61],[.6,0]],hand,0,.13)
  box(h,MAT.whiteLume,0,3.18,.151,.59,3.87,.04)
@@ -234,8 +257,10 @@ function dial(root:T.Group,size:number){
  const m=handAt(p,'minute',1.01,-pi/3)
  slab(m,[[-.48,0],[-.61,11.92],[0,12.83],[.61,11.92],[.48,0]],hand,0,.11)
  box(m,MAT.whiteLume,0,6.16,.137,.46,7.98,.04)
+ m.scale.y=reach
  const s=handAt(p,'seconds',1.46,-42*pi/180)
  slab(s,[[-.29,-3.57],[-.11,.4],[-.05,11.67],[.05,11.67],[.11,.4],[.29,-3.57]],red,0,.06,.01)
+ s.scale.set(reach,reach,1)
  coin(s,red,.83,.06,.05,0,5.84)
  coin(s,white,.59,.11,.03,0,5.84)
  coin(p,hand,1.11,.51,.75);coin(p,red,.59,1.28,.36);coin(p,steel,.23,1.65,.2)
@@ -249,7 +274,7 @@ function bracelet(wide:number,root:T.Group,a:number,b:number){
  for(const side of [-1,1]){
   const cap=groupAt(root,0,0,0,side<0?pi:0)
   for(let row=-2;row<=2;row++){
-   const bridge=box(cap,row%2?steel:MAT.steelSatin,3.59*row*wide,20.41,6.42,3.58*wide,5.4,1.54,.075)
+   const bridge=box(cap,row%2?steel:MAT.steelSatin,3.59*row,20.41,6.42,3.58*wide,5.4,1.54,.075)
    bridge.rotation.x=-.55
   }
   box(cap,steel,0,22.35,4.45,17.91*wide,1.4,2.34,.48)
@@ -257,17 +282,22 @@ function bracelet(wide:number,root:T.Group,a:number,b:number){
  const path=new BandPath(wristCurve(a,b,23,3.65,1.86))
  buildBracelet(root,{
   path,pitch:7.85,thick:3.32,arch:.38,roll:.81,gap:.13,taper:wide>1?.9:1,
-  columns:[-2,-1,0,1,2].map(i=>({x:i*3.6*wide,width:3.6*wide,phase:i%2?.5:0,face:i%2?steel:MAT.steelSatin,edge:steel,bevel:.15})),
+  columns:[-2,-1,0,1,2].map(i=>({x:i*3.6*wide,width:3.6*wide,phase:i%2?.5:0,face:i%2||wide>1?steel:MAT.steelSatin,edge:steel,bevel:.15})),
   endLink:{from:18.12,top:y=>deck(y)-.88,bend:21.85},
   clasp:{half:14,build(space){
    const {top,low}=space,k=wide>1?wide*.93:1
    const cover=space.piece('clasp-cover',12,-14.7,top,-1.5)
    cover.tile({x:[-9.55*k,9.55*k],s:[-14.7,14.65],top:top+.54,low:low+.21,face:MAT.steelSatin,edge:steel,bevel:.28})
    cover.decal(logo(),9,9,-8.57,top+.54)
+   if(wide>1)for(let n=0;n<5;n++)cover.tile({x:[-3,3],s:[-7+n*1.1,-6.5+n*1.1],top:top+.72,low:top+.5,face:steel})
    cover.done()
    const lock=space.piece('clasp-lock',6,14.7,top+.64,-1.85)
    for(const x of [-9.5*k,9.5*k-1.6])lock.tile({x:[x,x+1.6],s:[-.7,14.7],top:top+1.12,low:top+.57,face:steel})
    for(const [u,v] of [[-.7,4.68],[10.66,14.7]])lock.tile({x:[1.6-9.5*k,9.5*k-1.6],s:[u,v],top:top+1.12,low:top+.57,face:MAT.steelSatin})
+   // The 710's safety flap is solid, and ribs show on the cover beside it.
+   if(wide>1){
+    lock.tile({x:[-9.5*k+1.6,9.5*k-1.6],s:[4.68,10.66],top:top+1.3,low:top+.57,face:MAT.steelSatin,edge:steel,bevel:.3})
+   }
    lock.done()
    fold(space,[6*k,1.3],[-13,.9],[13,.5])
   }}
@@ -277,7 +307,7 @@ function bracelet(wide:number,root:T.Group,a:number,b:number){
 function watch(spec:Case,ring:(root:T.Group)=>void){
  return (a:number,b:number)=>{
   const root=new T.Group()
-  shell(root,spec);ring(root);dial(root,spec.dial)
+  shell(root,spec);ring(root);dial(root,spec.dial,spec.wide)
   fitBand(root,a,b,(band,a,b)=>bracelet(spec.band/18,band,a,b))
   return root
  }
