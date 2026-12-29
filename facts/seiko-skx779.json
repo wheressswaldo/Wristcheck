@@ -1,0 +1,36 @@
+{
+ "reference": "SKX779K1",
+ "size": {
+  "width": 42,
+  "length": 48,
+  "height": 14
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://watchplaza.com/products/steel-bracelet-for-seiko-1st-gen-monster-7s26-0350"
+ },
+ "accepted": [
+  {"check":"outline","near":"crown side, 22 mm below","upTo":2.1,"why":"The black rubber strap in the head reference projects behind the steel lug. The K1 has a bracelet."}
+ ],
+ "front": {
+  "url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiOI6h3oE7ohyphenhyphenoY1wDEMJAu0J4iPdrltsCl0xFLTc8Veke9WsGaKePXI5XNp1zyCLZ0S6EVk7fGq8viZvcdrDxnBToMRNDB3lE6jWDOBSMrVlswIEosTxkVaOJVMrgTjL8LFgORxE33/s1600/SKX779.jpg",
+  "face": 14,
+  "x": 426.9,
+  "y": 375.1,
+  "scale": 10.677,
+  "seconds": 251,
+  "hands": [
+   304,
+   51,
+   251
+  ]
+ }
+}

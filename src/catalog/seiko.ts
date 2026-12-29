@@ -92,6 +92,24 @@ export const seiko: WatchEntry[] = [
   beatRate: 21600
  },
  {
+  id: 'seiko-skx779',
+  model: 'seiko/monster',
+  brand: 'Seiko',
+  type: 'Diver',
+  name: 'Black Monster',
+  label: 'SKX779 · 42 mm',
+  title: 'Seiko Black Monster',
+  caption: 'Black Monster',
+  price: 200,
+  reference: 'SKX779K1',
+  size: '42 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [42, 48, 14],
+  pinionHeight: 11.46,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-skx007',
   model: 'skx',
   brand: 'Seiko',
