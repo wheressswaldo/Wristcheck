@@ -72,5 +72,23 @@ export const timex: WatchEntry[] = [
   case: [35, 40.3, 8],
   pinionHeight: 7.03,
   beatRate: 3600
+ },
+ {
+  id: 'timex-expedition-scout',
+  model: 'timex/expedition-scout',
+  brand: 'Timex',
+  type: 'Field',
+  name: 'Expedition Scout',
+  label: 'Expedition Scout · 40 mm',
+  title: 'Timex Expedition Scout',
+  caption: 'Expedition Scout',
+  price: 95,
+  reference: 'T49963',
+  size: '40 mm',
+  material: 'Black Brass · Leather strap',
+  metal: 'matte black brass',
+  case: [40, 48.1, 11],
+  pinionHeight: 9.65,
+  beatRate: 3600
  }
 ]

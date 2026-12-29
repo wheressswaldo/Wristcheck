@@ -1,0 +1,31 @@
+{
+ "reference": "T49963",
+ "size": {
+  "width": 40,
+  "length": 48.1,
+  "height": 11
+ },
+ "band": [
+  20,
+  20
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://timex.com/products/expedition-scout-40mm-leather-strap-watch-t49963"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0573/1198/5747/files/T49963_45628e6b-b666-4996-8a05-eb1bb3b485cd.png?v=1785851063",
+  "face": 15.5,
+  "seconds": 216,
+  "x": 471.7,
+  "y": 588.7,
+  "scale": 17.027
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 3.6,
+   "why": "The straight 20 mm leather strap end leaves a small corner crescent (~3.2 mm²) beside each outer lug against the round 40 mm midcase, visible in Timex's official T49963 front photo."
+  }
+ ]
+}
