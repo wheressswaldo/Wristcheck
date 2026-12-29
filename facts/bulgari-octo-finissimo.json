@@ -1,0 +1,51 @@
+{
+ "reference": "102713",
+ "size": {
+  "width": 40,
+  "length": 45.1,
+  "height": 5.15
+ },
+ "under": 0.7,
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  29.9,
+  19
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.europeanwatch.com/watch/Bulgari-102713-BGO40C14TTXTAUTO-Octo-Finissimo-Titanium-Extra-Thi-33048.html"
+ },
+ "front": {
+  "url": "https://images.europeanwatch.com/images/33/33048-1.jpg",
+  "face": 15.1,
+  "x": 543.7,
+  "y": 419.7,
+  "scale": 14.671
+ },
+ "dials": [
+  {
+   "at": [
+    -6.33,
+    -6.3
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 299
+  }
+ ],
+ "accepted": [
+  {
+   "check": "lone mark",
+   "near": "1 o'clock",
+   "why": "The dealer's watermark runs across the photo there."
+  },
+  {
+   "check": "lone mark",
+   "near": "11 o'clock",
+   "why": "The dealer's watermark runs across the photo there."
+  }
+ ]
+}

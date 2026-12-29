@@ -43,7 +43,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
    assert.ok(typeof w[field]==='string'&&w[field].trim().length>0,w.id+' missing '+field)
   }
   assert.ok(Number.isInteger(w.price)&&w.price>0,w.id+' missing price')
-  assert.ok(w.pinionHeight>5 && w.pinionHeight<17)
+  assert.ok(w.pinionHeight>4 && w.pinionHeight<17)
   assert.ok(w.beatRate===null || w.beatRate==='continuous' || w.beatRate===3600 || w.beatRate===19800 || w.beatRate===21600 || w.beatRate===25200 || w.beatRate===28800 || w.beatRate===36000)
  }
  const thumbs=readdirSync('public/watches').filter(f=>f.endsWith('.webp')).sort()

@@ -32,6 +32,7 @@ Band widths run from the case toward the clasp; the second value is the target w
 | [Daytona Black](https://www.rolex.com/en-us/watches/cosmograph-daytona/m126500ln-0002) | ~39.6 × 47.6 × 11.9 | 20 to ~16 | 126500LN-0002. Check the white lettering on black lacquer, dark numerals on steel rings and hand contrast in shadow. |
 | [Daytona Ice Blue](https://www.rolex.com/en-us/watches/cosmograph-daytona/m126506-0001) | ~39.6 × 47.6 × 11.9 | 20 to ~16 | 126506-0001. Nominal 40 mm platinum. Match the ice-blue counters and chestnut rings to the brown ceramic bezel. Case and bracelet geometry estimated from the steel model. |
 | [Bulgari Serpenti Tubogas 101816](https://www.bulgari.com/en-us/product/101816) | ~24.5 × 35 × ~8.2 | 16 to ~8.3 | Bulgari calls the curved case 35 mm. Used the long axis from the nose to the bracelet joint. Width excludes the rubellite crown. The single steel coil has no clasp. |
+| [Bulgari Octo Finissimo Automatic 102713](https://www.bulgari.com/en-int/102713.html) | 40 × 45.1 × 5.15 | 29.9 to ~19 | Bulgari publishes 40 mm and the height. Length and band widths are measured on two straight fronts. The crown and the lugs reach 0.7 mm below the glass back (`under`). |
 | [Tissot Gentleman T127.407.11.041.00](https://www.tissotwatches.com/en-us/T1274071104100.html) | 40 × ~48.3 × 11.5 | 21 to ~18 | Tissot publishes the diameter, thickness and lug width. The lug span comes from the front photo scaled to the 40 mm case, checked against the 21 mm opening. |
 | [PRX 35](https://www.tissotwatches.com/en-us/T1372071135100.html) | 35 × 35 × 10.93, 39.2 to the tips | 23.7 to ~16 | Published connector 11. Dials: white mother-of-pearl ([111](https://www.tissotwatches.com/en-us/T1372071111100.html)), ice blue (351). |
 | [PRX Titanium](https://www.tissotwatches.com/en-us/T1378074404100.html) | 38 × 37.5 × 10.98, 42.4 to the tips | 25.1 to ~17 | Published connector 11. |
@@ -139,6 +140,7 @@ US retail in dollars before tax, checked on 2026-12-23. They stand in `price` in
 | Citizen Garrison Eco-Drive `BM8180-03E` | $295, the list price on [Citizen's US page](https://www.citizenwatch.com/us/en/product/BM8180-03E.html) on 2026-12-25. |
 | Citizen Promaster Dive BN0150-28E | $450 list price at [Citizen US](https://www.citizenwatch.com/us/en/product/BN0150-28E.html). |
 | Serpenti Tubogas 101816 | $11,800 at [Bulgari US](https://www.bulgari.com/en-us/product/101816). |
+| Octo Finissimo Automatic `102713` | $18,300 at [Exquisite Timepieces](https://www.exquisitetimepieces.com/products/bulgari-octo-finissimo-102713-ns21000942200) |
 | Gentleman Powermatic 80 Silicium | $950 at [Tissot US](https://www.tissotwatches.com/en-us/T1274071104100.html). |
 | Tissot, Grand Seiko, Speedmaster, Black Bay 54 | The brands' own US pages |
 | Black Bay 58 `79030N` on bracelet (2018 to 2026) | $3,575 [at release](https://monochrome-watches.com/tudor-black-bay-fifty-eight-39mm-79030n-review-price/) |
@@ -223,6 +225,12 @@ The [front](https://media.bulgari.com/image/upload/1149126.png), [oblique](https
 On the 1800 × 1405 image the pinion is near (999.5, 652). Scaling the long axis gives 20.25 px/mm and about 16 mm across the first rib. The photo looks down on the coil, so the automatic left edge measures the second run of tubing instead of the case. Check the outline against the grid. The upper lip reflection and the repeating lines near one account for the two reviewed differences.
 
 The thickness, back layout, taper, rib pitch and terminal shape are estimates. The viewer adapts the length to the wrist. Bulgari lists this reference in size S for 135 mm. The spring unwinds around the hand during a change.
+
+### Bulgari Octo Finissimo Automatic
+
+The front of [European Watch Company](https://www.europeanwatch.com/watch/Bulgari-102713-BGO40C14TTXTAUTO-Octo-Finissimo-Titanium-Extra-Thi-33048.html) is straight at 14.67 px/mm and carries a watermark across the dial, which the facts accept as two lone marks. The front at [Exquisite Timepieces](https://www.exquisitetimepieces.com/products/bulgari-octo-finissimo-102713-ns21000942200) is sharper, and the print is traced from it. Bulgari's own front is slightly sheared, so it is no use for measuring. [Bulgari](https://www.bulgari.com/en-int/102713.html) gives the BVL 138 (2.23 mm thick, 36 jewels, 21,600 vph), 30 m and a folding buckle with three blades. The clasp has no buttons: two links meet in a line, and the 6 o'clock one carries the name.
+
+The dial, the case and the bracelet are all sandblasted titanium. Only the edge of the sapphire and the back ring shine. [Revolution](https://revolutionwatch.com/octo-finissimo-37/) describes the separate 37 mm size with new references. Estimates: band width at the clasp, dial depth, heights of single parts, the inside of the bracelet and the length of the blades.
 
 ### Tissot Gentleman
 

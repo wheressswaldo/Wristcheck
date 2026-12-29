@@ -216,7 +216,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Resin case with a steel bracelet that starts in a notch, flat facets, several windows | `royale.ts` |
 | Resin case with a round bezel, steps and a hollow, or a screen beside round eyes | `casio/dw6900.ts` |
 | Metal G-Shock: pressed steel shell in one piece, links with tongue, notch and dimples, clasp cover with oval buttons | `casio/fullmetal.ts` |
-| Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts`, `tsuyosa.ts` (straight flanks, end links in a notch) |
+| Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts`, `tsuyosa.ts` (straight flanks, end links in a notch), `bulgari/octo-finissimo.ts` (stepped facets, links with a tongue in a notch, clasp without buttons) |
 
 **Date and weekday.** Never paint a date into the dial. Paint the wheel with `calendarTex` from [calendar.ts](../src/watches/calendar.ts) (pixels, like `canvasTex`) or `windowTex` (mm around the middle of the window), and put it on a plane of its own in the window, .006 mm above a painted dial. The app then turns it to today with Local time, and nothing else needs to be registered. Say what the photo shows as `{date:28,weekday:1}` (0 is Sunday); that is what thumbnails and the photo checks see. In the painter, `roll('date',[left,top,width,height],(value,posed)=>…)` draws one place of the wheel: the traced print when `posed`, otherwise `figures` (even pen, with the height, pen and widths measured on the traced one) or the same font. Two numerals are usually narrower than a lone one on the same wheel. Pass `'left'` for a window at 6, where the wheel moves sideways. Weekdays are English; Japanese wheels print Sunday in red and most of them Saturday in blue. Look at `node scripts/review-watches.mjs --calendar <id>`: no numeral may touch the frame, and they have to look like the one in the photo. A weekday or date hand is a `handAt` as described for hands, not a wheel.
 
@@ -408,7 +408,7 @@ It does not see the profile, the shape of the clasp, caseback and engraving, jag
 }
 ```
 
-- `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt. `under` is how far a strap behind the case lifts it, and is left out of the height.
+- `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt. `under` is how far a strap behind the case, or a crown or lugs that reach below the caseback, lift it. It is left out of the height.
 - `clasp` is how the real watch is fastened: `kind` is `buckle`, `tuck`, `deployant` or `bracelet`, `folds` is 1 or 2 for a deployant, `buttons` says whether buttons release it, and `source` is where you read it. Every strap needs it.
 - `front` is a straight-on photo of the exact reference. `face` is how far print and markers reach from the pinion, as a radius or as half the width and height. `seconds` is where the seconds hand points in the photo, in degrees from 12. Then run `--locate <id>` once, which finds the pinion and the scale and saves them. Check that the scale agrees with your own measurement.
 - `reading` in `front` says what each row of a screen shows in the photo, by its name in `buildScreen`, and an empty text for a sign that is off: `{"hours": "13", "pm": ""}`. It takes the place of `seconds`.
