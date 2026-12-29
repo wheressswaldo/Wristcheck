@@ -1,0 +1,24 @@
+{
+ "reference": "027/3700.02",
+ "size": {
+  "width": 34,
+  "length": 36.6,
+  "height": 9
+ },
+ "band": [
+  18,
+  16
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.uhren-park.de/en/p/junghans-max-bill-manual-winding-sapphire-crystal-027-3700.02/26854/"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0716/2783/3515/files/2480897393.jpg?v=1780697868",
+  "face": 16.12,
+  "seconds": 190.34,
+  "x": 681.4,
+  "y": 662.2,
+  "scale": 19.188
+ }
+}
