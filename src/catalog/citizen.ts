@@ -72,5 +72,23 @@ export const citizen: WatchEntry[] = [
   case: [42, 47.4, 12],
   pinionHeight: 10.6,
   beatRate: 21600
+ },
+ {
+  id: 'citizen-nighthawk',
+  model: 'citizen/nighthawk',
+  brand: 'Citizen',
+  type: 'Pilot',
+  name: 'Promaster Nighthawk',
+  label: 'Black · 42 mm',
+  title: 'Citizen Promaster Nighthawk',
+  caption: 'Nighthawk',
+  price: 450,
+  reference: 'BJ7000-52E',
+  size: '42 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [42, 46.5, 12.6],
+  pinionHeight: 10.75,
+  beatRate: 3600
  }
 ]

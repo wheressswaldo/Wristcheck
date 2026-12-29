@@ -114,5 +114,23 @@ export const tissot: WatchEntry[] = [
   case: [39.3, 46.93, 9.75],
   pinionHeight: 9.05,
   beatRate: 21600
+ },
+ {
+  id: 'tissot-seastar-1000',
+  model: 'tissot/seastar-1000',
+  brand: 'Tissot',
+  type: 'Diver',
+  name: 'Seastar 1000 Powermatic 80',
+  label: 'Seastar 1000 · 43 mm',
+  title: 'Tissot Seastar 1000',
+  caption: 'Seastar 1000',
+  price: 925,
+  reference: 'T120.407.11.041.03',
+  size: '43 mm',
+  material: '316L Steel',
+  metal: 'steel',
+  case: [43, 49.2, 12.7],
+  pinionHeight: 10.75,
+  beatRate: 21600
  }
 ]

@@ -14,7 +14,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.deepEqual(names,names.toSorted((a,b)=>a.localeCompare(b,'en')))
  assert.ok(byId(FIRST_WATCH))
  assert.deepEqual(typesForBrand('Rolex'),['Diver','Field','Everyday','Dress','GMT','Chronograph'])
- assert.deepEqual(typesForBrand('Tissot'),['Sport','Everyday','Dress'])
+ assert.deepEqual(typesForBrand('Tissot'),['Sport','Everyday','Dress','Diver'])
  assert.deepEqual(typesForBrand('Cartier'),['Dress','Sport'])
  assert.deepEqual(typesForBrand('Omega'),['Chronograph','Diver','Everyday'])
  assert.deepEqual(typesForBrand('Tudor'),['Diver'])

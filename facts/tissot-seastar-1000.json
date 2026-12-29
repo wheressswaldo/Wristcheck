@@ -1,0 +1,25 @@
+{
+ "reference": "T120.407.11.041.03",
+ "size": {
+  "width": 43,
+  "length": 49.2,
+  "height": 12.7
+ },
+ "band": [
+  21,
+  19
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.exquisitetimepieces.com/products/tissot-seastar-1000-43mm-t1204071104103"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0716/2783/3515/files/5812335126.jpg?v=1785191079",
+  "face": 16,
+  "seconds": 216,
+  "x": 777.5,
+  "y": 777,
+  "scale": 21.233
+ }
+}
