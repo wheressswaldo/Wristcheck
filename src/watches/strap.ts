@@ -103,7 +103,7 @@ export interface StrapSpec {
  /** The two leather loops for the tail, in mm from the end of the buckle half to the middle of each. */
  loops?:number[]
  /** Loops for the tail, from the end of the buckle half to the middle of each. A resin one is `thick`. */
- keepers?:{at:number;length:number;thick?:number;slot?:Pair;/** Round holes, as X and the way along from the middle. */dots?:{r:number;at:Pair[]}}[]
+ keepers?:{at:number;length:number;thick?:number;slot?:Pair;/** Round holes, as X and the way along from the middle. */dots?:{r:number;at:Pair[];/** For a shallow dish instead of a hole. */material?:T.Material}}[]
 }
 /** A strap from a mold, with a flat back and square flanks. S runs in mm from the case, X across. */
 export interface Resin {
@@ -297,7 +297,7 @@ function molded({relief,hollow,steps=[],edge=.55}:Resin,thick:number,end:number,
  return g
 }
 /** A solid loop round both layers, with an optional slot across its top. */
-function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:number,inner:number,thick:number,rise:number,slot:Pair|undefined,material:T.Material,dots?:{r:number;at:Pair[]}){
+function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:number,inner:number,thick:number,rise:number,slot:Pair|undefined,material:T.Material,dots?:{r:number;at:Pair[];material?:T.Material}){
  // From the inside of one end over the outside to the inside of the other.
  const r=min(.45,wall/2),rows:Pair[]=[[-1,0],[-1,wall-r],...[1,2,3].map((k):Pair=>[-1+(1-cos(k*pi/6))*2*r/long,wall-r+r*sin(k*pi/6)]),[-.4,wall],[0,wall]]
  const profile=[...rows,...rows.slice(0,-1).reverse().map(([a,h]):Pair=>[-a,h])]
@@ -314,13 +314,13 @@ function keeper(side:T.Object3D,path:BandPath,middle:number,long:number,wall:num
  // The animation slides every part of the loop along the strap.
  const slides={at:middle,length:long}
  put(side,still(loop),material).userData.keeper=slides
- const cut=(hole:T.BufferGeometry,x:number,along:number)=>{
+ const cut=(hole:T.BufferGeometry,x:number,along:number,face:T.Material=MAT.darkVoid)=>{
   const h=top+wall*corner+.02,p=path.above(middle+along,h),q=path.above(middle+along+.5,h)
   hole.rotateX(Math.atan2(q.z-p.z,q.y-p.y))
-  put(side,still(hole),MAT.darkVoid,x,p.y,p.z).userData.keeper=slides
+  put(side,still(hole),face,x,p.y,p.z).userData.keeper=slides
  }
  if(slot)cut(slotShape(...slot),0,0)
- for(const [x,along] of dots?.at??[])cut(new T.CircleGeometry(dots!.r,24),x,along)
+ for(const [x,along] of dots?.at??[])cut(new T.CircleGeometry(dots!.r,24),x,along,dots!.material)
 }
 /** A hole with round ends, `w` across the strap and `h` along it. */
 export function slotShape(w:number,h:number){

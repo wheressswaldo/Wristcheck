@@ -6,7 +6,10 @@
   "height": 16.9
  },
  "estimated": [
-  "band end"
+  "band end",
+  "dial and screen depths",
+  "strap parts under the case",
+  "caseback depth"
  ],
  "band": [
   29.2,
@@ -26,21 +29,59 @@
    "weekday": "MON",
    "date": " 424",
    "seconds": "40",
-   "bar": ""
+   "bar": "",
+   "arc": ""
   },
-  "x": 497.2,
-  "y": 483.6,
-  "scale": 13.625
+  "x": 498.6,
+  "y": 483.1,
+  "scale": 13.352
  },
  "dials": [
   {
    "at": [
-    -7.22,
-    -0.1
+    -7.55,
+    0
    ],
    "from": 0,
    "to": 360,
    "photo": 124
+  }
+ ],
+ "accepted": [
+  {
+   "check": "face",
+   "downTo": 0.55,
+   "why": "The dealer photo is tilted and lit from one side, so the dark dial and the chrome markers shade differently. Looked at side by side."
+  },
+  {
+   "check": "detail",
+   "near": "toward 9 o'clock",
+   "upTo": 14,
+   "why": "The dealer photo is tilted and glare washes over the dial; Casio's large photos of the same mold show the part as modelled."
+  },
+  {
+   "check": "detail",
+   "near": "toward 3 o'clock",
+   "upTo": 14,
+   "why": "The dealer photo is tilted and glare washes over the dial; Casio's large photos of the same mold show the part as modelled."
+  },
+  {
+   "check": "detail",
+   "near": "toward 8 o'clock",
+   "upTo": 8,
+   "why": "The dealer photo is tilted and glare washes over the dial; Casio's large photos of the same mold show the part as modelled."
+  },
+  {
+   "check": "print",
+   "near": "toward 6 o'clock",
+   "upTo": 8,
+   "why": "The bright 6 o'clock marker outshines its neighbour print; its place matches."
+  },
+  {
+   "check": "position",
+   "near": "toward 2 o'clock",
+   "upTo": 0.45,
+   "why": "The tilt of the photo moves the hands against the screen by this much."
   }
  ]
 }

@@ -49,6 +49,7 @@ const LETTERS:Record<string,Skeleton>={
  4:(w,h)=>`M${w*.74} ${h}V0L0 ${h*.7}H${w}`,
  5:(w,h)=>`M${w} 0H0V${h*.45}H${w}V${h}H0V${h*.75}`,
  6:(w,h,r)=>`M${w} ${h*.24}V${r}${turn(r,w-r,0,0)}H${r}${turn(r,0,r,0)}V${h-r}${turn(r,r,h,0)}H${w-r}${turn(r,w,h-r,0)}V${h*.44+r}${turn(r,w-r,h*.44,0)}H0`,
+ 7:(w,h)=>`M0 ${h*.2}V0H${w}L${w*.42} ${h}`,
  9:(w,h,r)=>`M${w} ${h*.56}H${r}${turn(r,0,h*.56-r)}V${r}${turn(r,r,0)}H${w-r}${turn(r,w,r)}V${h-r}${turn(r,w-r,h)}H${r}${turn(r,0,h-r)}V${h*.76}`
 }
 

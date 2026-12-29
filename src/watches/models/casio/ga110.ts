@@ -1,589 +1,474 @@
 import * as T from 'three'
-import {coin,grid,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,tau} from '../../geometry.ts'
+import {coin,facets,grid,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,tau} from '../../geometry.ts'
 import type {Pair,Point} from '../../geometry.ts'
 import {BandPath} from '../../links.ts'
-import {MAT,canvasTex,dialCanvas,once,sharedStd} from '../../materials.ts'
+import {MAT,dialCanvas,once,seeded,sharedStd} from '../../materials.ts'
 import {metal} from '../../metal.ts'
-import {blackResin,buildStrap,slotShape} from '../../strap.ts'
+import {blackResin,buildStrap} from '../../strap.ts'
 import {SAYS,buildScreen} from '../../digital.ts'
-import type {Field,Sign} from '../../digital.ts'
+import type {Sign} from '../../digital.ts'
 import {mask} from '../../dial-print.ts'
 import {squareType} from '../../square-type.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
-import {dimple,line,outline} from '../../brands/gshock.ts'
-import type {Corner} from '../../brands/gshock.ts'
+import {line} from '../../brands/gshock.ts'
 import * as PRINT from '../../print/ga110-print.ts'
 import type {Models} from '../../index.ts'
 
-// Casio G-Shock GA-110-1B (Module 5146, 51.2 × 55.0 × 16.9 mm).
-// Case silhouette measured on straight-on 2000 px GA-110 front photo (24.65 px/mm); dial opening, markers,
-// Y-bridge, subdial, LCDs and hands matched directly to straight-on GA-110-1B photo (13.34 px/mm).
+// G-Shock GA-110-1B (module 5146), 51.2 × 55 × 16.9 mm. Case, dial and strap are measured on Casio's 2000 px photos
+// of the GA-110MF-1A and GA-110RL-1A, which come from the same molds (front at 21.1 px/mm, dial macro at 42.5 px/mm).
+// Their camera looks up at the watch by some 8 degrees, so the places of deep parts are corrected for it.
+// Colors are those of the 1B. Heights are read from the oblique photos.
 
-const {PI:pi,abs,sin,cos,atan2,hypot,min,max,sqrt}=Math
+const {PI:pi,abs,sin,cos,hypot,min,max,sqrt,ceil,round}=Math
 const {lerp,clamp,smoothstep}=T.MathUtils
 
-/** Heights above the wrist (z = 0 at raised steel caseback bottom, z = 16.9 at bezel crest). */
-const CREST=16.9,GLASS=14.3,REHAUT_LOW=11.0,BRIDGE_Z=10.6,DIAL_Z=10.1,LCD_Z=9.4
-/** Inner bezel opening radius (crystal edge, measured 18.0 mm at true 13.34 px/mm). */
-const OPEN=18.0
-/** Scale factors converting PRINT paths traced at 39.0625 px/mm to true physical mm scale. */
-const K=0.925,K_BEZEL=0.895
+const CREST=16.9,GLASS=14.55,DIAL=11.1,LCD=10.35,BRIDGE=11.75
+/** Radius of the bezel over the glass, in its windows and at its outer edge. */
+const BLOCK=16.6,FLANGE=17.2,WINDOW=19.4,SLOT=18.95,BODY=23.65
 
-const STEEL=metal('steel','polish'),BRUSHED=metal('steel','satin'),CHROME=metal('steel','polish')
-const GUNMETAL=sharedStd({color:0x2b2d32,roughness:.38,metalness:.65,envMapIntensity:.9})
-const SLATE_BRIDGE=sharedStd({color:0x48505e,roughness:.46,metalness:.3,envMapIntensity:.82})
-const BRIDGE_DARK=sharedStd({color:0x30353f,roughness:.52,metalness:.24,envMapIntensity:.68})
-const GEAR_MAT=sharedStd({color:0x3c424c,roughness:.4,metalness:.5,envMapIntensity:.9})
-const HAND_METAL=sharedStd({color:0xf4f7fc,roughness:.28,metalness:.18,envMapIntensity:1.05})
-const DARK_MAT=sharedStd({color:0x0b0c0f,roughness:.62,envMapIntensity:.32})
-const LCD_BG=sharedStd({color:0x1f232c,roughness:.46,envMapIntensity:.22})
-const LCD_SEG=sharedStd({color:0x5f6674,roughness:.48,envMapIntensity:.42})
-const SUBDIAL_GEAR=sharedStd({color:0xf2f5fa,roughness:.28,metalness:.18,envMapIntensity:1.05})
+const STEEL=metal('steel','polish'),BRUSHED=metal('steel','satin')
+const matt=(color:number,roughness=.6,envMapIntensity=.5,metalness=0)=>sharedStd({color,roughness,envMapIntensity,metalness})
+const BLACK=matt(0x0c0d0f,.55,.4),RING=matt(0x212328,.62,.55),FRAME=matt(0x1f2125,.6,.5),SLATE=matt(0x34465e,.5,.6,.15)
+const GEAR=matt(0x0d0e10,.42,.6,.2),HAND=matt(0xdfe1e4,.36,.95,.35),PLATE_EDGE=matt(0x5a5d62,.45,.7,.4),SCREEN=matt(0x171b25,.35,.45),SEGMENT=matt(0x80868e,.55,.5)
+const PAD=matt(0x2a2c30,.62,.6)
 
-const KNURL_RESIN=once(()=>{
- const sz=256,bump=canvasTex(sz,sz,c=>{
-  c.fillStyle='#404040';c.fillRect(0,0,sz,sz)
-  const step=16
-  for(let y=-sz;y<sz*2;y+=step)for(let x=-sz;x<sz*2;x+=step){
-   c.fillStyle='#f0f0f0'
-   c.beginPath()
-   c.moveTo(x,y-step*.38);c.lineTo(x+step*.38,y);c.lineTo(x,y+step*.38);c.lineTo(x-step*.38,y);c.closePath()
-   c.fill()
-  }
- })
- bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(1.3,1.3);bump.colorSpace=T.NoColorSpace
- return sharedStd({color:0x2f3237,bumpMap:bump,bumpScale:1.6,roughness:.54,metalness:.08,envMapIntensity:.65})
-})
+const arc=(r:number,from:number,to:number,n=ceil(abs(to-from)/3)+1,x=0,y=0):Pair[]=>
+ Array.from({length:n+1},(_,i)=>{const a=lerp(from,to,i/n)*pi/180;return [x+r*sin(a),y+r*cos(a)]})
+const vectors=(p:Pair[])=>p.map(([x,y])=>new T.Vector2(x,y))
 
-/* ---------- Sculpted Resin Case & Bezel ---------- */
+/* ---------- Case and bezel ---------- */
 
-const PLAN:Corner[]=[
- [25.6,0,.3],[25.6,2.8,.8],[24.7,3.7,.6],[23.4,4.7,.5],
- [24.6,6.1,.7],[24.8,8.3,1.8],[24.2,11.1,2.2],[23.1,13.6,1.6],[21.5,15.8,1.2],[20.1,17.0,.6],[16.8,17.5,.5],
- [16.9,19.4,.8],[16.9,22.0,1.2],[16.3,24.4,.8],[14.8,25.3,.5],[14.6,27.5,.5]
+// The bezel is one sheet of lines that run from the glass to the outer edge. Its walls lie between two close lines,
+// so they stay sharp. A line has an inner end, a middle and an outer end, and says how much it belongs to each part.
+interface Ray {inner:Pair;mid:Pair;outer:Pair;block:number;slot:number;panel:number;lug:number}
+const at=(r:number,x:number):Pair=>[x,sqrt(r*r-x*x)]
+const turn=(r:number,deg:number):Pair=>[r*sin(deg*pi/180),r*cos(deg*pi/180)]
+const middle=([a,b]:Pair,[c,d]:Pair):Pair=>[(a+c)/2,(b+d)/2]
+const ray=(inner:Pair,outer:Pair,block:number,slot:number,panel:number,lug:number,mid=middle(inner,outer)):Ray=>({inner,mid,outer,block,slot,panel,lug})
+/** From 12 to 3 o'clock, with the number of steps to the next one. */
+const KEYS:[Ray,number][]=[
+ [ray(at(WINDOW,0),[0,27.5],1,0,1,1),12],
+ [ray(at(WINDOW,6.3),[6.4,27.5],1,0,1,1),1],
+ [ray(at(WINDOW,6.62),[6.72,27.5],1,0,1,1),1],
+ [ray(at(BLOCK,6.8),[6.95,27.5],1,0,0,1),1],
+ [ray(at(BLOCK,7.15),[7.35,27.5],1,0,0,1),12],
+ [ray(at(BLOCK,10.6),[14.5,27.5],1,0,0,1),3],
+ [ray(at(BLOCK,11.1),[14.95,26.4],1,0,0,1),8],
+ [ray(at(BLOCK,11.9),[15.35,19.6],1,0,0,1),1],
+ [ray(at(BLOCK,12.2),[15.45,18.3],1,0,0,1,[14.9,15.3]),1],
+ [ray(turn(FLANGE,48.6),[15.95,17.5],0,0,0,.25,[15.4,15]),1],
+ [ray(turn(FLANGE,49.6),turn(BODY,44),0,0,0,0,turn(20.6,47.5)),14],
+ [ray(turn(FLANGE,69.4),turn(BODY,72.6),0,0,0,0),1],
+ [ray(turn(FLANGE,70.4),turn(BODY,73.6),0,0,0,0),1],
+ [ray(turn(SLOT,71.9),turn(BODY,74.4),0,1,0,0),1],
+ [ray(turn(SLOT,73),turn(BODY,75.4),0,1,0,0),10],
+ [ray([SLOT,0],[BODY,0],0,1,0,0),0]
 ]
-
-const planOutline=()=>{
- const raw=outline(PLAN),out:Pair[]=[]
- raw.forEach(([x,y],i)=>{
-  const [u,v]=raw[(i+1)%raw.length],n=max(1,Math.ceil(hypot(u-x,v-y)/.36))
-  for(let k=0;k<n;k++)out.push([lerp(x,u,k/n),lerp(y,v,k/n)])
- })
- const turn=([x,y]:Pair)=>(atan2(x,y)+tau)%tau
- return out.map(p=>({a:turn(p),p})).sort((p,q)=>p.a-q.a)
-}
-
-function caseHeight(x:number,y:number){
- const r=hypot(x,y),ax=abs(x),ay=abs(y)
- const ang=atan2(ax,ay)
- const innerRise=smoothstep(r,OPEN,OPEN+1.45)
- const crownBase=lerp(GLASS+.3,CREST,innerRise)
-
- const at126=1-smoothstep(ang,.36,.52)
- const arcGroove=at126*Math.exp(-(((r-19.05)/.48)**2))*.52
-
- const vDist=abs(ang-0.63)
- const vChannel=Math.exp(-((vDist/.055)**2))*smoothstep(r,18.4,19.6)*(1-smoothstep(r,23.5,24.9))*1.45
-
- const sideSlot=smoothstep(ang,1.24,1.38)*smoothstep(r,19.4,20.3)*(1-smoothstep(r,21.7,22.8))
- let dimples=0
- if(ay<4.6&&ax>19.0&&ax<22.2){
-  for(const dy of [-3.2,-1.6,0,1.6,3.2]){
-   const dd=hypot(ax-20.55,ay-abs(dy))
-   dimples+=dimple(dd,.39,.45)
+/** Lines where the bezel turns sharply. Each stands twice, so its two sides are lit on their own. */
+const SHARP=[2,3,7,8,9]
+function rays(){
+ const quarter:Ray[]=[],keys=KEYS.flatMap((key,i):[Ray,number][]=>SHARP.includes(i)?[[key[0],1],key]:[key])
+ const mix=([a,b]:Pair,[c,d]:Pair,t:number):Pair=>[lerp(a,c,t),lerp(b,d,t)]
+ keys.forEach(([p,n],i)=>{
+  if(!n){quarter.push(p);return}
+  const q=keys[i+1][0],r=hypot(...p.inner),s=hypot(...q.inner)
+  for(let k=0;k<n;k++){
+   const t=k/n,m=mix(p.inner,q.inner,t),f=lerp(r,s,t)/hypot(...m),o=mix(p.outer,q.outer,t)
+   // The round body keeps its radius between two lines.
+   const g=!p.lug&&!q.lug?BODY/hypot(...o):1
+   const outer:Pair=[o[0]*g,o[1]*g],inner:Pair=[m[0]*f,m[1]*f]
+   quarter.push({inner,outer,mid:p.mid===q.mid?p.mid:mix(p.mid,q.mid,t),block:lerp(p.block,q.block,t),slot:lerp(p.slot,q.slot,t),panel:lerp(p.panel,q.panel,t),lug:lerp(p.lug,q.lug,t)})
   }
- }
+ })
+ const flip=(l:Ray[],x:number,y:number)=>l.map((r):Ray=>({...r,inner:[r.inner[0]*x,r.inner[1]*y],mid:[r.mid[0]*x,r.mid[1]*y],outer:[r.outer[0]*x,r.outer[1]*y]}))
+ const back=[...quarter].reverse()
+ return [...quarter,...flip(back,1,-1).slice(1),...flip(quarter,-1,-1).slice(1),...flip(back,-1,1).slice(1)]
+}
+/** A hollow with a stud in it, or the stud alone. */
+const stud=(d:number,r:number,high:number)=>high*sqrt(max(0,1-(d/r)**2))
 
- const outerDrop=smoothstep(r,22.3,24.2)
- const lugMask=smoothstep(ay,21.2,23.4)*(1-smoothstep(ax,15.3,18.3))
- const lugSlope=lerp(15.6,10.9,clamp((ay-23.1)/4.4,0,1)**1.25)
- const guardH=13.5-0.16*max(0,r-22.8)
-
- let z=crownBase-arcGroove-vChannel-sideSlot*1.12+dimples
- z-=0.58*clamp((r-20.8)/2.6,0,1)**1.8
- z=lerp(z,guardH,outerDrop*(1-lugMask*.75))
- if(ay>22.3)z=lerp(z,min(z,lugSlope),smoothstep(ay,22.3,24.1))
- const boss=Math.exp(-((hypot(ax-16.2,ay-21.2)/1.8)**2))
- z=lerp(z,11.6,boss*.6)
- return max(9.6,z)
+function height(x:number,y:number,{block,slot,panel,lug}:Ray){
+ const r=hypot(x,y),ay=abs(y)
+ // The blocks at 12 and 6 o'clock rise from the glass to a crest and fall away under the name.
+ const inner=1-clamp((r-lerp(BLOCK,WINDOW,panel))/1.1,0,1)
+ const top=CREST-.55*inner**2-.95*smoothstep(r,19.6,21.2)*clamp((r-19.6)/3.6,0,1.1)-1.9*clamp((r-22.6)/1.2,0,1)**2
+ const shoulder=13.65-4.2*clamp((ay-23.2)/4.3,0,1)**1.35
+ const high=lug>.5?lerp(top,min(top,shoulder),smoothstep(r,23.1,23.9)):top
+ // The rest of the ring lies lower and carries the names of the buttons.
+ const edge=1-clamp((r-FLANGE)/.9,0,1)
+ let low=15.95-.5*edge**2-1.55*clamp((r-18.6)/3.4,0,1)**1.4-2*clamp((r-21.9)/1.75,0,1)**2
+ low-=slot*(.75*(1-smoothstep(r,20.95,21.25)))
+ return lerp(low,high,block)
 }
 
 function buildShell(root:T.Object3D){
- const all=planOutline(),nx=all.length
- const rays=all.map(({a,p})=>({s:sin(a),c:cos(a),rim:hypot(...p)}))
- type Row={kind:'wall'|'top'|'roll'|'side'|'under';t:number}
- const topSteps=[0,.02,.05,.08,.11,.15,.19,.24,.3,.37,.45,.54,.63,.72,.81,.89,.95,1]
- const rows:Row[]=[
-  {kind:'wall',t:0},{kind:'wall',t:1},
-  ...topSteps.map(t=>({kind:'top' as const,t})),
-  ...[.25,.5,.75,1].map(t=>({kind:'roll' as const,t})),
-  ...[.35,.7,1].map(t=>({kind:'side' as const,t})),
-  ...[.25,.6,.85,1].map(t=>({kind:'under' as const,t}))
- ]
- const point=(u:number,v:number):Point=>{
-  const i=Math.round(u*nx)%nx,{s,c,rim}=rays[i],{kind,t}=rows[Math.round(v*(rows.length-1))]
-  const roll=min(.6,(rim-OPEN)*.15),edge=rim-roll
-  if(kind==='wall')return [s*OPEN,c*OPEN,lerp(REHAUT_LOW+1.5,GLASS+.3,t)]
-  if(kind==='top'){
-   const r=lerp(OPEN,edge,t),x=s*r,y=c*r
-   return [x,y,caseHeight(x,y)]
-  }
-  const top=caseHeight(s*edge,c*edge),ay=abs(c*rim),inLug=smoothstep(ay,18.5,21.5)
-  const foot=lerp(6.4,4.0,inLug)
-  if(kind==='roll'){
-   const a=t*pi/2,r=edge+roll*sin(a)
-   return [s*r,c*r,top-roll*(1-cos(a))]
-  }
-  if(kind==='side')return [s*rim,c*rim,lerp(top-roll,min(foot,top-1.2),t)]
-  const under=min(rim,inLug>.5?rim*.88:19.6),r=lerp(rim,under,t)
-  return [s*r,c*r,lerp(min(foot,top-1.2),lerp(1.2,3.6,inLug),max(0,t-.55)/.45)]
- }
- const g=grid(nx,rows.length-1,(u,v)=>point(u,v))
+ const all=rays(),nx=all.length-1
+ const DECK=[0,.03,.07,.12,.18,.25,.32,.39,.46,.52,.58,.64,.7,.76,.82,.88,.94,1]
+ type Row=['wall'|'deck'|'roll'|'side'|'under',number]
+ const rows:Row[]=[['wall',0],...DECK.map((t):Row=>['deck',t]),...[.25,.5,.75,1].map((t):Row=>['roll',t]),['side',.5],['side',1],['under',.35],['under',.7],['under',1]]
+ const g=grid(nx,rows.length-1,(u,v):Point=>{
+  const q=all[round(u*nx)],[kind,t]=rows[round(v*(rows.length-1))],{inner,mid,outer,lug}=q
+  const [ox,oy]=outer,far=hypot(ox-mid[0],oy-mid[1])||1,rim=lug>.5?.45:.7
+  const edge:Pair=[ox-(ox-mid[0])/far*rim,oy-(oy-mid[1])/far*rim]
+  const place=(t:number):Pair=>t<.5?[lerp(inner[0],mid[0],t*2),lerp(inner[1],mid[1],t*2)]:[lerp(mid[0],edge[0],t*2-1),lerp(mid[1],edge[1],t*2-1)]
+  if(kind==='wall')return [...inner,GLASS-.6]
+  if(kind==='deck'){const p=place(t);return [...p,height(...p,q)-(t?0:.18)]}
+  const top=height(...edge,q),foot=lerp(3,4.2,lug)
+  if(kind==='roll'){const a=t*pi/2;return [lerp(edge[0],ox,sin(a)),lerp(edge[1],oy,sin(a)),top-rim*(1-cos(a))]}
+  if(kind==='side')return [ox,oy,lerp(top-rim,foot,t)]
+  const s=lerp(1,lug>.5?.9:.86,t)
+  return [ox*s,oy*s,lerp(foot,lerp(1.5,3.6,lug),max(0,t-.3)/.7)]
+ })
  const {normal,uv,position}=g.attributes
  for(let j=0;j<rows.length;j++){
-  const a=j*(nx+1),b=a+nx,x=normal.getX(a)+normal.getX(b),y=normal.getY(a)+normal.getY(b),z=normal.getZ(a)+normal.getZ(b),l=hypot(x,y,z)||1
-  normal.setXYZ(a,x/l,y/l,z/l);normal.setXYZ(b,x/l,y/l,z/l)
+  const a=j*(nx+1),b=a+nx,n=new T.Vector3(normal.getX(a)+normal.getX(b),normal.getY(a)+normal.getY(b),normal.getZ(a)+normal.getZ(b)).normalize()
+  normal.setXYZ(a,n.x,n.y,n.z);normal.setXYZ(b,n.x,n.y,n.z)
  }
  for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/8+position.getZ(i)*.09,position.getY(i)/8+position.getZ(i)*.09)
  put(root,g,blackResin())
-
- const [greyInk,recessInk]=bezelLetters()
- paintOnMesh(root,greyInk,g,nx+1,[3,19],(x,y)=>abs(y)>17.2&&abs(x)<11.8)
- paintOnMesh(root,recessInk,g,nx+1,[3,19],(x,y)=>abs(x)>12.4&&abs(y)>4.2&&abs(y)<20.2)
-
- put(root,polar([[20.4,2.8],[20.4,1.3],[19.8,1.0],[0,1.0]],0,0,96),blackResin())
- const floor=new T.Shape(all.map(({p:[x,y]})=>new T.Vector2(x*.95,y*.95)))
- put(root,new T.ShapeGeometry(floor),blackResin(),0,0,4.1).rotation.y=pi
+ const [grey,pressed]=letters()
+ paint(root,grey,g,nx+1,[4,18],(x,y)=>abs(y)>abs(x)*1.05)
+ paint(root,pressed,g,nx+1,[2,18],(x,y)=>abs(y)<abs(x)*1.25&&abs(y)>4.6)
+ // Five studs stand in each side slot.
+ const dome=new T.SphereGeometry(.42,20,8,0,tau,0,pi/2).rotateX(pi/2)
+ for(const sx of [-1,1])for(let i=-2;i<=2;i++){
+  const [y,x]=turn(20.05,i*6.6),z=height(x,y,KEYS.at(-1)![0])
+  put(root,dome,blackResin(),sx*x,y,z-.08)
+ }
+ // The case shows round the glass, in the windows of the bezel.
+ put(root,polar([[17.6,GLASS-1.2],[17.6,GLASS-.75],[18.12,GLASS-.3],[18.12,GLASS+.05],[18.3,GLASS+.1],[18.36,GLASS-.02],[18.42,GLASS+.12],[19,GLASS+.12],[19.2,GLASS-.02],[19.3,GLASS-.35],[19.9,GLASS-.45]],0,0,160),BLACK)
+ // Resin closes the case and the shoulders toward the wrist.
+ put(root,polar([[20.8,3.2],[20.8,1.6],[20.3,1.2],[0,1.2]],0,0,96),blackResin())
+ put(root,new T.ShapeGeometry(new T.Shape(all.slice(1).map(({outer:[x,y]})=>new T.Vector2(x*.93,y*.93)))),blackResin(),0,0,3.9).rotation.y=pi
 }
-
-const SPAN=50
-function paintOnMesh(parent:T.Object3D,material:T.Material,{attributes:{position,normal}}:T.BufferGeometry,wide:number,[first,last]:Pair,keep:(x:number,y:number)=>boolean){
+/** Print lies on the mesh of the bezel itself. */
+const SPAN=48
+function paint(parent:T.Object3D,material:T.Material,{attributes:{position,normal}}:T.BufferGeometry,wide:number,[first,last]:Pair,keep:(x:number,y:number)=>boolean){
  const p:number[]=[],q:number[]=[],uv:number[]=[],index:number[]=[]
  for(let j=first;j<=last;j++)for(let i=0;i<wide;i++){
   const k=j*wide+i,x=position.getX(k),y=position.getY(k),b=(j-first)*wide+i
-  p.push(x+normal.getX(k)*.035,y+normal.getY(k)*.035,position.getZ(k)+normal.getZ(k)*.035)
-  q.push(normal.getX(k),normal.getY(k),normal.getZ(k))
-  uv.push(.5+x/SPAN,.5+y/SPAN)
+  p.push(x+normal.getX(k)*.03,y+normal.getY(k)*.03,position.getZ(k)+normal.getZ(k)*.03);q.push(normal.getX(k),normal.getY(k),normal.getZ(k));uv.push(.5+x/SPAN,.5+y/SPAN)
   if(j>first&&i&&keep(x,y))index.push(b-wide-1,b-wide,b,b-wide-1,b,b-1)
  }
  const s=new T.BufferGeometry()
- s.setAttribute('position',new T.Float32BufferAttribute(p,3))
- s.setAttribute('normal',new T.Float32BufferAttribute(q,3))
- s.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- s.setIndex(index)
+ s.setAttribute('position',new T.Float32BufferAttribute(p,3));s.setAttribute('normal',new T.Float32BufferAttribute(q,3));s.setAttribute('uv',new T.Float32BufferAttribute(uv,2));s.setIndex(index)
  put(parent,s,material).castShadow=false
 }
-
-const inkPath=(c:CanvasRenderingContext2D,color:string,...paths:string[])=>{
- c.fillStyle=color
- for(const p of paths)c.fill(new Path2D(p),'evenodd')
-}
-
-const bezelLetters=once(()=>{
- const greyMap=mask(2048,SPAN,c=>{c.save();c.scale(K_BEZEL,K_BEZEL);inkPath(c,'#fff',PRINT.GSHOCK,PRINT.PROTECTION);c.restore()})
- const greyMat=sharedStd({color:0x868a91,alphaMap:greyMap,bumpMap:greyMap,bumpScale:-1.3,transparent:true,roughness:.58,envMapIntensity:.45})
-
- const sideMap=mask(2048,SPAN,c=>{
-  const arcWord=(text:string,degStart:number,degEnd:number,r:number,h:number,flip=false)=>{
-   const step=(degEnd-degStart)/text.length,w=abs(step)*pi/180*r*.72
-   for(const [i,ch] of [...text].entries()){
-    c.save()
-    const deg=degStart+step*(i+.5)
-    c.rotate(deg*pi/180+(flip?pi:0))
-    const thin=ch==='I'?.21:w,mid=flip?-r:r
-    squareType(c,[[ch,-thin/2,thin/2]],[mid+h/2,mid-h/2],[.24,.2])
-    c.restore()
-   }
+const ink=(c:CanvasRenderingContext2D,color:string,...paths:string[])=>{c.fillStyle=color;for(const p of paths)c.fill(new Path2D(p),'evenodd')}
+const letters=once(()=>([[0x666a71,[PRINT.GSHOCK,PRINT.PROTECTION]],[0x08090a,[PRINT.ADJUST,PRINT.REVERSE,PRINT.MODE,PRINT.FORWARD]]] as [number,string[]][]).map(([color,paths])=>{
+ const map=mask(2048,SPAN,c=>{
+  for(const path of paths){
+   c.save()
+   // REVERSE ends before the side slot.
+   if(path===PRINT.REVERSE)c.rotate(-3.4*pi/180)
+   ink(c,'#fff',path)
+   if(path!==PRINT.GSHOCK&&path!==PRINT.PROTECTION){c.strokeStyle='#fff';c.lineWidth=.1;c.stroke(new Path2D(path))}
+   c.restore()
   }
-  arcWord('ADJUST',-65,-41,20.9,1.38)
-  arcWord('REVERSE',39,67,20.9,1.38)
-  arcWord('MODE',-114,-134,20.9,1.38,true)
-  arcWord('FORWARD',137,108,20.9,1.38,true)
  })
- const recessMat=sharedStd({color:0x050607,alphaMap:sideMap,bumpMap:sideMap,bumpScale:-1.8,transparent:true,roughness:.72,envMapIntensity:.25})
- return [greyMat,recessMat]
-})
+ return sharedStd({color,alphaMap:map,bumpMap:map,bumpScale:-1.6,transparent:true,roughness:.6,envMapIntensity:.2})
+}))
 
-/* ---------- Pushers & Lug Flank Screws ---------- */
+/** A closed outline drawn out from the case. `bend` moves its points. */
+function block(parent:T.Object3D,points:Pair[],holes:Pair[][],depth:number,bevel:number,material:T.Material,bend:(p:T.Vector3)=>void){
+ const s=new T.Shape(vectors(points))
+ for(const h of holes)s.holes.push(new T.Path(vectors(h)))
+ const g=new T.ExtrudeGeometry(s,{depth:depth-2*bevel,bevelSize:bevel,bevelThickness:bevel,bevelOffset:-bevel,bevelSegments:4,steps:1}).translate(0,0,bevel)
+ const {position,uv}=g.attributes,p=new T.Vector3()
+ for(let i=0;i<position.count;i++){p.fromBufferAttribute(position,i);bend(p);position.setXYZ(i,p.x,p.y,p.z)}
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(position.getX(i)+position.getZ(i)*.4)/8,(position.getY(i)+position.getZ(i)*.4)/8)
+ g.computeVertexNormals()
+ return put(parent,g,material)
+}
+/** Rows of small pyramids on the face of a button. */
+const pyramids=once(()=>{
+ const p:number[]=[],w=1.12
+ for(let i=-4;i<4;i++)for(let j=0;j<6;j++){
+  const x=(i+.5)*w,y=4.05+(j+.5)*w,h=w/2,c:Point[]=[[x-h,y-h,0],[x+h,y-h,0],[x+h,y+h,0],[x-h,y+h,0]],cut=abs(i+.5)>3&&j>4
+  if(!cut)c.forEach((a,k)=>p.push(...a,...c[(k+1)%4],x,y,.5))
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals()
+ return g
+})
 
 function buildControls(root:T.Object3D){
- const buttons=groupAt(root);buttons.name='buttons'
- const pill=new T.Shape()
- pill.absellipse(0,0,2.35,4.15,0,tau,false,0)
- const pusherGeo=new T.ExtrudeGeometry(pill,{depth:3.1,bevelEnabled:true,bevelThickness:.45,bevelSize:.35,bevelOffset:-.35,bevelSegments:4})
- const {uv,position}=pusherGeo.attributes
- for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/4.5,position.getY(i)/4.5)
- const socketGeo=new T.ExtrudeGeometry(new T.Shape().absellipse(0,0,2.7,4.55,0,tau,false,0),{depth:1.6,bevelEnabled:false})
-
- for(const sx of [-1,1])for(const sy of [-1,1]){
-  const btn=groupAt(buttons,sx*21.8,sy*9.6,8.2)
-  btn.rotation.order='ZYX'
-  btn.rotation.set(0,sx*pi/2,sx*sy*.44)
-  put(btn,pusherGeo,KNURL_RESIN(),0,0,0)
-  put(btn,socketGeo,MAT.darkVoid,0,0,.45)
-
-  const hole=groupAt(root,sx*16.25,sy*21.4,7.4)
-  hole.rotation.order='ZYX'
-  hole.rotation.set(0,sx*pi/2,sx*sy*.22)
-  put(hole,polar([[2.0,-.6],[1.95,.55],[1.7,.68],[1.45,.52],[1.4,.12],[0,.12]],0,0,48),blackResin())
-  put(hole,polar([[1.25,.12],[1.22,.32],[1.0,.42],[0,.45]],0,0,48),STEEL)
-  for(const turn of [.4,.4+pi/2])put(hole,new T.PlaneGeometry(1.35,.26),MAT.darkVoid,0,0,.46).rotation.z=turn*sx*sy
+ const buttons=groupAt(root)
+ buttons.name='buttons'
+ const out=(sx:number,deg:number)=>{
+  const g=groupAt(root)
+  // X runs along the edge of the case, Y up from the wrist and Z away from the middle.
+  g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(-cos(deg*pi/180),sx*sin(deg*pi/180),0),new T.Vector3(0,0,1),new T.Vector3(sx*sin(deg*pi/180),cos(deg*pi/180),0)))
+  return g
+ }
+ for(const sx of [-1,1]){
+  for(const deg of [62.5,117.5]){
+   // A resin hood stands over each button and holds its ends.
+   const g=out(sx,deg)
+   block(g,[[-6,3.6],[-6,9.6],[-4.5,13.6],[4.5,13.6],[6,9.6],[6,3.6],[4.75,3.6],[4.75,9.5],[3.95,10.95],[-3.95,10.95],[-4.75,9.5],[-4.75,3.6]],[],6.1,.32,blackResin(),p=>{
+    p.z=19.35+p.z-.014*p.x*p.x
+    p.y-=max(0,p.y-7)/6.6*.42*max(0,p.z-20.8)
+   })
+   const button=groupAt(buttons)
+   button.quaternion.copy(g.quaternion)
+   put(button,pyramids(),PAD,0,0,24.05)
+   block(button,[[-4.65,3.9],[-4.65,9.4],[-3.9,10.8],[3.9,10.8],[4.65,9.4],[4.65,3.9]],[],4.2,.15,PAD,p=>{p.z+=19.92})
+  }
+  // The guards at 3 and 9 o'clock carry a screw.
+  const g=out(sx,90)
+  const hole=arc(1.35,360,0,24,0,7.6).slice(1)
+  block(g,[[-3.75,3.4],[-3.75,11.6],[-3.1,12.9],[3.1,12.9],[3.75,11.6],[3.75,3.4]],[hole],4.9,.35,blackResin(),p=>{
+   p.z+=20.7
+   p.y-=max(0,p.y-8)/4.9*.42*max(0,p.z-21.8)
+   p.x*=1+.05*(25.6-p.z)
+  })
+  put(g,new T.CircleGeometry(1.5,32),BLACK,0,7.6,23.6)
+  screw(g,1.05,0,7.6,23.6)
+  // The screws of the strap sit in round bosses on the shoulders.
+  for(const sy of [-1,1]){
+   const boss=out(sx,90-sy*12)
+   boss.position.set(sx*14.2,sy*21.6,7.4)
+   put(boss,polar([[2.72,-1.5],[2.72,1.75],[2.62,2.05],[2.4,2.2],[1.75,2.2],[1.68,2.1],[1.62,1.4],[0,1.4]],0,0,64),blackResin())
+   for(let i=0;i<4;i++){const a=(i+.5)*pi/2;put(boss,new T.PlaneGeometry(.5,.55),BLACK,2.0*sin(a),2.0*cos(a),2.215).rotation.z=-a}
+   screw(boss,1.38,0,0,1.42)
+  }
  }
 }
-
-/* ---------- Multi-Layer 3D Industrial Dial (Surgical 0.1 mm Match) ---------- */
-
-const arcPts=(cx:number,cy:number,r:number,from:number,to:number,n:number):Pair[]=>
- Array.from({length:n+1},(_,i)=>{const a=lerp(from,to,i/n);return [cx+r*sin(a),cy+r*cos(a)]})
-
-const rehautPrintMat=once(()=>{
- const map=mask(2048,38,c=>{
-  c.save();c.scale(K,K)
-  inkPath(c,'#fff',PRINT.TOP_SEC,PRINT.BOT_SHOCK,PRINT.LEFT_SPLIT,PRINT.RIGHT_START)
-  c.restore()
- })
- return sharedStd({color:0x8e949f,alphaMap:map,transparent:true,depthWrite:false,roughness:.54,envMapIntensity:.45})
-})
-
-const casioPrintMat=once(()=>{
- const map=mask(1024,18,c=>{
-  c.save();c.translate(-7.7,0);c.scale(.98,.98)
-  inkPath(c,'#fff',PRINT.CASIO_BOX)
-  c.restore()
- })
- return sharedStd({color:0xf4f7fc,alphaMap:map,transparent:true,depthWrite:false,roughness:.46,envMapIntensity:.45})
-})
-
-/** Outer dark dial plate + crisp bordered minute track + silver inner step arcs + curved "1000" sector. */
-const dialBaseMat=once(()=>{
- const R=16.5
- const map=dialCanvas(2048,R,c=>{
-  c.fillStyle='#08090c';c.fillRect(-R,-R,2*R,2*R)
-  // Stepped charcoal-grey outer dial ring (R = 13.7 .. 15.65) matching real GA-110 relief!
-  c.fillStyle='#14171d';c.beginPath();c.arc(0,0,16.35,0,tau);c.fill()
-  c.fillStyle='#2a2f38';c.beginPath();c.arc(0,0,15.68,0,tau);c.fill()
-  c.strokeStyle='#3c424e';c.lineWidth=.22;c.beginPath();c.arc(0,0,15.62,0,tau);c.stroke()
-  // Recessed minute track channel (R = 12.05 .. 13.20) & bright silver-grey inner step arcs at 12h & 6h.
-  c.fillStyle='#171a20';c.beginPath();c.arc(0,0,13.35,0,tau);c.fill()
-  c.strokeStyle='#232730';c.lineWidth=1.18;c.beginPath();c.arc(0,0,12.62,0,tau);c.stroke()
-  c.strokeStyle='#7a8290';c.lineWidth=.22;c.beginPath();c.arc(0,0,12.06,0,tau);c.stroke()
-  c.fillStyle='#b8c0cc'
-  c.beginPath();c.arc(0,0,12.24,-126*pi/180,-56*pi/180);c.arc(0,0,11.9,-56*pi/180,-126*pi/180,true);c.closePath();c.fill()
-  c.beginPath();c.arc(0,0,12.24,55*pi/180,125*pi/180);c.arc(0,0,11.9,125*pi/180,55*pi/180,true);c.closePath();c.fill()
-  for(let m=0;m<60;m++){
-   if(m%5===0)continue
-   const behindSub=m>=39&&m<=51
-   c.save();c.rotate(m*tau/60)
-   c.fillStyle=behindSub?'#4e5562':'#d4dae4'
-   c.fillRect(-.105,-13.18,.21,1.12)
-   c.restore()
-  }
-
-  // Curved metallic silver-grey "1000" sector spanning 1:05 .. 2:35 (R = 10.75 .. 12.14)!
-  c.fillStyle='#8e96a5'
-  c.beginPath()
-  c.arc(0,0,12.14,-58*pi/180,-13*pi/180)
-  c.arc(0,0,10.75,-13*pi/180,-58*pi/180,true)
-  c.closePath();c.fill()
-  c.strokeStyle='#15171b';c.lineWidth=.14;c.stroke()
-  c.save();c.translate(7.15,-8.35);c.rotate(43*pi/180)
-  c.fillStyle='#ffffff';c.font='700 1.46px sans-serif';c.textAlign='center';c.textBaseline='middle'
-  c.fillText('1000',0,.04)
-  c.restore()
-
-  // Bright metallic silver-grey crescent arc around right-lower seconds area (3:22 .. 5:15).
-  c.fillStyle='#a6aebc'
-  c.beginPath();c.arc(0,0,12.14,11*pi/180,68*pi/180);c.arc(0,0,10.85,68*pi/180,11*pi/180,true);c.closePath();c.fill()
-
-  c.fillStyle='#0a0b0f';c.beginPath();c.arc(0,0,6.2,0,tau);c.fill()
- })
- return sharedStd({map,roughness:.52,metalness:.26,envMapIntensity:.78})
-})
-
-const subdialMat=once(()=>{
- const R=4.95
- const map=dialCanvas(1024,R,c=>{
-  c.fillStyle='#0d0f13';c.fillRect(-R,-R,2*R,2*R)
-  const grad=c.createLinearGradient(-R,-R,R,R)
-  grad.addColorStop(0,'#989faa');grad.addColorStop(.45,'#d4dae4');grad.addColorStop(.78,'#b2b8c4');grad.addColorStop(1,'#888e9a')
-  c.fillStyle=grad;c.beginPath();c.arc(0,0,4.76,0,tau);c.fill()
-  c.fillStyle='#1f232b';c.beginPath();c.arc(0,0,2.06,0,tau);c.fill()
-  c.strokeStyle='#5a6472';c.lineWidth=.14;c.beginPath();c.arc(0,0,2.06,0,tau);c.stroke()
-  // Phase-locked bright white radial speed ticks at exact 6.2° pitch (160° .. 358°) matching real GA-110-1B subdial!
-  for(let i=0;i<=32;i++){
-   const deg=160+i*6.2,rad=deg*pi/180,major=i%5===3
-   c.save();c.rotate(rad)
-   c.fillStyle='#ffffff'
-   c.fillRect(major?-.1:-.055,-4.7,major?.2:.11,major?1.08:.7)
-   c.restore()
-  }
-  c.fillStyle='#ffffff';c.font='700 .98px sans-serif';c.textAlign='center';c.textBaseline='middle'
-  c.fillText('90',.2,-3.05)
-  c.fillText('50',-3.05,.05)
-  c.fillText('30',-1.85,2.35)
-  c.fillText('10',.8,3.05)
-  c.fillStyle='#1a1e26';c.fillRect(.9,-.92,3.9,1.84)
-  c.fillStyle='#ffffff';c.font='700 .96px sans-serif';c.fillText('OVER',2.65,.04)
- })
- return sharedStd({map,roughness:.3,metalness:.45,envMapIntensity:1.05})
-})
-
-const collarTickMat=once(()=>{
- const R=6.5
- const map=dialCanvas(1024,R,c=>{
-  c.clearRect(-R,-R,2*R,2*R)
-  const a0=(-44-90)*pi/180,a1=(224-90)*pi/180
-  c.strokeStyle='#545d6a';c.lineWidth=.18;c.beginPath();c.arc(0,0,6.08,a0,a1);c.stroke()
-  // Exact 6.0° (60-division) collar ticks at 12h (-36°..+30°) and 6h (144°..210°) measured directly on photo!
-  for(let i=0;i<60;i++){
-   const deg=i*6
-   const topArc=deg<=30||deg>=324,botArc=deg>=144&&deg<=210
-   if(!topArc&&!botArc)continue
-   c.save();c.rotate(deg*pi/180)
-   c.fillStyle='#8c95a4'
-   c.fillRect(-.1,-5.98,.2,.92)
-   c.restore()
-  }
- })
- return sharedStd({map,transparent:true,depthWrite:false,roughness:.48,metalness:.32,envMapIntensity:.75})
-})
-
-const DOT5X7:Record<string,string[]>={
- ' ':['00000','00000','00000','00000','00000','00000','00000'],
- '8':['11111','11111','11111','11111','11111','11111','11111'],
- S:['01110','10001','10000','01110','00001','10001','01110'],
- U:['10001','10001','10001','10001','10001','10001','01110'],
- N:['10001','11001','10101','10011','10001','10001','10001'],
- M:['10001','11011','10101','10001','10001','10001','10001'],
- O:['01110','10001','10001','10001','10001','10001','01110'],
- T:['11111','00100','00100','00100','00100','00100','00100'],
- E:['11111','10000','10000','11110','10000','10000','11111'],
- W:['10001','10001','10001','10001','10101','11011','10001'],
- D:['11110','10001','10001','10001','10001','10001','11110'],
- H:['10001','10001','10001','11111','10001','10001','10001'],
- F:['11111','10000','10000','11110','10000','10000','10000'],
- R:['11110','10001','10001','11110','10100','10010','10001'],
- I:['01110','00100','00100','00100','00100','00100','01110'],
- A:['01110','10001','10001','11111','10001','10001','10001']
-}
-function dotMatrixCell(w:number,h:number,gap=.1){
- const dx=(w+gap)/5,dy=(h+gap)/7,names='0123456789abcdefghijklmnopqrstuvwxy'
- const shapes:[string,Pair[]][]=[]
- for(let r=0;r<7;r++)for(let c=0;c<5;c++){
-  const x=c*dx,y=h-(r+1)*dy+gap
-  shapes.push([names[r*5+c],[[x,y],[x+dx-gap,y],[x+dx-gap,y+dy-gap],[x,y+dy-gap]]])
- }
- const lit:Record<string,string>={}
- for(const [ch,rows] of Object.entries(DOT5X7)){
-  let s=''
-  for(let r=0;r<7;r++)for(let c=0;c<5;c++)if(rows[r][c]==='1')s+=names[r*5+c]
-  lit[ch]=s
- }
- return {shapes,lit}
+function screw(parent:T.Object3D,r:number,x:number,y:number,z:number){
+ const g=groupAt(parent,x,y,z,.4)
+ put(g,polar([[r,0],[r*.98,.22],[r*.8,.34],[0,.36]],0,0,40),STEEL)
+ for(const a of [0,pi/2])put(g,new T.PlaneGeometry(r*1.15,r*.3),MAT.darkVoid,0,0,.37).rotation.z=a
 }
 
-const lcdStaticMat=once(()=>{
- const S=24
- const map=mask(2048,S,c=>{
-  c.font='700 .76px sans-serif';c.textAlign='center';c.textBaseline='middle'
-  c.save();c.translate(-4.1,-8.55);c.rotate(-28*pi/180);c.fillText('100',0,0);c.restore()
-  c.fillText('· 500 ·',.08,-9.85)
-  for(const deg of [-17,-12,12,17]){
-   const a=deg*pi/180
-   c.beginPath();c.arc(9.85*sin(a),-9.85*cos(a),.12,0,tau);c.fill()
-  }
- })
- return sharedStd({color:0xb8bec9,alphaMap:map,transparent:true,roughness:.48,envMapIntensity:.5})
-})
+/* ---------- Dial ---------- */
+
+/** A flat piece with a texture that covers `span` mm round the pinion. */
+function sheet(parent:T.Object3D,outer:Pair[],holes:Pair[][],material:T.Material,z:number,span:number){
+ const s=new T.Shape(vectors(outer))
+ for(const h of holes)s.holes.push(new T.Path(vectors(h)))
+ const g=new T.ShapeGeometry(s),{uv,position}=g.attributes
+ for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/span,.5+position.getY(i)/span)
+ return put(parent,g,material,0,0,z)
+}
+/** The cut edge of a window, seen from inside. */
+function wall(parent:T.Object3D,points:Pair[],from:number,to:number,material:T.Material){
+ const ccw=points.reduce((s,[x,y],i)=>{const [u,v]=points[(i+1)%points.length];return s+x*v-u*y},0)>0,p=ccw?points:[...points].reverse()
+ put(parent,grid(p.length,1,(u,v)=>[...p[round(u*p.length)%p.length],lerp(from,to,v)]),material)
+}
+const plate=once(()=>sharedStd({roughness:.42,metalness:.45,envMapIntensity:.85,map:dialCanvas(2048,17,c=>{
+ const random=seeded(110)
+ c.fillStyle='#595c62';c.fillRect(-17,-17,34,34)
+ // Fine grain runs round the dial.
+ for(let i=0;i<260;i++){c.strokeStyle=random()>.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.07)';c.lineWidth=.03;c.beginPath();c.arc(0,0,9+random()*6,0,tau);c.stroke()}
+ // The ring under the minute strokes is light silver.
+ c.strokeStyle='#8d9197';c.lineWidth=1.3;c.beginPath();c.arc(0,0,12.95,0,tau);c.stroke()
+ c.fillStyle='#e6e8ea'
+ for(let m=0;m<60;m++)if(m%5){c.save();c.rotate(m*tau/60);c.fillRect(-.1,-13.45,.2,.86);c.restore()}
+ c.fillRect(-.36,12.75,.72,.45)
+ ink(c,'#f0f1f2',PRINT.THOUSAND)
+})}))
+const TOP:Pair[]=[...arc(12.1,-38,33.5),[6.35,9.35],[5.9,8.75],[5.85,8.35],[6.15,7.75],[8.75,5.4],[9.05,5.35],[9.65,5.5],[9.95,5.4],[10.35,4.8],...arc(11.35,66,76),[11.05,1.5],[3,1.5],[-3,1.5],[-6.6,6.6]]
+const FOOT:Pair[]=[[-2.5,-2.5],[3,-1.5],[11.05,-1.5],[11.05,-5.35],...arc(12.3,116,218)]
 
 function buildDial(root:T.Object3D){
- put(root,new T.CircleGeometry(12.6,96),LCD_BG,0,0,LCD_Z)
-
- const always=()=>true
- const WEEKDAYS=['SUN','MON','TUE','WED','THU','FRI','SAT']
- const dotField:Field={
-  name:'weekday',at:[-2.68,6.82],width:1.7,height:2.45,stroke:.05,places:[2.22,4.44],
-  cell:dotMatrixCell(1.7,2.45,.035),
-  text:({day})=>WEEKDAYS[day.getDay()]
+ // The print ring lies right under the glass, the ring of the markers slopes down from it.
+ put(root,polar([[16.05,12.95],[17.62,13.45],[17.62,GLASS-.5]],0,0,160),BLACK)
+ const print=polar([[16.05,12.965],[17.6,13.46]],0,0,160),{uv,position}=print.attributes
+ for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/36,.5+position.getY(i)/36)
+ put(root,print,ringPrint()).castShadow=false
+ const steps:Pair[]=[[13.55,DIAL],[13.55,11.62]]
+ for(let i=0;i<5;i++){const r=13.62+i*.49,z=11.72+i*.235;steps.push([r,z],[r+.36,z+.04],[r+.44,z+.17])}
+ steps.push([16.08,12.95])
+ put(root,polar(steps,0,0,200),RING)
+ const pip=new T.SphereGeometry(.23,16,8,0,tau,0,pi/2).rotateX(pi/2)
+ for(let h=0;h<12;h++)for(const [i,d] of [10.5,16.5,22.5].entries()){
+  const r=[14.35,15,15.6][i]
+  put(root,pip,RING,...turn(r,h*30+d),11.83+(r-13.62)*.48)
  }
- const barAreas:Pair[][]=[]
- for(let i=0;i<10;i++){
-  const a0=(-31+i*6.2+.45)*pi/180,a1=(-31+(i+1)*6.2-.45)*pi/180
-  barAreas.push([...arcPts(0,0,11.25,a0,a1,4),...arcPts(0,0,10.35,a1,a0,4)])
- }
- const signs:Sign[]=[
-  {name:'dot',areas:[[[.88,-10.35],[1.32,-10.35],[1.36,-9.85],[.92,-9.85]]],on:always},
-  {name:'bar',areas:barAreas,on:always}
- ]
- buildScreen(root,LCD_Z+.04,[
-  dotField,
-  {name:'date',at:[-3.16,-10.35],width:1.72,height:2.95,stroke:.44,gap:.055,lens:true,slant:.06,places:[2.1,4.72,6.86],
-   text:({day})=>String(day.getMonth()+1).padStart(2)+String(day.getDate()).padStart(2)},
-  {name:'seconds',at:[7.55,-6.62],width:1.3,height:2.45,stroke:.32,gap:.045,lens:true,slant:.06,places:[1.62],
-   text:SAYS.seconds}
- ],signs,LCD_SEG)
- put(root,new T.PlaneGeometry(24,24),lcdStaticMat(),0,0,LCD_Z+.05).castShadow=false
+ for(let h=0;h<12;h++)marker(groupAt(root,0,0,0,-h*pi/6),h%3===0)
+ sheet(root,arc(13.7,0,360,120).slice(1),[TOP,FOOT],plate(),DIAL,34)
+ for(const w of [TOP,FOOT])wall(root,w,DIAL,LCD,PLATE_EDGE)
+ buildLcd(root)
+ buildEye(root)
+ buildBridge(root)
+}
+const ringPrint=once(()=>sharedStd({color:0x9a9da2,alphaMap:mask(2048,36,c=>ink(c,'#fff',PRINT.TOP_SEC,PRINT.BOT_SHOCK,PRINT.LEFT_SPLIT,PRINT.RIGHT_START)),transparent:true,roughness:.6,envMapIntensity:.5}))
 
- // 3. Main dial plate with cut-outs for the 3 negative LCD windows and 9h subdial.
- const outerDisc=new T.Shape(arcPts(0,0,16.4,0,tau,120).slice(1).map(([x,y])=>new T.Vector2(x,y)))
- const topWin=new T.Path([
-  [-6.2,7.1],...arcPts(0,0,11.5,-0.55,0.55,28),[6.2,5.3],[4.2,3.9],...arcPts(0,0,4.9,0.55,-0.55,18)
- ].map(([x,y])=>new T.Vector2(x,y)))
- const botWin=new T.Path([
-  [-4.9,-7.2],...arcPts(0,0,5.0,pi+0.68,pi-1.1,20),[10.7,-2.65],[10.7,-6.8],...arcPts(0,0,11.65,pi-0.48,pi+0.48,22)
- ].map(([x,y])=>new T.Vector2(x,y)))
- const subHole=new T.Path(arcPts(-7.22,-.1,4.76,0,tau,64).slice(1).map(([x,y])=>new T.Vector2(x,y)))
- outerDisc.holes.push(topWin,botWin,subHole)
- const dialGeo=new T.ShapeGeometry(outerDisc)
- const {uv:duv,position:dpos}=dialGeo.attributes
- for(let i=0;i<duv.count;i++)duv.setXY(i,.5+dpos.getX(i)/33.0,.5+dpos.getY(i)/33.0)
- put(root,dialGeo,dialBaseMat(),0,0,DIAL_Z)
-
- for(const pts of [
-  [[-6.2,7.1],...arcPts(0,0,11.5,-0.55,0.55,28),[6.2,5.3],[4.2,3.9],...arcPts(0,0,4.9,0.55,-0.55,18)],
-  [[-4.9,-7.2],...arcPts(0,0,5.0,pi+0.68,pi-1.1,20),[10.7,-2.65],[10.7,-6.8],...arcPts(0,0,11.65,pi-0.48,pi+0.48,22)]
- ]){
-  const turn=pts.reduce((s,[x,y],i)=>{const [u,v]=pts[(i+1)%pts.length];return s+x*v-u*y},0)>0?1:-1
-  const wall=grid(pts.length,1,(u,v)=>{const [x,y]=pts.at(turn*Math.round(u*pts.length)%pts.length)!;return [x,y,lerp(DIAL_Z,LCD_Z,v)]})
-  put(root,wall,DARK_MAT)
- }
-
- // 4. Sloped outer rehaut / chapter ring (R = 15.85 .. 18.0) + crisp traced 1/1000 SEC / SPLIT·RESET / START·STOP / SHOCK RESIST.
- const rehautZ=(r:number)=>{
-  if(r<=16.15)return lerp(DIAL_Z,11.75,clamp((r-15.85)/.3,0,1))
-  if(r<=17.75)return lerp(11.75,13.65,clamp((r-16.15)/1.6,0,1))
-  return lerp(13.65,GLASS-.12,clamp((r-17.75)/.25,0,1))
- }
- put(root,polar([[15.85,DIAL_Z],[16.15,11.75],[17.75,13.65],[18.0,GLASS-.12]],0,0,128),DARK_MAT)
- put(root,polar([[16.02,11.78],[16.22,11.98]],0,0,128),GUNMETAL)
- const rehautOverlay=new T.RingGeometry(15.0,17.88,128,12)
- const {uv:ruv,position:rpos}=rehautOverlay.attributes
- for(let i=0;i<rpos.count;i++){
-  const x=rpos.getX(i),y=rpos.getY(i),r=hypot(x,y)
-  rpos.setZ(i,min(GLASS-.12,rehautZ(r)+.12))
-  ruv.setXY(i,.5+x/38,.5+y/38)
- }
- put(root,rehautOverlay,rehautPrintMat(),0,0,0).castShadow=false
-
- // 5. Twelve applied 3D sculpted metallic silver hour markers matched to edges17.
- for(let h=0;h<12;h++){
-  const g=groupAt(root,0,0,0,-h*pi/6)
-  const cardinal=h%3===0
-  if(cardinal){
-   const outer:Pair[]=[[-1.02,12.82],[1.02,12.82],[1.52,15.92],[-1.52,15.92]]
-   const inner:Pair[]=[[-.56,13.48],[.56,13.48],[.94,15.38],[-.94,15.38]]
-   put(g,shapeWithHoles(outer,[inner],.6,.055),CHROME,0,0,DIAL_Z+.62)
-   slab(g,[[-.57,13.47],[.57,13.47],[.95,15.39],[-.95,15.39]],DARK_MAT,DIAL_Z+.26,.24,.02)
-  }else{
-   const chromePts:Pair[]=[[-.46,12.55],[.46,12.55],[.78,15.62],[-.78,15.62]]
-   slab(g,chromePts,CHROME,DIAL_Z+.58,.48,.055)
+/** A block that slopes toward the middle, with bevelled flanks. Those at 12, 3, 6 and 9 o'clock have a dark window. */
+function marker(g:T.Object3D,wide:boolean){
+ const [a,b,ri]=wide?[1.66,2.1,13.4]:[.66,1.06,12.45],ro=16.15,front=ri+(wide?.45:.85)
+ const top=(r:number)=>13.3-(16.15-r)*.33,low=DIAL
+ const half=(r:number)=>lerp(a,b,(r-ri)/(ro-ri)),edge=.16
+ const P=(sx:number,r:number,cut:number,z:number):Point=>[sx*(half(r)-cut),r,z]
+ const quad=(p:Point,q:Point,r:Point,s:Point)=>[p,q,r,s]
+ const deck=(r0:number,r1:number,w0:number,w1:number)=>quad([-w0,r0,top(r0)],[w0,r0,top(r0)],[w1,r1,top(r1)],[-w1,r1,top(r1)])
+ const faces:Point[][]=[],tops:Point[][]=[]
+ const wi=half(front)-edge,wo=half(ro)-edge
+ if(wide){
+  const h0=14.6,h1=15.75,x0=.72,x1=1.08,m0=half(h0)-edge,m1=half(h1)-edge
+  tops.push(deck(front,h0,wi,m0),deck(h1,ro,m1,wo))
+  for(const s of [-1,1]){
+   const q=quad([s*x0,h0,top(h0)],[s*m0,h0,top(h0)],[s*m1,h1,top(h1)],[s*x1,h1,top(h1)])
+   tops.push(s>0?q:q.reverse())
+   // Walls of the window.
+   const w=quad([s*x0,h0,top(h0)],[s*x1,h1,top(h1)],[s*(x1-.12),h1-.1,top(h1)-.3],[s*(x0-.1),h0+.12,top(h0)-.3])
+   faces.push(s>0?w:w.reverse())
   }
+  faces.push(quad([-x0,h0,top(h0)],[x0,h0,top(h0)],[x0-.1,h0+.12,top(h0)-.3],[-x0+.1,h0+.12,top(h0)-.3]))
+  faces.push(quad([x1,h1,top(h1)],[-x1,h1,top(h1)],[-x1+.12,h1-.1,top(h1)-.3],[x1-.12,h1-.1,top(h1)-.3]))
+  facets(g,[quad([-x0+.1,h0+.12,top(h0)-.3],[x0-.1,h0+.12,top(h0)-.3],[x1-.12,h1-.1,top(h1)-.3],[-x1+.12,h1-.1,top(h1)-.3])],BLACK)
+ }else tops.push(deck(front,ro,wi,wo))
+ faces.push(quad([-a+.1,ri,low+.45],[a-.1,ri,low+.45],[wi,front,top(front)],[-wi,front,top(front)]),quad([-a,ri-.08,low],[a,ri-.08,low],[a-.1,ri,low+.45],[-a+.1,ri,low+.45]))
+ for(const s of [-1,1]){
+  const list=[quad(P(s,front,edge,top(front)),P(s,front,0,top(front)-.2),P(s,ro,0,top(ro)-.2),P(s,ro,edge,top(ro))),quad(P(s,front,0,top(front)-.2),[s*a,ri,low],P(s,ro,0,low),P(s,ro,0,top(ro)-.2)),quad([s*(a-.1),ri,low+.45],[s*a,ri,low],P(s,front,0,top(front)-.2),P(s,front,edge,top(front)))]
+  faces.push(...list.map(f=>s>0?f:f.reverse()))
  }
-
- buildSubdial(root)
- buildBridgeAndGear(root)
+ facets(g,faces,STEEL)
+ // The flat tops are satin silver and catch the light like the hands.
+ facets(g,tops,HAND)
 }
 
-function buildSubdial(root:T.Object3D){
- const sx=-7.22,sy=-.1
- const sub=groupAt(root,sx,sy,0)
- put(sub,new T.CircleGeometry(4.76,96),subdialMat(),0,0,DIAL_Z+.14)
- const hsOuter=arcPts(0,0,5.64,-pi*.16,-pi*1.84,48)
- const hsInner=arcPts(0,0,4.74,-pi*1.84,-pi*.16,48)
- slab(sub,[...hsOuter,...hsInner],SLATE_BRIDGE,DIAL_Z+.18,.26,.035)
- // Three subtle satin metallic rivets at -64°, -90°, -116° matched to GA-110-1B photo.
- for(const deg of [-64,-90,-116]){
-  const a=deg*pi/180
-  coin(sub,DARK_MAT,.34,DIAL_Z+.45,.04,5.2*sin(a),5.2*cos(a))
-  coin(sub,GEAR_MAT,.24,DIAL_Z+.48,.04,5.2*sin(a),5.2*cos(a))
+/* Letters of five by five blocks. */
+const DOTS:Record<string,string>={
+ A:'0111010001111111000110001',D:'1111010001100011000111110',E:'1111110000111101000011111',F:'1111110000111101000010000',H:'1000110001111111000110001',I:'0111000100001000010001110',
+ M:'1000111011101011000110001',N:'1000111001101011001110001',O:'0111010001100011000101110',R:'1111010001111101001010001',S:'0111110000011100000111110',T:'1111100100001000010000100',U:'1000110001100011000101110',W:'1000110001101011101110001'
+}
+const DOT={w:1.92,h:2.25,gap:.07}
+const cell=()=>{
+ const names=[...'abcdefghijklmnopqrstuvwxy'],x=(DOT.w+DOT.gap)/5,y=(DOT.h+DOT.gap)/5
+ const shapes=names.map((n,i):[string,Pair[]]=>{const u=i%5*x,v=DOT.h-Math.floor(i/5)*y;return [n,[[u,v],[u,v-y+DOT.gap],[u+x-DOT.gap,v-y+DOT.gap],[u+x-DOT.gap,v]]]})
+ return {shapes,lit:Object.fromEntries([[' ',''],['8',names.join('')],...Object.entries(DOTS).map(([k,v])=>[k,[...v].flatMap((b,i)=>b==='1'?names[i]:[]).join('')])])}
+}
+const DAYS=['SUN','MON','TUE','WED','THU','FRI','SAT']
+const always=()=>true
+const bar=(r0:number,r1:number,a:number,b:number):Pair[]=>[...arc(r1,a,b),...arc(r0,b,a)]
+const SIGNS:Sign[]=[
+ {name:'bar',areas:[[0,.9],...Array.from({length:8},(_,i)=>[i+1,.44]),].map(([i]:number[])=>{const m=i?-23.6+(i-1)*6.45:-30;return bar(10.72,11.72,m-(i?2.2:5.8),m+(i?2.2:2.6))}).concat([[...arc(11.72,24.9,26),...arc(10.95,32.3,32.4,1),...arc(10.72,29,24.9)]]),on:always},
+ {name:'arc',areas:[bar(5.96,6.4,-22,-12.5),bar(5.96,6.4,-10,14),bar(5.96,6.4,16.5,31)],on:always},
+ {name:'point',dots:[[.55,-10.57,.3]],on:always}
+]
+function buildLcd(root:T.Object3D){
+ put(root,new T.CircleGeometry(12.9,96),SCREEN,0,0,LCD)
+ buildScreen(root,LCD+.02,[
+  {name:'weekday',at:[-3.42,6.72],width:DOT.w,height:DOT.h,stroke:.03,slant:.05,places:[2.22,4.42],cell:cell(),text:({day})=>DAYS[day.getDay()]},
+  {name:'date',at:[-4.6,-10.92],width:2.02,height:3.3,stroke:.52,gap:.07,lens:true,slant:.06,places:[2.45,5.85,8.22],text:({day})=>String(day.getMonth()+1).padStart(2)+String(day.getDate()).padStart(2,' ')},
+  {name:'seconds',at:[7.05,-6.87],width:1.32,height:2.4,stroke:.36,gap:.05,lens:true,slant:.06,places:[1.55],text:SAYS.seconds}
+ ],SIGNS,SEGMENT)
+ put(root,new T.PlaneGeometry(26,26),lcdPrint(),0,0,LCD+.03).castShadow=false
+}
+const lcdPrint=once(()=>sharedStd({color:0xa9adb2,alphaMap:mask(2048,26,c=>{
+ // The screen lies deep under the glass.
+ c.translate(0,.5)
+ ink(c,'#fff',PRINT.ALIGHT,PRINT.SNZ)
+ for(const [text,x,y,a,w] of [['100',-4.72,9.05,-26,.66],['500',-.45,10.15,0,.68]] as [string,number,number,number,number][]){
+  c.save();c.translate(x,-y);c.rotate(a*pi/180)
+  squareType(c,line(text,[[text[0]==='1'?-w/3-.34:-w,-w/3-.04],[-w/3+.04,w/3-.04],[w/3+.04,w]]),[.3,-.3],[.15,.13])
+  c.restore()
  }
- // 3D symmetric 7-tooth spoked gear-sector counterweight opposite the 124° CW arrow tip!
- const ptr=groupAt(sub,0,0,DIAL_Z+.52,-124*pi/180)
- const gearPts:Pair[]=[]
- const teeth=7,spanA=.72
- for(let i=0;i<=teeth*4;i++){
-  const a=lerp(pi-spanA,pi+spanA,i/(teeth*4)),tooth=i%4===1||i%4===2
-  const r=tooth?3.12:2.72
-  gearPts.push([r*sin(a),r*cos(a)])
+ for(const x of [.52,1.56,2.58,3.54]){const y=9.67+.55-[0,.11,.32,.66][[.52,1.56,2.58,3.54].indexOf(x)];for(const s of [-1,1]){c.beginPath();c.arc(s*x-.02,-y,.085,0,tau);c.fill()}}
+ // The other two signals stand below the first.
+ for(const [text,x,y,w] of [['ALM',5.95,5.85,1.0],['SIG',6.85,4.95,.85]] as [string,number,number,number][]){
+  c.save();c.translate(x,-y);c.rotate(-48*pi/180)
+  squareType(c,text==='ALM'?line(text,[[-w,-.38],[-.24,.2],[.34,w]]):line(text,[[-w,-.22],[-.06,.14],[.3,w]]),[.4,-.4],[.24,.2])
+  c.restore()
  }
- for(const p of arcPts(0,0,2.14,pi+spanA,pi-spanA,16))gearPts.push(p)
- slab(ptr,gearPts,SUBDIAL_GEAR,.08,.26,.025)
- for(const spAng of [pi-.68,pi+.68]){
-  const ca=cos(spAng),sa=sin(spAng),nx=-ca*.22,ny=sa*.22
-  slab(ptr,[[.68*sa+nx,.68*ca+ny],[.68*sa-nx,.68*ca-ny],[2.32*sa-nx,2.32*ca-ny],[2.32*sa+nx,2.32*ca+ny]],SUBDIAL_GEAR,.08,.26,.02)
+}),transparent:true,roughness:.6,envMapIntensity:.5}))
+
+/** The small dial of the speed indicator. */
+const EYE:Pair=[-7.5,0]
+const eyeFace=once(()=>sharedStd({roughness:.34,metalness:.55,envMapIntensity:1,map:dialCanvas(1024,5,c=>{
+ c.fillStyle='#aeb2b8';c.fillRect(-5,-5,10,10)
+ for(let r=2.2;r<4.95;r+=.12){c.strokeStyle='#777b81';c.lineWidth=.045;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
+ c.fillStyle='#34404f';c.beginPath();c.arc(0,0,2.12,0,tau);c.fill()
+ c.fillStyle='#fff'
+ for(let i=0;i<=30;i++){const bold=i%5===0;c.save();c.rotate((180+i*6)*pi/180);c.fillRect(bold?-.12:-.055,-4.72,bold?.24:.11,.66);c.restore()}
+ for(const d of [0,60,180,240]){c.save();c.rotate(d*pi/180);c.fillRect(-.1,-3.6,.2,1.05);c.restore()}
+ c.fillStyle='#34404f';c.fillRect(1.3,-.56,3.6,1.12)
+ c.fillStyle='#fff';c.strokeStyle='#fff'
+ const say=(text:string,x:number,y:number,edges:Pair[])=>{c.save();c.translate(x,y);squareType(c,line(text,edges),[.42,-.42],[.17,.15]);c.restore()}
+ const two:Pair[]=[[-.68,-.08],[.08,.68]]
+ say('70',-1.75,-2.75,two);say('90',1.75,-2.75,two);say('50',-3.1,0,two);say('30',-1.75,2.75,two);say('10',1.75,2.75,[[-.34,-.14],[.08,.68]])
+ say('OVER',2.92,0,[[-1.3,-.7],[-.6,.04],[.14,.66],[.78,1.4]])
+})}))
+function buildEye(root:T.Object3D){
+ const g=groupAt(root,...EYE)
+ put(g,new T.CircleGeometry(5,96),eyeFace(),0,0,DIAL+.08)
+ // A slate rim with rivets follows its left side.
+ slab(g,[...arc(6.25,-186,6),...arc(4.95,6,-186)],SLATE,DIAL+.03,.22,.03)
+ for(const d of [-25,-47.5,-69.5,-110.5,-132.5,-155]){
+  const [x,y]=turn(5.6,d)
+  coin(g,FRAME,.36,DIAL+.3,.03,x,y);coin(g,STEEL,.15,DIAL+.31,.05,x,y)
  }
- slab(ptr,[[-.16,-.28],[.16,-.28],[.54,1.25],[0,3.38],[-.54,1.25]],SUBDIAL_GEAR,.1,.28,.02)
- coin(ptr,BRIDGE_DARK,.92,.04,.34)
- coin(ptr,CHROME,.28,.36,.1)
+ const hand=groupAt(g,0,0,DIAL+.5,-122*pi/180)
+ // Opposite the arrow, two spokes hold a piece of a gear.
+ const teeth:Pair[]=[]
+ for(let i=0;i<8;i++){const a=180-40+i*80/7-3;if(i<8)teeth.push(...arc(3.32,a,a+5.2,2),...(i<7?arc(3,a+6.4,a+10.4,2):[]))}
+ slab(hand,[...teeth,...arc(2.5,221,139)],HAND,0,.12,.02)
+ for(const s of [-1,1])slab(hand,([[-.2,-.8],[.2,-.8],[.2,-3.05],[-.2,-3.05]] as Pair[]).map(([x,y]):Pair=>{const a=s*39*pi/180;return [x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)]}),HAND,0,.12,.02)
+ slab(hand,mirror([[.16,-.2],[.24,2.6],[.72,2.6],[0,4.25]]).filter((_,i)=>i!==4),HAND,0,.14,.02)
+ coin(hand,GEAR,1.02,-.02,.24)
+ for(const a of [0,120,240])coin(hand,STEEL,.12,.2,.05,...turn(.6,a))
+ coin(hand,STEEL,.2,.2,.12)
 }
 
-function buildBridgeAndGear(root:T.Object3D){
- const cOuter=arcPts(0,0,6.35,-44*pi/180,224*pi/180,60)
- const cInner=arcPts(0,0,4.82,224*pi/180,-44*pi/180,54)
- slab(root,[...cOuter,...cInner],BRIDGE_DARK,BRIDGE_Z,.58,.04)
-
- // True GA-110 Y-bridge diagonal arms at 44° (10:30) and 136° (7:30) matched to macro_center.
- for(const angDeg of [44,136]){
-  const arm=groupAt(root,0,0,0,angDeg*pi/180)
-  slab(arm,[[-1.68,5.1],[1.68,5.1],[1.55,12.2],[.92,13.05],[-.92,13.05],[-1.55,12.2]],BRIDGE_DARK,BRIDGE_Z,.56,.045)
-  slab(arm,[[-.44,5.6],[.44,5.6],[.38,11.6],[-.38,11.6]],DARK_MAT,BRIDGE_Z+.54,.04,.01)
+function buildBridge(root:T.Object3D){
+ // A black collar with three arms lies over the dial.
+ const thick=BRIDGE-DIAL-.12,low=DIAL+.1
+ slab(root,[...arc(5.5,-58,238,100),...arc(4,238,-58,90)],FRAME,low,thick-.15,.05)
+ put(root,polar([[3.95,BRIDGE-.35],[4.05,BRIDGE+.02],[4.2,BRIDGE+.02],[4.28,BRIDGE-.05]].reverse() as Pair[],0,0,96),SLATE)
+ put(root,new T.CircleGeometry(4.1,96),SLATE,0,0,BRIDGE-.32)
+ put(root,new T.RingGeometry(4.6,5.9,128),ticks(),0,0,BRIDGE+.012).castShadow=false
+ for(const deg of [45,135]){
+  const arm=groupAt(root,0,0,0,deg*pi/180)
+  slab(arm,mirror([[1.35,5.2],[1.55,7.3],[1.55,9.2],[1.55,12.6],[1.95,13.6]]),FRAME,low,thick-.1,.12)
+  // The strip lies in a shallow frame and has a step in its middle.
+  slab(arm,mirror([[.78,8.9],[.78,12.7],[.55,13]]),FRAME,BRIDGE-.05,.06,.06)
+  slab(arm,mirror([[.66,5],[.66,8.75],[.38,9.05],[.38,12.45]]),SLATE,BRIDGE+.0,.1,.02)
  }
-
- // 3 o'clock horizontal CASIO / WR20BAR plaque tightened to exact edges21 box.
- slab(root,[[4.6,-2.04],[11.9,-2.04],[11.9,2.14],[4.6,2.14]],SLATE_BRIDGE,BRIDGE_Z,.56,.045)
- const pillPts:Pair[]=[[5.0,-1.34],[11.05,-1.34],[11.35,-1.04],[11.35,1.22],[11.05,1.52],[5.0,1.52],[4.7,1.22],[4.7,-1.04]]
- slab(root,pillPts,BRIDGE_DARK,BRIDGE_Z+.54,.24,.03)
- put(root,new T.PlaneGeometry(18,18),casioPrintMat(),7.45,.32,BRIDGE_Z+.85).castShadow=false
-
- put(root,new T.RingGeometry(4.78,6.35,96),collarTickMat(),0,0,BRIDGE_Z+.65).castShadow=false
-
- // Authentic 20-tooth central gear wheel matched to macro_center (R = 3.70 .. 4.30).
- const teeth=20,gearOuter:Pair[]=[]
- for(let i=0;i<teeth*4;i++){
-  const a=i*tau/(teeth*4),tip=i%4===1||i%4===2
-  const r=tip?4.3:3.7
-  gearOuter.push([r*sin(a),r*cos(a)])
- }
- const spokeHoles:Pair[][]=[]
- for(let k=0;k<4;k++){
-  const a0=k*pi/2+.36,a1=(k+1)*pi/2-.36
-  spokeHoles.push([...arcPts(0,0,3.15,a0,a1,10),...arcPts(0,0,2.55,a1,a0,8)])
- }
- put(root,shapeWithHoles(gearOuter,spokeHoles,.46,.03),GEAR_MAT,0,0,11.22)
- coin(root,GUNMETAL,2.3,11.28,.42)
- put(root,polar([[2.3,11.68],[1.72,11.74],[1.55,11.74],[1.5,11.62]],0,0,48),BRIDGE_DARK)
+ slab(root,[[4.9,-2.9],[13.7,-2.9],[13.7,2.9],[4.9,2.9]],FRAME,low,thick-.25,.1)
+ slab(root,[[4.1,-2.7],[13.5,-2.7],[13.5,2.7],[4.1,2.7]],SLATE,BRIDGE-.3,.22,.05)
+ const r=.45,panel:Pair[]=[]
+ for(const [x,y,d] of [[12.6,1.72,0],[12.6,-1.72,90],[5.2,-1.72,180],[5.2,1.72,270]])panel.push(...arc(r,d,d+90,6,x-(x>9?r:-r),y-(y>0?r:-r)))
+ slab(root,panel,FRAME,BRIDGE-.08,.2,.08)
+ put(root,new T.PlaneGeometry(26,26),name(),0,0,BRIDGE+.215).castShadow=false
 }
+const name=once(()=>sharedStd({color:0xf1f2f4,alphaMap:mask(2048,26,c=>ink(c,'#fff',PRINT.CASIO)),transparent:true,roughness:.5,envMapIntensity:.7}))
+const ticks=once(()=>sharedStd({color:0x7f90a6,transparent:true,roughness:.5,envMapIntensity:.7,alphaMap:mask(1024,11.8,c=>{
+ c.fillStyle='#fff'
+ for(let i=0;i<72;i++){
+  const d=i*5,a=d>180?d-360:d
+  if(abs(a)<=30||abs(a)>=150||a>=125){const long=i%6===0;c.save();c.rotate(d*pi/180);c.fillRect(long?-.075:-.05,-5.72,long?.15:.1,long?.86:.62);c.restore()}
+ }
+})}))
 
-/* ---------- Skeletonized Analog Hands (Laser-Locked to diag_crops) ---------- */
+/* ---------- Hands ---------- */
 
+/** The teeth of a gear between two directions. */
+function gear(root:number,tip:number,from:number,to:number,count:number):Pair[]{
+ const out:Pair[]=[],step=(to-from)/count
+ for(let i=0;i<count;i++)for(const [r,t] of [[root,0],[root,.42],[tip,.52],[tip,.9]])out.push(...arc(r,from+(i+t)*step,from+(i+t)*step,1).slice(1))
+ return out
+}
+const circle=(y:number,r:number,x=0)=>arc(r,360,0,28,x,y).slice(1)
 function buildHands(root:T.Object3D){
- const circleHole=(y:number,r:number)=>arcPts(0,y,r,0,tau,24).slice(1)
-
- // Hour hand (+59.0° CCW): dark collar neck, sleek white skeletonized blade with 3 circular cutouts & lume tip!
- const hour=handAt(root,'hour',12.15,59.0*pi/180)
- slab(hour,mirror([[.88,2.1],[1.16,0],[.88,-1.3],[.04,-1.5]]),DARK_MAT,0,.18,.02)
- const hOuter=mirror([[.04,9.45],[.74,7.45],[.98,4.55],[1.1,2.3],[.88,1.85],[.04,1.85]])
- const hHoles=[circleHole(2.78,.54),circleHole(4.58,.46),circleHole(6.15,.34)]
- put(hour,shapeWithHoles(hOuter,hHoles,.2,.025),HAND_METAL,0,0,0)
- slab(hour,mirror([[.03,9.32],[.56,7.48],[.34,7.15],[.03,7.15]]),MAT.whiteLume,.21,.04,.008)
-
- // Minute hand (-48.2° CCW): dark collar neck, slim skeletonized blade with 3 round holes + long slotted tip cutout!
- const minute=handAt(root,'minute',12.82,-48.2*pi/180)
- slab(minute,mirror([[.88,2.1],[1.16,0],[.88,-1.3],[.04,-1.5]]),DARK_MAT,0,.18,.02)
- const mOuter=mirror([[.03,13.15],[.58,11.55],[.74,6.4],[.94,2.8],[.88,1.85],[.03,1.85]])
- const mSlot:Pair[]=[[-.3,6.45],[.3,6.45],[.22,11.2],[-.22,11.2]]
- const mHoles=[circleHole(2.85,.46),circleHole(4.22,.39),circleHole(5.45,.31),mSlot]
- put(minute,shapeWithHoles(mOuter,mHoles,.2,.025),HAND_METAL,0,0,0)
- slab(minute,mirror([[.02,13.02],[.44,11.55],[.22,11.2],[.02,11.2]]),MAT.whiteLume,.21,.04,.008)
-
- // Crisp bright metallic circular center hub ring (R = 0.94 .. 1.44 mm) around satin-grey center pinion cap.
- put(minute,polar([[1.44,.18],[1.44,.38],[1.3,.46],[.98,.46],[.94,.36],[.94,.1]],0,0,48),CHROME)
- coin(minute,SLATE_BRIDGE,.92,.18,.22)
- coin(minute,GUNMETAL,.48,.34,.1)
- put(root,new T.CylinderGeometry(.48,.48,1.8,32).rotateX(pi/2),DARK_MAT,0,0,11.6)
+ // The hour hand is a wheel with six openings, and the minute hand a disc that carries a quarter of a wheel.
+ const hour=handAt(root,'hour',12.0,55.7*pi/180)
+ const spokes=Array.from({length:6},(_,i)=>[...arc(2.78,i*60+38,i*60+80),...arc(1.75,i*60+80,i*60+38)])
+ put(hour,shapeWithHoles(gear(3.12,3.5,0,360,24),spokes,.14,.02),GEAR)
+ put(hour,shapeWithHoles(mirror([[1.32,3.1],[.62,7.35],[.2,7.95],[.16,8.55]]),[circle(4,.66),circle(5.62,.5),circle(6.9,.34)],.16,.02),HAND,0,0,.03)
+ const minute=handAt(root,'minute',12.5,-51.4*pi/180)
+ const peg=mirror([[1.28,1.65],[.8,6.4],[.62,10.55],[.17,11.2],[.15,11.8]])
+ put(minute,shapeWithHoles(peg,[circle(3.12,.54),circle(4.62,.46),circle(5.98,.39),[[-.42,6.85],[-.22,10.5],[.22,10.5],[.42,6.85]]],.16,.02),HAND)
+ const dots=Array.from({length:6},(_,i)=>{const [x,y]=turn(1.48,i*60+20);return circle(y,.2,x)})
+ put(minute,shapeWithHoles(arc(2.05,0,360,72).slice(1),dots,.2,.02),GEAR,0,0,.02)
+ put(minute,shapeWithHoles([...gear(3.12,3.5,121,239,8),...arc(1.95,239,121)],[[...arc(2.72,132,228),...arc(2.2,228,132)]],.14,.02),GEAR,0,0,.03)
+ put(minute,polar([[1.2,.2],[1.18,.4],[1.08,.48],[.86,.48],[.82,.34]],0,0,64),STEEL)
+ put(minute,polar([[.82,.34],[.4,.4],[.37,.36],[.35,.46],[0,.47]],0,0,56),BRUSHED)
+ for(let i=0;i<6;i++)put(minute,new T.RingGeometry(.18,.3,24),HAND,...turn(1.48,i*60+20),.23)
+ put(root,new T.CylinderGeometry(.6,.6,1.4,32).rotateX(pi/2),GEAR,0,0,11.95)
 }
 
-/* ---------- 4-Screw Stainless Steel Caseback (Module 5146) ---------- */
+/* ---------- Back ---------- */
 
 const backEngraving=once(()=>{
  const map=mask(1536,30,c=>{
@@ -594,7 +479,7 @@ const backEngraving=once(()=>{
     c.save();c.rotate((from+step*(i+.5))*pi/180+(foot?pi:0))
     const middle=foot?-r:r
     if(letter==="'"){c.fillRect(-.09,-(middle+h*.48),.18,h*.36);c.restore();continue}
-    const thin=letter==='I'||letter==='.'?.2:w
+    const thin=letter==='I'||letter==='.'?.2:letter==='1'?w*.5:w
     squareType(c,[[letter,-thin/2,thin/2]],[middle+h/2,middle-h/2],.18)
     c.restore()
    }
@@ -628,115 +513,88 @@ const backEngraving=once(()=>{
 })
 
 function buildBack(root:T.Object3D){
- const quarter:Corner[]=[[19.8,6.8,3.2],[14.2,14.4,4],[13.2,19.4,2.1],[8.8,20.4,1.8],[5.5,19.6,3]]
- const plate=new T.Shape(outline(quarter).map(([x,y])=>new T.Vector2(x,y)))
- put(root,new T.ExtrudeGeometry(plate,{depth:.55,bevelSize:.15,bevelThickness:.15,bevelOffset:-.15,bevelSegments:3}),BRUSHED,0,0,.95)
- const back=groupAt(root,0,0,1.0)
+ // Resin seats carry the four lobes.
+ for(const x of [-11.4,11.4])for(const y of [-18.2,18.2])put(root,new T.CylinderGeometry(2.3,2.3,2.7,32).rotateX(pi/2),blackResin(),x,y,2.65)
+ // A round plate with four lobes for its screws, cut flat toward the strap.
+ const at:Pair=[11.4,18.2],points:Pair[]=Array.from({length:240},(_,i)=>{
+  const a=i*tau/240,s=sin(a),c=cos(a),along=at[0]*abs(s)+at[1]*abs(c),off=hypot(...at)**2-along**2,lobe=off<7.3?along+sqrt(7.3-off):0
+  const r=min(Math.log(Math.exp(19.9*4)+Math.exp(max(lobe,1)*4))/4,20.3/max(abs(c),.01))
+  return [s*r,c*r]
+ })
+ put(root,new T.ExtrudeGeometry(new T.Shape(vectors(points)),{depth:.45,bevelSize:.15,bevelThickness:.15,bevelOffset:-.15,bevelSegments:3}),BRUSHED,0,0,.85)
+ const back=groupAt(root,0,0,1)
  back.rotation.y=pi
- put(back,polar([[18.2,.08],[17.9,.22],[17.5,.58],[17.0,.88],[16.4,1.0],[0,1.0]],0,0,96),BRUSHED)
- for(const sx of [-1,1])for(const sy of [-1,1]){
-  const screw=groupAt(back,sx*10.6,sy*18.1,.02)
-  put(screw,polar([[1.48,.02],[1.44,.32],[1.18,.44],[0,.46]],0,0,48),STEEL)
-  for(const turn of [.4,.4+pi/2])put(screw,new T.PlaneGeometry(1.38,.3),MAT.darkVoid,0,0,.47).rotation.z=turn
- }
+ put(back,polar([[18.7,.28],[18.4,.34],[18,.6],[17.5,.86],[16.8,.98],[16,1],[0,1]],0,0,128),BRUSHED)
+ for(const sx of [-1,1])for(const sy of [-1,1])screw(back,1.4,sx*at[0],sy*at[1],.28)
  put(back,new T.CircleGeometry(14.5,64),backEngraving(),0,0,1.006).castShadow=false
 }
 
-/* ---------- Integrated Dual-Row Resin Strap & Dual-Prong Buckle ---------- */
+/* ---------- Strap ---------- */
 
-function strapRelief(x:number,s:number){
- if(s<10.6){
-  const rise=smoothstep(s,2.1,3.2),fall=1-sqrt(1-clamp((s-9.4)/1.2,0,1)**2*.999)
-  let d=0
-  for(const dx of [-8.8,-4.4,0,4.4,8.8])d+=dimple(hypot(x-dx,s-3.9),.58,.38)
-  return -1.3+1.85*rise-1.55*fall+d
+/** Two waves with a row of studs before each, then the flat part. S counts from the bar in the case. */
+const WAVES:[number,number][]=[[4.3,11],[12.6,19.6]],FLAT=20.6
+function relief(x:number,s:number){
+ const pip=(at:number)=>[2.3,6.9,11.5].reduce((sum,dx)=>sum+stud(hypot(abs(x)-dx,s-at),.42,.32),0)
+ let h=-.9+pip(3.45)+pip(11.85)
+ for(const [from,to] of WAVES){
+  const rise=smoothstep(s,from-.5,from+1.3),fall=1-sqrt(1-clamp((s-to+1.3)/1.5,0,1)**2*.999)
+  if(s<to+.2)h=max(h,-.9+(s>from-.5?2.6*rise-.05*(s-from)-2.6*fall:0))
  }
- if(s<18.2){
-  const rise=smoothstep(s,11.0,12.2),fall=1-sqrt(1-clamp((s-17.0)/1.2,0,1)**2*.999)
-  return -1.3+1.7*rise-1.45*fall
- }
- const start=-1.1+1.1*smoothstep(s,18.4,19.8)
- const rail=smoothstep(abs(x),8.4,9.2)*.18
- return start+rail
+ return s<FLAT-.6?h:lerp(-.9,0,smoothstep(s,FLAT-.6,FLAT+1.2))
 }
-
-function strapHalfWidth(s:number){
- if(s<2.0)return 10.2+4.4*smoothstep(s,1.5,2.0)
- if(s<10.6)return lerp(14.6,14.2,(s-2.0)/8.6)
- if(s<18.2)return lerp(13.8,13.1,(s-10.6)/7.6)
- return lerp(12.6,11.0,smoothstep(s,18.0,44.0))
+function halfWidth(s:number){
+ const notch=(at:number)=>.45*(1-smoothstep(abs(s-at),.35,1.1))
+ if(s<1.6)return 10.5
+ if(s<FLAT)return lerp(14.55,13.2,(s-1.6)/(FLAT-1.6))-notch(11.85)-notch(FLAT-.3)
+ return lerp(13.1,10.5,smoothstep(s,FLAT+.6,FLAT+4.4))
 }
-
-function dualSlotHoles(){
- const single=slotShape(2.4,3.7)
- const pos=single.attributes.position,nrm=single.attributes.normal,idx=single.index!
- const n=pos.count,p=new Float32Array(n*6),nm=new Float32Array(n*6),ix:number[]=[]
- for(let side=0;side<2;side++){
-  const dx=side?-4.8:4.8
-  for(let i=0;i<n;i++){
-   const k=(side*n+i)*3
-   p[k]=pos.getX(i)+dx;p[k+1]=pos.getY(i);p[k+2]=pos.getZ(i)
-   nm[k]=nrm.getX(i);nm[k+1]=nrm.getY(i);nm[k+2]=nrm.getZ(i)
-  }
-  for(let i=0;i<idx.count;i++)ix.push(idx.getX(i)+side*n)
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(p,3))
- g.setAttribute('normal',new T.Float32BufferAttribute(nm,3))
- g.setIndex(ix)
- return g
-}
-
-const buckleMarkMat=once(()=>{
- const map=mask(1024,18,c=>{
-  squareType(c,line('G-SHOCK',[[-7.2,-5.3],[-5.0,-3.8],[-3.5,-1.6],[-1.3,.6],[.9,2.8],[3.1,5.0],[5.3,7.2]]),[1.1,-1.1],[.36,.3])
+/** Two oblong holes side by side. */
+function pair(){
+ const [w,h,r]=[2.05,1.2,.5],shapes=[-5.75,5.75].map(x=>{
+  const s=new T.Shape()
+  s.moveTo(x-w+r,-h);s.lineTo(x+w-r,-h);s.quadraticCurveTo(x+w,-h,x+w,-h+r);s.lineTo(x+w,h-r);s.quadraticCurveTo(x+w,h,x+w-r,h)
+  s.lineTo(x-w+r,h);s.quadraticCurveTo(x-w,h,x-w,h-r);s.lineTo(x-w,-h+r);s.quadraticCurveTo(x-w,-h,x-w+r,-h)
+  return s
  })
- return sharedStd({color:0x4a4d52,alphaMap:map,bumpMap:map,bumpScale:-1.4,transparent:true,roughness:.62,metalness:.4,envMapIntensity:.45})
+ return new T.ShapeGeometry(shapes,6)
+}
+const buckleName=once(()=>{
+ const map=mask(1024,18,c=>{squareType(c,line('G-SHOCK',[[-6.6,-4.8],[-4.5,-3.5],[-3.2,-1.4],[-1.1,.7],[1,2.8],[3.1,4.7],[4.9,6.7]]),[.72,-.72],[.32,.26])})
+ return sharedStd({color:0x54575b,alphaMap:map,bumpMap:map,bumpScale:-1.4,transparent:true,roughness:.6,metalness:.4,envMapIntensity:.5})
 })
+/** A dished ring pressed into the keeper. */
+const dish=once(()=>sharedStd({color:0x151516,roughness:.6,envMapIntensity:.55}))
 
-function buildDualBuckle(band:T.Object3D,a:number,b:number){
- const path=new BandPath(wristCurve(a,b,25.2,5.0,1.75))
+function buildBand(band:T.Object3D,a:number,b:number){
  buildStrap(band,{
-  path,width:29.2,buckleWidth:22.0,thick:3.0,material:blackResin(),
-  resin:{relief:strapRelief,half:strapHalfWidth,steps:[2.0,3.2,3.9,9.6,10.6,11.6,17.2,18.2,19.4]},
-  tail:35,
-  holes:{pitch:6.8,before:8,after:3,shape:dualSlotHoles,both:true},
-  keepers:[{at:13.6,length:12.6,thick:1.15,dots:{r:1.7,at:[[-4.8,0],[4.8,0]]}}],
-  buckle:{
-   metal:BRUSHED,bow:()=>0,bar:5.4,depth:2.2,square:true,
-   bent:{
-    at:0,
-    build(cover,inner,base){
-     const far=4.6,bar=5.6,out=inner+2.2,r=2.0,depth=2.1,rim=.28
-     const s=new T.Shape()
-     s.moveTo(-out,-5.2);s.lineTo(-out,far+bar-r);s.quadraticCurveTo(-out,far+bar,-out+r,far+bar)
-     s.lineTo(out-r,far+bar);s.quadraticCurveTo(out,far+bar,out,far+bar-r);s.lineTo(out,-5.2)
-     s.quadraticCurveTo(out,-6.0,out-.8,-6.0);s.lineTo(inner+.5,-6.0);s.quadraticCurveTo(inner,-6.0,inner,-5.2)
-     s.lineTo(inner,far-1.2);s.quadraticCurveTo(inner,far,inner-1.2,far)
-     s.lineTo(-inner+1.2,far);s.quadraticCurveTo(-inner,far,-inner,far-1.2)
-     s.lineTo(-inner,-5.2);s.quadraticCurveTo(-inner,-6.0,-inner-.5,-6.0);s.lineTo(-out+.8,-6.0);s.quadraticCurveTo(-out,-6.0,-out,-5.2);s.closePath()
-     const seat=cover.mount(0,base-.5)
-     const body=new T.ExtrudeGeometry(s,{depth:depth-2*rim,bevelThickness:rim,bevelSize:rim,bevelOffset:-rim,bevelSegments:5})
-     put(seat,body,BRUSHED,0,0,rim)
-     put(seat,new T.PlaneGeometry(18,3.6),buckleMarkMat(),0,far+bar*.52,depth+.02).castShadow=false
-    },
-    tongue(pin){
-     const seat=pin.mount(0,1.55)
-     const reach=5.4,depth=2.1,prongW=2.1
-     const curve=new T.CatmullRomCurve3([[0,-1.2,.65],[0,.2,1.85],[0,2.4,2.15],[0,reach-.9,depth-.12],[0,reach,depth-.75]].map(([x,y,z])=>new T.Vector3(x,y,z)))
-     const pts=curve.getPoints(20),side=pts.map((p,i)=>{const t=curve.getTangent(i/20);return {p,n:new T.Vector2(-t.z,t.y).multiplyScalar(.48)}})
-     const strip=new T.Shape([...side.map(({p,n})=>new T.Vector2(p.y+n.x,p.z+n.y)),...side.reverse().map(({p,n})=>new T.Vector2(p.y-n.x,p.z-n.y))])
-     const prongGeo=new T.ExtrudeGeometry(strip,{depth:prongW-.24,bevelThickness:.12,bevelSize:.12,bevelOffset:-.12,bevelSegments:3})
-      .translate(0,0,-prongW/2+.12)
-      .applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0)))
-     for(const sx of [-4.8,4.8])put(seat,prongGeo,BRUSHED,sx,0,0)
-    }
+  path:new BandPath(wristCurve(a,b,25.2,5.6,1.85)),width:29.1,buckleWidth:21,thick:3,material:blackResin(),
+  resin:{relief,half:halfWidth,steps:[1.6,3.45,4.3,5,10.2,11,11.85,12.6,13.4,18.8,19.6,20.6,21.6]},
+  tail:35,holes:{pitch:6.3,before:8,after:3,shape:pair,both:true},
+  keepers:[{at:13.8,length:12.6,thick:1.15,dots:{r:2,at:[[-5.5,0],[5.5,0]],material:dish()}}],
+  buckle:{metal:BRUSHED,bow:()=>0,bar:6,depth:2.2,square:true,bent:{at:0,
+   build(cover,inner,base){
+    // A wide bar whose thin arms reach back to the pin.
+    const far=4.4,to=far+6.3,out=inner+1.75,r=1.3,s=new T.Shape()
+    s.moveTo(-out+.35,-5.6);s.lineTo(-out+.2,far-1);s.quadraticCurveTo(-out,far-.4,-out,far+.4);s.lineTo(-out,to-r);s.quadraticCurveTo(-out,to,-out+r,to);s.lineTo(out-r,to);s.quadraticCurveTo(out,to,out,to-r)
+    s.lineTo(out,far+.4);s.quadraticCurveTo(out,far-.4,out-.2,far-1);s.lineTo(out-.35,-5.6);s.quadraticCurveTo(out-.8,-6.2,inner+.3,-5.8);s.lineTo(inner+.3,far-1);s.quadraticCurveTo(inner+.3,far,inner-.7,far)
+    s.lineTo(-inner+.7,far);s.quadraticCurveTo(-inner-.3,far,-inner-.3,far-1);s.lineTo(-inner-.3,-5.8);s.quadraticCurveTo(-out+.8,-6.2,-out+.35,-5.6);s.closePath()
+    const seat=cover.mount(0,base-.5),depth=2.1,rim=.5
+    put(seat,new T.ExtrudeGeometry(s,{depth:depth-2*rim,bevelThickness:rim,bevelSize:rim,bevelOffset:-rim,bevelSegments:6}),BRUSHED,0,0,rim)
+    put(seat,new T.PlaneGeometry(18,18),buckleName(),0,(far+to)/2,depth+.02).castShadow=false
+   },
+   tongue(pin){
+    // Two flat prongs, joined by a bar under the strap.
+    const seat=pin.mount(0,1.55),reach=5.4,depth=2.1,wide=2.5
+    const curve=new T.CatmullRomCurve3([[0,-1.2,.65],[0,.2,1.85],[0,2.4,2.15],[0,reach-.9,depth-.12],[0,reach,depth-.75]].map(([x,y,z])=>new T.Vector3(x,y,z)))
+    const points=curve.getPoints(20),side=points.map((p,i)=>{const t=curve.getTangent(i/20);return {p,n:new T.Vector2(-t.z,t.y).multiplyScalar(.48)}})
+    const strip=new T.Shape([...side.map(({p,n})=>new T.Vector2(p.y+n.x,p.z+n.y)),...side.reverse().map(({p,n})=>new T.Vector2(p.y-n.x,p.z-n.y))])
+    const prong=new T.ExtrudeGeometry(strip,{depth:wide-.24,bevelThickness:.12,bevelSize:.12,bevelOffset:-.12,bevelSegments:3}).translate(0,0,-wide/2+.12)
+     .applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0)))
+    for(const x of [-5.75,5.75])put(seat,prong,BRUSHED,x,0,0)
    }
-  }
+  }}
  })
 }
-
-/* ---------- Assembly ---------- */
 
 function ga110(a:number,b:number){
  const root=new T.Group()
@@ -745,8 +603,8 @@ function ga110(a:number,b:number){
  buildDial(root)
  buildHands(root)
  buildBack(root)
- put(root,new T.CircleGeometry(OPEN-.06,96),MAT.crystal,0,0,GLASS).renderOrder=1
- fitBand(root,a,b,(band,a,b)=>buildDualBuckle(band,a,b))
+ put(root,new T.CircleGeometry(18.12,128),MAT.crystal,0,0,GLASS).renderOrder=1
+ fitBand(root,a,b,buildBand)
  return root
 }
 
