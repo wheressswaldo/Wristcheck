@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const tudor: WatchEntry[] = [
  {
+  id: 'tudor-bb41',
+  model: 'blackbay',
+  brand: 'Tudor',
+  type: 'Diver',
+  name: 'Black Bay 41',
+  label: 'Black Bay 41 · 41 mm',
+  title: 'Tudor Black Bay 41',
+  caption: 'Black Bay 41',
+  price: 5325,
+  reference: 'M7941A1A0RU-0001',
+  size: '41 mm',
+  material: 'Steel · Burgundy',
+  metal: 'steel',
+  case: [41, 49, 13.6],
+  pinionHeight: 12.42,
+  beatRate: 28800
+ },
+ {
   id: 'tudor-bb58',
   model: 'blackbay',
   brand: 'Tudor',

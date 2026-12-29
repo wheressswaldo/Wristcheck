@@ -1,0 +1,30 @@
+{
+ "reference": "M7941A1A0RU-0001",
+ "size": {
+  "width": 41,
+  "length": 49,
+  "height": 13.6
+ },
+ "band": [
+  21,
+  16
+ ],
+ "estimated": [
+  "band end",
+  "caseback profile",
+  "clasp internals"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.tudorwatch.com/en/watches/black-bay/m7941a1a0ru-0001"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0716/2783/3515/files/4378570885.jpg?v=1780842986",
+  "face": 19.5,
+  "x": 790,
+  "y": 799.4,
+  "scale": 19.026,
+  "seconds": 185
+ }
+}
