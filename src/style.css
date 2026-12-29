@@ -224,6 +224,7 @@ body:not(.browsing) #scenes button{flex:0 0 118px}
  #scene h2{font-size:18px}
  .browsing #scenes{flex:1;min-height:0;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--gap) var(--gap)}
  .browsing :is(#views,#tools){visibility:hidden}
+ #watch:has(#sizes button:nth-child(3)) #details{white-space:normal}
  @media(max-width:379px){
   #watch:has(#sizes button) .kind{display:none}
  }

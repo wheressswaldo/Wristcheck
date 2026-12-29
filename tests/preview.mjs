@@ -385,7 +385,7 @@ async function phone(){
   assert.ok(views.x>=0&&views.x+views.width<=width,`views at ${width}`)
   assert.ok(bar.x>=0&&bar.x+bar.width<=width,`top bar at ${width}`)
   // The longest names, sizes and references all fit
-  for(const id of ['rolex-submariner-date','tissot-prx-38','tissot-prx-35-ice-blue','cartier-santos-large','cartier-tank-small','ap-royaloak-41','patek-calatrava-6119r','rolex-gmt-bruce-wayne','omega-speedmaster','rolex-datejust-36']){
+  for(const id of ['rolex-submariner-date','tissot-prx-38','tissot-prx-35-ice-blue','cartier-santos-large','cartier-tank-small','ap-royaloak-41','patek-calatrava-6119r','rolex-gmt-bruce-wayne','omega-speedmaster','rolex-datejust-31','rolex-datejust-36']){
    await page.locator(`[data-model=${id}]`).tap()
    assert.deepEqual(await cut(page),[],`${id} at ${width}`)
    // The arrow has its own space beside the sizes

@@ -114,6 +114,26 @@ export const rolex: WatchEntry[] = [
   beatRate: 28800
  },
  {
+  id: 'rolex-datejust-31',
+  model: 'datejust',
+  brand: 'Rolex',
+  type: 'Dress',
+  name: 'Datejust 31',
+  label: 'Datejust 31 · Mint green · Fluted · Jubilee',
+  title: 'Rolex Datejust',
+  caption: 'Datejust 31 Fluted',
+  price: 9550,
+  reference: '278274-0018',
+  size: '31 mm',
+  material: 'Oystersteel & White Gold',
+  metal: 'steel and white gold',
+  case: [31, 36, 11],
+  family: 'Datejust fluted',
+  variant: '31',
+  pinionHeight: 10.31,
+  beatRate: 28800
+ },
+ {
   id: 'rolex-datejust-36',
   model: 'datejust',
   brand: 'Rolex',

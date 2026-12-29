@@ -15,6 +15,7 @@ import {ALLOYS,metal} from '../metal.ts'
 import type {Alloy} from '../metal.ts'
 import {LENS,ROLEX,appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {DATE,DAY_DATE_36,DAY_DATE_40} from '../print/day-date-print.ts'
+import {DATEJUST_31} from '../print/datejust-31-print.ts'
 import {DATEJUST_28} from '../print/datejust-28-print.ts'
 import {sunray} from '../sunray.ts'
 import {fitBand} from '../wrist.ts'
@@ -45,7 +46,7 @@ type Dial = {
  hands:{hour:number;minute:number;seconds:number;tail:number;hub?:number;shape?:{hour:Hand;minute:Hand;angle:number}}
  lens:number
  lensScale?:number
- finish?:'pink'
+ finish?:'pink'|'mint31'
  day?:DayWindow
 } & ({print:string} | {rolex:[number,number,number];lines:Line[]})
 interface Case {
@@ -67,10 +68,10 @@ interface Case {
 }
 interface DatejustSpec extends Case {dial:Dial}
 
-// Lady-Datejust 28 (279160), Datejust 36 (126234, 126200) and 41 (126334, 126300), Day-Date 36 (128238) and 40 (228235).
+// Lady-Datejust 28 (279160), Datejust 31 (278274), 36 (126234, 126200) and 41 (126334, 126300), Day-Date 36 (128238) and 40 (228235).
 // Measured in millimetres on the maker's straight-on pictures of the watches and their dials.
 const SIDES_36:Pair[]=[[0,18],[2,17.9],[4,17.62],[6,17.17],[8,16.61],[10,15.93],[12,15.2],[14,14.45],[16,13.71],[18,12.98],[20,12.27]]
-const DATEJUST:Record<'28'|'36'|'41',DatejustSpec>={
+const DATEJUST:Record<'28'|'31'|'36'|'41',DatejustSpec>={
  '28':{
   lugToLug:32.8,thickness:10.5,bezel:13.55,lugW:14,claspW:11.3,joint:[1.75,3.55],back:[9.15,11.9,12.6],
   sides:[[0,14],[2,13.89],[3,13.72],[4,13.53],[5,13.21],[6,12.79],[7,12.42],[8,11.98],[10,11.08],[12,10.24],[14,9.38],[16,8.62],[16.4,8.48]],
@@ -84,6 +85,21 @@ const DATEJUST:Record<'28'|'36'|'41',DatejustSpec>={
     minute:{angle:-63,tail:2.3,width:[.85,.55],lume:[2.4,7.8,.3]}
    }},
    lens:7.45,lensScale:.815
+  }
+ },
+ '31':{
+  lugToLug:36,thickness:11,bezel:15,lugW:16,claspW:13,joint:[1.85,3.65],back:[10.1,13.1,13.9],
+  sides:[[0,15.5],[2,15.35],[4,14.94],[6,14.33],[8,13.58],[10,12.69],[12,11.83],[14,11.05],[16,10.38],[18,9.73]],
+  flutes:{count:68,outer:[14.84,14.72],inner:[13.04,13.24],lip:12.84},
+  dial:{
+   radius:11.38,ring:12.04,crystal:12.73,crown:[10.64,3.03],print:DATEJUST_31,finish:'mint31',
+   track:[11.16,10.68],swiss:[0,0,.209],marker:{radius:9.25,length:2.64,width:1.05},
+   hands:{hour:6.76,minute:9.96,seconds:10.65,tail:2.85,hub:.89,shape:{
+    angle:174,
+    hour:{angle:55.1,tail:2.52,width:[.99,.74],lume:[2.75,5.86,.39]},
+    minute:{angle:-63,tail:2.48,width:[.9,.62],lume:[2.82,8.97,.34]}
+   }},
+   lens:8.94,lensScale:.803
   }
  },
  '36':{
@@ -156,7 +172,10 @@ function printDial(c:CanvasRenderingContext2D,{dial,gold}:DatejustSpec){
    const w=gold==='dayDateYellow'&&hour?.15:.065
    c.fillRect(-w/2,-far,w,far-near)
   }else if(hour&&dial.numbered)line([String(i||60),-(far+near)/2,i===5?.88:1.94,.81,16])
-  else if(hour)c.fillRect(-.16,-far,.32,.85)
+  else if(dial.finish==='mint31'){
+   const w=hour?.16:.095
+   c.fillRect(-w/2,-far,w,hour?.4:far-near)
+  }else if(hour)c.fillRect(-.16,-far,.32,.85)
   else{const w=dial.sparse?.085:.136;c.fillRect(-w/2,-far,w,far-near)}
   c.restore()
  }
@@ -166,7 +185,7 @@ function printDial(c:CanvasRenderingContext2D,{dial,gold}:DatejustSpec){
   dial.lines.forEach(line)
   coronet(c,0,base+.07,.29)
  }
- if(!dial.sparse)for(const side of [-1,1]){
+ if(!dial.sparse&&dial.finish!=='mint31')for(const side of [-1,1]){
   c.save()
   if(!('print' in dial)){
    c.rotate(-side*word)
@@ -214,6 +233,7 @@ function finish(shade:number,highlight:number,ink:number,bevel:number,dayDate=fa
 }
 const dials={
  pink:finish(0xc99da4,0xffdfe3,0x100c0d,0xb27c85,false,[2.1,1.57],[1.65,1.125]),
+ mint31:finish(0x183e2f,0x83a99a,0xffffff,0x295742,false,[2.28,1.78],[1.98,1.44]),
  mint:finish(0x184434,0x78a08e,0xffffff,0x2b5f4b),
  blue:finish(0x062a4c,0x4d7db0,0xf6f9ff,0x1d4a7a),
  silver:finish(0xaeaba7,0xf1eeea,0x100e0d,0xc4c1bd),
@@ -257,6 +277,7 @@ function flutedBezel(parent:T.Object3D,spec:DatejustSpec){
 }
 
 // Longer links than on the larger watches. The beads keep their width while the outer links taper.
+const JUBILEE_31={pitch:4.8,thick:2.7,arch:.4,core:3.2,joint:15.5,shares:[.286,.144,.14,.144,.286]}
 const LADY={pitch:4.6,thick:2.5,arch:.38,core:2.97,joint:13.9,shares:[.286,.144,.14,.144,.286]}
 
 const finishOf=({gold='steel'}:DatejustSpec)=>({
@@ -265,7 +286,7 @@ const finishOf=({gold='steel'}:DatejustSpec)=>({
  rehaut:gold==='steel'?rolexRehaut():rolexRehaut(ALLOYS[gold])
 })
 
-export function datejust(a:number,b:number,size:'28'|'36'|'41',smooth=false){
+export function datejust(a:number,b:number,size:'28'|'31'|'36'|'41',smooth=false){
  return buildDress(a,b,DATEJUST[size],smooth)
 }
 export function dayDate(a:number,b:number,size:'36'|'40'){
@@ -426,14 +447,14 @@ function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
  // Flat sapphire crystal with a magnifier over the date.
  const rim=dial.crystal
  put(p,polar([[rim,2],[rim,2.3],[rim-.05,2.42],[rim-.16,2.5],[0,2.5]]),MAT.crystal).renderOrder=1
- cyclops(p,dial.lens,2.51,colour.lens,dial.lensScale)
+ cyclops(dial.finish==='mint31'?groupAt(p,0,-.26,0):p,dial.lens,2.51,colour.lens,dial.lensScale)
 
  const fit={top:lugTop,startY:halfL-(smooth?1.1:3.2),startZ:smooth?2.7:3.9,width:spec.lugW,claspWidth:spec.claspW,from:dial.crystal-1.5,alloy:gold}
  fitBand(root,a,b,(band,a,b)=>{
   if(gold){
    president(band,a,b,{...fit,startY:halfL-1.45,startZ:3.45})
    dayDatePins(band,fit.from,fit.width,polish)
-  }else if(spec.joint)jubilee(band,a,b,{...fit,startY:halfL-spec.joint[0],startZ:spec.joint[1]},crownclasp('steel'),LADY)
+  }else if(spec.joint)jubilee(band,a,b,{...fit,startY:halfL-spec.joint[0],startZ:spec.joint[1]},crownclasp('steel'),spec.lugW===16?JUBILEE_31:LADY)
   else if(smooth)oyster(band,a,b,fit,oysterclasp,true)
   else jubilee(band,a,b,fit,oysterclasp)
  })
@@ -442,6 +463,7 @@ function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
 
 export const models:Models={
  'rolex-lady-datejust-28':(a,b)=>datejust(a,b,'28',true),
+ 'rolex-datejust-31':(a,b)=>datejust(a,b,'31'),
  'rolex-datejust-36':(a,b)=>datejust(a,b,'36'),
  'rolex-datejust-41':(a,b)=>datejust(a,b,'41'),
  'rolex-datejust-36-smooth':(a,b)=>datejust(a,b,'36',true),
