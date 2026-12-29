@@ -36,5 +36,23 @@ export const swatch: WatchEntry[] = [
   case: [34, 39.2, 8.75],
   pinionHeight: 6.1,
   beatRate: 3600
+ },
+ {
+  id: 'swatch-scuba-fifty-fathoms',
+  model: 'swatch/fifty-fathoms',
+  brand: 'Swatch',
+  type: 'Diver',
+  name: 'Blancpain x Swatch Scuba Fifty Fathoms Ocean of Storms',
+  label: 'Scuba Fifty Fathoms · 42.3 mm',
+  title: 'Blancpain x Swatch Scuba Fifty Fathoms',
+  caption: 'Scuba Fathoms',
+  price: 400,
+  reference: 'SO35B400',
+  size: '42.3 mm',
+  material: 'Bioceramic · NATO strap',
+  metal: 'black ceramic and plastic',
+  case: [42.3, 48, 14.4],
+  pinionHeight: 12.7,
+  beatRate: 21600
  }
 ]

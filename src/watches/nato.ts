@@ -32,6 +32,14 @@ export interface NatoSpec {
  /** The strip around the holes, with its seam. One tile is its width by 2.6 mm. */
  strip:T.Material
  thread:T.Material
+ /** The tip of the long piece, when it isn't the leather of the keepers. */
+ tip?:T.Material
+ /** Names on the keepers: the one by the buckle, then the two that hold the short piece. */
+ keeperMarks?:{materials:[T.Material,T.Material];w:number;h:number}
+ /** Width and length of an adjusting hole, for slits in place of ovals. */
+ hole?:[number,number]
+ /** Distance from the bar to a row of stitches across the long piece, on both sides. */
+ stitches?:number
  /** Distance from the bar to the seam at 12, the keeper beside it, and the keeper at 6. */
  seam:number
  keepers:[number,number]
@@ -132,7 +140,7 @@ function rides(g:T.BufferGeometry,s:number){
 }
 
 export function buildNato(root:T.Object3D,spec:NatoSpec){
- const {path,a,b,width,thick,bar,lift,webbing:web,leather,strip,thread,seam,keepers,buckle}=spec
+ const {path,a,b,width,thick,bar,lift,webbing:web,leather,strip,thread,seam,keepers,buckle,tip,keeperMarks,hole:slit,stitches}=spec
  const length=path.length,tail=min(length*.62,40),half=width/2
  const place=(s:number,h:number)=>{
   const over=h+thick*.98*smoothstep(s,length-4,length+5)
@@ -167,6 +175,13 @@ export function buildNato(root:T.Object3D,spec:NatoSpec){
   for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/9,uv.getY(i)*1.1)
   return rides(g,s0)
  }
+ /** A row of thick stitches across the top of the long piece. */
+ const stitch=(side:T.Object3D,s:number,n:number,r:number)=>{
+  for(let i=0;i<n;i++){
+   const p=place(s+(i%2?.12:-.12),thick/2+.06)
+   put(side,rides(new T.CapsuleGeometry(r,width/n*.72,4,8).rotateZ(pi/2-.12).translate((i+.5-n/2)*width/n,p.y,p.z),s),thread)
+  }
+ }
  for(const twelve of [true,false]){
   const side=groupAt(root,0,0,0,twelve?0:pi)
   side.name=twelve?'band-12':'band-6'
@@ -176,26 +191,30 @@ export function buildNato(root:T.Object3D,spec:NatoSpec){
   const last=twelve?min(seam,hold-3)+1.2:hold+1.6
   put(side,ribbon(s=>under(s,last),{...woven,from:0,to:last,half:()=>half-.1}),web)
   put(side,ring(hold),leather)
+  const name=(at:number,i:0|1)=>{
+   if(!keeperMarks)return
+   put(side,rides(grid(24,4,(u,v)=>{
+    const p=path.above(at+(v-.5)*keeperMarks.h,thick*1.5+1.08)
+    return [(u-.5)*keeperMarks.w,p.y,p.z]
+   }),at),keeperMarks.materials[i])
+  }
+  name(hold,1)
+  if(stitches)stitch(side,stitches,7,.14)
   if(twelve){
    put(side,ring(length-11.5),leather)
+   name(length-11.5,0)
    // Seam of the short piece, and the one that holds the buckle.
-   for(const s of [last-1.2,length-7.6]){
-    const n=9
-    for(let i=0;i<n;i++){
-     const p=place(s+(i%2?.12:-.12),thick/2+.06)
-     put(side,rides(new T.CapsuleGeometry(.17,width/n*.72,4,8).rotateZ(pi/2-.12).translate((i+.5-n/2)*width/n,p.y,p.z),s),thread)
-    }
-   }
+   for(const s of [last-1.2,length-7.6])stitch(side,s,9,.17)
    continue
   }
   // Leather around the holes and at the tip.
   const lay=thick/2+.12,from=max(2,length-31),to=length+tail-14,r=3.6
   put(side,ribbon(s=>place(s,lay),{from,to,half:s=>max(.05,r*sqrt(1-max(0,1-min(s-from,to-s)/r)**2)),thick:.7,tile:2*r,pitch:2.6}),strip)
-  put(side,ribbon(s=>place(s,0),{from:length+tail-9,to:length+tail+.2,half:()=>half+.12,thick:thick+.5,tile:9,pitch:9,shut:true}),leather)
+  put(side,ribbon(s=>place(s,0),{from:length+tail-9,to:length+tail+.2,half:()=>half+.12,thick:thick+.5,...(tip?{tile:width+.3,pitch:2*RIB}:{tile:9,pitch:9}),shut:true}),tip??leather)
   for(let at=-28;at<=21;at+=7){
    const s=length+at,h=lay+.4,p=place(s,h),q=place(s+.4,h),o=place(s-.4,h)
    if(s<from+2||s>to-2)continue
-   const hole=new T.CircleGeometry(1,28).scale(1.45,.95,1).rotateX(atan2(q.z-o.z,q.y-o.y)).translate(0,p.y,p.z)
+   const hole=(slit?new T.PlaneGeometry(...slit):new T.CircleGeometry(1,28).scale(1.45,.95,1)).rotateX(atan2(q.z-o.z,q.y-o.y)).translate(0,p.y,p.z)
    put(side,rides(hole,s),MAT.darkVoid)
   }
  }

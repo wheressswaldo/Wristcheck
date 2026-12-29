@@ -77,7 +77,7 @@ function housing(root:T.Group){
 }
 
 /** The bezel's grip: 48 pockets cut into the flank from above, each with a floor. */
-function grip(){
+export function grip(){
  const across:Pair[]=[[-.5,0],[-.29,0],[-.27,.12],[-.24,.62],[-.17,.9],[-.08,1],[.08,1],[.17,.9],[.24,.62],[.27,.12],[.29,0]]
  const rows:[number,number,number][]=[[21.45,10.62,0],[21.95,10.6,0],[21.97,10.6,.02],[22.4,10.45,.44],[22.5,10.22,.55],[22.5,8.42,.55],[22.5,8.4,0],[22.5,7.4,0],[22.3,7.16,0],[20.6,7.16,0]]
  const n=48*across.length

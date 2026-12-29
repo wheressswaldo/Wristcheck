@@ -1,0 +1,44 @@
+{
+ "reference": "SO35B400",
+ "size": {
+  "width": 42.3,
+  "length": 48,
+  "height": 14.4
+ },
+ "estimated": [
+  "length"
+ ],
+ "under": 2.3,
+ "band": [
+  22,
+  22
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.fratellowatches.com/hands-on-with-the-new-blancpain-x-swatch-bioceramic-scuba-fifty-fathoms-ocean-of-storms/"
+ },
+ "front": {
+  "url": "https://static.swatch.com/images/product/SO35B400/sa000/SO35B400_sa000_er003.png?im=Resize,width=4000",
+  "face": 13.6,
+  "seconds": 230.5,
+  "hands": [
+   305,
+   45
+  ],
+  "x": 600.7,
+  "y": 1664,
+  "scale": 15.227
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "upTo": 1.1,
+   "why": "The front photo is tilted a little: its lugs at 12 are 1 mm narrower than those at 6. The model uses the middle of the two."
+  },
+  {
+   "check": "position",
+   "upTo": 0.45,
+   "why": "Near the marker at 5 the same tilt of the front photo shifts the print by a third of a millimetre. Markers are on a true circle."
+  }
+ ]
+}

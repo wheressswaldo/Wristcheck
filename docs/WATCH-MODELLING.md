@@ -279,6 +279,7 @@ These rules hold for every strap with a tail, of rubber and resin too. `tests/sw
 - Raise the whole case by `natoLift(thick)`, which is the room for two layers, and put `case` height and `pinionHeight` in the catalogue accordingly. The facts keep the published height, with `"under"` for the lift.
 - Start the paths of both bands at `overBar(bar, thick)`, along the slope of the band. A path that starts level lets the bar poke through.
 - `buildNato` makes the long layer, the short layer that lies on the skin and is sewn on at 12 and held by a keeper at 6, the keepers, the seams, the hole strip, the tip, the piece behind the case and the buckle. See `NatoSpec` for the sizes to measure. `webbing(width, yarn, shade)` paints the weave, and its ribs are 1.14 mm apart. `strapLeather` can be replaced by another material for the keepers.
+- A striped NATO needs its own `strip` (the middle of the same weave, not the whole texture squeezed onto it) and `tip`; `hole` cuts slits, `stitches` sews across both ends, and `keeperMarks` names the keepers. Example: `swatch/fifty-fathoms.ts`.
 - `squareFrame` draws the square buckle. `prong` in `Buckle` makes the tongue a flat strip instead of a round pin.
 - The animation needs nothing extra. It takes the band parts for a pin-buckle strap, and what lies behind the case stays with the watch.
 
