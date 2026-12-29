@@ -1,0 +1,38 @@
+{
+ "reference": "RA-AC0M03S30B",
+ "size": {
+  "width": 38.4,
+  "length": 44,
+  "height": 12.5
+ },
+ "estimated": [
+  "internal heights"
+ ],
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.orientwatchusa.com/products/ra-ac0m03s30b"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0026/4978/4385/files/orient-bambino-version-7-384mm-7958756.png?v=1787001915",
+  "face": 15.5,
+  "x": 775,
+  "y": 461,
+  "scale": 16.514,
+  "seconds": 217.5,
+  "hands": [
+   51.15,
+   303.25
+  ]
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 3.5,
+   "why": "The straight 20 mm leather strap end leaves a small natural crescent gap beside the 38.4 mm round midcase near the inner lug corners (x = ±9.0 mm), also clearly visible in Orient Watch USA's straight-on front photo."
+  }
+ ]
+}
