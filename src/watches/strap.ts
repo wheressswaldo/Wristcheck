@@ -136,7 +136,7 @@ export interface Buckle {
   * A frame of another shape, for half the width between its arms. It is drawn from outside with Y toward
   * 6 o'clock and the bar that it turns on at -5, and has a hole for the strap. `reach` is where the prong ends.
   */
- frame?:{shape:(inner:number)=>T.Shape;reach:number;/** Bends it round the wrist: how much a place along Y sinks toward it. */sink?:(y:number)=>number}
+ frame?:{shape:(inner:number)=>T.Shape;reach:number;/** Bends it round the wrist: how much a place along Y sinks toward it. */sink?:(y:number)=>number;/** Radius of its edges. */rim?:number}
  /** A buckle that bends with the wrist, laid on the strap in place of a flat frame. Its prong is a peg `at` mm from the middle, hidden under the bar. */
  bent?:{at:number;build:(cover:Piece,inner:number,base:number)=>void;/** Draws another tongue in place of the peg. */tongue?:(pin:Piece)=>void}
 }
@@ -340,7 +340,7 @@ export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,dept
   shape.closePath()
  }
  const frame=space.piece('clasp-cover',half,near,0,.9),base=space.top+.05
- const rim=.32,seat=frame.mount(0,base-.5)
+ const rim=drawn?.rim??.32,seat=frame.mount(0,base-.5)
  const body=new T.ExtrudeGeometry(shape,{depth:depth-2*rim,bevelThickness:rim,bevelSize:rim,bevelOffset:-rim,bevelSegments:6}),sink=drawn?.sink
  if(sink){
   const {position}=body.attributes
