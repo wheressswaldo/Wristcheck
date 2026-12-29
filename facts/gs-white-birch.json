@@ -1,0 +1,27 @@
+{
+ "reference": "SLGH031",
+ "size": {
+  "width": 40,
+  "length": 47,
+  "height": 11.7
+ },
+ "band": [22, 18],
+ "estimated": [
+  "heights of single parts",
+  "length of the clasp",
+  "clasp blades"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.grand-seiko.com/us-en/collections/slgh031g"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/files/grand-seiko-evolution-9-hi-beat-36000-slgh031-slgh031-6999301.png?v=1782396921",
+  "face": 15.2,
+  "seconds": 252.3,
+  "x": 772,
+  "y": 698.5,
+  "scale": 18.53
+ }
+}

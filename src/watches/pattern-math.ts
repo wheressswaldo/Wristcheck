@@ -47,6 +47,26 @@ function blossom(stroke:Stroke,rnd:()=>number){
  }
 }
 
+/** Bark of a white birch: a sandy ground under long upright ridges that lean together and part, each lit along one side. */
+function birch(stroke:Stroke,rnd:()=>number){
+ const sand=(count:number,light:number)=>{
+  for(let i=0;i<count;i++){
+   const x=(rnd()-.5)*31,y=(rnd()-.5)*31,a=rnd()*tau,l=.06+rnd()*.08
+   stroke(x,y,x+cos(a)*l,y+sin(a)*l,.06,(rnd()-.5)*light)
+  }
+ }
+ sand(60000,.5)
+ for(let i=0;i<950;i++){
+  const x=(rnd()-.5)*31,y=(rnd()-.5)*36,l=2+rnd()*3.4,lean=.03+(rnd()<.5?-1:1)*(.02+rnd()*.13),bow=(rnd()-.5)*.5,wide=.08+rnd()*.09,side=lean<.03?-1:1,n=8
+  const at=(t:number)=>[x+lean*l*t+bow*sin(pi*t),y+l*t],full=(t:number)=>sin(pi*t)**.7
+  for(const [away,w,light] of [[2.3,4,-.09],[1.15,1.5,-.24],[0,1,.95]])for(let j=0;j<n;j++){
+   const [ax,ay]=at(j/n),[bx,by]=at((j+1)/n),f=full((j+.5)/n)
+   stroke(ax+side*wide*away*f,ay,bx+side*wide*away*f,by,wide*w*f,light*(.4+.6*f))
+  }
+ }
+ sand(20000,.4)
+}
+
 /**
  * Lays 150,000 round-ended strokes over each other, for the colour and the relief at once. A canvas takes
  * two seconds for them.
@@ -129,6 +149,7 @@ function alligator(w:number,h:number):Pattern{
 export const PATTERNS={
  snow:(size:number,scale:number)=>weave(size,scale,[240,241,241],[128,136,146],.3,stroke=>snow(stroke,random(3))),
  blossom:(size:number,scale:number)=>weave(size,scale,[246,240,241],[182,174,179],.52,stroke=>blossom(stroke,random(7))),
+ birch:(size:number,scale:number)=>weave(size,scale,[236,238,239],[140,146,152],.9,stroke=>birch(stroke,random(9))),
  alligator
 }
 export type PatternName=keyof typeof PATTERNS

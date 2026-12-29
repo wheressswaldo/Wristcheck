@@ -36,5 +36,23 @@ export const grandSeiko: WatchEntry[] = [
   case: [40, 47, 12.8],
   pinionHeight: 11.4,
   beatRate: 'continuous'
+ },
+ {
+  id: 'gs-white-birch',
+  model: 'grand-seiko/white-birch',
+  brand: 'Grand Seiko',
+  type: 'Dress',
+  name: 'Evolution 9 "White Birch"',
+  label: 'White Birch · 40 mm',
+  title: 'Grand Seiko White Birch',
+  caption: 'White Birch',
+  price: 10200,
+  reference: 'SLGH031',
+  size: '40 mm',
+  material: 'Ever-Brilliant Steel',
+  metal: 'steel',
+  case: [40, 47, 11.7],
+  pinionHeight: 10.35,
+  beatRate: 36000
  }
 ]

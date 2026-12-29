@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {buildBracelet,buildPlates} from './bracelet.ts'
 import type {Column} from './bracelet.ts'
-import {apMark,butterfly,cartierMark,citizenClasp,crownclasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,seamasterClasp,seikoClasp,tudorClasp} from './clasp.ts'
+import {apMark,butterfly,cartierMark,citizenClasp,crownclasp,evolutionClasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,seamasterClasp,seikoClasp,tudorClasp} from './clasp.ts'
 import type {ClaspStyle} from './clasp.ts'
 import {BandPath,linkProfile} from './links.ts'
 import type {Frame,Links} from './links.ts'
@@ -167,6 +167,21 @@ export function grandSeikoFive(root:T.Object3D,a:number,b:number,fit:Fit,monogra
     ? {face:polish,phase:.33,lift:.05,bevel:.14}
     : {face:satin,phase:.33,lift:.05}),
   endLink:endLink(fit),clasp:grandSeikoClasp(monogram)
+ })
+}
+
+/** Grand Seiko's Evolution 9 bracelet: three brushed rows. A line along each side of the middle row marks its bevels, and it keeps its width. */
+export function evolutionNine(root:T.Object3D,a:number,b:number,fit:Fit,half:number,monogram:Parameters<typeof grandSeikoClasp>[0]){
+ const satin=metal('steel','satin'),polish=metal('steel','polish'),middle=9.6,side=(fit.width-middle)/2
+ buildBracelet(root,{
+  path:path(a,b,fit,3),pitch:7.4,thick:3,arch:.32,roll:.75,taper:fit.claspWidth/fit.width,core:middle/2,
+  columns:[...columns(fit.width,[side,1.1,middle-2.2,1.1,side],row=>abs(row)===2
+   ? {face:satin,edge:polish,side:satin,bevel:.18}
+   : {face:satin,edge:satin,phase:.35,lift:.05,bevel:.03}),
+   // The floor of the lines between the rows, so that no skin shows through the end link.
+   {x:0,width:middle+.3,face:metal('steel','frosted'),phase:.35,lift:-.08}],
+  endLink:{...endLink(fit),joint:fit.startY,half},
+  clasp:evolutionClasp(monogram,middle-.1)
  })
 }
 

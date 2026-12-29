@@ -307,7 +307,7 @@ export const grandSeikoClasp=(monogram:(c:CanvasRenderingContext2D)=>void):Clasp
  const satin=metal('titanium','satin'),polish=metal('titanium','polish')
  const cover=space.piece('clasp-cover',12,joint,top,-1.5)
  cover.tile({x:[-w,w],s:[joint+.07,end],top:top+.6,low,face:satin,edge:polish,bevel:.26})
- cover.decal(gsMark(monogram),8.8,7,2.8,top+.6)
+ cover.decal(gsMark(monogram,'#8b8782'),8.8,7,2.8,top+.6)
  cover.pushers(2.7,(top+low)/2+.1,w+.12,[.75,4.6,1.6],metal('titanium','polish'))
  cover.done()
  const link=space.piece('clasp-link',12,-end,top)
@@ -315,18 +315,39 @@ export const grandSeikoClasp=(monogram:(c:CanvasRenderingContext2D)=>void):Clasp
  link.done()
  foldOver(space,end)
 }})
-let gsPlate:T.Material|undefined
+/** Grand Seiko Evolution 9: the long cover stays on the 12 o'clock links. Its end with the monogram and the buttons lifts off a solid link, in which the last middle link sits, `nest` wide. */
+export const evolutionClasp=(monogram:(c:CanvasRenderingContext2D)=>void,nest:number):ClaspStyle=>({half:19.2,build(space){
+ const w=space.width/2+.4,{top}=space,low=space.low+.4,joint=13,end=19.7
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ cover.tile({x:[-w,w],s:[-end,joint-.07],top:top+.6,low,face:satin,edge:polish,bevel:.26})
+ cover.decal(gsMark(monogram,'#a3a4a6'),8.8,7,5.6,top+.6)
+ cover.pushers(6,(top+low)/2+.1,w+.12,[.75,4.6,1.6],polish)
+ cover.done()
+ const link=space.piece('clasp-link',6,end,top)
+ link.tile({x:[-w+.25,w-.25],s:[joint+.07,end],top:top+.3,low,face:satin,edge:polish,bevel:.24})
+ link.tile({x:[-nest/2,nest/2],s:[joint+2.9,end+.3],top:top+.4,low,face:satin,edge:polish,bevel:.14})
+ link.done()
+ foldOver(space,end)
+}})
+const gsPlates=new Map<string,T.Material>()
 /** A frame pressed into the cover, with the initials standing on its frosted floor. */
-const gsMark=(monogram:(c:CanvasRenderingContext2D)=>void)=>gsPlate??=engraving(8.8,7,c=>{
+function gsMark(monogram:(c:CanvasRenderingContext2D)=>void,floor:string){
+ const known=gsPlates.get(floor)
+ if(known)return known
+ const plate=engraving(8.8,7,c=>{
  const frame=(inset:number,radius:number)=>{c.beginPath();c.roundRect(inset-4.3,inset-3.4,8.6-2*inset,6.8-2*inset,radius)}
  c.lineWidth=.12;c.strokeStyle='#4a4846';frame(0,1);c.stroke()
  c.strokeStyle='#efece6';frame(.16,.9);c.stroke()
- c.fillStyle='#8b8782';frame(.55,.7);c.fill()
+ c.fillStyle=floor;frame(.55,.7);c.fill()
  c.strokeStyle='#3c3a38';c.lineWidth=.16;frame(.55,.7);c.stroke()
  for(const [x,y,tone] of [[.12,.12,'#35332f'],[-.07,-.07,'#fbf9f4'],[0,0,'#d9d5ce']] as const){
   c.save();c.translate(x,y);c.fillStyle=tone;monogram(c);c.restore()
  }
-})
+ })
+ gsPlates.set(floor,plate)
+ return plate
+}
 
 const tissot=once(()=>engraving(9.5,2.4,c=>inscription(c,'TISSOT',0,7.6,1.35,20)))
 const founded=once(()=>engraving(5,2.2,c=>{
