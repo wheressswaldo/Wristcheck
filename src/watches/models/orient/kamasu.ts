@@ -70,19 +70,20 @@ function paintCrest(c:CanvasRenderingContext2D){
  c.globalCompositeOperation='source-over'
 }
 
-const crownCrest=once(()=>engraving(4.0,4.0,c=>{
- c.scale(.76,.76);c.translate(0,7.55)
+const crownCrest=(scale:number)=>once(()=>engraving(4.0,4.0,c=>{
+ c.scale(scale,scale);c.translate(0,7.55)
  c.fillStyle='#8c9096'
  paintCrest(c)
 }))
 
-function buildCrown(root:T.Group){
+const kamasuCrest=crownCrest(.76),makoCrest=crownCrest(1.03)
+function buildCrown(root:T.Group,mako:boolean){
  const crown=groupAt(root,19.15,0,CROWN_Z);crown.rotation.y=pi/2
  put(crown,polar([[2.68,1.35],[1.85,1.25],[1.85,0]]),polish)
  const rib=(r:number,z:number,cut:number)=>({valley:[r-cut,z] as Pair,ridge:[r,z] as Pair})
  flutes(crown,24,[rib(2.74,1.32,.02),rib(2.98,1.56,.24),rib(2.98,3.95,.24),rib(2.80,4.18,.02)],soft)
  put(crown,polar([[0,4.80],[1.92,4.76],[2.38,4.64],[2.66,4.42],[2.80,4.16]]),polish)
- put(crown,new T.CircleGeometry(1.92,48),crownCrest(),0,0,4.81)
+ put(crown,new T.CircleGeometry(1.92,48),mako?makoCrest():kamasuCrest(),0,0,4.81)
 }
 
 /* ---------- Screw-Down Two-Dolphin Caseback (matching 14_wn.png) ---------- */
@@ -129,7 +130,7 @@ const backMark=once(()=>engraving(28.4,28.4,c=>{
  c.restore()
 },0xf0f1f3))
 
-function buildBack(root:T.Group){
+function buildBack(root:T.Group,mark:T.Material,notch=1){
  // Mirror-polished sloped outer caseback ring + circular satin-brushed flat center medallion (outward/-Z winding, matching 14_wn.png).
  put(root,polar([[18.8,2.45],[18.4,2.10],[17.3,2.0],[16.9,1.55],[16.4,1.35],[15.2,1.25],[14.5,.35],[13.8,0]]),polish)
  put(root,polar([[13.8,0],[0,0]]),satin)
@@ -138,9 +139,9 @@ function buildBack(root:T.Group){
  const notchMat=sharedStd({color:0x666a70,metalness:.75,roughness:.44,envMapIntensity:.45})
  for(let i=0;i<6;i++){
   const n=groupAt(back,0,0,0,i*pi/3+pi/6)
-  box(n,notchMat,0,15.85,-1.28,1.85,1.25,.16,.04)
+  box(n,notchMat,0,15.85,-1.28,1.85*notch,1.25*notch,.16*notch,.04)
  }
- put(back,new T.CircleGeometry(13.75,128),backMark(),0,0,.012)
+ put(back,new T.CircleGeometry(13.75,128),mark,0,0,.012)
 }
 
 /* ---------- 120-Click Continuous Scalloped Bezel & Aluminum Insert ---------- */
@@ -218,7 +219,7 @@ function rimAt(v:number):Pair{
  return [lerp(BEZEL_RIM[i][0],BEZEL_RIM[i+1][0],f),lerp(BEZEL_RIM[i][1],BEZEL_RIM[i+1][1],f)]
 }
 
-function buildBezel(root:T.Group){
+function scallopedGrip(root:T.Group){
  // One continuous 60-notch scalloped steel diver bezel mesh sampled top-down (rimAt(1-v)) so normals point outward & upward!
  const cols=12,U=60*cols,V=24
  const skirtGeo=grid(U,V,(u,v)=>{
@@ -241,6 +242,10 @@ function buildBezel(root:T.Group){
  }
  sn.needsUpdate=true
  put(root,skirtGeo,polish)
+}
+
+function buildBezel(root:T.Group,insert:T.Material,grip=scallopedGrip){
+ grip(root)
 
  // Inner crystal-seat bezel lip (15.05..15.66 mm) and outer chamfer around insert (18.78..19.06 mm).
  put(root,polar([[CRYSTAL_R,12.05],[CRYSTAL_R,12.58],[15.56,12.60],[15.66,12.50],[15.62,12.28]]),polish)
@@ -257,7 +262,7 @@ function buildBezel(root:T.Group){
   uv.setXY(i,.5+x/(2*18.86),.5+y/(2*18.86))
  }
  uv.needsUpdate=true
- put(root,insertGeo,insertMat())
+ put(root,insertGeo,insert)
 
  // 3D lumed pip seated inside 12 o'clock triangle (rotateX(+pi/2) aligns hemisphere dome with +Z!).
  const pip=groupAt(root,0,17.25,12.43)
@@ -309,21 +314,36 @@ const dialMat=once(()=>{
 })
 
 // Crisp white day-date wheel showing red SUN and bold black 8 (matching orientusa_0.png).
-const dayDateTex=once(()=>sharedStd({roughness:.62,metalness:0,envMapIntensity:.25,map:calendarTex(1024,384,{weekday:0,date:8},(c,roll)=>{
+const dayDateTex=(mako:boolean)=>once(()=>sharedStd({roughness:.62,metalness:0,envMapIntensity:.25,map:calendarTex(1024,384,{weekday:0,date:8},(c,roll)=>{
  c.fillStyle='#f1f1ef';c.fillRect(0,0,1024,384)
  const sg=c.createLinearGradient(0,0,0,64)
  sg.addColorStop(0,'rgba(0,0,0,.22)');sg.addColorStop(1,'rgba(0,0,0,0)')
  c.fillStyle=sg;c.fillRect(0,0,1024,64)
  c.textAlign='center';c.textBaseline='middle'
  // Sunday is red and Saturday blue on Japanese wheels.
- c.font='700 228px Arial,Helvetica,sans-serif'
+ c.font=mako?'700 274px Arial,Helvetica,sans-serif':'700 228px Arial,Helvetica,sans-serif'
  roll('weekday',[7,0,540,384],value=>{
-  c.fillStyle=['#c92630','#151618','#151618','#151618','#151618','#151618','#2a62ae'][value]
+  c.fillStyle=[mako?'#dd1119':'#c92630','#151618','#151618','#151618','#151618','#151618','#2a62ae'][value]
   c.translate(275,204);c.scale(.94,1);c.fillText(WEEKDAYS[value],0,0,505)
  })
- c.fillStyle='#151618';c.font='700 258px Arial,Helvetica,sans-serif'
- roll('date',[570,0,454,384],value=>{c.translate(795,204);c.scale(1.12,.96);c.fillText(String(value),0,0)})
+ c.fillStyle='#151618';c.font=mako?'400 300px Arial,Helvetica,sans-serif':'700 258px Arial,Helvetica,sans-serif'
+ roll('date',[570,0,454,384],value=>{c.translate(795,204);c.scale(mako?(value<10?1.65:1.18):1.12,.96);c.fillText(String(value),0,0)})
 })}))
+
+const makoDate=dayDateTex(true),kamasuDate=dayDateTex(false)
+export function buildDayDate(p:T.Group,mako=false){
+ // 3 o'clock Day-Date aperture (x = 4.52..12.40 mm, y = ±1.48 mm) + beveled silver frame & divider.
+ put(p,new T.PlaneGeometry(7.30,2.38),mako?makoDate():kamasuDate(),8.46,0,.05)
+ const ddOut:Pair[]=[[4.52,-1.48],[12.40,-1.48],[12.40,1.48],[4.52,1.48]]
+ const ddL:Pair[]=[[4.86,-1.15],[8.62,-1.15],[8.62,1.15],[4.86,1.15]]
+ const ddR:Pair[]=[[8.96,-1.15],[12.06,-1.15],[12.06,1.15],[8.96,1.15]]
+ if(!mako){put(p,shapeWithHoles(ddOut,[ddL,ddR],.26,.04),handMetal,0,0,.04);return}
+ // A thin steel line, then deep white walls that slope to the wheels, and a bright divider.
+ const inner:Pair[]=[[4.68,-1.32],[12.24,-1.32],[12.24,1.32],[4.68,1.32]]
+ put(p,shapeWithHoles(ddOut,[inner],.22,.04),handMetal,0,0,.04)
+ put(p,shapeWithHoles(inner,[ddL,ddR],.06,.11),sharedStd({color:0xe4e5e2,roughness:.45}),0,0,.08)
+ put(p,new T.BoxGeometry(.12,2.64,.1),handMetal,8.79,0,.22)
+}
 
 function buildDialAndMarkers(root:T.Group){
  const p=groupAt(root,0,0,DIAL_Z)
@@ -359,12 +379,7 @@ function buildDialAndMarkers(root:T.Group){
   slab(g,hol,lume,.06,.30,.02)
  }
 
- // 3 o'clock Day-Date aperture (x = 4.52..12.40 mm, y = ±1.48 mm) + beveled silver frame & divider.
- put(p,new T.PlaneGeometry(7.30,2.38),dayDateTex(),8.46,0,.05)
- const ddOut:Pair[]=[[4.52,-1.48],[12.40,-1.48],[12.40,1.48],[4.52,1.48]]
- const ddL:Pair[]=[[4.86,-1.15],[8.62,-1.15],[8.62,1.15],[4.86,1.15]]
- const ddR:Pair[]=[[8.96,-1.15],[12.06,-1.15],[12.06,1.15],[8.96,1.15]]
- put(p,shapeWithHoles(ddOut,[ddL,ddR],.26,.04),handMetal,0,0,.04)
+ buildDayDate(p)
 
  // Signature Orient Kamasu hands (zero rear tails on hour & minute hands; 100% silver seconds on Red Dial).
  const hr=handAt(p,'hour',.48,53.5*pi/180)
@@ -395,36 +410,50 @@ function buildDialAndMarkers(root:T.Group){
 
 /* ---------- Orient Twin-Pusher Diver Clasp & 9.3 mm 3-Link Bracelet ---------- */
 
-const orientClaspMark=once(()=>engraving(14.5,7.8,c=>{
- c.fillStyle='#5a5d62'
+const orientClaspMark=(recessed:boolean)=>once(()=>engraving(14.5,7.8,c=>{
+ if(recessed){
+  c.save();c.translate(0,13.71);c.scale(1.92,1.92)
+  c.fillStyle='#4a4d52';paintCrest(c);c.fill(new Path2D(NAME),'evenodd')
+  c.restore()
+ }
+ c.fillStyle=recessed?'#94979d':'#5a5d62'
  c.save();c.translate(0,13.8);c.scale(1.92,1.92)
  paintCrest(c)
  c.fill(new Path2D(NAME),'evenodd')
  c.restore()
 }))
 
-const orientDiverClasp:ClaspStyle={half:16.8,build(space){
+const kamasuMark=orientClaspMark(false),makoMark=orientClaspMark(true)
+const orientDiverClasp=(mako:boolean):ClaspStyle=>({half:16.8,build(space){
  const w=space.width/2+.95,{top}=space,low=space.low+.4,end=17.4
  const cover=space.piece('clasp-cover',12,-end,top,-1.5)
  // Seamless unbroken brushed cover curving directly into the rounded U-shaped fingernail recess beneath the bail.
- const well=(x:number)=>4.6+1.6*(x/w)**2-2.8*(1-smoothstep(abs(x),2.4,4.4))
- cover.tile({x:[-w,w],s:[-end,well],top:top+.55,low,face:satin,edge:polish,bevel:.22})
+ const well=(x:number)=>4.6+1.6*(x/w)**2-2.8*(1-smoothstep(abs(x),mako?3.2:2.4,mako?6.1:4.4))
+ cover.tile({x:[-w,w],s:[-end,well],top:top+.55,low,face:satin,edge:polish,bevel:mako?.34:.22})
  cover.tile({x:[-w+.3,w-.3],s:[1.5,5.4],top:top+.22,low,face:soft,edge:polish,bevel:.10})
- cover.tile({x:[-w,w],s:[5.2,end-.5],top:top+.55,low,face:satin,edge:polish,bevel:.22})
- cover.decal(orientClaspMark(),14.5,7.8,-6.2,top+.55)
+ cover.tile({x:[-w,w],s:[5.2,mako?10.8:end-.5],top:top+.55,low,face:satin,edge:polish,bevel:.22})
+ if(mako)cover.decal(makoMark(),12.4,6.7,-11.4,top+.55)
+ else cover.decal(kamasuMark(),14.5,7.8,-6.2,top+.55)
  cover.pushers(8.4,(top+low)/2+.05,w+.12,[.8,4.6,1.5],polish)
  cover.done()
+ // The Mako safety pivots on the last bracelet link, which stays on the 6 o'clock half.
+ if(mako){
+  const plate=space.piece('clasp-link',6,11.6,top)
+  plate.tile({x:[-w,w],s:[10.8,end-.5],top:top+.55,low,face:satin,edge:polish,bevel:.18})
+  put(plate.mount(11.6,top+.6),new T.CylinderGeometry(.39,.39,2*w,16).rotateZ(pi/2),polish)
+  plate.done()
+ }
  // Narrow curved flip-lock safety bail (4.0..6.0 mm long) leaving upper cover nose visible above it (matching orientusa_3.png).
  const lock=space.piece('clasp-lock',6,11.6,top+.6,-1.9)
  const bailCurve=(x:number)=>4.2+1.9*(x/w)**2
  lock.tile({x:[-w-.06,w+.06],s:[bailCurve,11.6],top:top+1.30,low:top+.56,face:satin,edge:polish,bevel:.24})
  lock.done()
  fold(space,[end*.4,1.3],[-end*.88,.9],[end*.88,.5])
-}}
+}})
 
-function kamasuBracelet(root:T.Object3D,a:number,b:number){
+function diverBracelet(root:T.Object3D,a:number,b:number,mako:boolean){
  const width=22,claspWidth=18.5,thick=3.2,startY=HALF_L-1.15,startZ=2.95
- const shares=[.27,.46,.27]
+ const centre=mako?8.5/width:.46,shares=[(1-centre)/2,centre,(1-centre)/2]
  let x=-width/2
  const cols:Column[]=shares.map((sh,i)=>{
   const w=width*sh;x+=w
@@ -434,30 +463,51 @@ function kamasuBracelet(root:T.Object3D,a:number,b:number){
  })
  buildBracelet(root,{
   path:new BandPath(wristCurve(a,b,startY,startZ,thick/2+.3)),
-  pitch:9.3,thick,arch:.34,roll:.75,taper:claspWidth/width,
+  pitch:9.3,thick,arch:.34,roll:.75,taper:claspWidth/width,core:mako?4.25:0,
   columns:cols,
   // Smooth single-piece brushed end-link spanning full 22 mm between lugs (matching 17_gnomon.jpg & orientusa_0.png).
   endLink:{from:16.2,top:y=>deck(y)-.14,bend:startY-6,joint:startY+.35},
-  clasp:orientDiverClasp
+  clasp:orientDiverClasp(mako)
  })
 }
 
 /* ---------- Full Orient Kamasu Assembly ---------- */
 
-function kamasu(a:number,b:number){
+// The AA02 has the same safety clasp, case construction and calendar as the Kamasu.
+export function orientDiver(a:number,b:number,mako?:{insert:T.Material;back:T.Material;grip:(root:T.Group)=>void}){
  const root=new T.Group()
  // Brushed lug tops + polished flanks + sculpted 3 o'clock crown guards.
  const skin={inner:INNER,length:HALF_L,clip:CLIP,flank,deck,foot,steep:(_x:number,y:number)=>abs(y)<4.4}
- caseSkin(root,1,caseOutline(true),skin)
- caseSkin(root,-1,caseOutline(false),skin)
+ const body=groupAt(root)
+ if(mako)body.scale.set(41.5/41.8,23.5/HALF_L,1)
+ caseSkin(body,1,caseOutline(true),skin)
+ caseSkin(body,-1,caseOutline(false),skin)
+ // The Mako's flanks stand out beside its narrower bezel. The lugs stay where they are.
+ if(mako)body.traverse(o=>{
+  if(!(o instanceof T.Mesh))return
+  const p=o.geometry.attributes.position
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),out=(x<0?.34:.06)*smoothstep(abs(x),15,19.5)*(1-smoothstep(abs(p.getY(i)),6,13))
+   p.setX(i,x+Math.sign(x)*out)
+  }
+ })
  // Closed midcase drum under the bezel (outward winding).
  put(root,polar([[14.6,8.6],[18.3,8.55],[18.7,8.1],[18.7,2.8],[18.4,2.3]]),polish)
- buildBack(root)
- buildCrown(root)
- buildBezel(root)
- buildDialAndMarkers(root)
+ buildBack(root,mako?.back??backMark(),mako?1.25:1)
+ const crown=groupAt(root)
+ if(mako)crown.scale.x=.981
+ buildCrown(crown,!!mako)
+ const bezel=groupAt(root)
+ if(mako)bezel.scale.set(41.5/41.8,41.5/41.8,12.8/12.6)
+ buildBezel(bezel,mako?.insert??insertMat(),mako?.grip)
  // All-brushed 9.3 mm 3-link diver bracelet (22 mm tapering to 18.5 mm) with Orient safety diver clasp.
- fitBand(root,a,b,kamasuBracelet)
+ fitBand(root,a,b,(band,x,y)=>diverBracelet(band,x,y,!!mako))
+ return root
+}
+
+function kamasu(a:number,b:number){
+ const root=orientDiver(a,b)
+ buildDialAndMarkers(root)
  return root
 }
 

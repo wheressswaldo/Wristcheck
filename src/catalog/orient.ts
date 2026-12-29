@@ -54,5 +54,23 @@ export const orient: WatchEntry[] = [
   case: [41.8, 46.8, 12.8],
   pinionHeight: 11.28,
   beatRate: 21600
+ },
+ {
+  id: 'orient-mako-ii',
+  model: 'orient/mako-ii',
+  brand: 'Orient',
+  type: 'Diver',
+  name: 'Mako II',
+  label: 'Mako II · 41.5 mm · Black',
+  title: 'Orient Mako II',
+  caption: 'Mako II',
+  price: 465,
+  reference: 'FAA02001B9',
+  size: '41.5 mm',
+  material: 'Steel · Mineral crystal',
+  metal: 'steel',
+  case: [41.5, 47, 13],
+  pinionHeight: 11.48,
+  beatRate: 21600
  }
 ]
