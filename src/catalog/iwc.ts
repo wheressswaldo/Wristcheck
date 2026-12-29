@@ -54,5 +54,23 @@ export const iwc: WatchEntry[] = [
   case: [41, 47.9, 13],
   pinionHeight: 11.45,
   beatRate: 28800
+ },
+ {
+  id: 'iwc-big-pilot-46',
+  model: 'iwc/big-pilot',
+  brand: 'IWC',
+  type: 'Pilot',
+  name: 'Big Pilot’s Watch',
+  label: 'Big Pilot’s Watch · 46.2 mm',
+  title: 'IWC Big Pilot’s Watch',
+  caption: 'Big Pilot',
+  price: 14400,
+  reference: 'IW501001',
+  size: '46.2 mm',
+  material: 'Steel · Leather strap',
+  metal: 'steel',
+  case: [46.2, 56.2, 15.6],
+  pinionHeight: 13.92,
+  beatRate: 28800
  }
 ]

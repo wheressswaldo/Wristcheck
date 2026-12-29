@@ -1,0 +1,44 @@
+{
+ "reference": "IW501001",
+ "size": {
+  "width": 46.2,
+  "length": 56.2,
+  "height": 15.6
+ },
+ "band": [
+  22,
+  18
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 1,
+  "buttons": false,
+  "source": "https://chpremier.com/products/iwc-schaffhausen-big-pilots-watch-iw501001"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/products/iwc-schaffhausen-big-pilots-watch-iw501001-124333.jpg?v=1620869163",
+  "face": 20.38,
+  "seconds": 213.3,
+  "x": 793.1,
+  "y": 760.1,
+  "scale": 16.45
+ },
+ "dials": [
+  {
+   "at": [
+    10.36,
+    0.16
+   ],
+   "from": 30,
+   "to": 330,
+   "photo": 30
+  }
+ ],
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 5.2,
+   "why": "The straight strap leaves two crescents at each end in the CH Premier front. Even the outer 3 mm, from 8 to 11 mm off centre, span roughly 1.5 to 2.8 mm between the case and roll. The 4.95 mm\u00b2 opening on the 13 cm wrist is within that silhouette."
+  }
+ ]
+}
