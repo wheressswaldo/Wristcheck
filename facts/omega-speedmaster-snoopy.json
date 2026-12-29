@@ -1,0 +1,51 @@
+{
+ "reference": "310.32.42.50.02.001",
+ "size": {
+  "width": 42,
+  "length": 47.5,
+  "height": 14.4
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.omegawatches.com/media/pdf/watches/product-sheet/ch/en-gb/31032425002001-en-gb.pdf"
+ },
+ "front": {
+  "url": "https://cdn.luxurybazaar.com/cdn/uploads/2024/08/OMEGA_310.32.42.50.02.001_309607_27663.jpg",
+  "face": 20,
+  "seconds": 303,
+  "x": 1071.3,
+  "y": 1008.2,
+  "scale": 34.44,
+  "turn": 0.6
+ },
+ "dials": [
+  {
+   "at": [
+    -6.9,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    6.9,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    0,
+    -6.9
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ]
+}

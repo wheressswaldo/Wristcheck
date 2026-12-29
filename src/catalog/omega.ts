@@ -20,6 +20,24 @@ export const omega: WatchEntry[] = [
   beatRate: 21600
  },
  {
+  id: 'omega-speedmaster-snoopy',
+  model: 'omega/speedmaster-snoopy',
+  brand: 'Omega',
+  type: 'Chronograph',
+  name: 'Speedmaster Silver Snoopy Award 50th Anniversary',
+  label: 'Silver Snoopy · 42 mm',
+  title: 'Omega Speedmaster Silver Snoopy',
+  caption: 'Silver Snoopy',
+  price: 11900,
+  reference: '310.32.42.50.02.001',
+  size: '42 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [42, 47.5, 14.4],
+  pinionHeight: 11.42,
+  beatRate: 21600
+ },
+ {
   id: 'omega-seamaster-300m',
   model: 'seamaster',
   brand: 'Omega',

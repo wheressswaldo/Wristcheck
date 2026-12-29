@@ -103,6 +103,11 @@ export async function readPhoto(url:string,turn=0,stretch=1){
  const shrink=min(1,2400/max(image.width,image.height*stretch)),canvas=document.createElement('canvas')
  const w=canvas.width=round(image.width*shrink),h=canvas.height=round(image.height*stretch*shrink),c=canvas.getContext('2d',{willReadFrequently:true})!
  c.imageSmoothingQuality='high'
+ // The corners that open when the picture turns take the colour of its ground.
+ c.drawImage(image,0,0,w,h)
+ const [r,g,b,opaque]=c.getImageData(0,0,1,1).data
+ c.clearRect(0,0,w,h)
+ if(opaque>=250){c.fillStyle=`rgb(${r},${g},${b})`;c.fillRect(0,0,w,h)}
  c.translate(w/2,h/2);c.rotate(-turn*Math.PI/180)
  c.drawImage(image,-w/2,-h/2,w,h)
  const data=c.getImageData(0,0,w,h),{data:p}=data,ground=[p[0],p[1],p[2],p[3]],seen=new Uint8Array(w*h),queue:number[]=[]

@@ -1,5 +1,6 @@
 import {inscription} from '../dial-print.ts'
 import {tau} from '../geometry.ts'
+import type {Pair} from '../geometry.ts'
 import {canvasTex} from '../materials.ts'
 
 const {sin,cos}=Math
@@ -18,14 +19,14 @@ const RATES:[number,number,number][]=[
  [300,17.57,6.26],[350,16.18,9.12],[400,14.79,11.15],[500,12.63,13.71]
 ]
 /** The insert out to its rim. `shift` moves everything outward, for a wider bezel, and `tall` stretches the type. */
-export const tachymeter=(rim:number,shift=0,tall=1,ink='#e8ebee')=>canvasTex(2048,2048,c=>{
+export const tachymeter=(rim:number,shift=0,tall=1,ink='#e8ebee',ground='#08090b',bold=1)=>canvasTex(2048,2048,c=>{
  c.translate(1024,1024);c.scale(1024/rim,1024/rim)
- c.fillStyle='#08090b';c.fillRect(-rim,-rim,rim*2,rim*2)
+ c.fillStyle=ground;c.fillRect(-rim,-rim,rim*2,rim*2)
  c.fillStyle=ink
  const angle=(rate:number)=>60/rate*tau
  for(let rate=61;rate<=135;rate++){
   if(rate<100?rate%5===0&&rate<=90:rate%10!==5)continue
-  c.save();c.rotate(angle(rate));{const length=rate%10===5&&rate>90?.95:.61;c.fillRect(-.04,-17.52-shift-length,.08,length)};c.restore()
+  c.save();c.rotate(angle(rate));{const length=rate%10===5&&rate>90?.95:.61;c.fillRect(-.04*bold,-17.52-shift-length,.08*bold,length)};c.restore()
  }
  for(const rate of [...RATES.map(([rate])=>rate),450]){
   c.beginPath();c.arc(sin(angle(rate))*(17.82+shift),-cos(angle(rate))*(17.82+shift),.15,0,tau);c.fill()
@@ -34,12 +35,30 @@ export const tachymeter=(rim:number,shift=0,tall=1,ink='#e8ebee')=>canvasTex(204
   const out=1+shift/Math.hypot(x0,y0),x=x0*out,y=y0*out
   // The ones are plain bars.
   const text=String(rate).replaceAll('1','I'),w=text.length===2?1.23:text[0]==='I'?1.52:1.72
-  inscription(c,text,-y,w-.12,.88*tall,13.5*tall,x)
+  inscription(c,text,-y,w-.12,.88*tall,13.5*tall*bold,x)
  }
  ;[...'TACHYMÈTRE'].forEach((letter,i)=>{
   c.save();c.rotate(.142+i*.0498)
-  inscription(c,letter==='È'?'E':letter,-18.42-shift,letter==='M'?.86:.66,.8*tall,13*tall)
+  inscription(c,letter==='È'?'E':letter,-18.42-shift,letter==='M'?.86:.66,.8*tall,13*tall*bold)
   if(letter==='È'){c.translate(-.05,-19.02-shift);c.rotate(-.75);c.fillRect(-.05,-.17,.1,.34)}
   c.restore()
  })
 })
+
+/** The centre lines of `Speedmaster` on the 50th Anniversary dial, in mm from the pinion with Y down. */
+export const SCRIPT_50:Pair[][]=[
+ [[-2.97,-6.32],[-2.98,-6.49],[-3.17,-6.64],[-3.46,-6.69],[-3.78,-6.63],[-3.94,-6.44],[-3.85,-6.26],[-3.56,-6.15],[-3.34,-6.02],[-3.25,-5.85],[-3.36,-5.65],[-3.66,-5.57],[-3.95,-5.59],[-4.18,-5.70],[-4.25,-5.85],[-4.22,-5.95]],
+ [[-2.61,-6.32],[-3.13,-5.52]],
+ [[-3.05,-6.00],[-2.82,-6.13],[-2.56,-6.29],[-2.36,-6.35],[-2.28,-6.26],[-2.40,-6.05],[-2.50,-5.90],[-2.46,-5.79],[-2.28,-5.87],[-2.06,-5.97],[-1.79,-6.10],[-1.56,-6.19],[-1.51,-6.29],[-1.67,-6.35],[-1.89,-6.29],[-2.05,-6.10],[-2.06,-5.90],[-1.89,-5.78],[-1.69,-5.79],[-1.49,-5.89],[-1.32,-5.98],[-1.05,-6.10],[-.83,-6.19],[-.78,-6.29],[-.93,-6.35],[-1.15,-6.29],[-1.31,-6.10],[-1.32,-5.90],[-1.15,-5.78],[-.95,-5.79],[-.76,-5.89],[-.61,-5.97]],
+ [[-.20,-6.24],[-.35,-6.33],[-.51,-6.24],[-.66,-6.00],[-.64,-5.85],[-.49,-5.77],[-.31,-5.85],[-.17,-6.05]],
+ [[.08,-6.69],[-.19,-6.00],[-.23,-5.85],[-.17,-5.77],[-.02,-5.85],[.18,-6.08],[.33,-6.21],[.49,-6.32],[.61,-6.29],[.55,-6.13],[.36,-5.77]],
+ [[.33,-6.28],[.10,-5.80]],
+ [[.59,-6.13],[.81,-6.29],[.95,-6.33],[1.02,-6.24],[.88,-6.03],[.80,-5.87],[.85,-5.77],[.98,-5.82],[1.23,-5.96]],
+ [[1.77,-6.17],[1.70,-6.29],[1.55,-6.33],[1.38,-6.24],[1.23,-6.00],[1.24,-5.83],[1.38,-5.74],[1.53,-5.80],[1.70,-6.00]],
+ [[1.84,-6.30],[1.65,-5.95],[1.58,-5.80],[1.65,-5.74],[1.80,-5.85],[2.36,-6.43]],
+ [[2.24,-6.27],[2.36,-6.15],[2.40,-5.95],[2.29,-5.80],[2.12,-5.75],[1.93,-5.81]],
+ [[2.40,-5.95],[2.58,-6.04]],
+ [[3.02,-6.69],[2.78,-6.24],[2.59,-5.95],[2.55,-5.80],[2.64,-5.74],[2.78,-5.81],[2.98,-5.95],[3.23,-6.07],[3.47,-6.17],[3.52,-6.26],[3.37,-6.32],[3.18,-6.26],[3.01,-6.07],[3.01,-5.87],[3.18,-5.75],[3.40,-5.77],[3.60,-5.85],[3.74,-6.05],[3.99,-6.44]],
+ [[2.65,-6.44],[3.11,-6.44]],
+ [[3.93,-6.33],[4.14,-6.19],[4.06,-6.00],[3.95,-5.83],[4.01,-5.71],[4.16,-5.80],[4.35,-5.89]]
+]

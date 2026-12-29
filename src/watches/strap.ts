@@ -86,7 +86,7 @@ export interface StrapSpec {
  /** Wraps the end around the spring bar. */
  rolled?:boolean
  /** A second, textured face laid over the middle, inset from both edges. */
- panel?:{material:T.Material;inset:number;repeat:number;start?:number}
+ panel?:{material:T.Material;inset:number;repeat:number;start?:number;/** Covers only the half with the holes, up to `stop` mm before its tip, with round ends. */stop?:number}
  /** Leather of another colour on the side of the wrist. One tile covers its width and 12 mm of its length. */
  lining?:T.Material
  /** Length over which a strap narrows evenly from the case. Others ease to the buckle. */
@@ -193,10 +193,12 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
    const pad=d>0?padded(s)*(1-x*x):0
    return [x*half(s),flat*thick*.5*thin*cos(turn)+pad,-thick*.5*sin(turn)]
   }),spec.material)
-  if(panel){
-   const g=strip(end-(twelve?0:3.5),twelve?90:150,16,(u,s)=>{
-    const w=max(1,half(s)-panel.inset),thin=lerp(1,.82,smoothstep(s,length*.6,length))
-    return [(2*u-1)*w,thick*.5*thin+.04-.12*(2*u-1)**8,0]
+  if(panel&&!(twelve&&panel.stop)){
+   const last=end-(panel.stop??(twelve?0:3.5))
+   const g=strip(last,twelve?90:150,16,(u,s)=>{
+    const wide=max(1,half(s)-panel.inset),from=panel.stop?min(wide,s-(panel.start??0),last-s):wide
+    const w=wide*Math.sqrt(max(0,1-(1-from/wide)**2)),thin=lerp(1,.82,smoothstep(s,length*.6,length))
+    return [(2*u-1)*w,thick*.5*thin+.04-.12*(2*u-1)**8+(panel.stop?padded(s)*(1-((2*u-1)*w/half(s))**2):0),0]
    },panel.start)
    const {uv}=g.attributes
    for(let i=0;i<uv.count;i++)uv.setXY(i,(i%17)/16,uv.getY(i)*length/panel.repeat)

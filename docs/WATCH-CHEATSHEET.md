@@ -80,4 +80,5 @@ node scripts/check-watch.mjs <id>
 
 ### Exhibition / Engraved Caseback (`back.rotation.y = pi`)
 - `RingGeometry` text arc: `bottom = false` draws at `(0, -r)` (12h when `angle=0`), `bottom = true` draws at `(0, +r)` (6h when `angle=0`, with `-step` so text reads upright left-to-right). Keep `angle` within `[-1.0, +1.0]` for bottom arcs so they never wrap onto the top arc.
+- Print a dial or a caseback that is lettered all round with proportional spacing: `along` gives every letter the same angle, and turns text at the bottom upside down. `curved` in `omega/speedmaster-snoopy.ts` spaces letters by width and can turn their heads inward.
 - Never mirror parts with negative scale; keep `pinionHeight` in `src/catalog/<brand>.ts` equal to `dialZ + top of seconds cap`; picker `caption` ≤ 18 chars and unique (`Aqua Terra 38`, `Aqua Terra 41`).

@@ -235,7 +235,9 @@ function litSide(parts:Part[],report:Report){
 
 /** Anything above the crystal, and two surfaces of different material in the same place, which flicker. */
 function layers(parts:Part[],report:Report){
- const solid=parts.filter(p=>p.zone!=='glass'&&p.zone!=='band'&&p.zone!=='clasp'),glass=parts.filter(p=>p.zone==='glass')
+ // A clear plate with engraving on the caseback is no crystal.
+ const highest=(list:Part[])=>list.reduce((top,{position:p})=>{for(let i=2;i<p.length;i+=3)top=max(top,p[i]);return top},-Infinity)
+ const solid=parts.filter(p=>p.zone!=='glass'&&p.zone!=='band'&&p.zone!=='clasp'),middle=highest(solid)/2,glass=parts.filter(p=>p.zone==='glass'&&highest([p])>middle)
  const top=new Relief(above(),24,.08),cover=new Relief(above(),24,.08)
  solid.forEach((part,id)=>top.draw(part,id))
  glass.forEach((part,id)=>cover.draw(part,id))
