@@ -1,0 +1,41 @@
+{
+ "reference": "L5.255.4.71.0",
+ "size": {
+  "width": 20.8,
+  "length": 32,
+  "height": 6.9
+ },
+ "band": [
+  15,
+  14
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.longines.com/en-us/p/watch-longines-dolcevita-l5-255-4-71-0"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/files/longines-dolcevita-l52554710-506347.jpg?v=1712504302",
+  "face": [
+   7.48,
+   10.65
+  ],
+  "seconds": 248,
+  "x": 803.5,
+  "y": 737.6,
+  "scale": 20.848,
+  "hands": [
+   304,
+   46
+  ]
+ },
+ "dials": [
+  {
+   "at": [
+    0,
+    -4.52
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ]
+}
