@@ -6,7 +6,7 @@ import {buildLugs,traced} from '../case.ts'
 import {calendar,dayDateMarker,ridged} from '../day-date.ts'
 import type {DayWindow} from '../day-date.ts'
 import {inscription} from '../dial-print.ts'
-import {box,chamfered,coin,flutes,grid,groupAt,handAt,polar,put} from '../geometry.ts'
+import {box,chamfered,coin,flutes,grid,groupAt,handAt,polar,put,shapeWithHoles} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {Links,caseFrame} from '../links.ts'
 import type {BandPath} from '../links.ts'
@@ -15,7 +15,7 @@ import {ALLOYS,metal} from '../metal.ts'
 import type {Alloy} from '../metal.ts'
 import {LENS,ROLEX,appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {DATE,DAY_DATE_36,DAY_DATE_40} from '../print/day-date-print.ts'
-import {DATEJUST_31} from '../print/datejust-31-print.ts'
+import {DATEJUST_31,ROMANS} from '../print/datejust-31-print.ts'
 import {DATEJUST_28} from '../print/datejust-28-print.ts'
 import {sunray} from '../sunray.ts'
 import {fitBand} from '../wrist.ts'
@@ -26,7 +26,7 @@ const {PI:pi,pow,min}=Math
 /** A printed line: text, middle, width and height of the letters including their stroke, and weight. */
 type Line=[string,number,number,number,number]
 /** A hand that narrows toward its tip: angle, tail, widths at both ends, and its strip of lume. */
-interface Hand {angle:number;tail:number;width:Pair;lume:[number,number,number]}
+interface Hand {angle:number;tail:number;width:Pair;lume?:[number,number,number]}
 type Dial = {
  /** Radii of the visible dial and of the top of the engraved ring around it. */
  radius:number
@@ -42,11 +42,11 @@ type Dial = {
  sparse?:true
  /** SWISS MADE: radius, middle of each word and the marks beside it, as angles. */
  swiss:[number,number,number]
- marker:{radius:number;length:number;width:number}
+ marker:null|{radius:number;length:number;width:number}
  hands:{hour:number;minute:number;seconds:number;tail:number;hub?:number;shape?:{hour:Hand;minute:Hand;angle:number}}
  lens:number
  lensScale?:number
- finish?:'pink'|'mint31'
+ finish?:'pink'|'aubergine'
  day?:DayWindow
 } & ({print:string} | {rolex:[number,number,number];lines:Line[]})
 interface Case {
@@ -92,12 +92,12 @@ const DATEJUST:Record<'28'|'31'|'36'|'41',DatejustSpec>={
   sides:[[0,15.5],[2,15.35],[4,14.94],[6,14.33],[8,13.58],[10,12.69],[12,11.83],[14,11.05],[16,10.38],[18,9.73]],
   flutes:{count:68,outer:[14.84,14.72],inner:[13.04,13.24],lip:12.84},
   dial:{
-   radius:11.38,ring:12.04,crystal:12.73,crown:[10.64,3.03],print:DATEJUST_31,finish:'mint31',
-   track:[11.16,10.68],swiss:[0,0,.209],marker:{radius:9.25,length:2.64,width:1.05},
+   radius:11.38,ring:12.04,crystal:12.73,crown:[10.85,3.28],print:DATEJUST_31,finish:'aubergine',
+   track:[0,0],swiss:[0,0,0],marker:null,
    hands:{hour:6.76,minute:9.96,seconds:10.65,tail:2.85,hub:.89,shape:{
     angle:174,
-    hour:{angle:55.1,tail:2.52,width:[.99,.74],lume:[2.75,5.86,.39]},
-    minute:{angle:-63,tail:2.48,width:[.9,.62],lume:[2.82,8.97,.34]}
+    hour:{angle:55.1,tail:2.52,width:[.99,.74]},
+    minute:{angle:-63,tail:2.48,width:[.9,.62]}
    }},
    lens:8.94,lensScale:.803
   }
@@ -158,6 +158,7 @@ function printDial(c:CanvasRenderingContext2D,{dial,gold}:DatejustSpec){
   const stroke=h*weight/(100+weight)
   inscription(c,text,y,w-stroke,h-stroke,weight)
  }
+ if(!dial.marker&&'print' in dial)return c.fill(new Path2D(dial.print),'evenodd')
  if(gold){
   c.lineWidth=.065
   for(const r of [far,near]){
@@ -172,10 +173,7 @@ function printDial(c:CanvasRenderingContext2D,{dial,gold}:DatejustSpec){
    const w=gold==='dayDateYellow'&&hour?.15:.065
    c.fillRect(-w/2,-far,w,far-near)
   }else if(hour&&dial.numbered)line([String(i||60),-(far+near)/2,i===5?.88:1.94,.81,16])
-  else if(dial.finish==='mint31'){
-   const w=hour?.16:.095
-   c.fillRect(-w/2,-far,w,hour?.4:far-near)
-  }else if(hour)c.fillRect(-.16,-far,.32,.85)
+  else if(hour)c.fillRect(-.16,-far,.32,.85)
   else{const w=dial.sparse?.085:.136;c.fillRect(-w/2,-far,w,far-near)}
   c.restore()
  }
@@ -185,7 +183,7 @@ function printDial(c:CanvasRenderingContext2D,{dial,gold}:DatejustSpec){
   dial.lines.forEach(line)
   coronet(c,0,base+.07,.29)
  }
- if(!dial.sparse&&dial.finish!=='mint31')for(const side of [-1,1]){
+ if(!dial.sparse)for(const side of [-1,1]){
   c.save()
   if(!('print' in dial)){
    c.rotate(-side*word)
@@ -233,7 +231,7 @@ function finish(shade:number,highlight:number,ink:number,bevel:number,dayDate=fa
 }
 const dials={
  pink:finish(0xc99da4,0xffdfe3,0x100c0d,0xb27c85,false,[2.1,1.57],[1.65,1.125]),
- mint31:finish(0x183e2f,0x83a99a,0xffffff,0x295742,false,[2.28,1.78],[1.98,1.44]),
+ aubergine:finish(0x31253e,0x9981b9,0xffffff,0x51416d,false,[2.28,1.78],[1.98,1.44]),
  mint:finish(0x184434,0x78a08e,0xffffff,0x2b5f4b),
  blue:finish(0x062a4c,0x4d7db0,0xf6f9ff,0x1d4a7a),
  silver:finish(0xaeaba7,0xf1eeea,0x100e0d,0xc4c1bd),
@@ -357,6 +355,26 @@ function dayDatePins(band:T.Group,from:number,width:number,polish:T.Material){
  for(const half of band.children)if(half.name.startsWith('band-'))links.build(half)
 }
 
+/** White gold numerals with a pavé VI. Coordinates follow the three rows of stones on the bare dial. */
+function aubergineHours(p:T.Group,m:T.Material){
+ // The hand finish crowns each numeral about its own centre under the softbox.
+ for(const {outer,holes} of ROMANS){
+  const g=shapeWithHoles(outer,holes,.26,.055)
+  g.computeBoundingBox()
+  const {x,y}=g.boundingBox!.getCenter(new T.Vector3())
+  put(p,g.translate(-x,8-y,0),m,x,y-8,.06)
+ }
+ const stone=new T.IcosahedronGeometry(.365,1)
+ stone.scale(1,1,.48).computeVertexNormals()
+ const diamond=metal('diamond','polish')
+ for(const [x,y,dx,dy] of [[-1.31,-7.91,-.055,-.77],[.59,-7.9,-.34,-.77],[.84,-7.92,.33,-.74]]){
+  for(let i=0;i<4;i++){
+   if(i===0&&x>.8)continue
+   put(p,stone,diamond,x+i*dx,y+i*dy,.4).rotation.z=i*.7
+  }
+ }
+}
+
 function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
  const small=spec.lugW<=20,{dial,gold}=spec
  const colour=dial.finish?dials[dial.finish]:gold?(small?dials.champagne:dials.olive):smooth?(small?dials.silver:dials.black):small?dials.mint:dials.blue
@@ -410,8 +428,12 @@ function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
 
  const {crown:[crownTop,crownHeight],marker}=dial
  const scale=crownHeight/2.075
- appliedCoronet(groupAt(p,0,crownTop-1.135*scale,.05),scale,dial.finish?handMetal:polish)
- for(let i=1;i<12;i++){
+ const crownY=crownTop-1.135*scale
+ const emblem=groupAt(p,0,marker?crownY:0,.05)
+ appliedCoronet(emblem,scale,dial.finish?handMetal:polish)
+ if(!marker)emblem.traverse(o=>{if(o instanceof T.Mesh)o.geometry.translate(0,crownY,0)})
+ if(!marker)aubergineHours(p,handMetal)
+ else for(let i=1;i<12;i++){
   if(i===3)continue
   if(gold){
    dayDateMarker(p,i,polish,small)
@@ -430,7 +452,7 @@ function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
  const hour=handAt(p,'hour',.74,(shape?.hour.angle??(gold?55.4:54.8))*pi/180),minute=handAt(p,'minute',1.14,(shape?.minute.angle??(gold?-63.5:-62.7))*pi/180)
  blade(hour,hands.hour,shape?.hour.width??(gold?[1.02,1.02]:[.9,.9]),.04,.29,shape?.hour.tail)
  blade(minute,hands.minute,shape?.minute.width??(gold?[.92,.92]:[.76,.76]),.04,.26,shape?.minute.tail)
- if(!gold){
+ if(!gold&&marker){
   const lume=(hand:T.Object3D,from:number,to:number,w:number)=>box(hand,MAT.lumeBlue,0,(from+to)/2,.21,w,to-from,.12,.02)
   lume(hour,...shape?.hour.lume??[3.95,hands.hour-.98,.48] as const)
   lume(minute,...shape?.minute.lume??[4,hands.minute-.95,.4] as const)
@@ -447,7 +469,7 @@ function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
  // Flat sapphire crystal with a magnifier over the date.
  const rim=dial.crystal
  put(p,polar([[rim,2],[rim,2.3],[rim-.05,2.42],[rim-.16,2.5],[0,2.5]]),MAT.crystal).renderOrder=1
- cyclops(dial.finish==='mint31'?groupAt(p,0,-.26,0):p,dial.lens,2.51,colour.lens,dial.lensScale)
+ cyclops(dial.finish==='aubergine'?groupAt(p,0,-.26,0):p,dial.lens,2.51,colour.lens,dial.lensScale)
 
  const fit={top:lugTop,startY:halfL-(smooth?1.1:3.2),startZ:smooth?2.7:3.9,width:spec.lugW,claspWidth:spec.claspW,from:dial.crystal-1.5,alloy:gold}
  fitBand(root,a,b,(band,a,b)=>{
