@@ -68,7 +68,7 @@ python scripts/tick.py "<name in the Watch column>" push trailer="Co-Authored-By
   - **Bezel:** inner crystal wall bottom → UP inner lip → OUTWARD & DOWN gentle top slope (`25°–38°` so polished metal gleams bright silver; slopes `≥ 45°` turn dark grey!) → outer vertical step.
   - **Rehaut (faces UP & INWARD):** dial outer edge `(r_dial, dialZ)` → UP & OUTWARD to inner bezel `(r_in, z_top)`.
 - Date and weekday windows: `calendarTex`/`windowTex` + `roll` + `figures` from `calendar.ts`, never fixed print, so Local time can turn them to today. Check with `node scripts/review-watches.mjs --calendar <id>`.
-- Stones: `gem(parent, r, material, turn)` from `gem.ts` is a cut stone, never a ball. Place each one from the photo and give it claw beads.
+- Stones: `gem(parent, r, material, turn)` from `gem.ts` is a cut stone, never a ball. Centre them on the stroke they sit in, evenly spaced, with no claw beads unless the owner asks.
 - Helpers: `put(parent, geom, mat, x, y, z)`, `groupAt(parent, x, y, z, rz)`, `handAt(parent, 'hour'|'minute'|'seconds'|'gmt'|'day', z, angleCCW, x, y)` (`angle=0` points to 12; CW photo angle `d°` → `-d*pi/180`), `coin(p, m, r, z, h, x, y)`, `box(p, m, x, y, z, w, h, d, bevel)`, `slab(p, pts, m, z, h, bevel)`, `mirror(pts)`, `shapeWithHoles(outer, holes, depth, bevel)`, `crownRib(r, z, cut)`, `flutedCrown(parent, {x, z, radius, length, flutes, cut, dome, body, cap})`, `flutes(...)`, `grid(nx, ny, (u,v)=>[x,y,z])`.
 
 ### Lugs (`src/watches/case.ts`)

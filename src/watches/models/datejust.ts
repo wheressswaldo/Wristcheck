@@ -356,7 +356,7 @@ function dayDatePins(band:T.Group,from:number,width:number,polish:T.Material){
  for(const half of band.children)if(half.name.startsWith('band-'))links.build(half)
 }
 
-/** White gold numerals with a pavé VI. */
+/** White gold numerals with a diamond VI. */
 function aubergineHours(p:T.Group,m:T.Material){
  // The hand finish crowns each numeral about its own centre under the softbox.
  for(const {outer,holes} of ROMANS){
@@ -365,29 +365,18 @@ function aubergineHours(p:T.Group,m:T.Material){
   const {x,y}=g.boundingBox!.getCenter(new T.Vector3())
   put(p,g.translate(-x,8-y,0),m,x,y-8,.06)
  }
- // Each stroke's stones, measured on the maker's front picture and set into the traced numeral.
- // Claws stand between a stone and its neighbours.
- const strokes:Pair[][]=[
-  [[-1.28,-7.62],[-1.35,-8.39],[-1.39,-9.16],[-1.45,-9.94]],
-  [[.68,-7.82],[.30,-8.59],[-.09,-9.29],[-.44,-10.00]],
-  [[1.07,-8.53],[1.38,-9.27],[1.70,-9.97]]
- ]
+ // Stones stand on the middle line of each stroke, with the same margin on both sides and one pitch along it.
+ // Each line is measured on the traced numeral: x at a height, and how far x moves per mm upward.
  const diamond=metal('diamond','polish')
- const claw=new T.SphereGeometry(.09,12,8)
- // Dark wedges are the cuts in the gold around each stone.
- const cut=new T.CircleGeometry(.09,3)
- strokes.forEach((stones,s)=>{
-  // The direction of the stroke, from its lowest pair of stones.
-  const [[x0,y0],[x1,y1]]=stones.slice(-2),lean=Math.atan2(x0-x1,y1-y0)
-  stones.forEach(([x,y],i)=>{
-   gem(p,.32,diamond,s*.4+i*.7).position.set(x,y,.4)
-   const at=(across:number,along:number):Pair=>[x+across*Math.cos(lean)-along*Math.sin(lean),y+across*Math.sin(lean)+along*Math.cos(lean)]
-   for(const side of [-1,1])for(const end of [-1,1]){
-    put(p,claw,diamond,...at(side*.24,end*.3),.39)
-    put(p,cut,MAT.darkVoid,...at(side*.33,end*.11),.377).rotation.z=lean+(side>0?0:pi)
-   }
-  })
- })
+ const line=(x:number,at:number,lean:number,...heights:number[])=>heights.map((y):Pair=>[x+lean*(y-at),y])
+ const stones=[
+  ...line(-1.319,-8,.079,-7.7,-8.467,-9.233,-10),
+  // The two legs of the V share the stone at its point.
+  [.645,-7.96] as Pair,
+  ...line(.14,-9,.522,-8.64,-9.32,-10),
+  ...line(1.13,-9,-.51,-8.64,-9.32,-10)
+ ]
+ stones.forEach(([x,y],i)=>gem(p,.31,diamond,i*.7).position.set(x,y,.4))
 }
 
 function buildDress(a:number,b:number,spec:DatejustSpec,smooth:boolean){
