@@ -1,0 +1,30 @@
+{
+ "reference": "01 733 7787 4135-07 8 22 04PEB",
+ "size": {
+  "width": 41.5,
+  "length": 49.5,
+  "height": 12.9
+ },
+ "estimated": [
+  "length",
+  "band end"
+ ],
+ "band": [
+  22,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.prestigetime.com/Oris-Aquis-Date-01-733-7787-4135-07-8-22-04PEB.html"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0716/2783/3515/files/4818732279.jpg?v=1780780319",
+  "face": 19.4,
+  "seconds": 41,
+  "tilted": true,
+  "x": 720,
+  "y": 720,
+  "scale": 23.88
+ }
+}
