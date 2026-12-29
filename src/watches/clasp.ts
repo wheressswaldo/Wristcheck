@@ -301,6 +301,20 @@ export const seamasterClasp:ClaspStyle={half:17.6,build(space){
  foldOver(space,end)
 }}
 
+/** The Planet Ocean: straight ends, a polished middle framed by broad brushed bevels, and the letter alone. */
+export const planetOceanClasp:ClaspStyle={half:17.6,build(space){
+ const w=space.width/2+.65,{top}=space,low=space.low+.4,end=18.2
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ cover.tile({x:[-w,w],s:[-end,end],top:top+.75,low,face:satin,edge:satin,bevel:.5})
+ cover.tile({x:[-w+2,w-2],s:[-end+2,end-2],top:top+.85,low:top,face:polish,edge:satin,bevel:.3})
+ cover.decal(planetOceanMark(),15,8,5.6,top+.86)
+ cover.pushers(9.8,(top+low)/2+.15,w+.35,[1.8,4.1,2.6],polish)
+ cover.done()
+ foldOver(space,17.9)
+}}
+const planetOceanMark=once(()=>engraving(15,8,c=>{c.fillStyle='#6e6d6c';omega(c,0,0,4.2)}))
+
 /** Grand Seiko: a flat cover with a framed monogram and two push buttons. */
 export const grandSeikoClasp=(monogram:(c:CanvasRenderingContext2D)=>void):ClaspStyle=>({half:10.6,build(space){
  const w=space.width/2+.4,{top}=space,low=space.low+.4,joint=-5.8,end=11.4

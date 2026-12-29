@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {buildBracelet,buildPlates} from './bracelet.ts'
 import type {Column} from './bracelet.ts'
-import {apMark,butterfly,cartierMark,citizenClasp,crownclasp,evolutionClasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,seamasterClasp,seikoClasp,tudorClasp} from './clasp.ts'
+import {apMark,butterfly,cartierMark,citizenClasp,crownclasp,evolutionClasp,grandSeikoClasp,base,foldTwice,middle,moonwatchClasp,planetOceanClasp,seamasterClasp,seikoClasp,tudorClasp} from './clasp.ts'
 import type {ClaspStyle} from './clasp.ts'
 import {BandPath,linkProfile} from './links.ts'
 import type {Frame,Links} from './links.ts'
@@ -150,6 +150,26 @@ export function diver300(root:T.Object3D,a:number,b:number,fit:Fit){
   detail:(links,frame,{column,x,width,length})=>{
    if(column%8)return
    const side=column?1:-1,at=x+side*(width/2+.03),y=length/2-1.35
+   links.part(frame,ring.clone().translate(0,y,0),polish,at)
+   links.part(frame,slot.clone().rotateX(.6).translate(0,y,0),MAT.darkVoid,at+side*.03)
+  }
+ })
+}
+
+/** The fourth Planet Ocean: flat three links, brushed outer rows round a broad mirror-polished one, with a screw in each flank. */
+export function planetOcean(root:T.Object3D,a:number,b:number,fit:Fit){
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const ring=new T.CylinderGeometry(.6,.6,.06,20).rotateZ(Math.PI/2),slot=new T.BoxGeometry(.08,1,.18)
+ buildBracelet(root,{
+  path:path(a,b,fit,3.2),pitch:6.4,thick:3.2,arch:.14,roll:.55,gap:.07,taper:fit.claspWidth/fit.width,
+  columns:columns(fit.width,[.262,.476,.262],row=>row
+   ? {face:satin,edge:polish,side:satin,bevel:.2}
+   : {face:polish,phase:.5,lift:.04,bevel:.1}),
+  endLink:{...endLink(fit),joint:fit.startY},
+  clasp:planetOceanClasp,
+  detail:(links,frame,{column,x,width,length})=>{
+   if(column===1)return
+   const side=column?1:-1,at=x+side*(width/2+.03),y=length/2-1.2
    links.part(frame,ring.clone().translate(0,y,0),polish,at)
    links.part(frame,slot.clone().rotateX(.6).translate(0,y,0),MAT.darkVoid,at+side*.03)
   }

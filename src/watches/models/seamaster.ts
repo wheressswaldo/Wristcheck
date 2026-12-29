@@ -146,13 +146,13 @@ const redLacquer=sharedStd({color:0xd01e28,roughness:.35,metalness:.05,envMapInt
 const enamel=sharedStd({color:0xf2f4f5,roughness:.32,metalness:0,envMapIntensity:.4,emissive:0x3b3e40})
 
 /** A flat hand with openings and thin polished edges. */
-function skeleton(parent:T.Object3D,outline:Pair[],holes:Pair[][],metal:T.Material,h=.16){
+export function skeleton(parent:T.Object3D,outline:Pair[],holes:Pair[][],metal:T.Material,h=.16){
  const shape=new T.Shape(outline.map(p=>new T.Vector2(...p)))
  shape.holes=holes.map(hole=>new T.Path(hole.map(p=>new T.Vector2(...p))))
  return put(parent,new T.ExtrudeGeometry(shape,{depth:h,bevelThickness:.05,bevelSize:.05,bevelOffset:-.05,bevelSegments:2}),metal)
 }
-const mirrored=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().filter(([x])=>x).map(([x,y]):Pair=>[-x,y])]
-function plate(parent:T.Object3D,outline:Pair[],material:T.Material,z:number,h=.05){
+export const mirrored=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().filter(([x])=>x).map(([x,y]):Pair=>[-x,y])]
+export function plate(parent:T.Object3D,outline:Pair[],material:T.Material,z:number,h=.05){
  return put(parent,new T.ExtrudeGeometry(new T.Shape(outline.map(p=>new T.Vector2(...p))),{depth:h,bevelEnabled:false}),material,0,0,z)
 }
 /** Lume that swells a little out of its frame. */
@@ -243,22 +243,22 @@ export function hands300(p:T.Object3D,{hand,lume,second}:Look){
 // Bezel numerals: centre lines on the unrolled ring, in mm. X runs clockwise
 // from the mark of the minute, Y away from the dial.
 const PEN=.37
-const corner=(points:Pair[],r:number):Pair[]=>points.flatMap((p,i)=>{
+export const corner=(points:Pair[],r:number):Pair[]=>points.flatMap((p,i)=>{
  const a=points[i-1],b=points[i+1]
  if(!a||!b)return [p]
  const step=(q:Pair):Pair=>{const k=min(.5,r/hypot(q[0]-p[0],q[1]-p[1]));return [lerp(p[0],q[0],k),lerp(p[1],q[1],k)]}
  return smooth([step(a),p,step(b)],7)
 })
 /** One side of a stroke. */
-const beside=(line:Pair[],by:number):Pair[]=>line.map(([x,y],i)=>{
+export const beside=(line:Pair[],by:number):Pair[]=>line.map(([x,y],i)=>{
  const a=line[i-1]??line[i],b=line[i+1]??line[i]
  const unit=([p,q]:Pair,[r,s]:Pair):Pair=>{const l=hypot(r-p,s-q);return l?[(r-p)/l,(s-q)/l]:[0,0]}
  const u=unit(a,line[i]),v=unit(line[i],b),nx=-(u[1]+v[1]),ny=u[0]+v[0]
  const n=hypot(u[0],u[1])&&hypot(v[0],v[1])?1:2,k=n===2?by:by*2/max(.6,nx*nx+ny*ny)
  return [x+nx*k,y+ny*k]
 })
-const stroke=(line:Pair[]):Recess=>plainRecess([...beside(line,PEN/2),...beside(line,-PEN/2).reverse()])
-const zero=(from:number,to:number):Recess=>{
+export const stroke=(line:Pair[]):Recess=>plainRecess([...beside(line,PEN/2),...beside(line,-PEN/2).reverse()])
+export const zero=(from:number,to:number):Recess=>{
  const m=(from+to)/2,ring=(inset:number,r:number)=>{
   const w=(to-from)/2-inset,h=1.075-inset
   // The sides lean out toward the middle.
@@ -267,7 +267,7 @@ const zero=(from:number,to:number):Recess=>{
  }
  return {outline:ring(0,1.05),islands:[ring(PEN,.72)]}
 }
-const tens:Record<number,()=>Recess>={
+export const tens:Record<number,()=>Recess>={
  10:()=>stroke([[-2.86,.16],[-1.98,.88],[-1.46,.88],[-1.46,-1.07]]),
  20:()=>stroke(corner([[-3.5,.36],[-3.5,.89],[-.48,.89],[-.48,-.03],[-1.3,-.12],[-3.45,-.27],[-3.5,-.72]],.62).concat([[-3.5,-.89],[-.17,-.89]])),
  30:()=>{
@@ -282,7 +282,7 @@ const tens:Record<number,()=>Recess>={
  40:()=>({outline:[[-3.76,-.13],[-1.62,1.07],[-.84,1.07],[-.8,-.2],[-.12,-.2],[-.12,-.57],[-.79,-.57],[-.77,-1.07],[-1.14,-1.07],[-1.15,-.57],[-3.76,-.57]],islands:[[[-1.2,.7],[-1.17,-.2],[-3.04,-.2],[-1.49,.7]]]}),
  50:()=>stroke([[-.55,.89],[-3.36,.89],[-3.42,.21],...corner([[-3.42,.21],[-.45,.21],[-.45,-.89],[-3.5,-.89],[-3.5,-.42]],.6).slice(1)])
 }
-const ZEROES:Record<number,Pair>={10:[-.72,2.76],20:[.2,3.7],30:[.28,3.76],40:[.16,3.66],50:[.12,3.6]}
+export const ZEROES:Record<number,Pair>={10:[-.72,2.76],20:[.2,3.7],30:[.28,3.76],40:[.16,3.66],50:[.12,3.6]}
 
 /** Outline of the bezel at a height. It bulges like a barrel. */
 const barrel=(z:number)=>21.18-(z>9.5?1.13*((z-9.5)/1.55)**2.9:.4*(9.5-z)**2)

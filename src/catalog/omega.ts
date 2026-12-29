@@ -74,6 +74,24 @@ export const omega: WatchEntry[] = [
   beatRate: 25200
  },
  {
+  id: 'omega-planet-ocean',
+  model: 'omega/planet-ocean',
+  brand: 'Omega',
+  type: 'Diver',
+  name: 'Seamaster Planet Ocean 600M',
+  label: 'Planet Ocean · 42 mm',
+  title: 'Omega Planet Ocean',
+  caption: 'Planet Ocean',
+  price: 9200,
+  reference: '217.30.42.21.01.001',
+  size: '42 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [42, 47.5, 13.79],
+  pinionHeight: 12.4,
+  beatRate: 25200
+ },
+ {
   id: 'omega-aqua-terra-38',
   model: 'aquaterra',
   brand: 'Omega',

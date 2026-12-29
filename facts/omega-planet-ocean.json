@@ -1,0 +1,42 @@
+{
+ "reference": "217.30.42.21.01.001",
+ "size": {
+  "width": 42,
+  "length": 47.5,
+  "height": 13.79
+ },
+ "estimated": [
+  "band end",
+  "clasp blades"
+ ],
+ "band": [
+  21,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://timeandtidewatches.com/omega-4th-generation-seamaster-planet-ocean-hands-on/"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/files/omega-seamaster-planet-ocean-600m-42mm-21730422101001-1855968.jpg",
+  "face": 20,
+  "seconds": 222.7,
+  "x": 800.5,
+  "y": 732.5,
+  "scale": 17.4
+ },
+ "accepted": [
+  {
+   "check": "photo scale",
+   "upTo": 4,
+   "why": "The scale is set from the 47.5 mm lug-to-lug length, which the 21 mm lug width and the 42 mm bezel agree with. The case flank beside the crown reaches past 42 mm in the photo."
+  },
+  {
+   "check": "lone mark",
+   "near": "toward 11",
+   "upTo": 2,
+   "why": "A light reflection crosses the ceramic insert at 11 o'clock in Omega's picture."
+  }
+ ]
+}
