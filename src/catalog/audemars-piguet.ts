@@ -22,6 +22,26 @@ export const audemarsPiguet: WatchEntry[] = [
   beatRate: 28800
  },
  {
+  id: 'ap-royaloak-jumbo',
+  model: 'royaloak',
+  brand: 'Audemars Piguet',
+  type: 'Sport',
+  name: 'Royal Oak Jumbo',
+  label: 'Royal Oak “Jumbo” · 39 mm',
+  title: 'Audemars Piguet Royal Oak “Jumbo” Extra-Thin',
+  caption: 'Royal Oak Jumbo',
+  price: 40100,
+  reference: '16202ST.OO.1240ST.02',
+  size: '39 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [39, 42, 8.1],
+  family: 'Royal Oak',
+  variant: 'Jumbo',
+  pinionHeight: 7.3,
+  beatRate: null
+ },
+ {
   id: 'ap-royaloak-41',
   model: 'royaloak',
   brand: 'Audemars Piguet',

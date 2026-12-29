@@ -1,0 +1,39 @@
+{
+ "reference": "16202ST.OO.1240ST.02",
+ "size": {
+  "width": 39,
+  "height": 8.1
+ },
+ "estimated": [
+  "band start",
+  "band end"
+ ],
+ "band": [25.8, 15.7],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://watchesbysjx.com/2022/04/audemars-piguet-royal-oak-jumbo-16202-review.html"
+ },
+ "front": {
+  "url": "https://images.europeanwatch.com/images/52/52723-1.jpg",
+  "face": 13.6,
+  "x": 540,
+  "y": 429.6,
+  "scale": 14.711
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "x -6.6, y -26.7",
+   "upTo": 2.5,
+   "why": "the open space beside a stud between two links, which the real bracelet has too"
+  },
+  {
+   "check": "detail",
+   "near": "toward 3 o'clock",
+   "upTo": 7,
+   "why": "the photo shows another date"
+  }
+ ]
+}
