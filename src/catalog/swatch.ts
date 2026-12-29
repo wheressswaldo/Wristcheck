@@ -20,6 +20,24 @@ export const swatch: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'swatch-jelly-fish',
+  model: 'swatch/jelly-fish',
+  brand: 'Swatch',
+  type: 'Everyday',
+  name: 'Swatch Gent Jelly Fish',
+  label: 'Jelly Fish · 34 mm',
+  title: 'Swatch Jelly Fish',
+  caption: 'Jelly Fish',
+  price: 35,
+  reference: 'GK100',
+  size: '34 mm',
+  material: 'Transparent polymer',
+  metal: 'clear plastic',
+  case: [34, 39.2, 8.75],
+  pinionHeight: 6.1,
+  beatRate: 3600
+ },
+ {
   id: 'swatch-once-again',
   model: 'swatch',
   brand: 'Swatch',

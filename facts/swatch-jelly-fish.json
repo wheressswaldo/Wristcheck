@@ -1,0 +1,112 @@
+{
+ "reference": "GK100",
+ "size": {
+  "width": 34,
+  "length": 39.2,
+  "height": 8.75
+ },
+ "band": [
+  20,
+  15.3
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.mastersintime.com/swatch-gk100-jelly-fish-1985-transparent-8-hole-resin-strap-agk100.htm"
+ },
+ "front": {
+  "url": "https://static.swatch.com/images/product/GK100/sa200/GK100_sa200_er003.png",
+  "face": 13.5,
+  "seconds": 169.6,
+  "hands": [
+   63.5,
+   305.3
+  ],
+  "x": 940.3,
+  "y": 961.8,
+  "scale": 21.514
+ },
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "4 mm from the centre toward 5 o'clock",
+   "upTo": 12,
+   "why": "The bridge openings right of the wheels are simplified, and the photo's catch white where the model shows skin."
+  },
+  {
+   "check": "detail",
+   "near": "8 mm from the centre toward 1 o'clock",
+   "upTo": 4,
+   "why": "The curved steel edge of the bridge and the coil leads are simplified."
+  },
+  {
+   "check": "outline",
+   "near": "crown side, 3 mm below",
+   "upTo": 2.45,
+   "why": "The same grey shadow on the right of Swatch's photo as 10 mm below."
+  },
+  {
+   "check": "band start",
+   "upTo": 3.6,
+   "why": "The strap narrows to 16.7 mm inside the hinge, where the case hides it. Outside the case it starts at 20 mm, as in the photo."
+  },
+  {
+   "check": "outline",
+   "near": "crown side, 10 mm below",
+   "upTo": 2.45,
+   "why": "Swatch's opaque white background includes a grey right-hand shadow. At row 1177 both physical edges are about 294 px from centre (13.7 mm), but the shadow runs another 52 px."
+  },
+  {
+   "check": "small hand",
+   "near": "x 2.3, y -9.8",
+   "upTo": 0,
+   "why": "Fixed electrical contact and rivet visible through the dial. The GK100 has only three central hands."
+  },
+  {
+   "check": "small hand",
+   "near": "x 5.4, y -9.4",
+   "upTo": 0,
+   "why": "Fixed electrical contact and rivet visible through the dial. The GK100 has only three central hands."
+  },
+  {
+   "check": "small hand",
+   "near": "x 4.3, y -7.7",
+   "upTo": 0,
+   "why": "Fixed electrical contact and rivet visible through the dial. The GK100 has only three central hands."
+  },
+  {
+   "check": "small hand",
+   "near": "x 7.7, y -0.6",
+   "upTo": 0,
+   "why": "Fixed electrical contact and rivet visible through the dial. The GK100 has only three central hands."
+  },
+  {
+   "check": "small hand",
+   "near": "x 0.1, y -7.3",
+   "upTo": 0,
+   "why": "The battery spring terminates in a fixed round rivet."
+  },
+  {
+   "check": "face",
+   "downTo": 0.65,
+   "why": "The clear centre shows skin and a three-dimensional train where Swatch photographed the movement against white. The chapter ring and hand tips align in the pair."
+  },
+  {
+   "check": "detail",
+   "near": "5 mm from the centre toward 4 o'clock",
+   "upTo": 10,
+   "why": "Bridge apertures and wheel spokes are simplified. The real bevels reflect white and black."
+  },
+  {
+   "check": "detail",
+   "near": "10 mm from the centre toward 6 o'clock",
+   "upTo": 5,
+   "why": "Spring and cell edge have weaker reflections on the wrist. The logo is below this patch."
+  },
+  {
+   "check": "print",
+   "near": "10 mm from the centre toward 3 o'clock",
+   "upTo": 5,
+   "why": "The bright ridges of the winding stem are inside the minute track. There is no lettering there."
+  }
+ ]
+}

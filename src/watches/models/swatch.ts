@@ -43,12 +43,17 @@ function outline():Edge[]{
  const right=steps(HALF,-HALF,196).map((y):Edge=>{
   const e=.05,t=abs(y),slope=(width(min(HALF,t+e))-width(max(0,t-e)))/(min(HALF,t+e)-max(0,t-e))*(sign(y)||1),l=hypot(1,slope)
   // The normal swings round to the end at each corner.
-  const turn=smoothstep(t,HALF-1,HALF)*pi/4,a=Math.atan2(-slope/l,1/l)+sign(y)*turn
+  const turn=smoothstep(t,HALF-1.9,HALF)*pi/4,a=Math.atan2(-slope/l,1/l)+sign(y)*turn
   return {x:width(t),y,nx:cos(a),ny:sin(a),hood:false}
  })
  const end=(s:number)=>{
-  const xs=[...steps(-width(HALF),-INNER,4).slice(1),...steps(-INNER,INNER,24),...steps(INNER,width(HALF),4).slice(0,-1)]
-  return xs.map((x,i):Edge=>({x:s*x,y:s*HALF,nx:0,ny:s,hood:i>3&&i<29}))
+  const xs=[...steps(-width(HALF),-INNER,4).slice(1),...steps(-INNER,INNER,24).slice(1,-1),...steps(INNER,width(HALF),4).slice(0,-1)]
+  // The normal leans into the corner, or the roll of the edge folds over itself there.
+  const {nx,ny}=right[0],corner=Math.atan2(ny,nx)
+  return xs.map((x,i):Edge=>{
+   const a=lerp(pi/2,corner,smoothstep(abs(x),INNER,width(HALF)))
+   return {x:s*x,y:s*HALF,nx:s*(sign(x)||1)*cos(a),ny:s*sin(a),hood:i>3&&i<27}
+  })
  }
  return [...end(1),...right,...end(-1),...right.map((p):Edge=>({...p,x:-p.x,y:-p.y,nx:-p.nx,ny:-p.ny}))]
 }
@@ -98,9 +103,9 @@ function buildCase(root:T.Object3D){
  }
 }
 
-function buildCrown(root:T.Object3D){
+function buildCrown(root:T.Object3D,collar:T.Material=MAT.darkVoid){
  const crown=groupAt(root,16.6,0,3.7);crown.rotation.y=pi/2
- put(crown,new T.CircleGeometry(2.3,48),MAT.darkVoid,0,0,.42)
+ put(crown,new T.CircleGeometry(2.3,48),collar,0,0,.42)
  flutes(crown,26,[
   {valley:[1.72,.3],ridge:[1.88,.3]},{valley:[1.74,1.45],ridge:[1.98,1.35]},{valley:[1.6,1.72],ridge:[1.72,1.68]}
  ],MAT.steel)
@@ -110,13 +115,19 @@ function buildCrown(root:T.Object3D){
 /* ---------- Back ---------- */
 
 let backText:T.Material|undefined
-function buildBack(root:T.Object3D){
- // A coin turns the cover of the battery.
- const x=-2.7,y=-7
- mold(root,polar([[6.45,.1],[7,.1],[7.45,.2],[7.6,.46]].map(([r,z]):Pair=>[r,z]).reverse(),0,0,96).translate(x,y,0))
- put(root,polar([[6.45,.5],[6.45,.1]],0,0,96),MAT.darkVoid,x,y)
- const cover=groupAt(root,x,y,.02);cover.rotation.y=pi
+function buildBack(root:T.Object3D,clear:boolean){
+ // A coin turns the cover of the battery. On the clear watch it lies over the cell that shows from the front.
+ const [x,y,size]=clear?[-5.45,-7.95,1.07]:[-2.7,-7,1]
+ mold(root,polar([[6.45,.1],[7,.1],[7.45,.2],[7.6,.46]].map(([r,z]):Pair=>[r,z]).reverse(),0,0,96).scale(size,size,1).translate(x,y,0))
+ put(root,polar([[6.45,.5],[6.45,.1]],0,0,96).scale(size,size,1),MAT.darkVoid,x,y)
+ const cover=groupAt(root,x,y,.02);cover.rotation.y=pi;cover.scale.set(size,size,1)
  put(cover,polar([[0,.02],[6.05,.02],[6.2,-.02],[6.25,-.3]],0,0,96),MAT.steelSatin)
+ if(clear){
+  // A pressed groove for the coin, bright along its walls.
+  for(const [w,h,z,m] of [[2.35,9.7,.026,MAT.steel],[1.45,8.8,.03,MAT.steelSatin]] as const)
+   put(cover,slotShape(w,h),m,0,0,z).rotation.z=48*pi/180
+  return
+ }
  put(cover,new T.PlaneGeometry(9.8,1.7),MAT.darkVoid,0,0,.024)
  put(cover,new T.PlaneGeometry(9.6,1.45),MAT.steelSatin,0,-.05,.028)
  const text=put(root,new T.PlaneGeometry(30,30),backText??=engraving(30,30,c=>{
@@ -214,8 +225,10 @@ function buildDial(root:T.Object3D){
 }
 
 const RISE=8.15
-function buildCrystal(root:T.Object3D){
- put(root,polar([[GLASS,6.05],[GLASS,6.9],[15.36,7.35],[15.1,7.72],[14.7,7.94],[14.1,8.05],[12,8.1],[8,8.13],[0,RISE]]),MAT.crystal).renderOrder=1
+function buildCrystal(root:T.Object3D,plain:boolean){
+ const glass=put(root,polar([[GLASS,6.05],[GLASS,6.9],[15.36,7.35],[15.1,7.72],[14.7,7.94],[14.1,8.05],[12,8.1],[8,8.13],[0,RISE]]),MAT.crystal)
+ glass.renderOrder=1
+ if(plain){glass.position.z=.6;return}
  // The lens over the window is molded into the crystal.
  const x=7.95,w=5.65,h=2.3,n=128,edge=(d:number,z:number)=>Array.from({length:n},(_,i):Point=>{
   const t=i/n*tau,k=1/3.4,c=cos(t),s=sin(t)
@@ -277,14 +290,15 @@ function frame(inner:number){
 }
 
 let parts:{name:T.Material;lining:T.Material}|undefined
-function swatchStrap(band:T.Object3D,a:number,b:number){
+function swatchStrap(band:T.Object3D,a:number,b:number,clear?:ClearGent){
  const bent=wristCurve(a,b,20.1,.75,1.45).points
  const path=new BandPath(new T.CatmullRomCurve3([new T.Vector3(0,15.8,2.45),new T.Vector3(0,17.1,2.3),new T.Vector3(0,18.7,1.65),...bent])),{length}=path,thick=2.3
  // The pin takes the hole that leaves the tail its real length, or a later one on a small wrist.
  const total=(k:number)=>LONG-(HOLE+k*PITCH-6.5)
  let before=clamp(round((length+6.5-HOLE)/PITCH),0,7)
  while(before<7&&total(before)>length-14)before++
- const {name,lining}=parts??={name:swatchName(13,3),lining:inside()}
+ const {name,lining}=clear?{name:undefined,lining:clear.strap}:(parts??={name:swatchName(13,3),lining:inside()})
+ const material=clear?.strap??blackResin()
  // The bend of the wrist under the clasp, with the hinge as its origin.
  const p=path.above(length-5,0),bend=(y:number)=>{
   const s=length+y,q=path.above(s>length?2*length-s:s,0),f=s>length?-1:1
@@ -292,26 +306,50 @@ function swatchStrap(band:T.Object3D,a:number,b:number){
   return -(dy*p.slope.z*-1+dz*p.slope.y)
  }
  buildStrap(band,{
-  path,width:16.7,buckleWidth:15.7,thick,material:blackResin(),lining,tail:total(before),
+  path,width:16.7,buckleWidth:15.7,thick,material,lining,tail:total(before),
   resin:{half,steps:[NOTCH],edge:.4,relief:(x,s)=>s<NOTCH&&FINGERS.some(v=>abs(abs(x)-abs(v))<.95)?-9:0},
-  holes:{pitch:PITCH,before,after:7-before,shape:()=>slotShape(1.4,2.45)},
+  holes:{pitch:PITCH,before,after:7-before,shape:()=>{
+   if(!clear)return slotShape(1.4,2.45)
+   // Through clear resin only the cut rim casts a dark line.
+   const rim=slotShape(1.3,2.3).parameters.shapes as T.Shape
+   rim.holes.push(slotShape(1.12,2.12).parameters.shapes as T.Shape)
+   return new T.ShapeGeometry(rim,10)
+  }},
   keepers:[{at:23.2,length:8.8,thick:.7}],
-  buckle:{metal:blackResin(),bow:()=>0,bar:3.9,depth:1.9,prong:1.5,mark:{material:name,w:13,h:3,y:-15.2},
+  buckle:{metal:clear?.shell??blackResin(),bow:()=>0,bar:3.9,depth:1.9,prong:1.5,mark:name?{material:name,w:13,h:3,y:-15.2}:undefined,
    frame:{shape:frame,reach:5.1,sink:y=>bend(y)-2.9*smoothstep(-y,-1,14)}}
  })
+ if(clear){
+  const seat=band.getObjectByName('clasp-cover')
+  if(seat){
+   const axle=groupAt(seat,-8.9,0,0)
+   axle.rotation.y=pi/2
+   coin(axle,MAT.steel,1.1,0,17.8)
+    // The foot of the tongue is a collar round the bar.
+    coin(axle,clear.shell,1.5,8.05,1.7)
+   for(const x of [.55,9.8])coin(axle,MAT.steelSatin,1.24,x,7.45)
+  }
+ }
 }
 
-function onceAgain(a:number,b:number){
+interface ClearGent {shell:T.Material;strap:T.Material;movement:(root:T.Group)=>void}
+
+export function gent(a:number,b:number,clear?:ClearGent){
  const root=new T.Group()
  buildCase(root)
- buildCrown(root)
- buildBack(root)
- buildDial(root)
- buildCrystal(root)
- fitBand(root,a,b,swatchStrap)
+ buildCrown(root,clear?.shell)
+ buildBack(root,!!clear)
+ if(clear){
+  root.traverse(o=>{
+   if(o instanceof T.Mesh&&o.material===blackResin())o.material=clear.shell
+  })
+  clear.movement(root)
+ }else buildDial(root)
+ buildCrystal(root,!!clear)
+ fitBand(root,a,b,(band,x,y)=>swatchStrap(band,x,y,clear))
  return root
 }
 
 export const models:Models={
- 'swatch-once-again':onceAgain
+ 'swatch-once-again':(a,b)=>gent(a,b)
 }

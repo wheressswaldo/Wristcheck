@@ -442,3 +442,7 @@ Inspect every view in `fit.png` and `dial.png` before marking a review complete:
 | **Multi-size & scenes** | Min, 17 cm, and max wrist wrap; lighting presets (daylight, evening, night/lume); phone and desktop framing. |
 
 GitHub Pages serves `origin/gh-pages`, so run `npm run deploy` after pushing to `main` to publish live updates.
+
+## Clear plastic
+
+In clear plastic every hidden fault shows. Look for bright hairlines, where a surface folds over itself at a sharp corner of the outline, and give a printed ring a face on its underside too, so that it is there from behind.
