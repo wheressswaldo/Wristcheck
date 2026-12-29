@@ -138,10 +138,16 @@ function squircleLoop(half:number,r:number,perSeg=20):Pair[]{
  return out
 }
 
-let dialMat:T.Material|undefined
-function getDial(){
- if(dialMat)return dialMat
- const half=VISIBLE_HALF+.45
+// Head dimensions use the Small's 22 mm plan as local coordinates. Both cases are 6 mm deep.
+const small={scale:1,window:WINDOW_HALF,visible:VISIBLE_HALF,slot:SLOT,apron:APRON_Y,width:LUG_W,pitch:6.35}
+const medium={scale:27/22,window:7.3,visible:6.98,slot:6.13,apron:11.1,width:15,pitch:8.3}
+type Size=typeof small
+
+const dials=new Map<Size,T.Material>()
+function getDial(size:Size){
+ const cached=dials.get(size)
+ if(cached)return cached
+ const half=size.visible+.45
  const map=canvasTex(2048,2048,c=>{
   c.translate(1024,1024);c.scale(1024/half,1024/half)
   // Bright silvered opaline matte dial matching WSPN0006.
@@ -156,6 +162,7 @@ function getDial(){
    c.fillRect(gx,gy,.03,.03)
   }
 
+  if(size===medium)c.scale(1.08,1.08)
   cartierDial(c,PRINT)
 
   // Secret CARTIER micro-signature in the diagonal leg of X at 10 o'clock.
@@ -178,17 +185,21 @@ function getDial(){
   // Bold crisp CARTIER wordmark inside upper half of the inner railway square.
   c.fillStyle='#0a0b0e'
   for(const [ox,oy] of [[-.012,0],[.012,0],[0,-.012],[0,.012],[0,0]] as const)
-   signature(c,'CARTIER',ox,-1.94+oy,4.16,.58,9)
+   signature(c,'CARTIER',ox,(size===medium?-2.25:-1.94)+oy,4.16,size===medium?.49:.58,9)
   // Crisp SWISS MADE below VI.
   c.fillStyle='#0c0d10'
-  inscription(c,'SWISS MADE',6.26,2.96,.29,18)
+  inscription(c,'SWISS MADE',6.26,2.96,size===medium?.22:.29,18)
  })
- return dialMat=sharedStd({map,roughness:.52,metalness:.04,envMapIntensity:.35})
+ const material=sharedStd({map,roughness:.52,metalness:.04,envMapIntensity:.35})
+ dials.set(size,material)
+ return material
 }
 
-let backMat:T.Material|undefined
-function getCaseback(){
- return backMat??=engraving(15.2,15.2,c=>{
+const backs=new Map<Size,T.Material>()
+function getCaseback(size:Size){
+ const cached=backs.get(size)
+ if(cached)return cached
+ const material=engraving(15.2,15.2,c=>{
   // Engraved markings verified from WSPN0006 caseback macro (swe-9.jpg & pt-wspn0006-backbuckle.jpg).
   const draw=(paint:(offset:number,color:string)=>void)=>{
    paint(.045,'rgba(255,255,255,.5)')
@@ -197,29 +208,34 @@ function getCaseback(){
   }
   draw((o,col)=>{
    c.save();c.translate(o,-3.4+o)
-   c.fillStyle=col;c.font='italic 600 2.7px Georgia, "Times New Roman", serif'
+   c.fillStyle=col;c.font=size===medium?'1.9px "Segoe Script", cursive':'italic 600 2.7px Georgia, "Times New Roman", serif'
    c.textAlign='center';c.textBaseline='middle'
-   c.fillText('Cartier',0,0)
+   c.fillText('Cartier',0,0,size===medium?6.6:15)
    c.restore()
   })
   for(const [text,y,w,h,x] of [
    ['STAINLESS STEEL',-.65,8.8,.84,0],
    ['SWISS MADE',.85,6.0,.82,0],
    ['WATER RESISTANT',2.35,9.3,.84,0],
-   ['159088AX',4.0,4.35,.76,-2.7],
-   ['4022',4.0,2.3,.76,3.4]
+   [size===medium?'2159':'159088AX',4.0,size===medium?2.25:4.35,.76,-2.7],
+   [size===medium?'4016':'4022',4.0,2.3,.76,3.4]
   ] as const){
    draw((o,col)=>{
     c.fillStyle=col
-    inscription(c,text,y+o,w,h,15,x+o)
+    inscription(c,text,y+o+(size===medium?.5:0),w,h,15,x+o)
    })
   }
  })
+ backs.set(size,material)
+ return material
 }
 
-/** Smooth all-polished pillowed curved case, sweeping lugs, integrated crown guards, and satin 4-screw caseback. */
-function buildCase(root:T.Object3D,deckZ:number){
- const edge=follow(OUTLINE,140)
+/** Smooth all-polished pillowed curved case, sweeping lugs, integrated crown guards, and satin caseback. */
+function buildCase(root:T.Object3D,deckZ:number,size:Size){
+ const {slot:SLOT,apron:APRON_Y}=size
+ const edge=follow(size===small?OUTLINE:[
+  [11,0],[11,6],[10.88,7.5],[10.45,8.7],[9.45,10.2],[8.48,12],[7.84,13.8],[7.25,14.84],[SLOT,18.5/size.scale]
+ ],140)
  const bulge=traced(GUARD),guardAt=(y:number)=>y<GUARD.at(-1)![0]?bulge(y):0
  const topZ=(y:number)=>deckZ-ARCH*y*y
  const botZ=(y:number)=>1.1-ARCH*y*y*.92
@@ -264,7 +280,7 @@ function buildCase(root:T.Object3D,deckZ:number){
     const z=lerp(topZ(shoulder[1])-crown,topZ(outer[1])-drop,1-cos(a))
     return [x,y,z]
    },[1,0,1])
-   // Gently convex polished midcase flank with exact outer peak at `outer[0]` (exact 22.00 mm width!).
+   // Gently convex polished midcase flank with exact outer peak at `outer[0]` (in local coordinates).
    strip(8,({outer},u)=>{
     const drop=inNotch?.35:.85,zt=topZ(outer[1])-drop,zb=botZ(outer[1])
     const tuck=u>.62?.44*((u-.62)/.38)**1.8:0
@@ -306,7 +322,8 @@ function buildCase(root:T.Object3D,deckZ:number){
   const y0=7.0,y1=APRON_Y
   const topApron=grid(10,12,(u,v)=>{
    const x=lerp(-SLOT-.15,SLOT+.15,u),y=sy*lerp(y0,y1-.22,v)
-   const pillow=.07*sin(v*pi)
+   // Keep the apron below the bezel reveal.
+   const pillow=(size===medium?.035:.07)*sin(v*pi)
    return [x,y,topZ(abs(y))+pillow]
   })
   facing(topApron,[0,0,1]); put(root,addOutward(topApron),MAT.steel)
@@ -328,29 +345,32 @@ function buildCase(root:T.Object3D,deckZ:number){
  const core=roundedRect([9.1,9.1],3.3)
  put(root,new T.ExtrudeGeometry(core,{depth:3.1,bevelSize:.25,bevelThickness:.25,bevelSegments:4}),MAT.steel,0,0,.85)
 
- // Stepped square horizontally satin-brushed stainless steel caseback resting at Z = 0, with 4 recessed slotted corner screws.
+ // Stepped square horizontally satin-brushed stainless steel caseback resting at Z = 0, with recessed slotted corner screws.
  const backW=15.6,backR=2.5,satinAcross=metal('steel','satinAcross')
  const backLip=roundedRect([backW/2,backW/2],backR)
  put(root,new T.ExtrudeGeometry(backLip,{depth:.62,bevelSize:.2,bevelThickness:.14,bevelSegments:4}),[satinAcross,MAT.steel],0,0,.15)
  // Crisp engraved decal overlay directly on the brushed steel back face (facing -Z, upright in head back / inside views).
  const backDecal=new T.PlaneGeometry(15.2,15.2)
  backDecal.rotateX(pi)
- put(root,backDecal,getCaseback(),0,0,.002).castShadow=false
+ put(root,backDecal,getCaseback(size),0,0,.002).castShadow=false
 
- // Four recessed slotted corner screws on the caseback (verified on swe-9.jpg & pt-wspn0006-backbuckle.jpg).
+ // 4016 has two screws per side. 4022 has one per corner.
  const screwAngles=[.6,2.15,1.25,2.75]
  let si=0
- for(const sx of [-1,1])for(const sy of [-1,1]){
-  const sc=groupAt(root,sx*5.75,sy*5.75,.006)
+ const screws:Pair[]=size===medium?[[6.7,4.25],[2.8,6.7]]:[[5.75,5.75]]
+ for(const [x,y] of screws)for(const sx of [-1,1])for(const sy of [-1,1]){
+  const sc=groupAt(root,sx*x,sy*y,.006)
+  if(size===medium)sc.scale.set(.69,.69,1)
   sc.rotation.x=pi
   put(sc,polar([[.76,0],[.72,.045],[.68,0]]),MAT.darkVoid)
   put(sc,polar([[.66,.005],[.64,.055],[0,.065]]),MAT.steel)
-  box(sc,MAT.darkVoid,0,0,.06,1.24,.18,.025,.006).rotation.z=screwAngles[si++]
+  box(sc,MAT.darkVoid,0,0,.06,1.24,.18,.025,.006).rotation.z=screwAngles[si++%4]
  }
 }
 
 /** Raised continuously pillowed square bezel with 8 crisp recessed domed round rivets (no slots!). */
-function buildBezel(root:T.Object3D,deckZ:number){
+function buildBezel(root:T.Object3D,deckZ:number,size:Size){
+ const {window:WINDOW_HALF}=size
  const high=THICKNESS
  const outerLoop=squircleLoop(BEZEL_HALF,BEZEL_R,20)
  const innerLoop=squircleLoop(WINDOW_HALF,WINDOW_R,20)
@@ -400,12 +420,16 @@ function buildBezel(root:T.Object3D,deckZ:number){
  put(root,addOutward(g),MAT.steel)
 
  // Eight smooth round domed polished rivets/pins sunk into crisp dark circular countersinks (2 per side, NO slots!).
- const rivets:Pair[]=[
+ const rivets:Pair[]=size===medium?[
+  [-4.78,8.46],[4.78,8.46],[-4.78,-8.46],[4.78,-8.46],
+  [-8.48,4.7],[-8.48,-4.7],[8.48,4.7],[8.48,-4.7]
+ ]:[
   [-4.45,8.18],[4.45,8.18],[-4.45,-8.18],[4.45,-8.18],
   [-8.06,4.28],[-8.06,-4.28],[8.06,4.28],[8.06,-4.28]
  ]
  for(const [x,y] of rivets){
   const head=groupAt(root,x,y,high-.008-ARCH*y*y)
+  if(size===medium)head.scale.set(.64,.64,.64)
   head.rotation.x=-atan(2*ARCH*y)
   // Crisp dark countersink groove ring around the gleaming dome pin (profile listed inside-out so normals face +Z).
   put(head,polar([[.34,.004],[.35,.022],[.45,.022],[.46,.004]]),MAT.darkVoid)
@@ -414,10 +438,11 @@ function buildBezel(root:T.Object3D,deckZ:number){
 }
 
 /** Octagonal polished steel crown capped with a round collar and smooth blue synthetic spinel cabochon. */
-function buildCrown(root:T.Object3D,z:number){
+function buildCrown(root:T.Object3D,z:number,size:Size){
  const from=10.85,to=12.74,collarEnd=13.56,tip=14.34
  const crown=groupAt(root,from,0,z)
  crown.rotation.y=pi/2
+ if(size===medium)crown.scale.set(.96,.84,.79)
  const long=to-from,rad=2.0
  // Tube connecting crown into the case flank.
  put(crown,addOutward(polar([[1.12,-.3],[1.12,.35]])),MAT.steel)
@@ -442,10 +467,12 @@ function buildCrown(root:T.Object3D,z:number){
 }
 
 /** 5-row all-polished rounded brick-link Panthère bracelet with concealed buttonless butterfly clasp. */
-function buildBand(root:T.Group,a:number,b:number){
- const thick=2.25,pitch=6.35,gap=.11,arch=.34,roll=.85,bevel=.22,crown=.11
+function buildBand(root:T.Group,a:number,b:number,size:Size){
+ const {width:LUG_W,scale,pitch}=size
+ const APRON_Y=size.apron*scale,SLOT=size.slot*scale
+ const thick=2.25,gap=.11,arch=.34,roll=.85,bevel=.22,crown=.11
  const polish=metal('steel','polish')
- // Five equal-width mirror-polished brick rows across 12.0 mm (2.40 mm each).
+ // Five equal-width mirror-polished brick rows across the bracelet.
  const w=LUG_W/5
  const cols:Column[]=[-2,-1,0,1,2].map(i=>({
   x:i*w,width:w,face:polish,edge:polish,side:polish,
@@ -477,12 +504,12 @@ function buildBand(root:T.Group,a:number,b:number){
   }
  }
 
- const lugTop=(y:number)=>THICKNESS-1.14-ARCH*y*y
+ const lugTop=(y:number)=>THICKNESS-1.14-ARCH*(y/scale)**2
  const path=new BandPath(wristCurve(a,b,APRON_Y+.06,lugTop(APRON_Y)-thick/2+.02,thick/2+.42))
  buildBracelet(root,{
   path,pitch,thick,arch,roll,gap,taper:1,
   columns:cols,
-  endLink:{from:8.5,top:y=>lugTop(y)-.24,bend:APRON_Y-.2,thick:2.4,half:SLOT,joint:APRON_Y+.04},
+  endLink:{from:8.5*scale,top:y=>lugTop(y)-.24,bend:APRON_Y-.2,thick:2.4,half:SLOT,joint:APRON_Y+.04},
   clasp,
   detail(links,frame,{column,index,x,width}){
    if(column!==0&&column!==4)return
@@ -513,17 +540,19 @@ function buildSwordHand(parent:T.Object3D,reach:number,wide:number,half:number,f
  ],MAT.bluedHand)
 }
 
-export function panthere(a:number,b:number){
- const root=new T.Group()
+export function panthere(a:number,b:number,size=small){
+ const {window:WINDOW_HALF,visible:VISIBLE_HALF,scale}=size
+ const watch=new T.Group(),root=size===small?watch:groupAt(watch,0,0,0)
+ root.scale.set(scale,scale,1)
  const deckZ=THICKNESS-1.14,dialZ=THICKNESS-1.32
 
- buildCase(root,deckZ)
- buildBezel(root,deckZ)
- buildCrown(root,THICKNESS*.5)
+ buildCase(root,deckZ,size)
+ buildBezel(size===medium?groupAt(root,.21,0,0):root,deckZ,size)
+ buildCrown(root,THICKNESS*.5,size)
 
  // Dial, sloping silver seat, crystal seal, blued-steel sword hands & flat sapphire crystal.
  const p=groupAt(root,0,0,dialZ)
- put(p,new T.PlaneGeometry(2*(VISIBLE_HALF+.45),2*(VISIBLE_HALF+.45)),getDial()).receiveShadow=true
+ put(p,new T.PlaneGeometry(2*(VISIBLE_HALF+.45),2*(VISIBLE_HALF+.45)),getDial(size)).receiveShadow=true
 
  // Sloping silvered inner frame (seat) from crystal seal down to the dial edge.
  const slope=(outer:number,inner:number,high:number,low:number,material:T.Material)=>{
@@ -544,20 +573,24 @@ export function panthere(a:number,b:number){
   ['hour',.3,56.6,4.04,3.22,.34,.2],
   ['minute',.54,-66.7,5.82,5.08,.27,.17]
  ] as const){
-  const hand=handAt(p,name,z,angle*pi/180)
+  const hand=handAt(p,name,z,(size===medium?(name==='hour'?57:-65.4):angle)*pi/180)
+  if(size===medium)hand.scale.set(.94,name==='hour'?1.16:1.14,1)
   buildSwordHand(hand,reach,wide,half,foot,.1)
  }
  // Stepped bevelled blued hub catching a bright ring highlight around the silver center pinion cap.
- put(p,polar([[1.05,.26],[1.05,.38],[.92,.48],[.74,.5],[.74,.65],[.58,.73],[.27,.73],[0,.73]]),MAT.bluedHand)
- put(p,polar([[.26,.68],[.26,.76],[.18,.8],[0,.8]]),MAT.steel)
+ const hub=size===medium?groupAt(p,0,0,0):p
+ if(size===medium)hub.scale.set(.84,.84,1)
+ put(hub,polar([[1.05,.26],[1.05,.38],[.92,.48],[.74,.5],[.74,.65],[.58,.73],[.27,.73],[0,.73]]),MAT.bluedHand)
+ put(hub,polar([[.26,.68],[.26,.76],[.18,.8],[0,.8]]),MAT.steel)
 
  // Flat sapphire crystal recessed slightly below the 6.0 mm bezel rim.
  put(p,arched(new T.ShapeGeometry(roundedRect([WINDOW_HALF-.06,WINDOW_HALF-.06],WINDOW_R),24),.0018),MAT.crystal,0,0,1.12).renderOrder=1
 
- fitBand(root,a,b,(band,a,b)=>buildBand(band,a,b))
- return root
+ fitBand(watch,a,b,(band,a,b)=>buildBand(band,a,b,size))
+ return watch
 }
 
 export const models:Models={
- 'cartier-panthere-small':(a,b)=>panthere(a,b)
+ 'cartier-panthere-small':(a,b)=>panthere(a,b),
+ 'cartier-panthere-medium':(a,b)=>panthere(a,b,medium)
 }

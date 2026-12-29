@@ -1,0 +1,30 @@
+{
+ "reference": "WSPN0007",
+ "size": {
+  "width": 27,
+  "length": 37,
+  "height": 6
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  15,
+  15
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.swisswatchexpo.com/watches/cartier-panthere-midsize-27-steel-quartz-ladies-watch-wspn0007-75651/"
+ },
+ "front": {
+  "url": "https://cdn.swisswatchexpo.com/productphotos/12/1/cartier-panthere-midsize-27-steel-quartz-ladies-watch-wspn0007-75651_ac509.jpg",
+  "face": [
+   11,
+   11
+  ],
+  "x": 1464,
+  "y": 1491,
+  "scale": 57
+ }
+}
