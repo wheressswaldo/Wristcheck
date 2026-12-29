@@ -1,0 +1,45 @@
+{
+ "reference": "MQ-24-7B",
+ "size": {
+  "width": 34.9,
+  "length": 38.8,
+  "height": 7.8
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  18.9,
+  17.9
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.casio.com/intl/watches/casio/product.MQ-24B-7B/"
+ },
+ "front": {
+  "url": "https://www.casio.com/content/dam/casio/product-info/locales/jp/ja/timepiece/product/watch/M/MQ/MQ2/MQ-24-7BLL/assets/MQ-24-7BLL.png",
+  "face": 13.4,
+  "seconds": 214.6,
+  "x": 963.5,
+  "y": 924.7,
+  "scale": 27.345
+ },
+ "accepted": [
+  {
+   "check": "case width",
+   "upTo": 0.95,
+   "why": "Casio's 34.9 mm run from 9 o'clock to the flat face that holds the crown. The round case is 34 mm wide."
+  },
+  {
+   "check": "photo scale",
+   "upTo": 1.3,
+   "why": "Casio's 34.9 mm run from 9 o'clock to the flat face that holds the crown. The round case is 34 mm wide."
+  },
+  {
+   "check": "outline",
+   "near": "crown side",
+   "upTo": 2.8,
+   "why": "The photo is taken from slightly to the side, so the far half of the strap shows behind the case."
+  }
+ ]
+}

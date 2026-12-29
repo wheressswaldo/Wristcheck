@@ -198,5 +198,23 @@ export const casio: WatchEntry[] = [
   case: [50, 53.2, 18.7],
   pinionHeight: 16.25,
   beatRate: 3600
+ },
+ {
+  id: 'casio-mq-24',
+  model: 'casio/mq24',
+  brand: 'Casio',
+  type: 'Everyday',
+  name: 'MQ-24',
+  label: 'MQ-24 · 35 mm',
+  title: 'Casio MQ-24',
+  caption: 'MQ-24',
+  price: 30,
+  reference: 'MQ-24-7B · MQ24-7B',
+  size: '34.9 mm',
+  material: 'Resin',
+  metal: 'resin',
+  case: [34.9, 38.8, 7.8],
+  pinionHeight: 6.73,
+  beatRate: 3600
  }
 ]
