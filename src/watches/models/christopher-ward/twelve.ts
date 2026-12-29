@@ -176,7 +176,7 @@ const movement=once(()=>sharedStd({metalness:.3,roughness:.4,envMapIntensity:.8,
  disc(0,0,3.1,'#c9c9c8');disc(0,0,2.3,'#2f2e2e');disc(0,0,1.75,'#a86f52');disc(0,0,1.15,'#d5d5d3');c.fillStyle='#555';c.fillRect(-1,-.14,2,.28)
 })}))
 /** The twin flags of the logo, as rectangles around its middle: a Swiss cross beside four squares. */
-function flags(rect:(x:number,y:number,w:number,h:number)=>void){
+export function flags(rect:(x:number,y:number,w:number,h:number)=>void){
  rect(-2.45,-.41,2.43,.82);rect(-1.64,.41,.82,.81);rect(-1.64,-1.21,.82,.8)
  for(const x of [-.02,1.58])for(const y of [-1.23,.38])rect(x,y,.84,.84)
 }

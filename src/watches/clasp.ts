@@ -159,7 +159,7 @@ export function fold(space:ClaspSpace,...pins:[number,number][]){
  })
 }
 /** Two blades under a cover. The upper one turns inside the cover, the lower one carries the 6 o'clock links. */
-const foldOver=(space:ClaspSpace,end:number)=>fold(space,[end*.4,1.3],[-end*.88,.9],[end*.88,.5])
+export const foldOver=(space:ClaspSpace,end:number)=>fold(space,[end*.4,1.3],[-end*.88,.9],[end*.88,.5])
 /** A centre plate with a blade at each end. Both fold inward and hold the bracelet where it parts. */
 export const foldTwice=(space:ClaspSpace,half=0)=>fold(space,[-half,0],[-half-12.5,-.4],[half+12.5,-.4],[half,0])
 

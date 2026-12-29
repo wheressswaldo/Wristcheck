@@ -18,5 +18,23 @@ export const christopherWard: WatchEntry[] = [
   case: [40, 44.5, 9.95],
   pinionHeight: 9.5,
   beatRate: 28800
+ },
+ {
+  id: 'christopher-ward-bel-canto',
+  model: 'christopher-ward/bel-canto',
+  brand: 'Christopher Ward',
+  type: 'Design',
+  name: 'C1 Bel Canto',
+  label: 'C1 Bel Canto · 41 mm · Cielo',
+  title: 'Christopher Ward C1 Bel Canto',
+  caption: 'Bel Canto',
+  price: 4725,
+  reference: 'C01-41APT0-T00B1-B0',
+  size: '41 mm',
+  material: 'Titanium',
+  metal: 'titanium',
+  case: [41, 48, 13],
+  pinionHeight: 10.4,
+  beatRate: null
  }
 ]

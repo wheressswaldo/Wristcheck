@@ -1,0 +1,55 @@
+{
+ "reference": "C01-41APT0-T00B1-B0",
+ "size": {
+  "width": 41,
+  "length": 48,
+  "height": 13
+ },
+ "band": [
+  22,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.christopherward.com/int/C1-Bel-Canto/C01-41APT0-T00B1-B0.html"
+ },
+ "front": {
+  "url": "https://www.christopherward.com/on/demandware.static/-/Sites-cw-master-catalog/default/dw62a3030f/images/WATCHES/C01-41APT0-T00B1-B0/C01-41APT0-T00B1-B0_Picture_1.jpg",
+  "face": 17.5,
+  "x": 1476,
+  "y": 1494,
+  "scale": 33.8
+ },
+ "accepted": [
+  {
+   "check": "face",
+   "downTo": 0.44,
+   "why": "Looked at side by side at 2x to 4x: the parts stand where the photo has them. The photo is a lit studio render with deep shadows, mirror bevels and grain on every steel part and on the dial."
+  },
+  {
+   "check": "detail",
+   "upTo": 30,
+   "why": "Looked at side by side at 2x to 4x: the parts stand where the photo has them. The photo is a lit studio render with deep shadows, mirror bevels and grain on every steel part and on the dial."
+  },
+  {
+   "check": "lone mark",
+   "near": "toward 10",
+   "why": "Edge of the left bridge and foot: the parts are there, shaded more faintly than in the photo."
+  },
+  {
+   "check": "lone mark",
+   "near": "toward 2",
+   "why": "Edge of the right bridge and the turn of the gong: the parts are there, shaded more faintly than in the photo."
+  },
+  {
+   "check": "small hand",
+   "why": "The watch has no small hands. What the check takes for them are screw slots, springs, pins and lever ends of the chime work, which turn with the finding from run to run."
+  },
+  {
+   "check": "print",
+   "near": "toward 1",
+   "why": "The turn of the gong is there, compared side by side. It is shaded more faintly than in the photo."
+  }
+ ]
+}
