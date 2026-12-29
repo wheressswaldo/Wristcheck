@@ -18,6 +18,7 @@ Universal workflow and engineering checklist for modelling any new watch in Wris
 - **More places to look.** `images.europeanwatch.com` shows an exact reference from the front, back, both sides and at the clasp. For a watch that entered the GPHG prize, gphg.org has the maker's own pictures, up to 8000 px and often with the whole band laid flat, which gives every link width. The [catalogue](WATCH-CATALOGUE.md) names the sources that worked for each brand, so read a sibling's notes first.
 - **No straight-on photo?** Discontinued watches often have only oblique ones. `python3 scripts/straighten.py` turns a sharp oblique photo into a straight one from a few marks that lie on circles (markers on the dial, bars on the bezel), and corrects bezel and dial apart. Save the result as `reviews.local/photos/<id>.png`, set `tilted` in `front`, and write the marks in the catalogue.
 - **A straight photo in which the watch leans** only needs turning. Put the degrees under `turn` in `front` of the facts, and count `x` and `y` in the turned photo.
+- **Many maker photos look down on the watch by 5 to 12°.** The minute circle is then a little flatter than wide, and dial, bezel and lugs have different middles along Y. Put `stretch` (width over height of a circle on the dial) under `front` in the facts, count `x` and `y` in the stretched photo, and divide all lengths along Y by the same factor.
 - **Reject mismatched photos.** Verify the date position, seconds hand, bezel markings, and dial text before measuring from any image; search results routinely mix up references and complications. Keep working photos in `reviews.local/` or name them `*.local.*`, which git ignores.
 
 ### Step 2 — Measure before modelling
@@ -206,6 +207,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Round sport or dress watch on a bracelet | `datejust.ts`, `grandseiko.ts` |
 | Chronograph with registers and pushers | `daytona.ts`, `speedmaster.ts` |
 | Round dress watch on leather | `bambino.ts` (domed dial, printed croco, broad buckle), `calatrava.ts`, `fiftysix.ts` (deployant) |
+| Round case with half-round lug ends and visible lug screws, nut-shaped crown, loose or set stones (`gem`, `nut`), engraved waves on the dial | `chopard/happy-sport.ts` |
 | Diver with the crown at 3 o'clock between angular guards, cut lugs, square bezel teeth, applied steel markers and a grooved resin strap | `duro.ts` |
 | Any watch on a woven steel mesh (Milanese, shark mesh), or a band whose free end lies inside | `omega/seamaster-007.ts` with `weave` in `mesh.ts` |
 | Field or pilot watch, or any watch on a NATO strap | `khakifield.ts` |
@@ -412,6 +414,7 @@ It does not see the profile, the shape of the clasp, caseback and engraving, jag
 - `size` in mm, without the crown. `band` is its width at the case and at the clasp. A size named in `estimated` can only raise a doubt. `under` is how far a strap behind the case, or a crown or lugs that reach below the caseback, lift it. It is left out of the height.
 - `clasp` is how the real watch is fastened: `kind` is `buckle`, `tuck`, `deployant` or `bracelet`, `folds` is 1 or 2 for a deployant, `buttons` says whether buttons release it, and `source` is where you read it. Every strap needs it.
 - `front` is a straight-on photo of the exact reference. `face` is how far print and markers reach from the pinion, as a radius or as half the width and height. `seconds` is where the seconds hand points in the photo, in degrees from 12. Then run `--locate <id>` once, which finds the pinion and the scale and saves them. Check that the scale agrees with your own measurement.
+- `stretch` in `front` draws the photo taller when it was taken from a little above: 1 / cos of the tilt.
 - `reading` in `front` says what each row of a screen shows in the photo, by its name in `buildScreen`, and an empty text for a sign that is off: `{"hours": "13", "pm": ""}`. It takes the place of `seconds`.
 - `hands` in `front` lists the directions of other central hands that stand elsewhere in the photo than in the model. `rows` is the share of the photo's height above and below the pinion in which the left edge of the case is read, .12 unless a valve stands there. `grain` leaves out faint lines on a dial with a random texture.
 - `dials` lists every small hand with its own pivot: where its scale starts and ends clockwise from 12, measured on the photo, and where the hand points there. The model's hand is turned to match, so the whole scale is compared.

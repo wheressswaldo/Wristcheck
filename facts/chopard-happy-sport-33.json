@@ -1,0 +1,33 @@
+{
+ "reference": "278608-3001",
+ "size": {
+  "width": 33,
+  "length": 39.2,
+  "height": 10.84
+ },
+ "band": [
+  15.8,
+  14
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.chopard.com/en-us/watch/278608-3001.html"
+ },
+ "front": {
+  "url": "https://objects-prod.cdn.chopard.com/ProductsAssets/Web/278608-3001_01.png",
+  "face": 12.2,
+  "seconds": 223.1,
+  "stretch": 1.0235,
+  "x": 1653.5,
+  "y": 2420.8,
+  "scale": 46.742
+ },
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "toward 6 o'clock",
+   "upTo": 15,
+   "why": "The loose diamonds. They lie 2 mm above the dial, so the photo from 12 degrees above shifts them by .4 mm, and each stone sparkles in its own way."
+  }
+ ]
+}

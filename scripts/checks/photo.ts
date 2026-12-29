@@ -38,6 +38,8 @@ export interface Front {
  tilted?:boolean
  /** Degrees that the photo is turned to the left about its middle first, when the watch in it leans. `x` and `y` count in the turned photo. */
  turn?:number
+ /** How much taller to draw the photo when the camera looked at the watch from a little above: 1 / cos of its tilt. `x` and `y` count in the taller photo. */
+ stretch?:number
 }
 
 export interface Viewer {
@@ -93,13 +95,13 @@ export async function renderFront(viewer:Viewer,seconds:number|undefined,span=60
 }
 
 /** Cut the photo free from its plain background, by filling inward from the edges. */
-export async function readPhoto(url:string,turn=0){
+export async function readPhoto(url:string,turn=0,stretch=1){
  const image=new Image()
  image.src=url
  await image.decode()
  // More pixels than this only cost time.
- const shrink=min(1,2400/max(image.width,image.height)),canvas=document.createElement('canvas')
- const w=canvas.width=round(image.width*shrink),h=canvas.height=round(image.height*shrink),c=canvas.getContext('2d',{willReadFrequently:true})!
+ const shrink=min(1,2400/max(image.width,image.height*stretch)),canvas=document.createElement('canvas')
+ const w=canvas.width=round(image.width*shrink),h=canvas.height=round(image.height*stretch*shrink),c=canvas.getContext('2d',{willReadFrequently:true})!
  c.imageSmoothingQuality='high'
  c.translate(w/2,h/2);c.rotate(-turn*Math.PI/180)
  c.drawImage(image,-w/2,-h/2,w,h)
