@@ -94,7 +94,9 @@ function patch(c:CanvasRenderingContext2D){
  const letters:[string,number,number][]=[['5',-55.5,1],['0',-44,1],['T',-35.6,.62],['H',-29.6,.62],...[...'ANNIVERSARY'].map((l,i):[string,number,number]=>[l,[-20.6,-11.6,-2.4,4,10.8,19.4,28,36.4,44.8,53.4,61.6][i],1])]
  for(const [letter,angle,k] of letters){
   c.save();c.rotate(angle*pi/180)
-  inscription(c,letter,-3.93-(1-k)*.26,(letter==='0'||letter==='5'?.56:.47)*k,.58*k,16)
+  // Alone, `inscription` would widen an I to the whole space of a letter.
+  if(letter==='I')c.fillRect(-.047,-4.27,.094,.68)
+  else inscription(c,letter,-3.93-(1-k)*.26,(letter==='0'||letter==='5'?.56:.47)*k,.58*k,16)
   c.restore()
  }
  astronaut(c)
