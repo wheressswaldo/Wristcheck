@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {buildBracelet} from '../bracelet.ts'
 import {engraving,fold} from '../clasp.ts'
-import type {ClaspStyle} from '../clasp.ts'
+import type {ClaspStyle,Piece} from '../clasp.ts'
 import {SAYS,buildScreen,isPm,lcdPanel} from '../digital.ts'
 import {facing,grid,groupAt,polar,put,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
@@ -226,21 +226,23 @@ function buildBack(root:T.Group){
 
 // Adjustable clasp with a stamped cover that hooks over a sliding plate.
 const stamp=once(()=>engraving(12,3,c=>squareType(c,[['C',-5.58,-3.2],['A',-3.1,-.62],['S',-.5,1.65],['I',2.03,2.47],['O',2.82,5.24]],[1,-1],[.46,.39])))
-const clasp:ClaspStyle={half:8.3,build(space){
+/** Also on the Databank, which marks its cover along the band. */
+export const claspWith=(mark:(cover:Piece,h:number)=>void,knuckle=5.12):ClaspStyle=>({half:8.3,build(space){
  const w=space.width/2+.37,{top,low}=space
  const plate=space.piece('clasp-link',6,6.7,low)
  plate.tile({x:[-w,w],s:[-7,8.4],top:top-.1,low:low+.1,face:satin,edge:chrome,bevel:.24})
  plate.done()
  const cover=space.piece('clasp-cover',12,-7,top,-1.55)
  cover.tile({x:[-w+.33,w-.33],s:[-6.8,8.24],top:top+.54,low:top-.17,face:satin,edge:chrome,bevel:.17})
- cover.decal(stamp(),12,3,5.02,top+.54)
- for(const s of [-1,1])cover.tile({x:[s*5.12-.83,s*5.12+.83],s:[-8.45,-6.6],top:top+.37,low:low+.28,face:chrome,bevel:.28})
+ mark(cover,top+.54)
+ for(const s of [-1,1])cover.tile({x:[s*knuckle-.83,s*knuckle+.83],s:[-8.45,-6.6],top:top+.37,low:low+.28,face:chrome,bevel:.28})
  cover.done()
  const joint=space.piece('clasp-link',12,-8,top)
  joint.tile({x:[-8,8],s:[-8.55,-7.04],top:top+.02,low:low+.3,face:satin,bevel:.19})
  joint.done()
  fold(space,[3.3,1.05],[-7.6,.82],[7.6,.36])
-}}
+}})
+const clasp=claspWith((cover,h)=>cover.decal(stamp(),12,3,5.02,h))
 function bracelet(band:T.Object3D,a:number,b:number){
  const thick=2.04,width=21.4
  const path=new BandPath(wristCurve(a,b,END+.53,2.68,thick/2+.31))

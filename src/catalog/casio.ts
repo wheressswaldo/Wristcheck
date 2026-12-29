@@ -234,5 +234,23 @@ export const casio: WatchEntry[] = [
   case: [51.2, 55, 16.9],
   pinionHeight: 13.35,
   beatRate: 3600
+ },
+ {
+  id: 'casio-dbc-611',
+  model: 'casio/databank',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'Databank DBC-611',
+  label: 'Databank DBC-611 “Telememo” · 33 mm',
+  title: 'Casio Databank “Telememo”',
+  caption: 'Databank',
+  price: 80,
+  reference: 'DBC-611-1 · DBC611-1',
+  size: '33.1 mm',
+  material: 'Resin and steel',
+  metal: 'silver resin and steel',
+  case: [33.1, 46.5, 8.7],
+  pinionHeight: 8.35,
+  beatRate: 3600
  }
 ]
