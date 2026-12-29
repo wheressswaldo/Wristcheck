@@ -11,7 +11,7 @@ Interactive 3D wrist shots of real watches: more than 130 of them from 40 brands
 - **Find a watch.** Search, filter by brand and case size, and switch between sizes of the same model. Each shows its US retail price.
 - **Match your wrist.** Set its size in inches or centimeters and see how much room the watch leaves.
 - **Make the arm yours.** Choose a man's or woman's arm, six skin tones, arm hair or nail color, and a sleeve in several colors.
-- **Change the setting.** 46 scenes with their own lighting, including a yacht deck, a Paris café and a night scene that shows the lume.
+- **Change the setting.** 56 scenes with their own lighting, including a yacht deck, a Paris café and a night scene that shows the lume.
 - **Watch it being changed.** The other hand opens the clasp, takes the watch off and puts the next one on, at 1x, 2x or 3x speed. You can turn this off.
 - **Look closely.** Drag to turn the wrist, scroll or pinch to zoom, jump to the front, close-up, side or clasp view, or let it turn slowly. Double-click or double-tap to face front again.
 - **Tell the time.** Watches stand at ten past ten until you switch on Local time. Then they show the time in your time zone, and the date and weekday turn to today.

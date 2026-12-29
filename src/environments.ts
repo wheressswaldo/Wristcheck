@@ -300,6 +300,66 @@ export const presets:ScenePreset[]=[
   sun:-.35,power:1.12,color:0xffc078,fill:.56,softness:8.5,
   hemiSky:0x7c4e24,hemiGround:0x1e120a,hemiPower:.24,metalExposure:.46,lume:.55,
   image:'vinyl-room.jpg',blur:.0028,brightness:.84
+ },
+ {
+  title:'Monaco paddock',pose:2,height:134,width:132,angle:.34,roll:-.11,tilt:.18,
+  sun:.78,power:2.88,color:0xfff7ea,fill:.86,softness:1.8,
+  hemiSky:0xcce6ff,hemiGround:0xa69b8c,hemiPower:.54,metalExposure:1.18,lume:0,
+  image:'monaco-paddock.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Watchmaker bench',pose:0,height:140,width:130,angle:.26,roll:-.13,tilt:.10,
+  sun:-.52,power:2.32,color:0xf4f8ff,fill:1.06,softness:4.8,
+  hemiSky:0xe6effa,hemiGround:0x3f5444,hemiPower:.46,metalExposure:1.04,lume:0,
+  image:'watchmaker.jpg',blur:.0028,brightness:.93
+ },
+ {
+  title:'Highland loch',pose:2,height:138,width:130,angle:.28,roll:-.13,tilt:.12,
+  sun:-.32,power:2.10,color:0xe4edf5,fill:1.10,softness:8.2,
+  hemiSky:0xd4dde6,hemiGround:0x4b463a,hemiPower:.46,metalExposure:.94,lume:0,
+  image:'highlands.jpg',blur:.0030,brightness:.91
+ },
+ {
+  title:'Rooftop bar',pose:0,height:142,width:128,angle:.24,roll:-.11,tilt:.08,
+  sun:-.55,power:.80,color:0xffc690,fill:.42,softness:9.0,
+  hemiSky:0x2e507c,hemiGround:0x201b17,hemiPower:.25,metalExposure:.38,lume:.78,
+  image:'rooftop-bar.jpg',blur:.0028,brightness:.85
+ },
+ {
+  title:'Moroccan riad',pose:2,height:138,width:132,angle:.28,roll:-.13,tilt:.12,
+  sun:.72,power:2.58,color:0xffddb4,fill:1.06,softness:3.2,
+  hemiSky:0xdceeff,hemiGround:0x8c553b,hemiPower:.49,metalExposure:1.06,lume:0,
+  image:'riad.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Mountain onsen',pose:0,height:142,width:128,angle:.26,roll:-.11,tilt:.08,
+  sun:.75,power:.76,color:0xffd2a4,fill:.44,softness:9.2,
+  hemiSky:0x2e6094,hemiGround:0x181f28,hemiPower:.30,metalExposure:.38,lume:.72,
+  image:'onsen.jpg',blur:.0028,brightness:.86
+ },
+ {
+  title:'Overland 4x4',pose:1,height:133,width:125,angle:.08,roll:-.085,tilt:.06,
+  sun:-.72,power:2.75,color:0xffd69e,fill:1.04,softness:3.0,
+  hemiSky:0xffe4be,hemiGround:0x3b2c1e,hemiPower:.46,metalExposure:1.05,lume:0,
+  image:'overland.jpg',blur:.0022,brightness:.93
+ },
+ {
+  title:'Grand casino',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:-.32,power:1.18,color:0xffc882,fill:.58,softness:8.2,
+  hemiSky:0x7c5328,hemiGround:0x16382b,hemiPower:.25,metalExposure:.46,lume:.40,
+  image:'casino.jpg',blur:.0028,brightness:.85
+ },
+ {
+  title:'Observatory',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:.65,power:.38,color:0x94b8ec,fill:.24,softness:10,
+  hemiSky:0x263e64,hemiGround:0x090b0f,hemiPower:.16,metalExposure:.20,lume:1.0,
+  image:'observatory.jpg',blur:.0022,brightness:.84
+ },
+ {
+  title:'Sakura spring',pose:2,height:136,width:132,angle:.28,roll:-.14,tilt:.14,
+  sun:-.40,power:2.52,color:0xfff0e6,fill:1.10,softness:3.4,
+  hemiSky:0xf7eae8,hemiGround:0x7c746c,hemiPower:.50,metalExposure:1.08,lume:0,
+  image:'sakura.jpg',blur:.0030,brightness:.93
  }
 ]
 
