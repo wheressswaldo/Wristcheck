@@ -236,6 +236,8 @@ export interface Clasp {
  lift:number
  /** How firmly they hold it. */
  hold:number
+ /** How far they have brought a band that hung loose from where they met it to where they want it. */
+ gather:number
  /** Deployant: how far the blade of the 12 o'clock half has come free of the plate, after that of the buckle. */
  wing:number
  /** Strap: keepers pushed off the tail (or the tail drawn out of its slot), tail bent away, pin swung out, and the strap drawn through the buckle. */
@@ -880,21 +882,25 @@ export class BandRig {
    seconds:room.seconds,turn:Math.atan2(e[6],e[5]),shift:[e[13],e[14]],fall:[room.fall.y*weight,room.fall.z*weight],
    wall:room.wall,follow:closed,
    holds:this.kind==='deployant'?[
-    {point:this.hinges[last],at:this.swung(last,last-1,clasp.lift,latch?1.9:1.3),firm:clasp.hold},
-    ...latch?[{point:held,at:this.swung(0,1,clasp.wing,1.2),firm:clasp.hold*Math.sign(clasp.wing)*.3}]:[],
-    ...this.aside(clasp),
-    // The other half lies on the wrist until the tail is out of its way, and is back there before the tail comes down on it.
-    ...strands[0].nodes.slice(2).map(point=>({point,at:drape.guide[point],firm:clasp.hold*(1-MathUtils.smoothstep(clasp.lift,.6,.95))*.6}))
-   ]:this.plated?[
+    ...this.met([
+     {point:this.hinges[last],at:this.swung(last,last-1,clasp.lift,latch?1.9:1.3),firm:clasp.hold},
+     // The other half lies on the wrist until the tail is out of its way, and is back there before the tail comes down on it.
+     ...strands[0].nodes.slice(2).map(point=>({point,at:drape.guide[point] as Point,firm:clasp.hold*(clasp.gather<1?1:1-MathUtils.smoothstep(clasp.lift,.6,.95))*.6}))
+    ],clasp),
+    ...latch&&clasp.gather>=1?[{point:held,at:this.swung(0,1,clasp.wing,1.2),firm:clasp.hold*Math.sign(clasp.wing)*.3}]:[],
+    ...this.aside(clasp)
+   ]:this.plated?this.met([
     // Thumb and index finger keep the centre plate where it is by its buttons, and springs push both wings up from it.
     ...[1,2].map(i=>({point:this.hinges[i],at:[this.pins[i].y,this.pins[i].z] as Point,firm:clasp.hold})),
     {point:held,at:this.swung(0,1,this.wing(clasp.lift,0),WING),firm:clasp.hold*.6},
     {point:this.hinges[3],at:this.swung(3,2,this.wing(clasp.lift,1),WING),firm:clasp.hold*.6}
-   ]:this.hinges.length?[
+   ],clasp):this.hinges.length?this.met([
     {point:held,at:this.raised(clasp.lift),firm:clasp.hold},
     // Springs push the other wing of a butterfly clasp open as well.
-    ...(this.kind==='butterfly'?[{point:this.hinges[3],at:this.sprung(clasp.lift),firm:clasp.hold*.5}]:[])
-   ]:this.braced.map(hold=>({...hold,firm:hold.firm*clasp.brace}))
+    ...(this.kind==='butterfly'?[{point:this.hinges[3],at:this.sprung(clasp.lift),firm:clasp.hold*.5}]:[]),
+    // The lower blade stays on the wrist while the end of the bracelet comes around, or it would be pushed over to its other side.
+    ...(this.kind==='fold'?[{point:this.hinges[1],at:[this.pins[1].y,this.pins[1].z] as Point,firm:clasp.hold*(1-clasp.gather)*LAID}]:[])
+   ],clasp):this.braced.map(hold=>({...hold,firm:hold.firm*clasp.brace}))
   })
   strands.forEach(({half,pieces},i)=>{
    let last=half.back?half.rest[0]:0
@@ -921,6 +927,24 @@ export class BandRig {
   this.follow(clasp)
   this.unfold(clasp)
   this.fill()
+ }
+ /** How the hinges hung when the fingers met them, from how they want them: distances and angles around the watch, or for a centre plate its middle and the angles of plate and wings. */
+ private hung:number[]|null=null
+ /** Fingers take a hanging band where it is and bring it along. Even the lightest pull straight to its place would snatch it up. */
+ private met(holds:Hold[],{hold,gather}:Clasp):Hold[]{
+  if(!hold||gather>=1){
+   this.hung=null
+   return holds
+  }
+  const {drape:{y,z}}=this,now=holds.map(({point}):Point=>[y[point],z[point]]),goal=holds.map(({at})=>at)
+  // An end goes around the wrist and blades swing around their hinges. Straight across, they would fold the wrong way and snap back.
+  const [read,write]=this.plated?[swings,swung]:[rounds,placed],turns=(i:number)=>this.plated?i===2:i%2===1
+  // Until they have a grip it still swings, and they go along with it.
+  const want=read(goal)
+  if(!this.hung||hold<GRIPPED)this.hung=read(now).map((v,i)=>(turns(i)?wrap(v-want[i]):v-want[i])/(1-gather))
+  const off=this.hung
+  const at=write(want.map((v,i)=>v+off[i]*(1-gather)),goal)
+  return holds.map((h,i)=>({...h,at:at[i]}))
  }
  private coverTurn=0
  /** How far each link of both halves is turned from the closed band. */
@@ -1052,12 +1076,35 @@ export class BandRig {
 }
 /** How far the wings of a butterfly clasp swing up from the centre plate, in radians. */
 const WING=1.75
+/** How firmly the lower blade is kept on the wrist meanwhile. */
+const LAID=.3
+/** How firm a hold is a grip. */
+const GRIPPED=.4
 /** Blades are as round as the wrist. */
 const bow=(length:number)=>length*length/300
 const ONE=new T.Vector3(1,1,1)
 /** The tail of a deployant strap out of its keepers. */
 const OUT={tail:1,peel:1,draw:0}
 const wrap=(angle:number)=>angle-2*pi*Math.round(angle/(2*pi))
+/** Places as distances and angles around the middle of the watch, and back. */
+const rounds=(at:Point[])=>at.flatMap(([y,z])=>[Math.hypot(y,z),atan2(z,y)])
+const placed=(v:number[],like:Point[])=>like.map((_,i):Point=>[cos(v[2*i+1])*v[2*i],sin(v[2*i+1])*v[2*i]])
+/** The hinges of a butterfly clasp, given as its two on the centre plate, then the ends of both wings: the middle of the plate, its angle, and how far each wing is turned from lying straight on. */
+function swings([p,q,a,b]:Point[]):number[]{
+ const angle=([y,z]:Point,[v,w]:Point)=>atan2(w-z,v-y),plate=angle(p,q)
+ // A wing opens to one side only, so its turn is counted within that side.
+ const side=(turn:number,middle:number)=>middle+wrap(turn-middle)
+ return [(p[0]+q[0])/2,(p[1]+q[1])/2,plate,side(angle(p,a)-plate-pi,WING_SIDE),side(angle(q,b)-plate,-WING_SIDE)]
+}
+/** Back to places, as far apart as in `like`. */
+function swung([y,z,plate,first,second]:number[],like:Point[]):Point[]{
+ const far=(i:number,k:number)=>Math.hypot(like[i][0]-like[k][0],like[i][1]-like[k][1]),half=far(0,1)/2
+ const p:Point=[y-cos(plate)*half,z-sin(plate)*half],q:Point=[y+cos(plate)*half,z+sin(plate)*half]
+ const out=([v,w]:Point,angle:number,length:number):Point=>[v+cos(angle)*length,w+sin(angle)*length]
+ return [p,q,out(p,plate+pi+first,far(0,2)),out(q,plate+second,far(1,3))]
+}
+/** The middle of the range in which the 12 o'clock wing turns against the plate. The other one mirrors it. */
+const WING_SIDE=-pi/2
 
 /** The frame of a buckle reaches this many mm to both sides of its middle. The strap stays flat in it. */
 const BAR=8

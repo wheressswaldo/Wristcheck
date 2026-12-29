@@ -22,8 +22,10 @@ export const BESIDE=5.5
 export const TIGHT=8,CUT=.6
 /** How far the tail of a leather strap may bend away from the wrist between buckle and tip, in radians. A loose end that rests on the wrist reaches .8, and one that stands out stiffly 1. */
 export const KICK=.85
+/** The most that the speed of the end of a hanging band may change within a twentieth of a second when the fingers bring it to its place, in mm/s. Anything more looks like a jerk. */
+export const SNATCH=380
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0,kick=0}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0,kick=0,snatch=0}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(sunk<=0))return `The safety catch opens ${sunk.toFixed(0)} mm into the wrist instead of away from it`
@@ -43,10 +45,11 @@ export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,thro
  if(!(up>=UP))return `The hand that changes the watch twists upside down while working the clasp (${up.toFixed(2)})`
  if(!(inside<=DEEP))return `The band goes ${inside.toFixed(0)} mm through the wrist while it is opened or closed`
  if(!(high<=HIGH))return `The open strap stands ${high.toFixed(0)} mm above the watch instead of hanging`
+ if(!(snatch<=SNATCH))return `The band jerks when the fingers take it: its end changes speed by ${snatch.toFixed(0)} mm/s in an instant, and ${SNATCH} is the most that looks calm`
  if(!(rise<=MOST))return `The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`
 }
 
-/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. `bend` is the tightest radius of a leather strap in mm, and `cut` how far its tail goes into the half under it. `gap` is how far a fingertip is from what it holds in mm, and `apart` is how far in mm a part of a butterfly clasp comes away from the link that it hangs on, `beside` how far a fingertip is from the middle of its button, and `held` the share of the work on the clasp during which both fingers hold something. A `female` hand can wear it. Steps the clock itself and draws nothing. */
+/** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. `bend` is the tightest radius of a leather strap in mm, and `cut` how far its tail goes into the half under it. `snatch` is how suddenly the end of a hanging band changes speed in mm/s when the fingers take it. `gap` is how far a fingertip is from what it holds in mm, and `apart` is how far in mm a part of a butterfly clasp comes away from the link that it hangs on, `beside` how far a fingertip is from the middle of its button, and `held` the share of the work on the clasp during which both fingers hold something. A `female` hand can wear it. Steps the clock itself and draws nothing. */
 export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  const {viewer}=window.wristcheck,frame=1000/fps,real=performance.now
  const load=path=>import(path),[{buildWatch},{radii},{WATCHES},swap,arms]=await Promise.all(['watches/index','fit','catalog','swap','arm/index'].map(f=>load(`/src/${f}.ts`)))
@@ -60,7 +63,7 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,look)
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0,kick:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0,kick:0,snatch:0}
  const grip={frames:0,held:0}
  // From a point in the room to the drawn skin of a fingertip.
  const tips=new Map(),skin=viewer.mount.position.clone(),from=(arm,finger,point)=>{
@@ -118,7 +121,7 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
   const own=p=>button.parent.worldToLocal(p)
   return Math.abs(own(mean.divideScalar(list.length)).y-own(button.getWorldPosition(spare.clone())).y)
  }
- let joints=null
+ let joints=null,ends=[]
  let now=performance.now(),before=null,at=null,over=false,rotation=null,turn=null
  performance.now=()=>now
  void done.then(()=>{over=true})
@@ -231,6 +234,16 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
      if(above>most.high)most.high=above
     }
    }
+   // The end of the 12 o'clock half against the case, from when the fingers have the hanging band.
+   const since=drive.time-drive.wearing.from,end=rig.hinges[0]
+   if(end!==undefined&&drive.direction<0&&since>.4&&since<1.1){
+    ends.push([rig.drape.y[end],rig.drape.z[end]])
+    const n=ends.length-1,k=Math.max(1,Math.round(.05*fps/speed)),pace=i=>[0,1].map(j=>(ends[i][j]-ends[i-1][j])*1000/frame/speed)
+    if(n>k){
+     const [a,b]=[pace(n),pace(n-k)]
+     most.snatch=Math.max(most.snatch,Math.hypot(a[0]-b[0],a[1]-b[1]))
+    }
+   }else ends=[]
    if(before){
     const [own,...rises]=heights.map((y,i)=>(y-before[i])*1000/frame/speed)
     for(const rise of rises)most[way]=Math.max(most[way],Math.min(rise,rise-own))

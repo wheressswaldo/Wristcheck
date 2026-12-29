@@ -31,6 +31,8 @@ const FLANKS:Fit={loose:.3,stay:.7,flat:3},BUTTONS:Fit={loose:.9,stay:.4,flat:8}
 const UNTUCK=.85,REGRIP=.4
 /** Extra seconds to push keepers off the tail, which take longer than a tail that lies free. */
 const SLIP=.3
+/** When the fingers have gathered a hanging band on the way on, in seconds after the clasp starts to open. A strap on a folding clasp has further to go. */
+const GATHER=.36,GATHER_STRAP=.28
 /** Extra seconds to peel off a strap that sticks to itself. */
 const RIP=.65
 /** The wearer looks down at the wrist at an angle. In mm/s². */
@@ -434,7 +436,7 @@ export class Wearing {
   return (this.raised-this.viewer.angle)*(span(t,a,b+.1)-span(t,c+.12,d+.12))-.05*this.give(t)
  }
  private clasp(t:number,arriving:boolean):Clasp{
-  const {from,rig,rip,slip}=this,free=from+slip,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0,clear:0}
+  const {from,rig,rip,slip}=this,free=from+slip,none={press:0,catch:0,lift:0,hold:0,gather:1,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0,clear:0}
   if(rig.kind==='coil')return {...none,closed:1-span(t,1.1,1.5)}
   if(this.strap)return {
    ...none,
@@ -456,6 +458,8 @@ export class Wearing {
    clear:span(t,from+.5,from+.7)*(1-span(t,from+1.15,from+1.4)),
    // Fingers take a loose band gently, and let it go as they leave.
    hold:span(t,from-.02,from+.05)*(1-span(t,from+.82,from+1.2))**3,
+   // On the way on, the band hangs loose until they meet it.
+   gather:arriving?1-span(t,from+(this.threaded?GATHER_STRAP:GATHER),from+1.12):1,
    closed:1-span(t,from,from+(this.threaded?.48:.32))
   }
  }
@@ -530,7 +534,7 @@ export class Wearing {
  /** Move everything on by some time. The wrist has its place already. */
  act(t:number,seconds:number,arriving:boolean,opening=false){
   const {rig,viewer,other,ride,score,strap}=this,{mount}=viewer,{watch}=rig
-  const clasp={...this.clasp(t,arriving),...opening&&{lift:1,hold:1}},carried=span(t,score.slide[0]-.35,score.slide[0])
+  const clasp={...this.clasp(t,arriving),...opening&&{lift:1,hold:1,gather:1}},carried=span(t,score.slide[0]-.35,score.slide[0])
   other.pose(strap?0:span(t,...score.back)*(1-span(t,score.out[0]-.1,score.end)),this.snug,seconds)
   other.arm.shade(1-(strap?span(t,2.5+this.slip,3.6+this.slip):max(.35*span(t,this.from,this.from+.6),span(t,score.slide[0],score.slide[0]+.4))))
   const space=new T.Quaternion().setFromRotationMatrix(mount.matrixWorld).invert(),fall=GRAVITY.clone().applyQuaternion(space)

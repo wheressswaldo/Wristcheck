@@ -88,6 +88,7 @@ Then have someone with fresh eyes look for faults, with the brief in step 5 of t
 The app shows a hand opening the clasp, taking the watch off and putting the next one on. A model is part of that, so its clasp has to work like the real one:
 
 - **Fingertips hold the real parts.** Thumb and index finger stay on the button, catch, link or strap end for the whole movement. Moving near it isn't enough. The app finds these places on your model, so buttons and edges must be where the real ones are.
+- **Nothing jerks.** The fingers take a hanging band where it is and bring it round the wrist to its place. In `rig.ts`, pass new holds on a loose band through `met`, because even a weak pull straight to a place snatches the band there. `jolt` in `tests/swap.mjs` measures it.
 - **Parts stay connected.** Every cover, blade and link stays on its hinge from closed to open. Nothing vanishes, jumps or floats.
 - **A safety catch flips up and away from the wrist.** On the 6 o'clock half its `userData.open` is negative. The wrong sign folds it into the wrist.
 - **Leather bends in wide curves and never passes through itself.** The tail lifts off in one gentle bend, not a fold, its end keeps its curl and droops by its own weight instead of standing out stiffly, and the strap runs under the far bar of the buckle. The app takes care of this if you build the strap with `buildStrap`. [What it needs from your model](docs/WATCH-MODELLING.md#leather-straps).
