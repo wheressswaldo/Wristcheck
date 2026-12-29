@@ -1,0 +1,62 @@
+{
+ "reference": "DW-6900U-1",
+ "size": {
+  "width": 50,
+  "length": 53.2,
+  "height": 18.7
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  25,
+  18.6
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.casio.com/intl/watches/gshock/product.DW-6900U-1/"
+ },
+ "front": {
+  "url": "https://www.casio.com/content/dam/casio/product-info/locales/intl/en/timepiece/product/watch/D/DW/DW6/dw-6900u-1/assets/DW-6900U-1_02.jpg",
+  "tilted": true,
+  "face": [
+   14.2,
+   12.2
+  ],
+  "reading": {
+   "tens": "1",
+   "hours": "0",
+   "minutes": "58",
+   "seconds": "50",
+   "weekday": "SU",
+   "month": " 6",
+   "date": "30",
+   "pm": "P"
+  },
+  "x": 1007.2,
+  "y": 1091.4,
+  "scale": 46.41
+ },
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "8 o'clock",
+   "why": "Studio light on the rounded ridge between the light button's hood and the bezel in Casio's macro photo. The model has the ridge, and the app's softer light shows it darker."
+  },
+  {
+   "check": "print",
+   "near": "4 o'clock",
+   "why": "Studio light on the rounded ridge between the light button's hood and the bezel in Casio's macro photo. The model has the ridge, and the app's softer light shows it darker."
+  },
+  {
+   "check": "lone mark",
+   "near": "8 o'clock",
+   "why": "Studio light on the rounded ridge between the light button's hood and the bezel in Casio's macro photo. The model has the ridge, and the app's softer light shows it darker."
+  },
+  {
+   "check": "lone mark",
+   "near": "4 o'clock",
+   "why": "Studio light on the rounded ridge between the light button's hood and the bezel in Casio's macro photo. The model has the ridge, and the app's softer light shows it darker."
+  }
+ ]
+}

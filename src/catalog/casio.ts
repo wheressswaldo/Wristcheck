@@ -180,5 +180,23 @@ export const casio: WatchEntry[] = [
   case: [44.2, 48.5, 12.1],
   pinionHeight: 10.3,
   beatRate: 3600
+ },
+ {
+  id: 'casio-dw-6900',
+  model: 'casio/dw6900',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'G-Shock DW-6900',
+  label: 'G-Shock DW-6900 “Triple Graph” · Black resin',
+  title: 'Casio G-Shock DW-6900',
+  caption: 'G-Shock 6900',
+  price: 100,
+  reference: 'DW-6900U-1 · DW6900-1V',
+  size: '50 mm',
+  material: 'Resin',
+  metal: 'resin',
+  case: [50, 53.2, 18.7],
+  pinionHeight: 16.25,
+  beatRate: 3600
  }
 ]

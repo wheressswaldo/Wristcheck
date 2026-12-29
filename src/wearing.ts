@@ -274,6 +274,8 @@ export class OtherHand {
 interface Score {turn:[number,number];come:[number,number];over:[number,number];back:[number,number];take:[number,number];slide:[number,number];out:[number,number];end:number}
 
 /** One watch with everything needed to put it on or take it off. */
+/** How soon a case on a strap follows a knock, in 1/s. */
+const GENTLE=45
 export class Wearing {
  readonly rig:BandRig
  readonly length:number
@@ -552,7 +554,8 @@ export class Wearing {
   const cushion=this.frame&&!strap?carried*(1-span(t,score.slide[1]-.35,score.slide[1])):0
   watch.position.lerp(ride.position.clone().multiplyScalar(carried),1-cushion*exp(-seconds*28))
   // A change in tilt also swings the far end of the hand. Ease its rate of turn too.
-  const follow=1-cushion*exp(-seconds*22)
+  // A strap has nothing else to steady it, so its case turns softly on the whole way.
+  const follow=1-(strap&&this.frame?exp(-seconds*GENTLE):cushion*exp(-seconds*22))
   this.tilt.slerp(new T.Quaternion().slerp(ride.quaternion,carried),follow)
   watch.quaternion.slerp(this.tilt,follow)
   watch.updateMatrix()

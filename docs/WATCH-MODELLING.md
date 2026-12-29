@@ -212,6 +212,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 | Hands and a small screen, or a weekday hand | `ga2100.ts` |
 | Smartwatch, or any watch with a glowing screen or a pin-and-tuck strap | `applewatch.ts` |
 | Resin case with a steel bracelet that starts in a notch, flat facets, several windows | `royale.ts` |
+| Resin case with a round bezel, steps and a hollow, or a screen beside round eyes | `casio/dw6900.ts` |
 | Metal G-Shock: pressed steel shell in one piece, links with tongue, notch and dimples, clasp cover with oval buttons | `casio/fullmetal.ts` |
 | Octagonal, cushion or other integrated case | `royaloak.ts`, `nautilus.ts`, `prx.ts`, `tsuyosa.ts` (straight flanks, end links in a notch) |
 
@@ -223,7 +224,7 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 
 **Hands beside a screen.** Look up what the screen shows while the hands tell the time: often the date and the seconds, not the hour. `blocks` in a field draws digits of three by five blocks, and `areas` in a sign draws bars. A weekday hand is `handAt(root,'day',…)`, posed on Sunday, with the turn from day to day in `userData.step`.
 
-**G-Shocks.** [gshock.ts](../src/watches/brands/gshock.ts) has outlines with rounded corners (`outline`, `reach`), and the ribbed strap with buckle and keeper (`gShockStrap`), which takes the length of its ribs.
+**G-Shocks.** [gshock.ts](../src/watches/brands/gshock.ts) has outlines with rounded corners (`outline`, `reach`), and the ribbed strap with buckle and keeper (`gShockStrap`), which takes the length of its ribs. A case with a round bezel, steps and hollows is easiest as one height for each place, meshed along rays from the opening to the outline, with normals taken from the same height (`casio/dw6900.ts`). Use a finer mesh only where hollows cross the rays, and lay raised painted letters on the points of that mesh.
 
 **Resin.** `blackResin` has a grain of 8 mm per tile. Set the UVs of case parts in mm for it, as `mold` in `f91w.ts` does. Turn each flat face of a pad outward from the pad's own middle, or its end faces vanish and skin shines through.
 
