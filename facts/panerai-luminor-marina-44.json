@@ -1,0 +1,33 @@
+{
+ "reference": "PAM03312",
+ "size": {
+  "width": 44,
+  "length": 53.3,
+  "height": 13.7
+ },
+ "band": [
+  24,
+  22
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.exquisitetimepieces.com/products/panerai-luminor-marina-pam00422-210009n44025"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/files/panerai-luminor-marina-44mm-pam03312-265260.png?v=1743607433",
+  "face": 18.4,
+  "x": 749,
+  "y": 801,
+  "scale": 16.7
+ },
+ "dials": [
+  {
+   "at": [
+    -8.1,
+    -0.15
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ]
+}

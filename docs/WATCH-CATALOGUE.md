@@ -533,3 +533,12 @@ The photo does not establish the exact case profile, crown depth, clasp cover an
 ### Daniel Wellington
 
 - **Classic Sheffield 40 mm (`DW00100007`, rose gold, white dial, black leather):** [Daniel Wellington US](https://us.danielwellington.com/products/classic-sheffield-eggshell-white-rose-gold) lists it at $199 with a 6 mm case and links 2000 px pictures in its product `.json` (straight front, dial close-ups, caseback, buckle). The front measures 40 mm wide, about 45.5 mm lug to lug, 20 mm between the lugs; the buckle is 18 mm. Two hands, no seconds. The logo was traced from the angled dial close-up after mapping it flat, then scaled to the front photo. Estimates: single case heights, strap thickness, hole pitch and buckle depth. The serial number on the back is the one in the maker's picture.
+
+## Panerai Luminor Marina 44 (PAM03312)
+
+The 2025 generation of the black-dial steel Marina, which looks almost like PAM01312 before it. `src/watches/models/panerai/luminor.ts`.
+
+- 44 mm, 24 mm lugs, 22 mm pin buckle, 13.7 mm high ([Watchlounge](https://panerai.watchlounge.com/watches/pam03312-luminor-marina/)). Sandwich dial, date, small seconds at 9, 500 m, alligator strap ([Monochrome](https://monochrome-watches.com/introducing-panerai-luminor-marina-steel-pam03312-pam03313-pam03314-pam03323-watches-and-wonders-2025-specs-pics-price/)).
+- US price 9,500 and the front and back pictures: [CH Premier](https://chpremier.com/products/panerai-luminor-marina-44mm-pam03312). Side and three-quarter pictures: Monochrome.
+- Estimates: lug-to-lug 53.3 mm (from the front picture), the heights of bezel, case and crown bridge, the movement behind the sapphire, and the buckle, which follows [another reference's](https://www.exquisitetimepieces.com/products/panerai-luminor-marina-pam00422-210009n44025).
+- The bezel is one broad polished slope that covers the case edge at 12, 3, 6 and 9. A thin rounded bezel with a satin rim round it looks wrong at once.
