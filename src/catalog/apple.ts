@@ -54,5 +54,23 @@ export const apple: WatchEntry[] = [
   case: [41.6, 49, 14.4],
   pinionHeight: 14.1,
   beatRate: null
+ },
+ {
+  id: 'apple-watch-se-3',
+  model: 'apple/se',
+  brand: 'Apple',
+  type: 'Smartwatch',
+  name: 'Apple Watch SE 3',
+  label: 'Apple Watch SE 3 · 44 mm',
+  title: 'Apple Watch SE 3',
+  caption: 'Watch SE 3',
+  price: 279,
+  reference: 'MEHQ4LW/A',
+  size: '44 mm',
+  material: 'Midnight aluminum · rubber strap',
+  metal: 'aluminum',
+  case: [38, 44, 10.7],
+  pinionHeight: 10.45,
+  beatRate: null
  }
 ]

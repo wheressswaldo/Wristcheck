@@ -27,9 +27,11 @@ export interface TuckSpec {
  end:number
  /** Length of the other half beyond the pin. A small wrist takes less of it. */
  tail:number
- holes:{pitch:number;radius:number;/** From the case to the first one. */from:number;/** Beyond the pin. */after:number}
+ holes:{pitch:number;radius:number;/** From the case to the first one. */from:number;/** Beyond the pin. */after:number;/** At most this many towards the case. */before?:number}
  /** Radius of the plate that holds the pin, on the side of the wrist. */
  plate:number
+ /** The head of the pin, where it isn't a steel one that fits its hole. */
+ stud?:{radius:number;material:T.Material}
 }
 
 /** Shade at the bottom of a hole in a light strap. */
@@ -59,7 +61,7 @@ export function buildTuck(root:T.Object3D,spec:TuckSpec){
   }
   put(side,skin(stop,half,s=>spec.thick(s)*sqrt(1-(1-clamp((stop-s)/.9,0,1))**2),(s,h)=>place(s,h+lift(s,twelve)),twelve?{at:across,half:slot.half}:null),material)
   if(!twelve){
-   const before=max(0,floor((length-holes.from)/holes.pitch))
+   const before=Math.min(holes.before??99,max(0,floor((length-holes.from)/holes.pitch)))
    for(let i=-before;i<=holes.after;i++)for(const face of i?[1,-1]:[-1]){
     const s=length+i*holes.pitch,g=new T.CircleGeometry(holes.radius,28),at=g.attributes.position
     if(face<0)g.rotateY(pi)
@@ -81,7 +83,8 @@ export function buildTuck(root:T.Object3D,spec:TuckSpec){
  const pin=space.piece('buckle-pin',12,0,0,0),inside=pin.mount(0,-t/2),outside=pin.mount(0,layer+t/2),r=holes.radius
  inside.rotateY(pi)
  put(inside,polar([[0,.12],[spec.plate-.5,.12],[spec.plate-.12,.06],[spec.plate,-.1],[spec.plate,-.5]],0,0,72),spec.metal)
- put(outside,polar([[0,.12],[r*.6,.08],[r*.9,-.12],[r,-.4],[r*.7,-t-layer+.4]],0,0,40),MAT.steel)
+ const head=spec.stud?.radius??r
+ put(outside,polar([[0,.12],[head*.6,.08],[head*.9,-.12],[head,-.4],[min(head,r)*.7,-t-layer+.4]],0,0,40),spec.stud?.material??MAT.steel)
  pin.done()
 }
 

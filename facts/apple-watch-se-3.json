@@ -1,0 +1,13 @@
+{
+ "reference": "MEHQ4LW/A, Apple Watch SE 3 GPS 44 mm midnight aluminum, midnight Sport Band M/L",
+ "size": {"width": 38, "length": 44, "height": 10.7},
+ "band": [32.6, 21.4],
+ "estimated": ["band start", "band end"],
+ "clasp": {"kind": "tuck", "source": "https://support.apple.com/en-us/guide/watch/apd3cc13d48f/watchos"},
+ "front": {
+  "url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/refurb-44-se-3-nc-alum-midnight-sport-band-midnight_AV1?wid=2000&hei=2000&fmt=png-alpha",
+  "face": [14.3, 17.45],
+  "reading": {"time": "1009"},
+  "x": 1000, "y": 1000, "scale": 22.9
+ }
+}
