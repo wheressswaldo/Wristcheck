@@ -2,7 +2,8 @@ import * as T from 'three'
 import {traced} from '../../case.ts'
 import {engraving} from '../../clasp.ts'
 import {along} from '../../dial-print.ts'
-import {box,coin,facets,grid,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,smooth,tau,wire} from '../../geometry.ts'
+import {gem} from '../../gem.ts'
+import {box,coin,grid,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,smooth,tau,wire} from '../../geometry.ts'
 import type {Pair,Point} from '../../geometry.ts'
 import type {Models,Prepare} from '../../index.ts'
 import {BandPath} from '../../links.ts'
@@ -71,20 +72,6 @@ function nut(parent:T.Object3D,sides:number,flat:number,profile:Pair[],material:
 }
 const between=(points:Pair[],steps:number):Pair[]=>points.flatMap((p,i)=>i?Array.from({length:steps},(_,k):Pair=>[lerp(points[i-1][0],p[0],(k+1)/steps),lerp(points[i-1][1],p[1],(k+1)/steps)]):[p])
 
-/** A brilliant seen from above: table, star, kites and girdle as mirrors that lean different ways. */
-function gem(parent:T.Object3D,r:number,material:T.Material,turn:number){
- const rings=[[.3,.13,.02],[.58,.02,.15],[.8,.13,.01],[1,0,.05]],faces:Point[][]=[]
- const p=(ring:number,i:number):Point=>{
-  const [q,odd,even]=rings[ring],t=turn+(i+(ring%2?.5:0))*tau/16
-  // No two facets lean quite alike, or the stone looks painted.
-  return [r*q*sin(t),r*q*cos(t),r*(.9*(i%2?odd:even)+(ring<3?.045*sin(i%16*7.3+ring*2.1+turn*5):0))]
- }
- for(let i=0;i<16;i++){
-  faces.push([[0,0,r*.06],p(0,i+1),p(0,i)])
-  for(let k=0;k<3;k++)faces.push(k%2?[p(k,i),p(k+1,i+1),p(k+1,i)]:[p(k,i),p(k,i+1),p(k+1,i)],k%2?[p(k,i),p(k,i+1),p(k+1,i+1)]:[p(k,i+1),p(k+1,i+1),p(k+1,i)])
- }
- return facets(parent,faces,material)
-}
 const stones=once(()=>({
  diamond:sharedStd({color:0xffffff,metalness:.8,roughness:.08,envMapIntensity:2.1,emissive:0x505154}),
  sapphire:sharedStd({color:0x1a3fc4,metalness:.7,roughness:.12,envMapIntensity:1.25,emissive:0x030a2c})
