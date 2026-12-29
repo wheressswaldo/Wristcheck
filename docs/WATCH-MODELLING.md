@@ -258,9 +258,10 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 
 #### Leather straps
 
-These rules hold for every strap with a tail, of rubber and resin too. `tests/swap.mjs` fails when a strap bends to a radius under 8 mm (`TIGHT`), or when its tail goes more than 0.6 mm into the half under it (`CUT`).
+These rules hold for every strap with a tail, of rubber and resin too. `tests/swap.mjs` fails when a strap bends to a radius under 8 mm (`TIGHT`), when its tail goes more than 0.6 mm into the half under it (`CUT`), or when the tail bends more than 49° away from the wrist and stands out stiffly (`KICK`).
 
 - **The keepers move, not the tail.** To draw a 40 mm tail out of keepers 13 mm from the buckle, leather would have to stand up in a loop only 6 mm in radius. So the fingers push the keepers past the tip and then take the tail. On many real straps the keeper next to the buckle is stitched on. The animation slides it all the same.
+- **A loose end hangs.** It keeps the curl of the wrist and gravity does the rest, also behind the buckle of a folding clasp. Only fingers lift it, and then its tip droops. On a folding clasp the tail is held aside for a moment, so that the other half can pass under it.
 - `buildStrap` marks every part of a keeper with `userData.keeper`, its place and length in mm. If you draw a keeper or something on it yourself, set the same field, or that part stays behind. A strap without keepers (`loops:[]`) needs nothing.
 - **The buckle turns away from the wrist.** On the 12 o'clock half `userData.open` of `buckle-pin` and `clasp-cover` is positive. With the wrong sign the pin and the frame sink into the strap.
 - The strap stays flat for 8 mm to both sides of the middle of the buckle, where the frame holds it. A much longer frame needs `BAR` in `rig.ts` as a parameter.

@@ -20,8 +20,10 @@ export const APART=1.5
 export const BESIDE=5.5
 /** The tightest bend of a leather strap, as a radius in mm, and how far its tail may cut into the half under it, in mm. */
 export const TIGHT=8,CUT=.6
+/** How far the tail of a leather strap may bend away from the wrist between buckle and tip, in radians. A loose end that rests on the wrist reaches .8, and one that stands out stiffly 1. */
+export const KICK=.85
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0,kick=0}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(sunk<=0))return `The safety catch opens ${sunk.toFixed(0)} mm into the wrist instead of away from it`
@@ -30,6 +32,7 @@ export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,thro
  if(!(beside<=BESIDE))return `A fingertip lies ${beside.toFixed(1)} mm beside the button that it should press`
  if(!(held>=HELD))return `Thumb and index finger hold the clasp only ${Math.round(held*100)}% of the time that they work on it`
  if(!(bend>=TIGHT))return `The strap folds to a radius of ${bend.toFixed(1)} mm, and leather does not bend tighter than ${TIGHT}`
+ if(!(kick<=KICK))return `The tail of the strap bends ${(kick*180/Math.PI).toFixed(0)} degrees away from the wrist and stands out stiffly`
  if(!(cut<=CUT))return `The tail of the strap cuts ${cut.toFixed(1)} mm into the half under it`
  if(!(through<=0))return `Skin breaks through the face by ${through.toFixed(1)} mm during the slide`
  if(!(twist<=TWITCH))return `The case changes its turn rate by ${twist.toFixed(0)}°/s in one frame`
@@ -57,7 +60,7 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,look)
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0,kick:0}
  const grip={frames:0,held:0}
  // From a point in the room to the drawn skin of a fingertip.
  const tips=new Map(),skin=viewer.mount.position.clone(),from=(arm,finger,point)=>{
@@ -178,6 +181,11 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
      if(i<20&&Math.abs(ways[k].rest[8]-ways[k].rest[0])>.6)continue
      const way=([a,b],[c,d])=>Math.atan2(d-b,c-a),raw=way(line[i-1],line[i])-way(line[i-8],line[i-7]),turn=Math.abs(raw-2*Math.PI*Math.round(raw/(2*Math.PI)))
      most.bend=Math.min(most.bend,7/Math.max(.01,turn))
+    }
+    const bar=ways[1].count+2,tip=six.length-1
+    if(tip-bar>8){
+     const way=i=>Math.atan2(six[i][1]-six[i-3][1],six[i][0]-six[i-3][0]),out=way(bar+3)-way(tip)
+     most.kick=Math.max(most.kick,out-2*Math.PI*Math.round(out/(2*Math.PI)))
     }
     for(const [y,z] of six.slice(rig.halves[1].count+2)){
      let near=9,side=0

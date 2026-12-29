@@ -245,6 +245,8 @@ export interface Clasp {
  draw:number
  /** Keeps the buckle half of a strap out of the way of the wrist while the watch comes down on it. */
  brace:number
+ /** How far a finger keeps the tail of a folding clasp out of the way of the other half. */
+ clear:number
  /** 1 while the band is fastened. Below that it falls by its own weight. */
  closed:number
 }
@@ -262,7 +264,7 @@ const PITCH=4
 /** Where the fingers hold the tail, in mm beyond the buckle, and how much of a tucked tail comes out of its slot. */
 const TAIL=30
 /** How firmly an open strap keeps its shape while the watch comes down on the wrist. */
-const HELD=.03
+const HELD=.018
 /** The most that leather bends, in radians per mm: around a finger, but not flat on itself. */
 const BEND=.08
 /** Share of the time for the keepers in which they move. */
@@ -662,14 +664,14 @@ export class BandRig {
   if(this.kind==='butterfly'&&half.links<hinge-2.5)pieces[pieces.length-1].at=[end,half.length]
   if(this.kind==='deployant'&&i){
    // The strap lies flat in the buckle and turns with it. Behind that its tail hangs from the buckle's bar.
-   const out=half.trace(tailShape(half,OUT)),bar=stations[stations.length-1],free=half.total*half.step-bar,steps=Math.round(free/8)
+   const out=half.trace(tailShape(half,OUT,true)),bar=stations[stations.length-1],free=half.total*half.step-bar,steps=Math.round(free/8)
    pieces[pieces.length-1].at=[end,bar]
    let prior=nodes[nodes.length-2],last=nodes[nodes.length-1],turn=drape.angle(prior,last)
    for(let k=1,before=out[half.bone(bar)];k<=steps;k++){
     const station=bar+free*k/steps,{y,z}=restPoints[half.bone(station)],node=drape.add(side*y,z,1.4),rest=drape.angle(last,node),at=out[half.bone(station)]
     const open=atan2(at.z-before.z,side*(at.y-before.y))
     drape.rod(last,node)
-    drape.joint(prior,last,node,-BEND*8,BEND*8,wrap(open-turn),.2)
+    drape.joint(prior,last,node,-BEND*8,BEND*8,wrap(open-turn),.04)
     pieces.push({a:last,b:node,rest,at:[bar+free*(k-.5)/steps]})
     tail.push({node,station})
     prior=last;last=node;turn=open;before=at
@@ -853,7 +855,7 @@ export class BandRig {
    this.fill()
    return
   }
-  const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.back?peeled(h,clasp):h.side<0&&this.leather&&this.kind!=='velcro'?tailShape(h,clasp,this.tuck):h.rest)
+  const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.back?peeled(h,clasp):h.side<0&&this.leather&&this.kind!=='velcro'?tailShape(h,clasp,this.kind==='deployant',this.tuck):h.rest)
   strands.forEach(({half,nodes,stations,tail},i)=>{
    if(shapes[i]===half.rest&&!tail.length)return
    const path=half.trace(shapes[i])
@@ -872,7 +874,7 @@ export class BandRig {
   this.slid=clasp.tail
   const e=room.moved.elements,held=this.hinges[0]??0,last=this.pins.length-1
   // Leather is light for how stiff it is.
-  const weight=this.opens?.3:this.leather?.7:1,{latch}=this
+  const weight=this.opens?.6:this.leather?.7:1,{latch}=this
   if(latch)for(const end of ['low','high'] as const)latch.joint[end]=lerp(latch.shut+(end==='low'?-.02:.02),latch[end],clasp.wing)
   drape.move({
    seconds:room.seconds,turn:Math.atan2(e[6],e[5]),shift:[e[13],e[14]],fall:[room.fall.y*weight,room.fall.z*weight],
@@ -880,6 +882,7 @@ export class BandRig {
    holds:this.kind==='deployant'?[
     {point:this.hinges[last],at:this.swung(last,last-1,clasp.lift,latch?1.9:1.3),firm:clasp.hold},
     ...latch?[{point:held,at:this.swung(0,1,clasp.wing,1.2),firm:clasp.hold*Math.sign(clasp.wing)*.3}]:[],
+    ...this.aside(clasp),
     // The other half lies on the wrist until the tail is out of its way, and is back there before the tail comes down on it.
     ...strands[0].nodes.slice(2).map(point=>({point,at:drape.guide[point],firm:clasp.hold*(1-MathUtils.smoothstep(clasp.lift,.6,.95))*.6}))
    ]:this.plated?[
@@ -940,6 +943,13 @@ export class BandRig {
   if(!pin)return [0,0]
   const wide=this.kind==='fold'?1:.8
   return [pin.y+16*wide*lift*lift,pin.z-26*wide*lift]
+ }
+ /** A finger keeps the tail out of the way while the other half goes under it, most firmly on a short strap. */
+ private aside({clear,hold}:Clasp):Hold[]{
+  const {half,tail}=this.strands[1],bar=this.hinges[this.hinges.length-1],{y,z}=this.drape,firm=lerp(.8,.25,MathUtils.smoothstep(half.length,57,77))
+  if(!clear||!tail.length)return []
+  const {node,station}=tail[tail.length-1],far=station-half.length
+  return [{point:node,at:[y[bar]+far*.75,z[bar]-far*.6],firm:Math.max(hold,.25)*clear*firm}]
  }
  /** Where a hinge goes when its blade swings away from the wrist around another, up to `most` radians. */
  private swung(end:number,around:number,part:number,most:number):Point{
@@ -1052,7 +1062,7 @@ const wrap=(angle:number)=>angle-2*pi*Math.round(angle/(2*pi))
 /** The frame of a buckle reaches this many mm to both sides of its middle. The strap stays flat in it. */
 const BAR=8
 /** The 6 o'clock half of a strap while its tail comes free and out of the buckle. */
-function tailShape(half:Half,{tail,peel,draw}:Pick<Clasp,'tail'|'peel'|'draw'>,tuck?:Tuck):Shape{
+function tailShape(half:Half,{tail,peel,draw}:Pick<Clasp,'tail'|'peel'|'draw'>,loose=false,tuck?:Tuck):Shape{
  const {length,step,total,rest}=half
  if(tuck){
   if(!tail&&!peel&&!draw)return rest
@@ -1062,12 +1072,11 @@ function tailShape(half:Half,{tail,peel,draw}:Pick<Clasp,'tail'|'peel'|'draw'>,t
   return arch(half,out,0,length,draw*5,.35)
  }
  if(!peel&&!draw)return rest
- const from=length+BAR,root=rest[Math.round(from/step)]
+ const from=length+BAR,curl=Math.abs(rest[rest.length-1]-rest[Math.round(from/step)]),lift=loose?.32:Math.min(.85,curl+.45)
  const out=rest.map((angle,i)=>{
   if(i*step<=from)return angle
-  // Fingers pull it straight and away from the wrist, in one wide bend. On a buckle that stays closed it springs up as far, clear of the other half that swings past it.
-  const away=root+1.05*MathUtils.smoothstep(i*step,from,from+22)
-  return lerp(angle,away,peel)
+  // Fingers lift it off in an arch, and its end droops. On a buckle that stays closed nobody holds it, so it only comes a little loose.
+  return angle+lift*peel*MathUtils.smoothstep(i*step,from,from+16)
  })
  // At last the strap is pushed back under the far bar, and bulges until its tip is out.
  return arch(half,out,0,length-BAR-2,draw*(total*step-length+LEFT),.35)

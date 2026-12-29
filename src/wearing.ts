@@ -432,7 +432,7 @@ export class Wearing {
   return (this.raised-this.viewer.angle)*(span(t,a,b+.1)-span(t,c+.12,d+.12))-.05*this.give(t)
  }
  private clasp(t:number,arriving:boolean):Clasp{
-  const {from,rig,rip,slip}=this,free=from+slip,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0}
+  const {from,rig,rip,slip}=this,free=from+slip,none={press:0,catch:0,lift:0,hold:0,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0,clear:0}
   if(rig.kind==='coil')return {...none,closed:1-span(t,1.1,1.5)}
   if(this.strap)return {
    ...none,
@@ -451,6 +451,7 @@ export class Wearing {
    press:(this.threaded?span(t,from-.2,from-.05):span(t,1.05,1.2))*(1-span(t,from+.1,from+.3)),
    catch:rig.latched?span(t,1.08,1.08+CATCH*.75):0,
    lift:span(t,from,from+.8),
+   clear:span(t,from+.5,from+.7)*(1-span(t,from+1.15,from+1.4)),
    // Fingers take a loose band gently, and let it go as they leave.
    hold:span(t,from-.02,from+.05)*(1-span(t,from+.82,from+1.2))**3,
    closed:1-span(t,from,from+(this.threaded?.48:.32))
