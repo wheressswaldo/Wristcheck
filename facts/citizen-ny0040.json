@@ -1,0 +1,27 @@
+{
+ "reference": "NY0040-09E / NY0040-09EE, black polyurethane strap, Miyota 8204",
+ "size": {
+  "width": 42,
+  "length": 47.4,
+  "height": 12
+ },
+ "band": [
+  20,
+  18
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://citizenwatch.eu/en/p/ny0040-09ee/"
+ },
+ "front": {
+  "url": "https://cdn.webshopapp.com/shops/302901/files/497028608/citizen-citizen-ny0040-09ee-promaster-marine-autom.jpg",
+  "face": 18.3,
+  "seconds": 213.5,
+  "x": 429.0,
+  "y": 564.0,
+  "scale": 18.28
+ }
+}

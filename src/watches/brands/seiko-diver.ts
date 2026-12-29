@@ -66,9 +66,11 @@ export interface CaseSkin {
  steep:(x:number,y:number)=>boolean
  /** Width of a polished facet on the inner edge of each lug. */
  facet?:number
+ /** Which side holds the crown (`1` = 3h/4h, `-1` = 8h/9h). */
+ crownSide?:1|-1
 }
 /** One skin around each side of the case. Brushed on top, polished on the flank, open under the bezel. */
-export function caseSkin(root:T.Object3D,side:1|-1,edge:Pair[],{inner:INNER,length:L,clip:CLIP,flank,deck,foot,steep,facet=0}:CaseSkin){
+export function caseSkin(root:T.Object3D,side:1|-1,edge:Pair[],{inner:INNER,length:L,clip:CLIP,flank,deck,foot,steep,facet=0,crownSide=1}:CaseSkin){
  const n=edge.length-1
  const rows=edge.map(([x,y])=>{
   // Each slice starts under the bezel, or at the inner wall of the lug.
@@ -85,7 +87,7 @@ export function caseSkin(root:T.Object3D,side:1|-1,edge:Pair[],{inner:INNER,leng
   for(let k=max(0,i-4);k<min(n,i+4);k++){const [a,b]=edge[k],[c,d]=edge[k+1],l=hypot(c-a,d-b)||1;x+=(b-d)/l;y+=(c-a)/l}
   const l=hypot(x,y)||1;return [x/l,y/l] as Pair
  })
- const near=edge.map(([x,y])=>side>0&&steep(x,y)?.12:1.5*smoothstep(L-abs(y),.2,3.5)+.35)
+ const near=edge.map(([x,y])=>side===crownSide&&steep(x,y)?.12:1.5*smoothstep(L-abs(y),.2,3.5)+.35)
  const tuck=near.map((_,i)=>{let sum=0,count=0;for(let k=max(0,i-4);k<=min(n,i+4);k++){sum+=near[k];count++}return sum/count})
  const turned=(row:Row,t:number):Pair=>{const i=rows.indexOf(row),[a,b]=outward[i],d=tuck[i]*t;return [max(INNER,row.x-a*d),row.y-b*d]}
  const between=({x,y,inside:[a,b]}:Row,t:number):Pair=>[lerp(a,x,t),lerp(b,y,t)]

@@ -54,5 +54,23 @@ export const citizen: WatchEntry[] = [
   case: [44, 48, 12],
   pinionHeight: 10.37,
   beatRate: 3600
+ },
+ {
+  id: 'citizen-ny0040',
+  model: 'citizen/fugu',
+  brand: 'Citizen',
+  type: 'Diver',
+  name: 'Promaster Dive Automatic',
+  label: 'Black · 42 mm',
+  title: 'Citizen Promaster Dive Automatic',
+  caption: 'Promaster Fugu',
+  price: 275,
+  reference: 'NY0040-09E',
+  size: '42 mm',
+  material: 'Steel · polyurethane strap',
+  metal: 'steel',
+  case: [42, 47.4, 12],
+  pinionHeight: 10.6,
+  beatRate: 21600
  }
 ]
