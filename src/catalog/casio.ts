@@ -216,5 +216,23 @@ export const casio: WatchEntry[] = [
   case: [34.9, 38.8, 7.8],
   pinionHeight: 6.73,
   beatRate: 3600
+ },
+ {
+  id: 'casio-ga-110',
+  model: 'casio/ga110',
+  brand: 'Casio',
+  type: 'Sport',
+  name: 'G-Shock GA-110',
+  label: 'G-Shock GA-110 · Black',
+  title: 'Casio G-Shock GA-110',
+  caption: 'G-Shock GA-110',
+  price: 145,
+  reference: 'GA-110-1B · GA110-1B',
+  size: '51.2 mm',
+  material: 'Resin',
+  metal: 'resin',
+  case: [51.2, 55, 16.9],
+  pinionHeight: 13.35,
+  beatRate: 3600
  }
 ]

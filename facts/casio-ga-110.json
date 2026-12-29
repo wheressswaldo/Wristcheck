@@ -1,0 +1,46 @@
+{
+ "reference": "GA-110-1B",
+ "size": {
+  "width": 51.2,
+  "length": 55,
+  "height": 16.9
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  29.2,
+  22
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.casio.com/us/watches/gshock/product.GA-110-1B/"
+ },
+ "front": {
+  "url": "https://cdnstatic.creationwatches.com/products/product-images/l/GA-110-1B_LRG.jpg",
+  "face": 16.3,
+  "tilted": true,
+  "turn": 1,
+  "grain": 14,
+  "reading": {
+   "weekday": "MON",
+   "date": " 424",
+   "seconds": "40",
+   "bar": ""
+  },
+  "x": 497.2,
+  "y": 483.6,
+  "scale": 13.625
+ },
+ "dials": [
+  {
+   "at": [
+    -7.22,
+    -0.1
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 124
+  }
+ ]
+}
