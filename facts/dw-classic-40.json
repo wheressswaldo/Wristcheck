@@ -27,5 +27,12 @@
    54.4,
    304.1
   ]
- }
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 3,
+   "why": "A sliver at the corners where the straight strap end meets the round case on a 13 cm wrist. The real watch has the same opening between its straight strap and the case."
+  }
+ ]
 }
