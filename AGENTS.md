@@ -6,7 +6,7 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 
 | What | Where |
 | --- | --- |
-| Fast 1-page API cheatsheet & token-efficient commands | [docs/WATCH-CHEATSHEET.md](docs/WATCH-CHEATSHEET.md) |
+| What to read, the commands and how to keep a watch cheap | [docs/WATCH-CHEATSHEET.md](docs/WATCH-CHEATSHEET.md) |
 | Full process, geometry rules, shared builders, materials and commands | [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md), called "the guide" below |
 | Sizes, prices, photo sources and quirks of each watch | [docs/WATCH-CATALOGUE.md](docs/WATCH-CATALOGUE.md) |
 | The review sheet | [docs/WATCH-REVIEW.md](docs/WATCH-REVIEW.md) |
@@ -22,7 +22,7 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 ## Before you start
 
 1. Use Node.js 24 and an installed Google Chrome, then run `npm ci`. The checks start their own server and work without a graphics card.
-2. Read [docs/WATCH-CHEATSHEET.md](docs/WATCH-CHEATSHEET.md) and the closest sibling model file first; open [docs/WATCH-MODELLING.md](docs/WATCH-MODELLING.md) or shared builders (`strap.ts`, `geometry.ts`, `materials.ts`) only when you need a detail not in the cheatsheet. Reading everything costs more than the modelling.
+2. Read [docs/WATCH-CHEATSHEET.md](docs/WATCH-CHEATSHEET.md) and the closest sibling model file, and follow its "Keep it cheap" rules. Ask `node scripts/api.mjs` about shared builders in place of opening them, and open a section of the guide only for a detail you lack. Reading everything costs more than the modelling.
 3. Look at `git status`. Other people and agents work here, so keep changes that aren't yours.
 4. Settle the exact reference, and check that the catalogue doesn't have the watch yet.
    - Look up the reference in the modeling plan before you use it. Many were never verified and some are blank. Correct the row when you find the right one.
@@ -81,7 +81,9 @@ Work from the most visible fault to the least:
 4. Clasp, caseback and crown.
 5. Finish: brushed or polished as in the photo, no black or flat grey metal, no creases. Look in the Studio, in Bright daylight and at Night.
 
-Then have someone with fresh eyes look for faults, with the brief in step 5 of the guide's section 1. If you can't start another agent, or the owner doesn't want one, go part by part from the photos yourself and say that no one else reviewed it. Stop when a round finds nothing of high or medium severity.
+**The final check is by a fresh reviewer**, once your own checks pass and before you publish. `node scripts/review-pack.mjs <id> <photos …>` renders the watch and puts the photos, review sheets, pictures of the watch change, facts and model file in one folder with a brief. Name only photos of the exact reference. Start one reviewer that has not seen your work, and give it just this: "Read <path to brief.md> and do what it says." In Claude Code that is one subagent on the strongest model (`model: "opus"`, not a fork) while a cheaper one such as Sonnet builds.
+
+Check each finding against the photo, fix all that are right in one go, and confirm each with your own render. Start a second reviewer only if the first found a fault of high severity. If you can't start another agent, or the owner doesn't want one, go part by part from the photos yourself and say that no one else reviewed it.
 
 ## Look at the watch change
 
@@ -94,7 +96,7 @@ The app shows a hand opening the clasp, taking the watch off and putting the nex
 - **Leather bends in wide curves and never passes through itself.** The tail lifts off in one gentle bend, not a fold, its end keeps its curl and droops by its own weight instead of standing out stiffly, and the strap runs under the far bar of the buckle. The app takes care of this if you build the strap with `buildStrap`. [What it needs from your model](docs/WATCH-MODELLING.md#leather-straps).
 - **Take the order of opening from the maker's guide or from photos and videos of the real clasp.** Never take it from AI-generated video, which gets clasps wrong.
 
-`tests/swap.mjs` measures much of this without drawing anything. Also watch it yourself with `npm run dev`: take the watch off and put it on at phone size and in a window at least 1280 px wide, because some faults show in only one of them. Look at the clasp from close up. A small overview hides a gap of a few millimetres.
+`tests/swap.mjs` measures much of this without drawing anything. Also look at it yourself, with `node scripts/swap-frames.mjs <id>` or in `npm run dev`: take the watch off and put it on at phone size (`window=440x764`) and in a window at least 1280 px wide, because some faults show in only one of them. Look at the clasp from close up. A small overview hides a gap of a few millimetres.
 
 ## What to test
 
@@ -138,6 +140,8 @@ Report with your own renders, the verdict and every finding you accepted, what i
 ## Commit and publish
 
 After finishing and verifying changes, commit, push to main and deploy unless the owner asks you to hold off. Include only changes from the task.
+
+`node scripts/ship.mjs <id>` does steps 2 and 3, and `python scripts/tick.py "<name>" push` does step 4.
 
 1. Put the watch in one commit. Fetch and rebase on `origin/main` before the last full test run, and look for conflicts first. They are common in the brand's catalogue file, `strap.ts`, the tests and the docs.
 2. Fetch once more right before you push to `main`, because several agents publish there. If the push is refused, rebase and push again. Never force-push. Then compare `git rev-parse HEAD` with `git ls-remote origin main`. Don't chain the deploy after a piped push, because the pipe hides a failed push and an old state goes live.

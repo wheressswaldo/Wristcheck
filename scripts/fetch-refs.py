@@ -348,10 +348,11 @@ def main():
             hits.append(res)
 
     print(f'=== Sources matched ({len(hits)}) ===')
-    for h in hits:
+    # Every line here is read by an agent, so list only the best sources. index.json keeps every photo's address.
+    for h in sorted(hits, key=lambda h: not h.get('exact'))[:8]:
         pstr = f"${h['price']}" if h.get('price') else 'n/a'
         ex_tag = '*' if h.get('exact') else ' '
-        print(f"  {ex_tag}[{h['tier']:6s}] {h['tag']:7s} | {pstr:10s} | {len(h['images']):2d} imgs | {h['title']} | {h['page']}")
+        print(f"  {ex_tag}[{h['tier']:6s}] {h['tag']:7s} | {pstr:10s} | {len(h['images']):2d} imgs | {h['title'][:60]} | {h['page']}")
 
     # If any store matched the exact SKU, download ONLY from exact-SKU (and manual --url) sources
     # so wrong-size/wrong-color siblings never pollute refs-sheet.jpg!
@@ -411,7 +412,7 @@ def main():
 
     print(f'\nKept {len(kept)} unique images in {out_dir}')
     for e in kept:
-        print(f"  {e['file']:16s} {e['w']:4d}x{e['h']:<4d}  {e['url']}")
+        print(f"  {e['file']:16s} {e['w']:4d}x{e['h']:<4d}")
     if Image is not None and kept:
         print(f'\nContact sheet: {sheet_path}  (open ONCE at medium resolution to inspect all angles)')
     print(

@@ -67,7 +67,7 @@ node scripts/review-watches.mjs --look <id> front angle clasp -.6:-1.2:20:0:6
 
 A passing test or a clean contact sheet does not establish accuracy. Leave `Status` as **Pending comparison** until the renders have been compared with verified photos.
 
-### Step 5 — Run the checks, then validate in rounds
+### Step 5 — Run the checks, then have it reviewed
 
 ```sh
 node scripts/validate-watch.mjs <id>
@@ -75,17 +75,13 @@ node scripts/validate-watch.mjs <id>
 
 It takes 10 to 30 seconds and says PASS, LOOK or FAIL with reasons. Fix every FAIL. For a LOOK, open `reviews.local/validation/<id>.jpg`, where the doubtful places are framed in the photo and in the model. Fix the model, or put the finding under `accepted` in the facts with the reason. Ask the owner only when the picture does not settle it. Run it again after every round of fixes, and with `--all` after a change to shared code.
 
-Start the rounds below when nothing fails. For a sibling from a finished builder, a PASS and your own look at the picture replace them.
+Start the review below when nothing fails. For a sibling from a finished builder, a PASS and your own look at the picture replace it.
 
-The person or agent that built the model stops seeing its faults. Have someone else look for them, such as a subagent that has not seen the code being written. Plan three rounds: the first finds wrong shapes, the second wrong proportions and finishes, the third leftovers.
+The person or agent that built the model stops seeing its faults, so a fresh reviewer makes the final check. `node scripts/review-pack.mjs <id> <photos …>` gathers what it needs, with its brief, and [AGENTS.md](../AGENTS.md#what-to-refine) says how to start it. Keep the reviewer to that folder: exploring the repository costs more than the review.
 
-1. Freeze a copy of the project, so that the reviewer and the fixes do not collide.
-2. Give the reviewer the frozen copy, the photo index, the commands above and this brief: find flaws, do not edit; compare the same angle at the same scale; measure in mm; check every part against its photo, then look for gaps, slivers, clipping, facets, seams and wrong shadows that need no photo; look from inside and behind with the arm hidden, at 13, 17 and 22 cm, and in more than one scene; confirm each finding in a second view; separate model faults from lighting.
-3. Ask for at most 18 findings, sorted by how visible they are, each with severity, photo, model, difference in mm, likely cause in the code and a fix with numbers. Ask also for what is correct, so that it is not changed by accident, and for general lessons.
-4. Fix from the top. Check each finding against the photo yourself first, because a reviewer can misread a reflection as a shape. Render the same views again.
-5. Put lessons that apply to other watches in this guide and facts about this watch in the catalogue. Then freeze again and start the next round with a new reviewer.
-
-Stop when a round finds nothing of high or medium severity that belongs to the model.
+1. Fix from the top. Check each finding against the photo yourself first, because a reviewer can misread a reflection as a shape. Render the same views again.
+2. Start a second reviewer only if the first found a fault of high severity.
+3. Put lessons that apply to other watches in this guide and facts about this watch in the catalogue.
 
 ### Step 6 — Refresh thumbnails, check shared code, and run gates
 - Run `node scripts/review-watches.mjs --thumbnails` to generate `public/watches/<id>.webp` and commit the affected WebP file(s).
@@ -382,7 +378,7 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 
 ### The modeling plan
 
-`docs/Wristcheck modeling plan.xlsx`, sheet "Watches", lists what to model, in order of rank. To tick a watch, find its row by name and reference, because row numbers shift. Edit the XML inside the file: set the value of the row's cell in column A to `1`, and raise the count that is stored in `A1`. Libraries such as openpyxl can drop the checkboxes when they save. Change nothing else, apart from a wrong reference, and open the file afterwards to see that it still loads.
+`docs/Wristcheck modeling plan.xlsx`, sheet "Watches", lists what to model, in order of rank. Tick a watch with `python scripts/tick.py "<name in the Watch column>" [ref=…] [push]`. It finds the row by name, because row numbers shift, and edits the XML inside the file, since libraries such as openpyxl can drop the checkboxes when they save.
 
 ### What validate-watch checks
 

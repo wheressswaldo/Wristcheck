@@ -1,37 +1,49 @@
-# Watch Modelling Quick-Reference Cheatsheet
+# Watch Modelling Quick Reference
 
-Fast API & workflow lookup so agents don't need to read full shared source files (`geometry.ts`, `strap.ts`, `materials.ts`) on every watch. Full rules remain in [WATCH-MODELLING.md](WATCH-MODELLING.md).
+With [AGENTS.md](../AGENTS.md), this is all you need to read before a watch. Full rules are in [WATCH-MODELLING.md](WATCH-MODELLING.md), for the one section you need.
 
-## 1. Fast Token-Efficient Pipeline (Zero Quality Compromise)
+## 0. Keep it cheap
+
+A watch costs tokens twice: when something enters your context, and again on every later step. Most of the cost has been source files, pictures and notes that nobody needed. None of this loosens a check.
+
+**Read only:** this page, AGENTS.md, the closest sibling model and its facts file, and your brand's part of the [catalogue](WATCH-CATALOGUE.md) (`grep -n` for its heading, then `sed -n` those lines). If your harness keeps project notes, read the one about your brand and no other.
+
+- **Shared builders:** `node scripts/api.mjs` lists every signature and option. `node scripts/api.mjs oysterlock flutedCrown` prints the source of just those. Don't `cat` files in `src/watches/*.ts`, `scripts/` or `tests/`.
+- **Don't write your own tools** for ticking the plan (`tick.py`), publishing (`ship.mjs`), pictures of the watch change (`swap-frames.mjs`), crops with a grid (`crop.py`) or the reviewer's files (`review-pack.mjs`).
+- **Pictures:** put crops on one sheet with `crop.py` in place of opening photos one by one, and never open a photo larger than 1500 px as it is. Look at both review sheets after the first build and leave the rest to the reviewer. In between, render only what you changed, with `--look <id> <view> px=600` or `--pair`.
+- **Command output:** end long commands with `| tail -20`, cut long lines with `cut -c1-200`, and never print a whole lock file, mesh or traced path.
+- **Fewer steps:** fix all the findings of a round in one edit, and run the checks once after it.
+
+## 1. Pipeline
 
 ```sh
-# 1. Fetch refs + MSRP + single labeled contact sheet (reviews.local/<id>-refs/refs-sheet.jpg)
+# 1. Photos and US prices, on one contact sheet (reviews.local/<id>-refs/refs-sheet.jpg)
 python scripts/fetch-refs.py <id> "<Brand Model Ref>"
-#    Fallback for missing angles (profile, clasp open/closed, caseback, lume) or luxury/vintage SKUs:
-#    find pages via search_web, then run:
-python scripts/fetch-refs.py <id> --url <page_or_image_url ...>
-#    Or save images manually into reviews.local/<id>-refs/ and rebuild sheet:
-python scripts/fetch-refs.py <id> --sheet-only
+python scripts/fetch-refs.py <id> --url <page_or_image_url ...>   # missing angles
+python scripts/fetch-refs.py <id> --sheet-only                    # after saving files by hand
 
-# 2. Measure front photo in one pass (case/dial circles, bezel rings, lug edge(y), crown, ticks, hands, RGB + measure-sheet.jpg)
+# 2. Measure the front photo, and look closer
 python scripts/measure-watch.py <front_photo> --width <mm> --expected-lug <mm>
+python scripts/crop.py <front_photo> x=<px> y=<px> scale=<px/mm> dial=-17:17:-17:17 lug=-14:14:14:24
+python scripts/crop.py <photo> <photo> <photo>@left,top,right,bottom
 
-# 3. Trace sharp print (pure numpy+PIL; auto-detects dark/light dial; --3d for 3D lume/applied numerals; preview= checks output)
+# 3. Trace sharp print (--3d for lume and applied numerals)
 python scripts/trace-print.py <front_photo> x=<px> y=<px> scale=<px/mm> preview=reviews.local/trace.jpg NAME=l:r:b:t ...
-python scripts/trace-print.py <front_photo> x=<px> y=<px> scale=<px/mm> --3d HOURS=-14:14:-14:14
 
-# 4. Validate + render full review pack in 2 sharp composite sheets (1 browser launch!)
+# 4. Check and look
 node scripts/validate-watch.mjs <id>
-node scripts/review-watches.mjs --sheet <id>
-#    Outputs: reviews.local/sheet-<id>-dial.png  (photo pair + Daylight front/angle + Night lume)
-#             reviews.local/sheet-<id>-views.png (front/angle/profile/left/clasp/links/caseback/13&22 cm fit)
+node scripts/review-watches.mjs --sheet <id>          # sheet-<id>-dial.png and sheet-<id>-views.png
+node scripts/swap-frames.mjs <id>                     # the watch change; part=off zoom=2.5 for the clasp
 node scripts/review-watches.mjs --thumbnails <id>
 
-# 5. Quiet all-in-one verification gate (npm test, build, validate, scale, swap 17/14/20 cm, preview)
+# 5. All tests, quiet unless one fails
 node scripts/check-watch.mjs <id>
-```
 
-**Image token rule:** Open `refs-sheet.jpg` and `measure-sheet.jpg` at `MediaResolution: "medium"` first, and only read individual close-ups or `sheet-<id>-dial.png` at `"high"`.
+# 6. A fresh reviewer (see AGENTS.md), then publish and tick
+node scripts/review-pack.mjs <id> <front photo> <side> <clasp> <back>
+node scripts/ship.mjs <id>                            # after your commit
+python scripts/tick.py "<name in the Watch column>" push trailer="Co-Authored-By: ..."
+```
 
 ---
 
