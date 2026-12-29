@@ -86,6 +86,7 @@ python scripts/tick.py "<name in the Watch column>" push trailer="Co-Authored-By
 - Crystal: `MAT.crystal` (`renderOrder = 1`), gaps/pinion center: `MAT.darkVoid`.
 
 ### Straps, Clasps & Bracelets (`src/watches/strap.ts`, `wrist.ts`, `links.ts`)
+- Links that are one notched piece are columns with a `span` (the part of the link's length each covers), not separate columns side by side. A relief on a caseback must stay above `z = 0`, or the watch sinks into the wrist.
 - Always build bands inside `fitBand(root, a, b, (band, a, b) => ...)`.
 - Straight leather/rubber strap spring-bar offset: **`y_bar ≈ R_case + 0.75..0.95 mm`** (rolled strap tucks just under the midcase rim at `x = 0`, avoiding huge skin gaps at 13 cm).
 - `buildStrap(band, {path: new BandPath(wristCurve(a, b, y_bar, z_bar, clearance)), width, buckleWidth, thick, padding, rolled: true, tail, material, lining, holes, buckle, deployant})`.
