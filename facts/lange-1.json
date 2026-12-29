@@ -1,0 +1,54 @@
+{
+ "reference": "191.032",
+ "size": {
+  "width": 38.5,
+  "length": 46.1,
+  "height": 9.8
+ },
+ "estimated": [
+  "length",
+  "band end"
+ ],
+ "band": [
+  20,
+  16
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.alange-soehne.com/us-en/timepieces/lange-1/lange-1/lange-1-in-750-pink-gold-191-032"
+ },
+ "front": {
+  "url": "https://img.alange-soehne.com/product-slideshow-product-2/o-dpr-2/c3864cd295bb2700980c93b90dbb31066b875457.jpg",
+  "face": 14.9,
+  "x": 988,
+  "y": 947.3,
+  "scale": 27.66
+ },
+ "dials": [
+  {
+   "at": [
+    5.76,
+    -7.97
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 200.2
+  },
+  {
+   "at": [
+    5.77,
+    0.05
+   ],
+   "from": 27,
+   "to": 127,
+   "photo": 81.4
+  }
+ ],
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 13.5,
+   "why": "The real watch has the same gap between the straight strap and the round case, as the maker's front and back pictures show."
+  }
+ ]
+}
