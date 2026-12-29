@@ -1,0 +1,50 @@
+{
+ "reference": "101",
+ "size": {
+  "width": 35,
+  "length": 45,
+  "height": 6.2
+ },
+ "band": [
+  18,
+  16
+ ],
+ "estimated": [
+  "component heights",
+  "strap thickness"
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://nomos-glashuette.com/en/tangente/tangente-101"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/files/nomos-glashuette-tangente-closed-caseback-101-9448254.jpg?v=1798346289",
+  "face": 15.4,
+  "x": 798,
+  "y": 796,
+  "scale": 24.037
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 48,
+   "why": "The real Tangente 35 has long 45 mm straight angular lugs on a 35 mm round case with spring bars at the lug tips (y = ±20.4 mm), leaving the signature open gap between the straight Shell Cordovan strap end and the cylindrical midcase visible in front and wrist photos."
+  },
+  {
+   "check": "joint",
+   "upTo": 16,
+   "why": "Matches the real Tangente 35 spring-bar offset at the lug tips (y = ±20.4 mm), leaving ~1.6–1.8 mm clearance (~14.4 mm² across the 8 mm check strip) between the straight rolled strap end and the 35 mm round midcase."
+  }
+ ],
+ "dials": [
+  {
+   "at": [
+    0,
+    -6.54
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0.5
+  }
+ ]
+}
