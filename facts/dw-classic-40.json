@@ -1,0 +1,31 @@
+{
+ "reference": "DW00100007",
+ "size": {
+  "width": 40,
+  "length": 45.5,
+  "height": 6
+ },
+ "estimated": [
+  "length",
+  "band end"
+ ],
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://us.danielwellington.com/products/classic-sheffield-eggshell-white-rose-gold"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0689/3459/8969/products/a632d38044c6a937e9dc450156c4f86e26bd4664.png?v=1679995182",
+  "face": 18.4,
+  "x": 977.3,
+  "y": 973.2,
+  "scale": 24.537,
+  "hands": [
+   54.4,
+   304.1
+  ]
+ }
+}
