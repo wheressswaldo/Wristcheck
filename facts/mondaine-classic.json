@@ -1,0 +1,31 @@
+{
+ "reference": "A660.30314.11SBBV",
+ "size": {
+  "width": 36,
+  "length": 43,
+  "height": 7.5
+ },
+ "band": [
+  18,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://mondaine.com/products/classic-36mm-stainless-steel-polished-case-material-and-black-vegan-grape-leather-strap-a660-30314-11sbbv"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0951/3720/2517/files/image427128577.jpg?v=1758640880",
+  "face": 15.1,
+  "seconds": 222.1,
+  "x": 1014.4,
+  "y": 895.0,
+  "scale": 24.927
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 5.5,
+   "why": "The straight 18 mm vegan-leather strap on straight drilled bar lugs leaves small triangular corner gaps (4.90 mm² at x -7.5, y -17.0 on 13 cm wrist) beside the 36 mm cylindrical case, matching the real watch."
+  }
+ ]
+}
