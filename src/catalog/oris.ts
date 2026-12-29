@@ -18,5 +18,23 @@ export const oris: WatchEntry[] = [
   case: [41.5, 49.5, 12.9],
   pinionHeight: 10.74,
   beatRate: 28800
+ },
+ {
+  id: 'oris-big-crown-40',
+  model: 'oris/big-crown',
+  brand: 'Oris',
+  type: 'Pilot',
+  name: 'Big Crown Pointer Date 40',
+  label: 'Big Crown Pointer Date · 40 mm',
+  title: 'Oris Big Crown Pointer Date',
+  caption: 'Big Crown',
+  price: 2200,
+  reference: '01 754 7741 4065-07 5 20 63',
+  size: '40 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [40, 48, 12],
+  pinionHeight: 10.15,
+  beatRate: 28800
  }
 ]

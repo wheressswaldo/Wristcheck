@@ -76,7 +76,13 @@ function install({lens,bare,head}){
   if(band)band.visible=!hideBand
   viewer.renderer.setPixelRatio(1)
   viewer.renderer.setSize(px,px,false)
-  viewer.turnWheels({turn:opts.day?opts.turn??1:0,today:new Date(2026,10,opts.day??1)})
+  const reading={turn:opts.day?opts.turn??1:0,today:new Date(2026,10,opts.day??1)}
+  viewer.turnWheels(reading)
+  const pointer=viewer.watchModel.getObjectByName('date-hand')
+  if(pointer){
+   const {pointerAngle}=await import('/src/clock.ts')
+   pointer.rotation.z=pointerAngle(pointer.userData.baseAngle,reading)
+  }
   viewer.draw(true)
   if(viewer.renderer.getContext().isContextLost())throw Error('Lost WebGL context for '+id)
   return canvas
@@ -86,6 +92,7 @@ function install({lens,bare,head}){
   const {hasWheels}=await import('/src/watches/calendar.ts')
   await show(id,17);shown=id+17
   const watch=viewer.watchModel,places=[]
+  if(watch.getObjectByName('date-hand'))places.push([0,0,36])
   watch.updateMatrixWorld(true)
   const back=watch.matrixWorld.clone().invert()
   watch.traverse(o=>{

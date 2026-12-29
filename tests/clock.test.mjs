@@ -136,3 +136,15 @@ test('date and weekday wheels go the short way to today, place by place, and bac
   }
  }
 })
+
+test('pointer date starts at the photo date and follows local midnight',()=>{
+ let at=new Date(2026,0,31,23,59,59).getTime()
+ const clock=new Clock(0,()=>at),date=()=>turn(clock,'date-hand',0,-11*TAU/31)
+ close(date(),11/31)
+ clock.set(true,0,false)
+ close(date(),30/31)
+ at+=1000
+ close(date(),0)
+ clock.set(false,0,false)
+ close(date(),11/31)
+})

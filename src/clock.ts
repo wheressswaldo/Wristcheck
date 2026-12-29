@@ -2,7 +2,7 @@
 // One clock turns the hands of every watch and sets every screen, so the next watch carries on from the same second.
 
 /** The names of the parts that turn. Not every watch has them all. */
-export const HANDS=['hour-hand','minute-hand','seconds-hand','gmt-hand','day-hand'] as const
+export const HANDS=['hour-hand','minute-hand','seconds-hand','gmt-hand','day-hand','date-hand'] as const
 export type HandName=typeof HANDS[number]
 
 const TAU=2*Math.PI,HALF_DAY=43200,DAY=86400
@@ -23,6 +23,11 @@ const ease=(t:number)=>t*t*t*(t*(t*6-15)+10)
 export function secondsToday(time:number){
  const at=new Date(time)
  return (at.getHours()*60+at.getMinutes())*60+at.getSeconds()+at.getMilliseconds()/1000
+}
+
+/** Date 1 sits at noon on a 31-day chapter ring. */
+export function pointerAngle(base:number,{today,turn}:Pick<Reading,'today'|'turn'>){
+ return base+turn*nearest(-(today.getDate()-1)*TAU/31-base,TAU)
 }
 
 export class Clock {
@@ -83,6 +88,7 @@ export class Clock {
    return -mod(beats?Math.floor(at*beats+1e-6)/beats:at,60)/60*TAU
   }
   if(!share)return base
+  if(name==='date-hand')return pointerAngle(base,{today:new Date(this.read()+this.offset),turn:share})
   if(name==='day-hand')return base-share*step*new Date(this.read()+this.offset).getDay()
   // Once a second is often enough for these. It moves the tip of a minute hand by a fortieth of a millimeter.
   const today=still?Math.floor(this.today()):this.today()
