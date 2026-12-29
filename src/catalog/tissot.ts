@@ -96,5 +96,23 @@ export const tissot: WatchEntry[] = [
   case: [40, 48.3, 11.5],
   pinionHeight: 10.1,
   beatRate: 21600
+ },
+ {
+  id: 'tissot-le-locle',
+  model: 'tissot/le-locle',
+  brand: 'Tissot',
+  type: 'Dress',
+  name: 'Le Locle Powermatic 80',
+  label: 'Le Locle · 39.3 mm',
+  title: 'Tissot Le Locle',
+  caption: 'Le Locle',
+  price: 795,
+  reference: 'T006.407.11.033.00',
+  size: '39.3 mm',
+  material: '316L Steel',
+  metal: 'steel',
+  case: [39.3, 46.93, 9.75],
+  pinionHeight: 9.05,
+  beatRate: 21600
  }
 ]

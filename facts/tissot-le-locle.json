@@ -1,0 +1,35 @@
+{
+ "reference": "T006.407.11.033.00",
+ "size": {
+  "width": 39.3,
+  "length": 46.93,
+  "height": 9.75
+ },
+ "band": [
+  19,
+  17
+ ],
+ "estimated": [
+  "band end",
+  "component heights",
+  "clasp blades",
+  "link pitch",
+  "movement decoration",
+  "left profile",
+  "absence of lume"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://www.tissotwatches.com/en-us/T0064071103300.html"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/products/tissot-le-locle-powermatic-80-t0064071103300-836908.jpg?v=1653412574",
+  "face": 16.85,
+  "seconds": 215.4,
+  "x": 800,
+  "y": 804.8,
+  "scale": 19.287
+ }
+}
