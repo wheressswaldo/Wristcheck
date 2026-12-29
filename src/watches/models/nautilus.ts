@@ -21,7 +21,7 @@ const {lerp,smoothstep}=T.MathUtils
 // photo scaled by the published 40 mm, which Patek measures from 10 to 4 o'clock.
 // Height is published as 8.3 mm. Heights of single parts are read from profiles.
 const HEIGHT=8.3
-const DIAL_Z=5.55
+export const DIAL_Z=5.55
 const LUG_END=21.9
 /** Top of the case where the bracelet leaves it. */
 const LUG_Z=2.75
@@ -69,8 +69,8 @@ function rings(parent:T.Object3D,profile:[Outline,number][],material:T.Material)
  }
 }
 
-function buildBezel(root:T.Object3D){
- const top=HEIGHT-.12,skirt=6.12
+function buildBezel(root:T.Object3D,height:number,date:boolean){
+ const top=height-.12,skirt=6.12
  // The dark joint between bezel and case is the water-resistant gasket.
  rings(root,[[inset(BEZEL,.55),skirt-.5],[inset(BEZEL,.5),skirt+.1]],MAT.darkVoid)
  rings(root,[[inset(BEZEL,1.4),skirt],[inset(BEZEL,.22),skirt],[inset(BEZEL,.05),skirt+.07],[BEZEL,skirt+.22],[BEZEL,skirt+.5]],polish)
@@ -82,7 +82,7 @@ function buildBezel(root:T.Object3D){
  rings(root,[[inset(OPENING,.36),RING],[inset(OPENING,.44),RING-.12]],MAT.darkVoid)
  // The polished edge mirrors the marker of every hour.
  // They are longest at 12, where the marker is a pair, and at 3, where the date breaks them up.
- const mirrored=(hour:number)=>hour===0?[[-.095,-.005],[.005,.095]]:hour===3?[[-.08,-.035],[-.02,.03],[.045,.08]]:[[-.04,.04]]
+ const mirrored=(hour:number)=>hour===0?[[-.095,-.005],[.005,.095]]:hour===3&&date?[[-.08,-.035],[-.02,.03],[.045,.08]]:[[-.04,.04]]
  for(let hour=0;hour<12;hour++)for(const [from,to] of mirrored(hour))put(root,grid(6,1,(u,v)=>{
   const a=pi/2-hour*pi/6+lerp(from,to,u),r=outlineRadius(inset(OPENING,lerp(.3,.47,v)),a)
   return [r*cos(a),r*sin(a),RING+.01]
@@ -131,7 +131,7 @@ const END=LUG_END-.15
 /** The polished facet along the lug widens toward the bracelet. */
 const facet=(y:number)=>lerp(.08,.55,smoothstep(y,9.5,19.5))
 
-function buildCase(root:T.Object3D){
+function buildCase(root:T.Object3D,back:T.Material,window:number){
  const edge=(y:number)=>flankX(y)-facet(y)
  const pocket=(y:number)=>{
   const d=CORNER-min(CORNER,y-NOTCH)
@@ -180,10 +180,19 @@ function buildCase(root:T.Object3D){
   }),[0,0,-1]),frosted)
  }
  buildEars(root)
- buildCaseback(root)
+ buildCaseback(root,back,window)
+}
+/** The pin that sets a calendar wheel, sunk in a ringed hole in the flank below a lug. */
+function corrector(root:T.Object3D,sx:number,y:number){
+ const z=2.3,depth=(y:number)=>flankX(abs(y))-.35*((deckZ(abs(y))-z)/4)**2,slope=(depth(y+.1)-depth(y-.1))/.2
+ const at=groupAt(root,sx*depth(y),y,z)
+ at.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(sx,-sx*slope*sx,0).normalize())
+ put(at,new T.CircleGeometry(.58,32),MAT.darkVoid,0,0,.012)
+ put(at,new T.CircleGeometry(.34,32),polish,0,0,.022)
 }
 /** Shaded steel for the walls of narrow gaps and holes. */
-const wall=sharedStd({color:0x77797c,metalness:.85,roughness:.35,envMapIntensity:.75})
+// Both faces, because a bore winds its wall inward on one side of the case and outward on the other.
+const wall=sharedStd({color:0x77797c,metalness:.85,roughness:.35,envMapIntensity:.75,side:T.DoubleSide})
 /** Domed head of a pin or screw on the floor of a hole. */
 function screwIn(floor:T.Object3D,r:number,height:number,material:T.Material){
  put(floor,new T.CircleGeometry(r*1.15,40),MAT.darkVoid,0,0,.004)
@@ -295,28 +304,29 @@ function buildEars(root:T.Object3D){
  }
 }
 
-function buildCaseback(root:T.Object3D){
- put(root,polar([[16.4,.96],[16.2,.7],[15.6,.24],[15,.06],[12.3,0],[12.1,.12],[12.05,.4]]),frosted)
- for(let i=0;i<6;i++){
+/** A window wider than the 5711's comes with a smooth polished ring, without wrench slots. */
+function buildCaseback(root:T.Object3D,back:T.Material,window:number){
+ const smooth=window>12.1
+ put(root,polar([[16.4,.96],[16.2,.7],[15.6,.24],[15,.06],[window+.2,0],[window,.12],[window-.05,.4]]),smooth?soft:frosted)
+ for(let i=0;i<6&&!smooth;i++){
   const a=i*pi/3+pi/6
   const notch=box(root,wall,13.6*sin(a),13.6*cos(a),.07,2.1,1.2,.1,.01)
   notch.rotation.z=-a
  }
- put(root,new T.CircleGeometry(12.1,96).rotateX(pi),movement(),0,0,.35)
+ put(root,new T.CircleGeometry(window,96).rotateX(pi),back,0,0,.35)
 }
 /* ---------- Dial ---------- */
 
-const DIAL=15.1
+export const DIAL=15.1
 /** Ribs repeat every 1.48 mm: a wide raised band and a narrow sunken one. */
 const RIB=1.48,SUNK=.57
-const gold=metal('whiteGold','hand')
+export const gold=metal('whiteGold','hand')
 
 // Dots follow the shape of the opening. Radius by angle from the nearest quarter.
-const dotRadius=samples([[0,12.63],[12,12.63],[18,12.76],[24,13],[30,13.3],[36,13.5],[45,13.52]])
+export const dotRadius=samples([[0,12.63],[12,12.63],[18,12.76],[24,13],[30,13.3],[36,13.5],[45,13.52]])
 
-let dialMat:T.Material|undefined
-function dialMaterial(){
- if(dialMat)return dialMat
+/** The ribbed blue dial. `over` paints on the colour and the relief what a sibling adds. */
+export function ribbedDial(over?:(c:CanvasRenderingContext2D,base:CanvasGradient|string,relief:boolean)=>void){
  const S=2048,scale=S/2/DIAL
  const paint=(draw:(c:CanvasRenderingContext2D)=>void)=>canvasTex(S,S,c=>{c.translate(S/2,S/2);c.scale(scale,scale);draw(c)})
  const map=paint(c=>{
@@ -332,6 +342,11 @@ function dialMaterial(){
    c.fillStyle=shade;c.fillRect(-DIAL,y-SUNK/2-.05,2*DIAL,.19)
    c.fillStyle='rgba(190,212,232,.3)';c.fillRect(-DIAL,y+SUNK/2-.02,2*DIAL,.05)
   }
+  if(over){
+   const same=c.createRadialGradient(0,0,0,0,0,14.6)
+   same.addColorStop(0,'#587084');same.addColorStop(.42,'#4a6075');same.addColorStop(.74,'#2f3b4e');same.addColorStop(1,'#151b28')
+   over(c,same,false)
+  }
  })
  const relief=paint(c=>{
   c.fillStyle='#c8c8c8';c.fillRect(-DIAL,-DIAL,2*DIAL,2*DIAL)
@@ -340,15 +355,18 @@ function dialMaterial(){
    g.addColorStop(0,'#c8c8c8');g.addColorStop(.16,'#4a4a4a');g.addColorStop(.84,'#4a4a4a');g.addColorStop(1,'#c8c8c8')
    c.fillStyle=g;c.fillRect(-DIAL,y-SUNK/2-.08,2*DIAL,SUNK+.16)
   }
+  over?.(c,'#c8c8c8',true)
  })
- dialMat=sharedStd({map,bumpMap:relief,bumpScale:.5,metalness:.42,roughness:.42,envMapIntensity:.85})
- return dialMat
+ return sharedStd({map,bumpMap:relief,bumpScale:.5,metalness:.42,roughness:.42,envMapIntensity:.85})
 }
+let dialMat:T.Material|undefined
+const dialMaterial=()=>dialMat??=ribbedDial()
 let printMat:T.Material|undefined
 /** White print sits on the lacquer, so it must not pick up its metallic sheen. */
-const dialPrint=()=>printMat??=sharedStd({
- color:0xf4f6f7,transparent:true,roughness:.6,envMapIntensity:.8,polygonOffset:true,polygonOffsetFactor:-2,
- alphaMap:mask(3072,2*DIAL,c=>{
+export const printInk=(alphaMap:T.Texture)=>sharedStd({
+ color:0xf4f6f7,transparent:true,roughness:.6,envMapIntensity:.8,polygonOffset:true,polygonOffsetFactor:-2,alphaMap
+})
+const dialPrint=()=>printMat??=printInk(mask(3072,2*DIAL,c=>{
   for(let i=0;i<60;i++){
    // Markers, the pair at 12 and the date leave no room for these.
    if(i%5===0||i===1||i===59||i===14||i===16)continue
@@ -358,8 +376,7 @@ const dialPrint=()=>printMat??=sharedStd({
   capitals(c,'PATEKPHILIPPE',-6.56,7.93,.79,.118,[-.07,-.15,.09,.11,.34,.09,.17,.16,.09,.15,.09,.1])
   capitals(c,'GENEVE',-5.09,2.96,.62,.098,[.1,.09,.12,-.05,.06])
   capitals(c,'SWISS',13.02,2.3,.36,.075,[.08,.08,.08,.08])
- })
-})
+ }))
 const dateDisc=sharedStd({roughness:.7,envMapIntensity:.4,map:calendarTex(548,436,{date:8},(c,roll)=>{
  c.fillStyle='#f3f3f1';c.fillRect(0,0,548,436)
  // The window is 2.74 by 2.18 mm. The 8 stands a little left of its middle.
@@ -373,7 +390,7 @@ const dateDisc=sharedStd({roughness:.7,envMapIntensity:.4,map:calendarTex(548,43
 const windowFrame=sharedStd({color:0x16202e,metalness:.5,roughness:.35,envMapIntensity:.7})
 
 /** Rounded or square baton with a lume channel, lying along +Y. */
-function baton(parent:T.Object3D,{x=0,from,to,width,z,height,lume,channel,round:rounded}:{x?:number;from:number;to:number;width:number;z:number;height:number;lume:[number,number];channel:number;round?:boolean}){
+export function baton(parent:T.Object3D,{x=0,from,to,width,z,height,lume,channel,round:rounded}:{x?:number;from:number;to:number;width:number;z:number;height:number;lume:[number,number];channel:number;round?:boolean}){
  const outline=(w:number,a:number,b:number,r:number)=>{
   const s=new T.Shape(),h=w/2
   s.moveTo(-h+r,a);s.lineTo(h-r,a);s.absarc(h-r,a+r,r,-pi/2,0,false);s.lineTo(h,b-r)
@@ -430,9 +447,9 @@ function buildDial(root:T.Object3D){
  coin(p,gold,.5,0,1.36)
 }
 /** Round boss of a hand. Its bevelled rim keeps stacked hands apart when seen from above. */
-const hub=(hand:T.Object3D,mat:T.Material,r:number,z:number,h:number,bevel=.09)=>
+export const hub=(hand:T.Object3D,mat:T.Material,r:number,z:number,h:number,bevel=.09)=>
  put(hand,polar([[r,z],[r,z+h-bevel],[r-bevel,z+h],[.001,z+h]],0,0,96),mat)
-function neck(hand:T.Object3D,to:number,width:number){
+export function neck(hand:T.Object3D,to:number,width:number){
  const s=new T.Shape()
  s.moveTo(-width/2-.12,.6);s.lineTo(width/2+.12,.6);s.quadraticCurveTo(width/2-.08,1.6,width/2,to);s.lineTo(-width/2,to)
  s.quadraticCurveTo(-width/2+.08,1.6,-width/2-.12,.6)
@@ -640,10 +657,15 @@ const nautilusClasp:ClaspStyle={half:0,build(space){
 /* ---------- Watch ---------- */
 
 export function nautilus(a:number,b:number){
+ return nautilusWatch(a,b,{height:HEIGHT,date:true,dial:buildDial,back:movement()})
+}
+/** Case, bezel, crown, crystal and bracelet of the 40 mm Nautilus, around a dial and a movement. */
+export function nautilusWatch(a:number,b:number,{height,date,dial,back,window=12.1,correctors=[]}:{height:number;date:boolean;dial:(root:T.Object3D)=>void;back:T.Material;window?:number;correctors?:Pair[]}){
  const root=new T.Group()
- buildCase(root)
- buildBezel(root)
- buildDial(root)
+ buildCase(root,back,window)
+ for(const [side,y] of correctors)corrector(root,side,y)
+ buildBezel(root,height,date)
+ dial(root)
  lobedCrown(root,19.1,CROWN_Z,polish,CROWN_R)
  const glass=new T.Shape()
  for(let i=0;i<=256;i++){
@@ -651,7 +673,7 @@ export function nautilus(a:number,b:number){
   if(i)glass.lineTo(r*cos(t),r*sin(t))
   else glass.moveTo(r*cos(t),r*sin(t))
  }
- put(root,new T.ShapeGeometry(glass),MAT.crystal,0,0,HEIGHT-.06).renderOrder=1
+ put(root,new T.ShapeGeometry(glass),MAT.crystal,0,0,height-.06).renderOrder=1
  fitBand(root,a,b,nautilusBracelet)
  return root
 }

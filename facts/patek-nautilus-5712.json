@@ -1,0 +1,51 @@
+{
+ "reference": "5712/1A-001",
+ "size": {
+  "width": 42.2,
+  "length": 43.5,
+  "height": 8.52
+ },
+ "estimated": [
+  "length"
+ ],
+ "band": [
+  25.5,
+  16.5
+ ],
+ "front": {
+  "url": "https://cdn.luxurybazaar.com/cdn/uploads/2024/11/PATEK_PHILIPPE_57121A-001_-310669_1.jpg",
+  "face": 13.3,
+  "x": 1077.7,
+  "y": 1020.4,
+  "scale": 38.124
+ },
+ "dials": [
+  {
+   "at": [
+    7.24,
+    -6.2
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 322.7
+  },
+  {
+   "at": [
+    -3.52,
+    -6.14
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 209
+  },
+  {
+   "at": [
+    -6.11,
+    6.14
+   ],
+   "from": 62,
+   "to": 218,
+   "photo": 214
+  }
+ ]
+}

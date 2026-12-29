@@ -36,6 +36,23 @@ export const patekPhilippe: WatchEntry[] = [
   case: [40, 43.5, 8.3],
   pinionHeight: 6.97,
   beatRate: 28800
+ }, {
+  id: 'patek-nautilus-5712',
+  model: 'patek-philippe/nautilus-moon',
+  brand: 'Patek Philippe',
+  type: 'Sport',
+  name: 'Nautilus Moon Phase',
+  label: 'Nautilus 5712/1A · 40 mm',
+  title: 'Patek Philippe Nautilus',
+  caption: 'Nautilus Moon',
+  price: 51850,
+  reference: '5712/1A-001',
+  size: '40 mm',
+  material: 'Steel · Blue dial',
+  metal: 'steel',
+  case: [40, 43.5, 8.52],
+  pinionHeight: 6.9,
+  beatRate: 28800
  },
  {
   id: 'patek-aquanaut-5167',
