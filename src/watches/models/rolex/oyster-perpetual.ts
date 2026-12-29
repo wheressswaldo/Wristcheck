@@ -39,16 +39,38 @@ interface OPSpec {
   lines:Line[]
   track:Pair
   square:number
-  swiss:[number,number]
+  swiss:[number,number,number,number,number]
   single:{radius:number;length:number;width:number}
   dbl:{radius:number;length:number;width:number;gap:number}
-  hands:{hour:number;minute:number;seconds:number;tail:number;hrW:Pair;mnW:Pair;hrA:number;mnA:number;scA:number}
+  hands:{hour:number;minute:number;seconds:number;tail:number;hrTail:number;mnTail:number;hrW:Pair;mnW:Pair;lumeFrom:number;lumeW:Pair;hrA:number;mnA:number;scA:number}
  }
 }
 
-// Rolex Oyster Perpetual 41 (134300-0004, Green lacquer).
-// Measured in mm on Rolex's upright-c (3969x5906, 46.96 px/mm) and raw-dial (1500x1500) photos.
-const OP:Record<'41',OPSpec>={
+// Rolex Oyster Perpetual 36 (126000-0006, Turquoise blue lacquer) & 41 (134300-0004, Green lacquer).
+// Measured in mm on Rolex's upright-c (3969x5906) and raw-dial (1500x1500) photos.
+const OP:Record<'36'|'41',OPSpec>={
+ '36':{
+  id:'36',lugToLug:43.2,thickness:11.6,bezel:17.65,lip:15.54,lugW:20,claspW:15.5,
+  sides:[
+   [0,18.00],[2,17.90],[4,17.63],[6,17.18],[8,16.62],[10,15.95],
+   [12,15.20],[14,14.46],[16,13.73],[18,13.02],[20,12.35],[21.2,11.88],[21.6,11.35]
+  ],
+  crown:{r:2.98,len:1.65,cap:2.65,coronet:1.25},
+  dial:{
+   radius:13.88,ring:14.58,crystal:15.48,
+   bg:['#abe3ea','#9edbe2','#8fd3dc'],ink:'#141819',
+   crown:[12.35,3.55],rolex:[-6.87,5.15,.78],
+   lines:[
+    ['OYSTER PERPETUAL',-5.76,9.28,.59,17],
+    ['SUPERLATIVE CHRONOMETER',5.63,9.49,.59,17],
+    ['OFFICIALLY CERTIFIED',6.53,7.29,.59,17]
+   ],
+   track:[13.48,12.76],square:.65,swiss:[13.12,.118,1.72,.38,.35],
+   single:{radius:10.87,length:3.06,width:1.04},
+   dbl:{radius:10.68,length:3.60,width:1.00,gap:.08},
+   hands:{hour:8.08,minute:12.36,seconds:12.64,tail:4.08,hrTail:2.44,mnTail:2.46,hrW:[1.24,.96],mnW:[1.18,.88],lumeFrom:4.10,lumeW:[.46,.40],hrA:54.3,mnA:-62.22,scA:173.75}
+  }
+ },
  '41':{
   id:'41',lugToLug:46.5,thickness:11.7,bezel:19.52,lip:16.98,lugW:21,claspW:16,
   sides:[
@@ -65,10 +87,10 @@ const OP:Record<'41',OPSpec>={
     ['SUPERLATIVE CHRONOMETER',5.44,9.58,.59,17],
     ['OFFICIALLY CERTIFIED',6.35,7.38,.59,17]
    ],
-   track:[14.88,14.07],square:.80,swiss:[14.44,.116],
+   track:[14.88,14.07],square:.80,swiss:[14.44,.116,1.90,.44,.35],
    single:{radius:11.48,length:3.91,width:1.28},
    dbl:{radius:11.45,length:4.36,width:1.26,gap:-.02},
-   hands:{hour:9.21,minute:14.25,seconds:14.50,tail:4.00,hrW:[1.56,1.04],mnW:[1.48,.95],hrA:53.6,mnA:-63.6,scA:173.6}
+   hands:{hour:9.21,minute:14.25,seconds:14.50,tail:4.00,hrTail:2.78,mnTail:2.68,hrW:[1.56,1.04],mnW:[1.48,.95],lumeFrom:4.90,lumeW:[.50,.44],hrA:53.6,mnA:-63.6,scA:173.6}
   }
  }
 }
@@ -101,11 +123,11 @@ function dialMaterial(spec:OPSpec){
   wordmarkAt(c,...dial.rolex)
   dial.lines.forEach(line)
   // 6 o'clock SWISS [coronet] MADE centered cleanly between the 28- and 32-minute ticks.
-  const [swR,swAng]=dial.swiss
-  coronet(c,0,swR,.35)
+  const [swR,swAng,swW,swH,swC]=dial.swiss
+  coronet(c,0,swR,swC)
   for(const side of [-1,1]){
    c.save();c.rotate(-side*swAng)
-   line([side<0?'SWISS':'MADE',swR,1.90,.44,18])
+   line([side<0?'SWISS':'MADE',swR,swW,swH,18])
    c.restore()
   }
  })}))
@@ -163,19 +185,19 @@ function dome(outer:number,inner:number,low:number,high:number){
 
 /** Solid Oystersteel fluted screw-down Rolex caseback with satin outer flange and circular brushed center. */
 function oysterBack(root:T.Group,halfW:number){
- const rim=halfW-.45,centerR=11.4
+ const s=halfW/19.73,rim=halfW-.45,centerR=11.4*s
  const centre=put(root,new T.CircleGeometry(centerR,288),satin)
  centre.rotation.set(0,pi,.4)
  // Outward/downward-facing polished taper from tool teeth down to brushed flat center.
- put(root,polar([[14.35,1.06],[14.28,.97],[centerR+.08,.02],[centerR,0]]),polish)
+ put(root,polar([[14.35*s,1.06],[14.28*s,.97],[centerR+.08,.02],[centerR,0]]),polish)
  flutes(root,144,[
-  {valley:[14.35,1.06],ridge:[14.35,1.06]},
-  {valley:[15.00,1.43],ridge:[15.52,1.43]},
-  {valley:[15.00,1.93],ridge:[15.52,1.93]}
+  {valley:[14.35*s,1.06],ridge:[14.35*s,1.06]},
+  {valley:[15.00*s,1.43],ridge:[15.52*s,1.43]},
+  {valley:[15.00*s,1.93],ridge:[15.52*s,1.93]}
  ],polish)
  // Polished outer case rim transition + satin-brushed flat ring outside the fluted teeth.
  put(root,polar([[rim,2.4],[rim-.25,2.16],[rim-.45,2.08]]),polish)
- put(root,polar([[rim-.45,2.08],[15.95,1.92],[15.88,1.89],[14.90,1.89]]),satin)
+ put(root,polar([[rim-.45,2.08],[15.95*s,1.92],[15.88*s,1.89],[14.90*s,1.89]]),satin)
  return rim
 }
 
@@ -188,7 +210,7 @@ function buildOP(a:number,b:number,spec:OPSpec){
 
  // Solid Oystersteel case body with fluted screw-down back, polished flanks, and brushed lug tops & undersides.
  const rim=oysterBack(root,halfW)
- put(root,polar([[16.4,capZ],[halfW*.985,capZ],[halfW,4.9],[rim,2.4]]),polish)
+ put(root,polar([[dial.crystal-.52,capZ],[halfW*.985,capZ],[halfW,4.9],[rim,2.4]]),polish)
 
  const lugTop=(y:number)=>{
   const t=min(1,y/halfL)
@@ -211,17 +233,17 @@ function buildOP(a:number,b:number,spec:OPSpec){
   }),satin)
  }
 
- // Larger 134300 Twinlock crown (7.0 mm diameter, 3.0 mm protrusion) with coronet & Oystersteel dash.
- const {r:cr,len:clen,cap:ccap,coronet:csize}=spec.crown
+ // Twinlock crown with coronet & Oystersteel dash.
+ const {r:cr,len:clen,cap:ccap,coronet:csize}=spec.crown,cs=cr/3.50
  const crown=groupAt(root,halfW-.25,0,spec.thickness*.48);crown.rotation.y=pi/2
  put(crown,polar([[.01,0],[cr*.82,0],[cr*.82,.36]]),polish)
- const rib=(rad:number,z:number,rise=0)=>({valley:[rad-.34,z+rise] as Pair,ridge:[rad,z] as Pair})
+ const rib=(rad:number,z:number,rise=0)=>({valley:[rad-.34*cs,z+rise] as Pair,ridge:[rad,z] as Pair})
  flutes(crown,24,[rib(cr*.95,.34,-.12),rib(cr,.56,-.2),rib(cr,clen,.2),rib(cr*.95,clen+.18,.12)],polish)
  put(crown,polar([[cr*.88,clen+.06],[cr*.92,clen+.38],[cr*.89,clen+.68],[cr*.80,ccap-.18],[cr*.64,ccap-.04],[0,ccap]]),polish)
- const stamp=groupAt(crown,0,.32,ccap-.04)
+ const stamp=groupAt(crown,0,.32*cs,ccap-.04)
  stamp.scale.z=.6
  appliedCoronet(stamp,csize,polish)
- box(crown,polish,0,-1.42,ccap+.04,1.72,.28,.15,.08)
+ box(crown,polish,0,-1.42*cs,ccap+.04,1.72*cs,.28*cs,.15,.08)
 
  // Smooth mirror-polished domed bezel (inside-out winding so normals face outward/upward).
  const bz=spec.thickness-2.92,{lip,bezel}=spec
@@ -256,7 +278,7 @@ function buildOP(a:number,b:number,spec:OPSpec){
     box(bar,MAT.lumeBlue,0,dbl.radius,.42,dbl.width-.30,dbl.length-.24,.07,.025)
    }
    // Flush metal bridge joining the twin bars so no dark V-groove forms down the seam.
-   box(holder,handMetal,0,dbl.radius,.21,.24,dbl.length-.06,.42,.02)
+   box(holder,handMetal,0,dbl.radius,dbl.gap>.04?.15:.21,dbl.gap>.04?.16:.24,dbl.length-.06,dbl.gap>.04?.30:.42,.02)
   }else{
    chamfered(holder,handMetal,single.radius,single.width,single.length,.44,.10)
    box(holder,MAT.lumeBlue,0,single.radius,.42,single.width-.24,single.length-.24,.07,.025)
@@ -269,11 +291,11 @@ function buildOP(a:number,b:number,spec:OPSpec){
   ridged(parent,handMetal,[[-wTail/2,from],[wTail/2,from],[wTip/2,to],[-wTip/2,to]],edge,crest)
  const hour=handAt(p,'hour',.74,hands.hrA*pi/180)
  const minute=handAt(p,'minute',1.14,hands.mnA*pi/180)
- blade(hour,-2.78,hands.hour,hands.hrW,.04,.29)
- blade(minute,-2.68,hands.minute,hands.mnW,.04,.26)
+ blade(hour,-hands.hrTail,hands.hour,hands.hrW,.04,.29)
+ blade(minute,-hands.mnTail,hands.minute,hands.mnW,.04,.26)
  const lume=(hand:T.Object3D,from:number,to:number,w:number)=>box(hand,MAT.lumeBlue,0,(from+to)/2,.21,w,to-from,.12,.02)
- lume(hour,4.90,hands.hour-.95,.50)
- lume(minute,4.90,hands.minute-1.00,.44)
+ lume(hour,hands.lumeFrom,hands.hour-.95,hands.lumeW[0])
+ lume(minute,hands.lumeFrom,hands.minute-1.00,hands.lumeW[1])
  coin(p,handMetal,.94,.60,.20);coin(p,handMetal,.90,1.05,.17)
 
  const seconds=handAt(p,'seconds',1.56,hands.scA*pi/180)
@@ -293,5 +315,6 @@ function buildOP(a:number,b:number,spec:OPSpec){
 }
 
 export const models:Models={
+ 'rolex-oyster-perpetual-36':(a,b)=>buildOP(a,b,OP['36']),
  'rolex-oyster-perpetual-41':(a,b)=>buildOP(a,b,OP['41'])
 }

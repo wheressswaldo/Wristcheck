@@ -1,0 +1,28 @@
+{
+ "reference": "126000-0006",
+ "size": {
+  "width": 36,
+  "length": 43.2,
+  "height": 11.6
+ },
+ "estimated": [
+  "height",
+  "band end"
+ ],
+ "band": [
+  20,
+  15.5
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "source": "https://www.rolex.com/en-us/watches/oyster-perpetual/m126000-0006"
+ },
+ "front": {
+  "url": "https://media.rolex.com/image/upload/q_auto:best/f_jpg/v1/a677b2c664f6/catalogue/2026/upright-c/m126000-0006",
+  "face": 13.6,
+  "x": 1984.5,
+  "y": 2953.0,
+  "scale": 47.17,
+  "seconds": 186.25
+ }
+}
