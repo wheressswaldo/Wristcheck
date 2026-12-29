@@ -73,6 +73,8 @@ node scripts/review-watches.mjs --pair <id> <photo> x=<px> y=<px> scale=<px per 
 node scripts/review-watches.mjs --look <id> front angle profile clasp back links
 ```
 
+Don't assume a ring or a dial is regular. See in the photo which way each bezel numeral stands, which hours have no marker, and which parts of a link are one piece.
+
 Work from the most visible fault to the least:
 
 1. Outline, thickness, and the size of the bezel against the dial.

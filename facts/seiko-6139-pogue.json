@@ -1,0 +1,60 @@
+{
+ "reference": "6139-6002",
+ "size": {
+  "width": 41,
+  "length": 44.6,
+  "height": 12.6
+ },
+ "estimated": [
+  "length",
+  "height",
+  "band end",
+  "clasp blades"
+ ],
+ "band": [
+  19,
+  16
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.analogshift.com/products/seiko-chronograph-pogue-as10950"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0809/1255/files/AS10950_40992546_SEIKO_AUSSIPOGUE_6139-6002--1.jpg",
+  "face": 18.5,
+  "seconds": 211,
+  "x": 1207.1,
+  "y": 1190.5,
+  "scale": 28.657
+ },
+ "dials": [
+  {
+   "at": [
+    0,
+    -8.08
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  }
+ ],
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "13 mm from the centre toward 12 o'clock",
+   "upTo": 12,
+   "why": "The photo's inner bezel is seen through the edge of an old crystal, which doubles its marks and triangle."
+  },
+  {
+   "check": "detail",
+   "near": "12 mm from the centre toward 11 o'clock",
+   "upTo": 7,
+   "why": "A dark stain on the photographed dial, age damage that is not modelled."
+  },
+  {
+   "check": "band start",
+   "why": "The lugs and end link are 19 mm, the first H plate after them 17.3 mm on the photo."
+  }
+ ]
+}

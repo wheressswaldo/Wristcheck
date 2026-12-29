@@ -68,9 +68,11 @@ export interface CaseSkin {
  facet?:number
  /** Which side holds the crown (`1` = 3h/4h, `-1` = 8h/9h). */
  crownSide?:1|-1
+ /** Finish of the upright flank, polished unless given. */
+ flankFace?:T.Material
 }
 /** One skin around each side of the case. Brushed on top, polished on the flank, open under the bezel. */
-export function caseSkin(root:T.Object3D,side:1|-1,edge:Pair[],{inner:INNER,length:L,clip:CLIP,flank,deck,foot,steep,facet=0,crownSide=1}:CaseSkin){
+export function caseSkin(root:T.Object3D,side:1|-1,edge:Pair[],{inner:INNER,length:L,clip:CLIP,flank,deck,foot,steep,facet=0,crownSide=1,flankFace=MAT.steel}:CaseSkin){
  const n=edge.length-1
  const rows=edge.map(([x,y])=>{
   // Each slice starts under the bezel, or at the inner wall of the lug.
@@ -113,7 +115,7 @@ export function caseSkin(root:T.Object3D,side:1|-1,edge:Pair[],{inner:INNER,leng
  strip(ROWS,(row,u)=>{
   const a=u*pi/2,high=top(row,rim(row))-.13
   return [...turned(row,(1-cos(a))**1.35),lerp(high,low(row),sin(a)**.9)]
- },MAT.steel)
+ },flankFace)
  strip(4,(row,u)=>{const [a,b]=turned(row,1);return [lerp(a,row.inside[0],u),lerp(b,row.inside[1],u),low(row)]},MAT.steelSatin)
  strip(3,(row,u)=>[...row.inside,lerp(low(row),top(row,0)-.55*facet*min(1,inset(row)*reach(row)/(facet||1)),u)],MAT.steel)
 }

@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const seiko: WatchEntry[] = [
  {
+  id: 'seiko-6139-pogue',
+  model: 'seiko/pogue',
+  brand: 'Seiko',
+  type: 'Chronograph',
+  name: '6139 “Pogue”',
+  label: 'Yellow · 41 mm',
+  title: 'Seiko 6139 “Pogue”',
+  caption: 'Pogue',
+  price: 100,
+  reference: '6139-6002',
+  size: '41 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [41, 44.6, 12.6],
+  pinionHeight: 11.1,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-sarb033',
   model: 'seiko/sarb033',
   brand: 'Seiko',
