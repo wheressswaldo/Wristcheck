@@ -80,4 +80,4 @@ node scripts/check-watch.mjs <id>
 
 ### Exhibition / Engraved Caseback (`back.rotation.y = pi`)
 - `RingGeometry` text arc: `bottom = false` draws at `(0, -r)` (12h when `angle=0`), `bottom = true` draws at `(0, +r)` (6h when `angle=0`, with `-step` so text reads upright left-to-right). Keep `angle` within `[-1.0, +1.0]` for bottom arcs so they never wrap onto the top arc.
-- Never mirror parts with negative scale; keep `pinionHeight` in `src/catalog/<brand>.ts` equal to `dialZ + top of seconds cap`; picker `caption` ≤ 16–18 chars.
+- Never mirror parts with negative scale; keep `pinionHeight` in `src/catalog/<brand>.ts` equal to `dialZ + top of seconds cap`; picker `caption` ≤ 18 chars and unique (`Aqua Terra 38`, `Aqua Terra 41`).

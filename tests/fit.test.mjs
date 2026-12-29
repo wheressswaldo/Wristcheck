@@ -53,6 +53,14 @@ test('picker names stay within 18 characters including spaces',()=>{
  for(const {id,caption} of WATCHES)
   assert.ok([...caption].length<=18,`${id} needs a shorter picker name than "${caption}"`)
 })
+test('no two watches share a picker name',()=>{
+ const taken=new Map()
+ for(const {id,caption} of WATCHES){
+  const key=caption.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+  assert.ok(!taken.has(key),`${id} and ${taken.get(key)} are both called "${caption}": add the size to both, or what sets them apart`)
+  taken.set(key,id)
+ }
+})
 test('every watch has a builder, and every builder a watch',()=>{
  const listModels=(dir,prefix='')=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>
   e.isDirectory()?listModels(dir+'/'+e.name,prefix+e.name+'/'):e.name.endsWith('.ts')?[prefix+e.name]:[]
