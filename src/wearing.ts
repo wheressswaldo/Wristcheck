@@ -442,7 +442,8 @@ export class Wearing {
    ...none,
    tail:rig.slips?clamp((t-from)/(.55+slip),0,1):span(t,from,from+.6+rip*.85),
    peel:span(t,free+(slip?.55:.5)+rip*.35,free+1+rip*.8),
-   pin:span(t,free+.85+rip*.45,free+1.2+rip*.85),
+   // The pin is out of its hole before the strap moves on.
+   pin:rig.kind==='velcro'?span(t,free+.85+rip*.45,free+1.2+rip*.85):span(t,free+.62,free+1.1),
    draw:span(t,free+1.05+rip*.5,free+1.55+rip*.95),
    closed:1-span(t,free+1.55+rip*.95,free+2.2+rip*1.6),
    // Release the open ends during descent so long straps can fall around the wrist.

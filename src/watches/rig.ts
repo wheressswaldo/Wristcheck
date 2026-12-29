@@ -995,11 +995,37 @@ export class BandRig {
    let turn=0
    if(ride===this.cover)turn=this.coverTurn-(half.turn(at))
    else if(ride===this.lock)turn=open*clasp.catch
-   else if(strap)turn=open*(piece.name==='buckle-pin'?.45*clasp.pin+.55*MathUtils.smoothstep(clasp.draw,0,.3):.6*clasp.draw)
-   const hinge=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),turn)
-   new T.Matrix4().compose(position,quaternion.clone().multiply(hinge),ONE).premultiply(half.carry(at)).decompose(piece.position,piece.quaternion,piece.scale)
+   else if(strap)turn=open*.6*clasp.draw
+   const hinge=new T.Quaternion(),from=position.clone()
+   if(open&&this.kind==='buckle'&&piece.name==='buckle-pin')from.add(this.unpin(piece,open,clasp,hinge).applyQuaternion(quaternion))
+   else hinge.setFromAxisAngle(AXIS,turn)
+   new T.Matrix4().compose(from,quaternion.clone().multiply(hinge),ONE).premultiply(half.carry(at)).decompose(piece.position,piece.quaternion,piece.scale)
   }
   for(const {mesh,x,side} of this.pushers)mesh.position.x=x-side*.5*clasp.press
+ }
+ /** Where the pin of a buckle comes out of its hole, and from there to its tip, in its own space. */
+ private peg:{hole:T.Vector3;out:T.Vector3}|null=null
+ /** The pin tips up in its hole and the strap comes off it. It folds back over its bar when the strap has left the buckle, or it would cut through the leather. Sets its turn, and returns how far it has moved. */
+ private unpin(piece:T.Object3D,open:number,{pin,closed}:Clasp,turn:T.Quaternion){
+  if(!this.peg){
+   // It points to 6 o'clock, and away from the wrist is down.
+   const points:T.Vector3[]=[]
+   piece.updateWorldMatrix(true,true)
+   const inverse=piece.matrixWorld.clone().invert()
+   piece.traverse(o=>{
+    if(!(o instanceof T.Mesh))return
+    const {position}=o.geometry.attributes,m=inverse.clone().multiply(o.matrixWorld)
+    for(let i=0;i<position.count;i++)points.push(new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(m))
+   })
+   const {min:a,max:b}=new T.Box3().setFromPoints(points),tip=points.filter(p=>p.y<a.y+.6),hole=new T.Vector3(0,b.y-1.2,b.z-1.1)
+   this.peg={hole,out:new T.Vector3(0,a.y,tip.reduce((sum,p)=>sum+p.z,0)/tip.length).sub(hole)}
+  }
+  const {hole,out}=this.peg,back=1-MathUtils.smoothstep(closed,.6,1),up=MathUtils.smootherstep(pin,0,.55),off=MathUtils.smootherstep(pin,.45,1)
+  turn.setFromAxisAngle(AXIS,lerp(TIPPED*up,open,back))
+  const way=out.clone().applyQuaternion(turn),shift=hole.clone().sub(hole.clone().applyQuaternion(turn)).addScaledVector(way,-1.2*off)
+  // It stays low while it turns.
+  shift.z+=max(0,-way.z*(1-1.2*off))*back
+  return shift.multiplyScalar(1-back)
  }
  private unfold({closed,catch:open}:Clasp){
   const {pins,hinges,blades,drape}=this
@@ -1076,6 +1102,8 @@ export class BandRig {
 }
 /** How far the wings of a butterfly clasp swing up from the centre plate, in radians. */
 const WING=1.75
+/** How far the pin of a buckle tips up before it leaves its hole, in radians. */
+const TIPPED=1.05
 /** How firmly the lower blade is kept on the wrist meanwhile. */
 const LAID=.3
 /** How firm a hold is a grip. */
