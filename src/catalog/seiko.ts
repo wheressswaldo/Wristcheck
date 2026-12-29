@@ -106,7 +106,7 @@ export const seiko: WatchEntry[] = [
   material: 'Steel · steel bracelet',
   metal: 'steel',
   case: [42, 48, 14],
-  pinionHeight: 11.46,
+  pinionHeight: 12.16,
   beatRate: 21600
  },
  {

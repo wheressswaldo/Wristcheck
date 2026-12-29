@@ -125,19 +125,22 @@ const caseSide=(root:T.Object3D,side:1|-1,slanted:boolean)=>caseSkin(root,side,o
 
 const backCache=new Map<string,T.Material>()
 /** The screw-in back, with a ring of text and a wave in the middle. `text` runs clockwise from 12. */
-export function caseBack(root:T.Object3D,text:string){
- put(root,polar(([[17.9,2.2],[17.6,1.95],[15.9,1.9],[15.8,1.45],[15.6,1.3],[14.9,1.25],[14.6,1.1],[14.1,.35],[13.8,.12],[13.3,.02],[12,0],[0,0]] as Pair[]).reverse()),MAT.steelSatin)
+export function caseBack(root:T.Object3D,text:string,relief?:T.Material){
+ put(root,polar(([[17.9,2.2],[17.6,1.95],[15.9,1.9],[15.8,1.45],[15.6,1.3],[14.9,1.25],[14.6,1.1],[14.1,.35],[13.8,.12],[13.3,.02],[12,0],[0,0]] as Pair[]).reverse()),relief??MAT.steelSatin)
  const back=groupAt(root);back.rotation.y=pi
  for(let i=0;i<6;i++){
   const notch=groupAt(back,0,0,0,i*pi/3)
   put(notch,new T.PlaneGeometry(2.1,1),MAT.darkVoid,0,15.25,-1.2)
  }
- let plate=backCache.get(text)
+ // A back with its own wave in relief takes the lettering alone.
+ const key=(relief?'relief ':'')+text
+ let plate=backCache.get(key)
  if(!plate){
   plate=engraving(27,27,c=>{
    c.font='600 1.35px Arial, Helvetica, sans-serif';c.textAlign='center';c.textBaseline='middle'
    ;[...text].forEach((letter,i)=>{c.save();c.rotate((i+.5)*tau/text.length);c.fillText(letter,0,-11.3);c.restore()})
    c.lineWidth=.16;c.beginPath();c.arc(0,0,9.2,0,tau);c.stroke()
+   if(relief)return
    // The breaking wave of Seiko's divers.
    c.save();c.beginPath();c.arc(0,0,9,0,tau);c.clip();c.lineWidth=.3;c.lineCap='round'
    for(let i=0;i<5;i++){
@@ -147,7 +150,7 @@ export function caseBack(root:T.Object3D,text:string){
    for(let i=0;i<4;i++)c.stroke(new Path2D(`M${-7+i*1.2} ${6.4-i*.9}Q${-2+i} ${2.4-i*.4} 2 ${4.6-i*.8}T9 ${3.6-i*.8}`))
    c.restore()
   },0x55585c)
-  backCache.set(text,plate)
+  backCache.set(key,plate)
  }
  put(back,new T.PlaneGeometry(27,27),plate,0,0,.012)
 }

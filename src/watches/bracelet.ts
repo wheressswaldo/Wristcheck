@@ -25,6 +25,8 @@ export interface Column {
  shape?:Partial<LinkShape>
  /** Part of the links only, not of the end link. */
  loose?:boolean
+ /** The part of each link's length that this column covers, from the case end. All of it if left out. */
+ span?:[number,number]
 }
 
 export interface BandSpec extends LinkShape {
@@ -93,10 +95,12 @@ export function buildBracelet(parent:T.Object3D,spec:BandSpec){
    // Half a link is left over at the end. A cover hides it, or one whole link
    // bridges the middle of the wrist below.
    if(s1-s0<(clasp.half?.8:pitch*.8))continue
-   const frame=path.frame(s0,s1)
+   const [from,to]=c.span??[0,1],a0=s0+(s1-s0)*from,a1=s0+(s1-s0)*to
+   const frame=path.frame(a0,a1)
    frame.origin.addScaledVector(frame.up,lift)
-   const length=path.at(s0).distanceTo(path.at(s1))-gap
-   const at=bounds(s0,s1)
+   const length=path.at(a0).distanceTo(path.at(a1))-gap
+   const at=bounds(a0,a1)
+   if(c.span)at.open=[true,true]
    links.bar(frame,linkProfile(length,shape),at)
    spec.detail?.(links,frame,{column,index:i,length,x:(at.left[0]+at.right[1])/2,width:at.right[1]-at.left[1]})
   }
