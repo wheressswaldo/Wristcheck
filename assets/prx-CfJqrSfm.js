@@ -1,4 +1,4 @@
-import{i as e}from"./bracelet-styles-S_FDHdRI.js";import{Jt as t,P as n,Q as r,Qt as i,Yt as a,m as o,r as s,t as c,u as l,v as u,xt as d}from"./materials-CCdpoAv9.js";import{c as f}from"./clasp-yON15CXt.js";import{D as p,I as m,N as h,O as g,P as _,R as v,k as y,l as b,m as x,n as S,t as C,w as ee,x as te,y as w}from"./wrist-Bs-wTtB6.js";import{i as T}from"./strap-d6DRgSJ5.js";import{n as ne,r as re,t as E}from"./tissot-BxCVLteV.js";var D=new i({uniforms:{tint:l.tint,...u},side:2,vertexShader:`
+import{i as e}from"./bracelet-styles-o8cisfwe.js";import{Jt as t,P as n,Q as r,Qt as i,Yt as a,m as o,r as s,t as c,u as l,v as u,xt as d}from"./materials-CCdpoAv9.js";import{c as f}from"./clasp-yON15CXt.js";import{D as p,I as m,N as h,O as g,P as _,R as v,k as y,l as b,m as x,n as S,t as C,w as ee,x as te,y as w}from"./wrist-Bs-wTtB6.js";import{i as T}from"./strap-d6DRgSJ5.js";import{n as ne,r as re,t as E}from"./tissot-BxCVLteV.js";var D=new i({uniforms:{tint:l.tint,...u},side:2,vertexShader:`
   centroid varying vec3 N;
   varying vec3 P,L;
   void main(){
