@@ -1,0 +1,31 @@
+{
+ "reference": "5167A-001",
+ "size": {
+  "width": 39.2,
+  "length": 45.9,
+  "height": 8.1
+ },
+ "band": [20.9, 18],
+ "estimated": ["band end"],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://analogshift.com/products/patek-philippe-aquanaut-as11628"
+ },
+ "front": {
+  "url": "https://patek-res.cloudinary.com/media/202472/51908",
+  "face": 14.3,
+  "seconds": 180,
+  "x": 960,
+  "y": 1353,
+  "scale": 30.7
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "21 mm",
+   "upTo": 0.5,
+   "why": "In Patek's picture the ends of the lugs stand about 0.4 mm further to the left than the dial, on both the 9 o'clock and the crown side. The case is symmetric, so it lies in the middle."
+  }
+ ]
+}

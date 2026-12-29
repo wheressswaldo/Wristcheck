@@ -36,5 +36,23 @@ export const patekPhilippe: WatchEntry[] = [
   case: [40, 43.5, 8.3],
   pinionHeight: 6.97,
   beatRate: 28800
+ },
+ {
+  id: 'patek-aquanaut-5167',
+  model: 'patek-philippe/aquanaut',
+  brand: 'Patek Philippe',
+  type: 'Sport',
+  name: 'Aquanaut',
+  label: 'Aquanaut 5167A · 40 mm',
+  title: 'Patek Philippe Aquanaut',
+  caption: 'Aquanaut',
+  price: 27257,
+  reference: '5167A-001',
+  size: '40 mm',
+  material: 'Steel · Composite',
+  metal: 'steel',
+  case: [40, 45.9, 8.1],
+  pinionHeight: 6.88,
+  beatRate: 28800
  }
 ]

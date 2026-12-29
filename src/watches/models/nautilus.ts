@@ -7,6 +7,7 @@ import {bore,box,coin,facing,grid,groupAt,handAt,patch,pierced,polar,put,tau} fr
 import type {Pair,Point,Surface} from '../geometry.ts'
 import {BandPath} from '../links.ts'
 import type {Frame,Links} from '../links.ts'
+import {calatravaCross,lobedCrown,movement} from '../brands/patek.ts'
 import {capitals,mask} from '../dial-print.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
@@ -303,116 +304,6 @@ function buildCaseback(root:T.Object3D){
  }
  put(root,new T.CircleGeometry(12.1,96).rotateX(pi),movement(),0,0,.35)
 }
-let movementMat:T.Material|undefined
-/** Calibre 26-330 behind its sapphire back: a gold rotor over striped bridges. */
-const movement=()=>movementMat??=sharedStd({metalness:.55,roughness:.36,envMapIntensity:.9,map:canvasTex(1536,1536,c=>{
- const disc=(x:number,y:number,r:number,fill:string|CanvasGradient,line='')=>{
-  c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill()
-  if(line){c.strokeStyle=line;c.stroke()}
- }
- c.translate(768,768);c.scale(768/12.1,768/12.1)
- // Pearled main plate, seen only near the rim.
- c.fillStyle='#8b8c8d';c.fillRect(-13,-13,26,26)
- c.lineWidth=.05
- for(let r=8;r<13;r+=.55)for(let i=0;i<r*11;i++)disc(r*cos(i/r/1.75),r*sin(i/r/1.75),.4,'rgba(205,207,208,.35)','rgba(80,82,84,.35)')
- // Striped bridges with bright bevels.
- const bridge=(points:Pair[],turn:number)=>{
-  c.save();c.beginPath()
-  points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y))
-  c.closePath();c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=14;c.fillStyle='#a5a4a2';c.fill();c.shadowBlur=0
-  c.save();c.clip();c.rotate(turn)
-  for(let x=-14;x<14;x+=1.15){
-   const g=c.createLinearGradient(x,0,x+1.15,0)
-   g.addColorStop(0,'#8e8d8c');g.addColorStop(.55,'#c4c3c0');g.addColorStop(1,'#a19f9d')
-   c.fillStyle=g;c.fillRect(x,-14,1.15,28)
-  }
-  c.restore();c.lineWidth=.13;c.strokeStyle='#ecebe8';c.stroke();c.restore()
- }
- bridge([[-10.6,-1],[-9.6,-5],[-5.2,-6.2],[-3.8,-2.4],[-1.4,-1.2],[-2,.6],[-10.6,.6]],.5)
- bridge([[-4.7,-6.6],[-6.2,-9.4],[-1.2,-11.2],[1.4,-9.2],[.8,-4.2],[-1.8,-2.2]],.5)
- bridge([[2,-9.6],[6.2,-9.4],[9.4,-5.6],[10.6,-.6],[10,.6],[3.2,.6],[2.4,-3.6]],.5)
- // Gold train wheel, balance and jewels.
- disc(-3.6,-6.4,1.75,'#c79a55','#6b4a1c');disc(-3.6,-6.4,1.2,'#a9a7a4','#6b4a1c')
- disc(5.4,-6,2.7,'rgba(60,58,55,.55)','#c9a262');c.lineWidth=.22
- disc(5.4,-6,2.4,'rgba(0,0,0,0)','#d3ac68')
- for(const [x,y] of [[-3.6,-6.4],[5.4,-6],[-8,-2.6],[-1,-8.6],[7.9,-2.8],[-6.4,-4.6],[3.6,-1.7]] as const){
-  disc(x,y,.52,'#c9a262');disc(x,y,.36,'#8c1f48');disc(x-.1,y-.1,.12,'#dd86a6')
- }
- for(const [x,y] of [[-9.2,-3.4],[-5.6,-1.2],[-4.6,-8.8],[0,-6],[8.7,-5],[4.4,-8.6],[9.4,-1.4]] as const){
-  disc(x,y,.42,'#d9d8d5','#5b5a58');c.fillStyle='#4a4947';c.fillRect(x-.36,y-.05,.72,.1)
- }
- // Rotor in one piece of gold, turned in ripples that share its centre line.
- c.beginPath();c.arc(0,0,11.7,-.16,pi+.16);c.arc(0,0,3.1,pi+.5,-.5,true);c.closePath()
- const gold=c.createLinearGradient(-11,2,11,8)
- gold.addColorStop(0,'#c08f45');gold.addColorStop(.35,'#ecca86');gold.addColorStop(.6,'#d2a359');gold.addColorStop(1,'#b6843a')
- c.save();c.shadowColor='rgba(0,0,0,.65)';c.shadowBlur=18;c.fillStyle=gold;c.fill();c.restore()
- c.save();c.clip()
- for(let r=4.4;r<12;r+=1.35){
-  const ripple=c.createRadialGradient(0,r*.32,r*.93,0,r*.32,r*1.06)
-  ripple.addColorStop(0,'rgba(120,76,20,0)');ripple.addColorStop(.5,'rgba(120,76,20,.42)');ripple.addColorStop(.56,'rgba(255,236,190,.5)');ripple.addColorStop(1,'rgba(255,236,190,0)')
-  c.fillStyle=ripple;c.fillRect(-13,-13,26,26)
- }
- c.restore();c.lineWidth=.1;c.strokeStyle='#8a5f22';c.stroke()
- c.save();c.translate(0,7.6);c.scale(2.1,2.1)
- for(const [d,color] of [[.03,'#f7deab'],[0,'#9a6b28']] as const){c.save();c.translate(d,d);c.fillStyle=color;calatravaCross(c);c.restore()}
- c.restore()
- disc(0,0,2.9,'#d8ae66','#77521d')
- for(let i=0;i<30;i++)disc(2.45*cos(i*tau/30),2.45*sin(i*tau/30),.13,'#8a622a')
- disc(0,0,1.95,'#c9c8c5','#5b5a58');disc(0,0,1.1,'#8d8c8a','#4c4b49');disc(0,0,.62,'#dcdbd8','#4c4b49')
- c.fillStyle='#454442';c.fillRect(-.55,-.07,1.1,.14)
-})})
-
-function buildCrown(root:T.Object3D){
- const crown=groupAt(root,19.1,0,CROWN_Z)
- crown.rotation.y=pi/2
- // The scallops run from a conical back to the front edge. The domed cap starts inside their roots.
- // Radius, height and depth of the scallops, which start behind a plain neck.
- const profile=[[1.3,0,0],[1.3,.65,0],[2.25,.7,0],[2.55,.86,.13],[CROWN_R,1.06,.23],[CROWN_R,2.92,.23],[2.57,3,.23],[2.2,3,0]]
- // Eighteen rounded lobes with narrow valleys.
- put(crown,grid(432,profile.length-1,(u,v)=>{
-  const [radius,z,depth]=profile[round(v*(profile.length-1))],a=u*tau
-  const r=radius-depth*(1-abs(sin(9*a))**.75)
-  return [r*sin(a),r*cos(a),z]
- }),polish)
- put(crown,polar([[2.4,2.99],[2.32,3.05],[2,3.15],[1.1,3.34],[.001,3.4]]),polish)
- const mark=new T.Mesh(crossRelief(1.46,.04),polish)
- mark.position.z=3.29
- crown.add(mark)
-}
-
-/* ---------- Calatrava cross ---------- */
-
-// One arm of the cross, traced from a macro photo of the clasp: a thin stem that
-// opens into two hooked leaves and a bud. Four make the mark, in a circle of radius 1.
-const crossParts=(()=>{
- const half=[
-  [.045,.45],[.045,.53,.08,.58,.14,.58],[.2,.58,.245,.56,.225,.5],[.135,.29],[.13,.25,.165,.23,.19,.26],
-  [.37,.47],[.45,.56,.44,.65,.39,.7],[.33,.765,.22,.77,.15,.72],[.12,.7,.085,.7,.085,.74],
-  [.135,.78,.13,.88,.08,.93],[.05,.96,.02,.98,0,1.01]
- ]
- // Walk back down the other side: each curve runs from its end to its start.
- const ends:Pair[]=[[.045,0],...half.map(k=>k.slice(-2) as Pair)]
- const back=half.map((k,i)=>(k.length===2?ends[i]:[k[2],k[3],k[0],k[1],...ends[i]]).map((v,j)=>j%2?v:-v)).reverse()
- return [0,1,2,3].map(turn=>{
-  const c=cos(turn*pi/2),s=sin(turn*pi/2),at=(x:number,y:number):Pair=>[x*c-y*s,x*s+y*c]
-  const shape=new T.Shape().moveTo(...at(.045,0))
-  for(const k of [...half,...back])
-   if(k.length===2)shape.lineTo(...at(k[0],k[1]))
-   else shape.bezierCurveTo(...at(k[0],k[1]),...at(k[2],k[3]),...at(k[4],k[5]))
-  return shape
- })
-})()
-type Pen=Pick<CanvasRenderingContext2D,'beginPath'|'moveTo'|'lineTo'|'closePath'|'fill'>
-function calatravaCross(c:Pen){
- for(const shape of crossParts){
-  c.beginPath()
-  for(const [i,{x,y}] of shape.getPoints(10).entries())i?c.lineTo(x,y):c.moveTo(x,y)
-  c.closePath();c.fill()
- }
-}
-const crossRelief=(radius:number,depth:number)=>
- new T.ExtrudeGeometry(crossParts,{depth,bevelThickness:.07,bevelSize:.034,bevelOffset:-.036,bevelSegments:4,curveSegments:8}).scale(radius,radius,1)
-
 /* ---------- Dial ---------- */
 
 const DIAL=15.1
@@ -753,7 +644,7 @@ export function nautilus(a:number,b:number){
  buildCase(root)
  buildBezel(root)
  buildDial(root)
- buildCrown(root)
+ lobedCrown(root,19.1,CROWN_Z,polish,CROWN_R)
  const glass=new T.Shape()
  for(let i=0;i<=256;i++){
   const t=i/256*tau,r=outlineRadius(OPENING,t)+.05
