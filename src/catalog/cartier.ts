@@ -60,6 +60,24 @@ export const cartier: WatchEntry[] = [
   beatRate: null
  },
  {
+  id: 'cartier-crash',
+  model: 'cartier/crash',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Crash',
+  label: 'Crash · 22.5 mm',
+  title: 'Cartier Crash',
+  caption: 'Crash',
+  price: 31000,
+  reference: 'WGCH0006',
+  size: '38.5 × 22.5 mm',
+  material: '18K yellow gold · Calfskin',
+  metal: 'yellow gold',
+  case: [22.5, 38.5, 8.2],
+  pinionHeight: 5.9,
+  beatRate: null
+ },
+ {
   id: 'cartier-tank-francaise',
   model: 'francaise',
   brand: 'Cartier',

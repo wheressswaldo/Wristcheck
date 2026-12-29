@@ -1,0 +1,51 @@
+{
+ "reference": "WGCH0006",
+ "size": {
+  "width": 22.5,
+  "length": 38.5,
+  "height": 8.2
+ },
+ "estimated": [
+  "height",
+  "band end"
+ ],
+ "band": [
+  13,
+  11.6
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 1,
+  "buttons": false,
+  "source": "https://loupethis.com/auctions/cartier-crash-wgch0006-new-bond-street-exclusive-18k-yg"
+ },
+ "front": {
+  "url": "https://cdn.sanity.io/images/j0ua8uvr/production/cfd751aa35c80063c44ac52cbcf9c80bfb435e54-3151x3151.jpg",
+  "face": [
+   9.3,
+   17
+  ],
+  "x": 1575,
+  "y": 1559,
+  "scale": 54.3
+ },
+ "accepted": [
+  {
+   "check": "clipping",
+   "near": "9 o'clock",
+   "upTo": 1.7,
+   "why": "Near the narrow top tip the 13 mm strap is wider than the case, and shows beside it in the real watch's front photo too."
+  },
+  {
+   "check": "case width",
+   "upTo": 0.5,
+   "why": "The plan is traced from the front photo. Its proportions differ from Cartier's rounded 38.5 \u00d7 22.5 mm, so the scale splits the difference between the two."
+  },
+  {
+   "check": "outline",
+   "near": "crown side",
+   "upTo": 0.55,
+   "why": "The soft outer flank has no sharp edge in the photo, so half a millimetre is the limit of the trace."
+  }
+ ]
+}

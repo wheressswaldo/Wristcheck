@@ -136,7 +136,7 @@ export interface Buckle {
   * A frame of another shape, for half the width between its arms. It is drawn from outside with Y toward
   * 6 o'clock and the bar that it turns on at -5, and has a hole for the strap. `reach` is where the prong ends.
   */
- frame?:{shape:(inner:number)=>T.Shape;reach:number;/** Bends it round the wrist: how much a place along Y sinks toward it. */sink?:(y:number)=>number;/** Radius of its edges. */rim?:number}
+ frame?:{shape:(inner:number)=>T.Shape;reach:number;/** Bends it round the wrist: how much a place along Y sinks toward it. */sink?:(y:number)=>number;/** Radius of its edges. */rim?:number;/** Sets the tongue this deep, out of sight, as on a deployant that has none. */under?:number}
  /** A buckle that bends with the wrist, laid on the strap in place of a flat frame. Its prong is a peg `at` mm from the middle, hidden under the bar. */
  bent?:{at:number;build:(cover:Piece,inner:number,base:number)=>void;/** Draws another tongue in place of the peg. */tongue?:(pin:Piece)=>void}
 }
@@ -369,7 +369,7 @@ export function buildBuckle(root:T.Object3D,space:ClaspSpace,{metal,bow,bar,dept
  }
  frame.done()
  const pin=space.piece('buckle-pin',half,near,0,PIN),reach=drawn?.reach??far+(square?.9:bar*.75)
- const seatPin=pin.mount(0,base)
+ const seatPin=pin.mount(0,base-(drawn?.under??0))
  const line=new T.CatmullRomCurve3([[0,-1.2,.7],[0,.2,1.9],[0,2.4,2.25],[0,reach-1,depth-.1],[0,reach,depth-.75]].map(([x,y,z])=>new T.Vector3(x,y,z-(sink?.(y)??0))))
  if(prong){
   // A flat tongue, bent from a strip a millimetre thick.
