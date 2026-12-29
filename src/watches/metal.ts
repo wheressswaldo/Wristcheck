@@ -18,6 +18,7 @@ export const ALLOYS={
  platinum:0xe2e0dc,
  diamond:0xf4f7fb,
  titanium:0xc4bfb9,
+ tantalum:0xbdc0c6,
  yellowGold:0xf3cf8a,
  dayDateYellow:0xf9ce94,
  dayDateEverose:0xf4bfa9,

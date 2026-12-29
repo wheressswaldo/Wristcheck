@@ -1,0 +1,32 @@
+{
+ "reference": "CB",
+ "size": {
+  "width": 39,
+  "length": 45,
+  "height": 8.6
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [20, 18],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://images.europeanwatch.com/images/53/53634-6.jpg"
+ },
+ "front": {
+  "url": "https://images.europeanwatch.com/images/53/53634-1.jpg",
+  "face": 15.6,
+  "x": 538.5,
+  "y": 431.9,
+  "scale": 16.637,
+  "hands": [52, 303.5]
+ },
+ "dials": [
+  {
+   "at": [-4.65, -5.35],
+   "from": 0,
+   "to": 360,
+   "photo": 250
+  }
+ ]
+}
