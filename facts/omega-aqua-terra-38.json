@@ -1,0 +1,36 @@
+{
+ "reference": "220.10.38.20.01.005",
+ "size": {
+  "width": 38,
+  "length": 44.92,
+  "height": 12.36
+ },
+ "band": [
+  19,
+  17
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.exquisitetimepieces.com/products/omega-seamaster-aqua-terra-150m-38mm-steel-220-10-38-20-01-005"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0716/2783/3515/files/220.10.38.20.01.005-front.webp?v=1791229467",
+  "face": 14.95,
+  "seconds": 222,
+  "x": 900,
+  "y": 843.1,
+  "scale": 24.399
+ },
+ "estimated": [
+  "heights of single parts"
+ ],
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "21 mm above",
+   "upTo": 1,
+   "why": "Omega publishes 44.92 mm from lug to lug. In the front photo the lugs at 12 end 20.6 mm and those at 6 end 22.8 mm from the pinion, because they lie deeper than the dial and the camera stands a little below it. The straight photo of the back shows both ends alike."
+  }
+ ]
+}

@@ -122,7 +122,8 @@ async function desktop(){
  await page.keyboard.press('ArrowLeft')
  await settled()
  assert.equal(await size.innerText(),'36–39 mm')
- await brand.selectOption('Omega')
+ // A brand without a watch of this size leaves the list empty.
+ await brand.selectOption(WATCHES.find(w=>!findWatches(w.brand,'',[36,39]).length).brand)
  assert.equal(await tiles(),0)
  await clear.click()
  assert.deepEqual([await tiles(),await size.innerText(),await brand.inputValue()],[WATCHES.length,span,''])

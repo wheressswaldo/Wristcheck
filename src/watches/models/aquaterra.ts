@@ -7,108 +7,197 @@ import {inscription} from '../dial-print.ts'
 import {coin,facets,flutes,grid,groupAt,handAt,polar,put,slab,tau,wire} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {BandPath} from '../links.ts'
-import {MAT,canvasTex,once,seeded,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,seeded,sharedStd} from '../materials.ts'
+import {metal} from '../metal.ts'
 import {omega,seamaster,wordmark} from '../brands/omega.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
+import {calibre8800} from './seamaster.ts'
 import type {Models} from '../index.ts'
 
 const {sin,cos,PI:pi}=Math
 const {steel,steelSatin:satin,steelHand:hand,lumeBlue:lume}=MAT
-const face=16.5,dialZ=9.25
+interface Hand {tail:number;end:number;wide:number;at:number;length:number;tip:number}
+/** Everything on the dial that differs between the two sizes, in mm from the pinion. */
+interface Face {
+ face:number;z:number
+ /** Lightest tone of the sunburst. */
+ shine:string
+ /** Height of the ridge on a marker. */
+ ridge:number
+ /** Cuts of the teak pattern: Y downward, half the gap in its middle, and the width of a broad slot. */
+ cuts:[number,number,number?][]
+ /** Radius where the teak ends, and of the line around it. */
+ teak:number;ring:number
+ /** Minute marks from the outside, and the numerals: radius, width, height and pen. */
+ marks:[number,number,number];numerals:[number,number,number,number]
+ /** Angle, radius, width, height and pen of SWISS and MADE. */
+ swiss:[number,number,number,number,number]
+ /** Window: middle, width and height. */
+ date:[number,number,number]
+ numeral:{x:number;y:number;height:number;pen:number;one:number;two:number}
+ frame:{top:Pair;bottom:Pair;outerTop:Pair;outerBottom:Pair}
+ /** Marker: start, end and half widths there, then the same for its lume. */
+ marker:[number,number,number,number];lume:[number,number,number,number]
+ hour:Hand&{angle:number;lume:Pair[]}
+ minute:Hand&{angle:number;neck:number;head:Pair[];lume:Pair[]}
+ seconds:{angle:number;shaft:Pair[];arrow:Pair[];lume:Pair[]}
+}
 // 220.10.41.21.01.001. Coordinates measured from Omega's front, 25.55 px/mm.
-const finish=once(()=>({
+const LINES=[-13.63,-12.89,-12.58,-11.76,-10.78,-10.04,-9.69,-8.95,-7.93,-7.15,-6.8,-6.05,-5.12,-4.26,-3.95,-3.2,-2.27,-1.45,-1.09,-.27,
+ .62,1.45,1.76,2.58,3.55,4.3,4.65,5.39,5.98,6.64,7.19,7.5,8.32,9.22,10.04,10.39,11.17,12.11,12.93,13.24,14.02]
+const FACE41:Face={
+ face:16.5,z:9.25,shine:'#424347',ridge:.29,teak:14.52,ring:14.66,
+ cuts:LINES.map(y=>[y,y< -8.6?0:y< -6.4?1.36:y< -5?3.26:y< -3.4?3.78:y>10?1.86:y>5.8&&y<7?4.5:y>4.8&&y<5.8?2.28:0]),
+ marks:[16.27,1.08,.092],numerals:[15.62,1.99,1.04,16],swiss:[.193,16,2,.36,17],
+ date:[11.855,2.62,3.03],numeral:{x:.05,y:11.94,height:2.2,pen:.32,one:1.25,two:2},
+ frame:{top:[1.18,10.33],bottom:[1.36,13.32],outerTop:[1.38,10.15],outerBottom:[1.62,13.52]},
+ marker:[9.91,14.41,.23,.94],lume:[12.03,14.38,.07,.49],
+ hour:{angle:-56,tail:-2,end:.33,wide:.81,at:0,length:9.3,tip:.2,lume:[[.35,1.6],[.065,6]]},
+ minute:{angle:47.4,tail:-2,end:.24,wide:.71,at:0,length:14.25,neck:11.31,tip:.19,
+  head:[[1.05,11.1],[0,14.25],[-1.05,11.1]],lume:[[-.61,11.5],[.61,11.5],[0,13.68]]},
+ seconds:{angle:222.5,shaft:[[-.07,-4.8],[.07,-4.8],[.47,-3.95],[.13,0],[.045,16.28],[-.045,16.28],[-.13,0],[-.47,-3.95]],
+  arrow:[[-.69,10.1],[0,13.28],[.69,10.1]],lume:[[-.42,10.36],[.42,10.36],[0,12.42]]}
+}
+// 220.10.38.20.01.005, measured on its own front, 24.28 px/mm. The print has the same size as on the 41.
+const FACE38:Face={
+ face:14.95,z:8.66,shine:'#28292c',ridge:.12,teak:13.6,ring:13.7,
+ cuts:[[-13.03,0,.3],[-12.1,0],[-11.1,0],[-10.14,0,.3],[-9.18,0],[-8.22,1.25],[-7.22,1.4,.3],[-6.3,2.9],[-5.34,3.1],[-4.34,3.75,.3],
+  [-3.4,0],[-2.42,0],[-1.46,0,.3],[-.5,0],[.5,0],[1.42,0,.3],[2.42,0],[3.34,0],[4.34,0,.3],[5.26,2.25],[6.22,4.45],
+  [7.22,0,.3],[8.14,0],[9.1,1.55],[10.12,1.65,.3],[11.1,1.7],[12.02,1.75],[13.02,0,.3]],
+ marks:[14.7,.8,.085],numerals:[14.34,1.66,.84,15],swiss:[.212,14.56,2.12,.4,17],
+ date:[10.33,2.3,2.87],numeral:{x:-.06,y:10.5,height:2.05,pen:.29,one:1.27,two:1.9},
+ frame:{top:[1.03,8.92],bottom:[1.18,11.74],outerTop:[1.19,8.74],outerBottom:[1.42,11.95]},
+ marker:[9.5,13.64,.27,.78],lume:[11.45,13.61,.09,.42],
+ hour:{angle:-56.8,tail:-2.1,end:.25,wide:1.05,at:.35,length:8.55,tip:.23,lume:[[.33,1.5],[.06,5.25]]},
+ minute:{angle:47.3,tail:-2.4,end:.24,wide:.95,at:.4,length:13.12,neck:10.28,tip:.33,
+  head:[[.4,10.28],[1.12,10.06],[1.19,10.16],[.07,13.1],[-.07,13.1],[-1.19,10.16],[-1.12,10.06],[-.4,10.28]],lume:[[-.79,10.5],[.79,10.5],[0,12.7]]},
+ seconds:{angle:222,shaft:[[-.29,-4.42],[.29,-4.42],[.63,-4.1],[.36,-.6],[.13,0],[.05,14.27],[-.05,14.27],[-.13,0],[-.36,-.6],[-.63,-4.1]],
+  arrow:[[-.6,9.3],[-.42,9.12],[.42,9.12],[.6,9.3],[.05,12.2],[-.05,12.2]],lume:[[-.4,9.45],[.4,9.45],[0,11.35]]}
+}
+const paintings=(f:Face)=>({
  dial:sharedStd({roughness:.39,metalness:.22,envMapIntensity:.38,map:canvasTex(2048,2048,c=>{
-  c.translate(1024,1024);c.scale(1024/face,1024/face)
+  c.translate(1024,1024);c.scale(1024/f.face,1024/f.face)
   const sun=c.createConicGradient(.2,0,0),random=seeded(8900)
-  for(let i=0;i<=8;i++)sun.addColorStop(i/8,i%2?'#424347':'#131416')
+  for(let i=0;i<=8;i++)sun.addColorStop(i/8,i%2?f.shine:'#131416')
   c.fillStyle=sun;c.fillRect(-17,-17,34,34)
   for(let i=0;i<7500;i++){
    c.rotate(tau/7500);c.fillStyle='rgba(255,255,255,'+random()*.048+')';c.fillRect(0,0,.012,16)
   }
   // Horizontal teak cuts stop at the lettering, date and chapter ring.
-  c.save();c.beginPath();c.arc(0,0,14.52,0,tau);c.clip()
-  const cuts=[-13.63,-12.89,-12.58,-11.76,-10.78,-10.04,-9.69,-8.95,-7.93,-7.15,-6.8,-6.05,-5.12,-4.26,-3.95,-3.2,-2.27,-1.45,-1.09,-.27,
-   .62,1.45,1.76,2.58,3.55,4.3,4.65,5.39,5.98,6.64,7.19,7.5,8.32,9.22,10.04,10.39,11.17,12.11,12.93,13.24,14.02]
-  for(const y of cuts){
-   const gap=y< -8.6?0:y< -6.4?1.36:y< -5?3.26:y< -3.4?3.78:y>10?1.86:y>5.8&&y<7?4.5:y>4.8&&y<5.8?2.28:0
-   for(const x of [-16,gap]){
-    c.fillStyle='#08090a';c.fillRect(x,y-.06,16-gap,.12)
-    c.fillStyle='#5c5d60';c.fillRect(x,y+.06,16-gap,.04)
+  c.save();c.beginPath();c.arc(0,0,f.teak,0,tau);c.clip()
+  for(const [y,gap,broad] of f.cuts)for(const side of [-1,1]){
+   c.save();c.scale(side,1)
+   if(broad){
+    // A broad slot shows both of its edges and ends in a half round.
+    const end=gap?broad/2:0,x=gap+end
+    c.beginPath();c.moveTo(16,y-broad/2);c.lineTo(x,y-broad/2)
+    if(gap)c.arc(x,y,end,-pi/2,pi/2,true)
+    else c.lineTo(x,y+broad/2)
+    c.lineTo(16,y+broad/2);c.closePath()
+    c.fillStyle='#26272a';c.fill()
+    c.fillStyle='#08090a';c.fillRect(x,y-broad/2-.05,16-x,.12)
+    c.fillStyle='#18191b';c.fillRect(x,y+broad/2-.05,16-x,.07)
+    c.fillStyle='#5c5d60';c.fillRect(x,y+broad/2+.02,16-x,.035)
+    if(gap){c.lineWidth=.07;c.strokeStyle='#08090a';c.beginPath();c.arc(x,y,end,-pi/2,pi/2,true);c.stroke()}
+   }else{
+    c.fillStyle='#08090a';c.fillRect(gap,y-.06,16-gap,.12)
+    c.fillStyle='#5c5d60';c.fillRect(gap,y+.06,16-gap,.04)
    }
+   c.restore()
   }
   c.restore()
-  c.strokeStyle='#0a0b0c';c.lineWidth=.12;c.beginPath();c.arc(0,0,14.66,0,tau);c.stroke()
+  c.strokeStyle='#0a0b0c';c.lineWidth=.12;c.beginPath();c.arc(0,0,f.ring,0,tau);c.stroke()
   c.fillStyle='#fff'
   for(let i=0;i<60;i++){
    c.save();c.rotate(i*tau/60)
-   if(i%5)c.fillRect(-.046,-16.27,.092,1.08)
+   // SWISS and MADE leave only the inner end of the marks beside them.
+   if(f===FACE38&&(i===28||i===32))c.fillRect(-.04,-14.2,.08,.3)
+   else if(i%5)c.fillRect(-f.marks[2]/2,-f.marks[0],f.marks[2],f.marks[1])
    else{
     const below=i>=20&&i<=40
     if(below)c.rotate(pi)
-    inscription(c,String(i||60).padStart(2,'0'),below?15.62:-15.62,1.99,1.04,16)
+    inscription(c,String(i||60).padStart(2,'0'),below?f.numerals[0]:-f.numerals[0],f.numerals[1],f.numerals[2],f.numerals[3])
    }
    c.restore()
   }
   for(const side of [-1,1]){
-   c.save();c.rotate(side*.193);inscription(c,side>0?'SWISS':'MADE',16,2,.36,17);c.restore()
+   c.save();c.rotate(side*f.swiss[0]);inscription(c,side>0?'SWISS':'MADE',f.swiss[1],f.swiss[2]*(side<0?.94:1),f.swiss[3],f.swiss[4]);c.restore()
   }
   seamaster(c,.15)
   c.fill(new Path2D(CERT),'evenodd')
-  c.fillStyle='#000';c.fillRect(-1.31,10.34,2.62,3.03)
+  c.fillStyle='#000';c.fillRect(-f.date[1]/2,f.date[0]-f.date[2]/2,f.date[1],f.date[2])
  })}),
- date:sharedStd({roughness:.39,metalness:.22,envMapIntensity:.38,map:windowTex(2.62,3.03,{date:8},(c,roll)=>{
+ date:sharedStd({roughness:.39,metalness:.22,envMapIntensity:.38,map:windowTex(f.date[1],f.date[2],{date:8},(c,roll)=>{
+  const [y,w,h]=f.date,n=f.numeral,size=n.height/2.2
   c.fillStyle='#000';c.fillRect(-2,-2,4,4)
-  c.translate(0,-11.855);c.fillStyle=c.strokeStyle='#fff'
-  roll('date',[-1.31,10.34,2.62,3.03],(value,posed)=>posed?c.fill(new Path2D(DATE),'evenodd'):figures(c,value,{x:.05,y:11.94,height:2.2,pen:.32,one:1.25,two:2,gap:.2}),'left')
+  c.translate(0,-y);c.fillStyle=c.strokeStyle='#fff'
+  roll('date',[-w/2,y-h/2,w,h],(value,posed)=>{
+   if(!posed){figures(c,value,{...n,gap:.2});return}
+   c.save();c.translate(n.x-.05*size,n.y);c.scale(size,size);c.translate(0,-11.94);c.fill(new Path2D(DATE),'evenodd');c.restore()
+  },'left')
  })}),
  logo:sharedStd({metalness:.65,roughness:.22,transparent:true,map:canvasTex(768,512,c=>{
   c.translate(384,1024);c.scale(112,112);c.fillStyle='#fff';c.fill(new Path2D(LOGO),'evenodd')
  })}),
  frame:sharedStd({color:0x202126,metalness:.52,roughness:.34}),
  crown:engraving(3,3,c=>{c.fillStyle='#53555a';omega(c,0,0,2.2)}),
- clasp:engraving(14,8,c=>{c.fillStyle='#77787b';omega(c,0,-1.3,3.4);wordmark(c,0,1.9,12)}),
- movement:movement()
-}))
+ clasp:f===FACE41?engraving(14,8,c=>{c.fillStyle='#77787b';omega(c,0,-1.3,3.4);wordmark(c,0,1.9,12)})
+  :engraving(15,8,c=>{c.fillStyle='#66676a';omega(c,0,-1.95,3.35);wordmark(c,0,1.42,12.4)}),
+ movement:f===FACE41?movement():calibre8800(),
+ back:f===FACE41?backMark41():backMark38()
+})
+const finishes=new Map<Face,ReturnType<typeof paintings>>()
+function finish(f:Face){
+ let made=finishes.get(f)
+ if(!made)finishes.set(f,made=paintings(f))
+ return made
+}
 
 // Diamond-cut ridge with two independently reflecting slopes.
 function ridge(p:T.Object3D,start:number,end:number,a:number,b:number,h:number){
  const lo:Point=[0,start,h],hi:Point=[0,end,h]
  facets(p,[[[-a,start,0],lo,hi,[-b,end,0]],[lo,[a,start,0],[b,end,0],hi]],hand)
 }
-function dial(root:T.Object3D){
- const p=groupAt(root,0,0,dialZ)
- put(p,new T.CircleGeometry(face,192),finish().dial)
- put(p,new T.PlaneGeometry(2.62,3.03),finish().date,0,-11.855,.006).castShadow=false
- put(p,new T.PlaneGeometry(768/112,512/112),finish().logo,0,768/112,.15).castShadow=false
+/** Two slopes of a hand, broadest at `at`. */
+function blade(p:T.Object3D,h:Hand,to:number,height:number,low:number,thick:number){
+ ridge(p,h.tail,h.at,h.end,h.wide,height)
+ ridge(p,h.at,to,h.wide,h.tip,height)
+ slab(p,[[-h.end,h.tail],[h.end,h.tail],[h.wide,h.at],[h.tip,to],[-h.tip,to],[-h.wide,h.at]],hand,low,thick)
+}
+function dial(root:T.Object3D,f:Face){
+ const p=groupAt(root,0,0,f.z),look=finish(f),turn=pi/180
+ put(p,new T.CircleGeometry(f.face,192),look.dial)
+ put(p,new T.PlaneGeometry(f.date[1],f.date[2]),look.date,0,-f.date[0],.006).castShadow=false
+ put(p,new T.PlaneGeometry(768/112,512/112),look.logo,0,768/112,.15).castShadow=false
+ const [start,end,narrow,wide]=f.marker,[from,to,fine,broad]=f.lume
  for(let i=0;i<12;i++){
   if(i===6)continue
   const m=groupAt(p,0,0,.24,i*tau/12)
-  slab(m,[[-.23,9.91],[.23,9.91],[.94,14.41],[-.94,14.41]],steel,-.18,.15)
-  ridge(m,9.91,14.41,.23,.94,.29)
-  slab(m,[[-.07,12.03],[.07,12.03],[.49,14.38],[-.49,14.38]],lume,.291,.025,.01)
+  slab(m,[[-narrow,start],[narrow,start],[wide,end],[-wide,end]],steel,-.18,.15)
+  ridge(m,start,end,narrow,wide,f.ridge)
+  slab(m,[[-fine,from],[fine,from],[broad,to],[-broad,to]],lume,f.ridge+.001,.025,.01)
  }
  // Bevel around the trapezoidal date aperture.
- const rim:Point[][]=[]
+ const {top,bottom,outerTop,outerBottom}=f.frame,rim:Point[][]=[]
+ const at=([x,y]:Pair,z:number,s=1):Point=>[s*x,-y,z]
  for(const s of [-1,1]){
-  const wall:Point[]=[[s*1.18,-10.33,.01],[s*1.36,-13.32,.01],[s*1.62,-13.52,.14],[s*1.38,-10.15,.14]]
+  const wall:Point[]=[at(top,.01,s),at(bottom,.01,s),at(outerBottom,.14,s),at(outerTop,.14,s)]
   rim.push(s>0?wall:wall.reverse())
  }
- rim.push([[-1.18,-10.33,.01],[1.18,-10.33,.01],[1.38,-10.15,.14],[-1.38,-10.15,.14]],
-  [[-1.62,-13.52,.14],[1.62,-13.52,.14],[1.36,-13.32,.01],[-1.36,-13.32,.01]])
- facets(p,rim,finish().frame)
- const hour=handAt(p,'hour',.77,56*pi/180)
- ridge(hour,-2,0,.33,.81,.205)
- slab(hour,[[-.31,-2],[.31,-2],[.81,0],[.2,9.3],[-.2,9.3],[-.81,0]],hand,-.11,.07)
- ridge(hour,0,9.3,.81,.2,.205)
- slab(hour,[[-.35,1.6],[.35,1.6],[.065,6],[-.065,6]],lume,.21,.025)
- const minute=handAt(p,'minute',1.19,-47.4*pi/180)
- slab(minute,[[-.24,-2],[.24,-2],[.71,0],[.19,11.31],[1.05,11.1],[0,14.25],[-1.05,11.1],[-.19,11.31],[-.71,0]],hand,-.08,.07)
- ridge(minute,0,11.38,.71,.19,.17)
- slab(minute,[[-.61,11.5],[.61,11.5],[0,13.68]],lume,.04,.04)
- const seconds=handAt(p,'seconds',1.61,-222.5*pi/180)
- slab(seconds,[[-.07,-4.8],[.07,-4.8],[.47,-3.95],[.13,0],[.045,16.28],[-.045,16.28],[-.13,0],[-.47,-3.95]],hand,0,.05)
- slab(seconds,[[-.69,10.1],[0,13.28],[.69,10.1]],hand,.06,.045)
- slab(seconds,[[-.42,10.36],[.42,10.36],[0,12.42]],lume,.12,.02)
+ rim.push([at(top,.01,-1),at(top,.01),at(outerTop,.14),at(outerTop,.14,-1)],
+  [at(outerBottom,.14,-1),at(outerBottom,.14),at(bottom,.01),at(bottom,.01,-1)])
+ facets(p,rim,look.frame)
+ const hour=handAt(p,'hour',.77,-f.hour.angle*turn),[inner,outer]=f.hour.lume
+ blade(hour,f.hour,f.hour.length,.205,-.11,.07)
+ slab(hour,[[-inner[0],inner[1]],[inner[0],inner[1]],[outer[0],outer[1]],[-outer[0],outer[1]]],lume,.21,.025)
+ const m=f.minute,minute=handAt(p,'minute',1.19,-m.angle*turn)
+ blade(minute,m,m.neck+.07,.17,-.08,.07)
+ slab(minute,m.head,hand,-.08,.07)
+ slab(minute,m.lume,lume,.04,.04)
+ const seconds=handAt(p,'seconds',1.61,-f.seconds.angle*turn)
+ slab(seconds,f.seconds.shaft,hand,0,.05)
+ slab(seconds,f.seconds.arrow,hand,.06,.045)
+ slab(seconds,f.seconds.lume,lume,.12,.02)
  coin(seconds,steel,.6,.05,.16);coin(seconds,satin,.22,.21,.13);wire(seconds,steel,.19,.035,.34)
 }
 
@@ -147,19 +236,29 @@ function movement(){
   c.save();c.rotate(1.27);omega(c,0,9.4,1.12);c.restore()
  })})
 }
-const backMark=once(()=>engraving(33,33,c=>{
+const backMark41=()=>engraving(33,33,c=>{
  c.fillStyle='#48494a';c.font='1.33px Arial';c.textAlign='center'
  for(const [i,ch] of [...'150m / 500ft'].entries()){
   c.save();c.rotate((i-5.5)*.074-pi/2);c.fillText(ch,0,-14.56);c.restore()
  }
-}))
+})
+const backMark38=()=>engraving(33,33,c=>{
+ c.fillStyle='#6a6a6b';c.textAlign='center';c.textBaseline='middle'
+ const arc=(text:string,below:boolean,step:number)=>{
+  c.font='500 1.5px "Eurostile Extended","Microgramma",Verdana,sans-serif'
+  for(const [i,ch] of [...text].entries()){
+   c.save();c.rotate((i-(text.length-1)/2)*step+(below?pi:0));c.fillText(ch,0,-14.75);c.restore()
+  }
+ }
+ arc('AQUA TERRA',false,.093);arc('150m / 500ft',true,.075)
+})
 const edge=traced([[0,20.46],[2,20.38],[4,20.1],[6,19.65],[8,19.09],[10,18.41],[12,17.69],[16,16],[20,14.2],[21.5,13.4],[22.7,12.3],[23.95,10.1]])
 const facet=traced([[5,19.8],[9,17.86],[12,16.04],[16,13.83],[20,11.92],[23.95,10.05]])
 const top=(y:number)=>9.05-4.67*(y/23.95)**2
 function housing(root:T.Object3D){
  put(root,polar([[13.48,.53],[13.48,.28],[13.8,.04],[14,0],[16.6,.03],[17,.16],[19.24,2.74],[20.28,3.14],[20.46,3.35],[20.46,8.95],[20.3,9.12],[16.5,9.12]]),satin)
- put(root,new T.CircleGeometry(13.5,128).rotateY(pi),finish().movement,0,0,.44)
- put(root,new T.RingGeometry(14,16.5,128).rotateY(pi),backMark(),0,0,-.015).castShadow=false
+ put(root,new T.CircleGeometry(13.5,128).rotateY(pi),finish(FACE41).movement,0,0,.44)
+ put(root,new T.RingGeometry(14,16.5,128).rotateY(pi),finish(FACE41).back,0,0,-.015).castShadow=false
  wire(root,steel,13.73,.14,.17)
  buildLugs(root,{inner:10.04,length:23.95,clip:20.22,edge,top,
   bottom:y=>3.22-2.45*(y/23.95)**2,fall:.1,rake:1.85,tip:.68,
@@ -173,12 +272,12 @@ function housing(root:T.Object3D){
  put(crown,polar([[.02,-.66],[2.48,-.66],[2.54,.38],[2.91,.46]]),steel)
  flutes(crown,16,[rib(3.06,.41),rib(3.28,1.97),rib(3.18,2.21),rib(2.7,2.62)],steel)
  put(crown,polar([[2.68,2.55],[2.61,2.74],[2.27,2.89],[1.96,3.04],[0,3.04]]),steel)
- put(crown,new T.PlaneGeometry(3,3),finish().crown,0,0,3.06).castShadow=false
+ put(crown,new T.PlaneGeometry(3,3),finish(FACE41).crown,0,0,3.06).castShadow=false
 }
 
 function aquaTerra(a:number,b:number){
  const root=new T.Group()
- housing(root);dial(root)
+ housing(root);dial(root,FACE41)
  fitBand(root,a,b,(band,a,b)=>{
   const path=new BandPath(wristCurve(a,b,24.1,2.92,1.87))
   const outer={face:satin,edge:steel,side:satin,width:4.45,bevel:.18}
@@ -196,7 +295,7 @@ function aquaTerra(a:number,b:number){
     const w=space.width/2,{top,low}=space
     const lock=space.piece('clasp-cover',12,-5.55,top,-1.45)
     lock.tile({x:[-w,w],s:[-5.57,5.57],top:top+.69,low,face:satin,edge:steel,bevel:.24})
-    lock.decal(finish().clasp,14,8,0,top+.69);lock.done()
+    lock.decal(finish(FACE41).clasp,14,8,0,top+.69);lock.done()
     base(space,.2,w+.08,[1.06,5.8,1.92],steel);foldTwice(space,5.55)
    }}
   })
@@ -204,7 +303,77 @@ function aquaTerra(a:number,b:number){
  return root
 }
 
+// The 38 has its own proportions, a lobed crown, a caseback with sixteen facets and the
+// bracelet of 2026, which tapers and has rounder links under a longer cover.
+const edge38=traced([[0,19],[2,18.85],[4,18.52],[6,17.97],[8,17.33],[10.1,16.6],[12.1,15.88],[14.2,15.15],[16.3,14.38],[18.4,13.52],[20.6,12.4],[21.5,11.4],[22.46,9.6]])
+const facet38=traced([[5,18.35],[8,17],[10.2,15.9],[13.3,14.3],[16,12.9],[19,11.35],[22.46,9.55]])
+const top38=(y:number)=>8.47-4.37*(y/22.46)**3.4
+const BACK=12.9,LENS=17.9
+function back38(root:T.Object3D){
+ put(root,polar([[16.4,.18],[16.2,.1],[13.3,0],[13.1,0]]),metal('steel','turned'))
+ put(root,polar([[13.1,0],[BACK,.1],[12.6,.35],[12.6,.6]]),steel)
+ put(root,new T.CircleGeometry(12.7,96).rotateY(pi),finish(FACE38).movement,0,0,.5)
+ put(root,new T.RingGeometry(13.4,16.1,128).rotateY(pi),finish(FACE38).back,0,0,-.015).castShadow=false
+ // Polished slope with sixteen frosted lenses, one of them at 6 o'clock.
+ const count=16,bow=(u:number)=>{const k=u*count+.5,q=2*(k-Math.floor(k))-1;return LENS-.95*(1-q*q)}
+ const cone=(r:number)=>.18+(r-16.4)*.9
+ const zone=(from:(u:number)=>number,to:(u:number)=>number,lift:number,m:T.Material)=>put(root,grid(count*20,3,(u,v)=>{
+  const r=from(u)+(to(u)-from(u))*v
+  return [r*sin(-u*tau),r*cos(u*tau),cone(r)+lift*(r-from(u))]
+ }),m)
+ zone(()=>16.4,bow,0,steel)
+ zone(bow,()=>LENS,.35,metal('steel','frosted'))
+}
+function housing38(root:T.Object3D){
+ back38(root)
+ put(root,polar([[LENS,1.53],[18.2,2.3],[18.6,2.94],[18.76,3.14],[18.76,8.38],[18.6,8.53],[15.1,8.53]]),metal('steel','turned'))
+ buildLugs(root,{inner:9.54,length:22.46,clip:18.72,edge:edge38,top:top38,
+  bottom:y=>3.01-2.29*(y/22.46)**2,fall:.1,rake:1.85,tip:.62,
+  face:satin,flank:satin,edgeFinish:steel,lyre:{from:facet38,slope:.4,finish:steel}})
+ put(root,polar([[18.44,8.42],[18.62,8.55],[18.62,9.35],[18.57,9.6],[18.42,9.8],[18.1,10.06],[17.4,10.55],[16.9,10.88],[16.72,10.96],[16.55,10.98],[16.5,10.8]]),steel)
+ put(root,polar([[16.5,10.82],[16.05,10.6],[15.02,8.72],[14.9,8.62]]),satin)
+ put(root,grid(224,28,(u,v)=>[16.6*v*sin(u*tau),16.6*v*cos(u*tau),12.36-.88*v*v-.42*v**18]),MAT.crystal).renderOrder=1
+ const crown=groupAt(root,18.75,0,5.7)
+ crown.rotation.y=pi/2
+ // Ten soft lobes under a smooth domed end.
+ put(crown,polar([[2.72,2.22],[2.98,1.9],[2.98,.32],[2.8,.12],[2.3,0]],10,.42,240,.8),steel)
+ put(crown,polar([[0,2.72],[1.62,2.72],[1.95,2.66],[2.3,2.46],[2.58,2.12],[2.6,1.7]]),steel)
+ coin(crown,metal('steel','frosted'),1.62,.1,2.7)
+ put(crown,new T.PlaneGeometry(3,3),finish(FACE38).crown,0,0,2.83).castShadow=false
+}
+function aquaTerra38(a:number,b:number){
+ const root=new T.Group()
+ housing38(root);dial(root,FACE38)
+ fitBand(root,a,b,(band,a,b)=>{
+  const path=new BandPath(wristCurve(a,b,22.6,2.75,1.87))
+  const outer={face:satin,edge:steel,side:steel,width:4.38,bevel:.16}
+  buildBracelet(band,{
+   path,pitch:7.9,thick:3.3,arch:.75,roll:1.2,taper:.895,gap:.085,
+   columns:[{...outer,x:-7.31},{x:0,width:10.2,face:steel,phase:.5,lift:.16,bevel:.12},{...outer,x:7.31}],
+   endLink:{from:16,top:y=>top38(y)-.15,bend:21.1,joint:20.9},
+   detail:(links,frame,{column,x,width,length})=>{
+    if(column===1)return
+    const side=column?1:-1,at=x+side*(width/2+.025),y=length/2-1.75
+    links.part(frame,new T.TorusGeometry(.78,.05,6,24).rotateY(pi/2).translate(0,y,0),steel,at)
+    links.part(frame,new T.BoxGeometry(.04,1.42,.15).rotateX(.7).translate(0,y,0),MAT.darkVoid,at)
+   },
+   clasp:{half:8.2,build(space){
+    const w=space.width/2,{top,low}=space
+    const lock=space.piece('clasp-cover',12,-8.2,top,-1.45)
+    lock.tile({x:[-w,w],s:[-8.22,8.22],top:top+.45,low,face:satin,edge:steel,bevel:.2})
+    lock.decal(finish(FACE38).clasp,15,8,0,top+.45);lock.done()
+    // The buttons lie nearer to the 12 o'clock end of the cover.
+    const buttons=space.piece('clasp-base',6)
+    buttons.pushers(-1.55,.2,w+.05,[1.6,6.4,2],steel);buttons.done()
+    foldTwice(space,8.2)
+   }}
+  })
+ })
+ return root
+}
+
 export const models:Models={
+ 'omega-aqua-terra-38':aquaTerra38,
  'omega-aqua-terra-41':aquaTerra
 }
 

@@ -372,7 +372,7 @@ const crownMarks=()=>[
 
 const GLASS=13
 // Calibre 8800, seen from behind with the crown on the left.
-const calibre=()=>sharedStd({metalness:.55,roughness:.34,envMapIntensity:.9,map:canvasTex(1280,1280,c=>{
+export const calibre8800=()=>sharedStd({metalness:.55,roughness:.34,envMapIntensity:.9,map:canvasTex(1280,1280,c=>{
  const disc=(x:number,y:number,r:number,fill:string,line='')=>{
   c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill()
   if(line){c.strokeStyle=line;c.stroke()}
@@ -425,7 +425,7 @@ const backPrint=()=>engraving(36,36,c=>{
 })
 let backCache:{calibre:T.Material;print:T.Material}|undefined
 function back(root:T.Object3D){
- backCache??={calibre:calibre(),print:backPrint()}
+ backCache??={calibre:calibre8800(),print:backPrint()}
  put(root,polar([[17.4,.42],[17.3,.32],[13.95,.02],[13.7,0]]),satin)
  put(root,polar([[13.7,0],[13.4,.1],[GLASS,.35],[GLASS,.6]]),steel)
  put(root,new T.CircleGeometry(GLASS,96).rotateY(pi),backCache.calibre,0,0,.5)
