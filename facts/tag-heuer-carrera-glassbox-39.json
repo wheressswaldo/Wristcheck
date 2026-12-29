@@ -1,0 +1,70 @@
+{
+ "reference": "CBS2210.FC6534",
+ "size": {
+  "width": 39,
+  "length": 45.7,
+  "height": 13.9
+ },
+ "band": [
+  20.3,
+  18
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 1,
+  "buttons": true,
+  "source": "https://www.tagheuer.com/gb/en/timepieces/collections/tag-heuer-carrera/39-mm-th20-00/CBS2210.FC6534.html"
+ },
+ "front": {
+  "url": "https://www.tagheuer.com/on/demandware.static/-/Sites-tagheuer-master/default/dwca82ef44/TAG_Heuer_Carrera/CBS2210.FC6534/CBS2210.FC6534_Soldier.png",
+  "face": [
+   14.6,
+   14.6
+  ],
+  "seconds": 0,
+  "scale": 28.7,
+  "x": 987.6,
+  "y": 1511.8
+ },
+ "dials": [
+  {
+   "at": [
+    -8,
+    0
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    8,
+    0
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    0,
+    -8.03
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  }
+ ],
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 6.6,
+   "why": "TAG Heuer's front picture shows open crescents of 3 to 7 mm² between the straight strap ends and the round case beside each lug."
+  },
+  {
+   "check": "outline",
+   "upTo": 0.8,
+   "why": "TAG Heuer's front picture leans: the lugs reach 21.7 mm up and 22.9 mm down from the pinion, and the lower pusher sits 0.5 mm lower than the upper one sits high. The model is symmetric."
+  }
+ ]
+}
