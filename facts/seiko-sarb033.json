@@ -1,0 +1,33 @@
+{
+ "reference": "SARB033",
+ "size": {
+  "width": 38.4,
+  "length": 44.8,
+  "height": 11.2
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://twobrokewatchsnobs.com/seiko-sarb033-review-the-ghost-of-seiko-past/"
+ },
+ "front": {
+  "url": "https://i.ebayimg.com/images/g/yUQAAOSwFdtXwv7N/s-l1600.jpg",
+  "face": 14.9,
+  "seconds": 252,
+  "hands": [
+   304.5,
+   51,
+   72
+  ],
+  "x": 766.1,
+  "y": 736.2,
+  "scale": 23.865
+ }
+}

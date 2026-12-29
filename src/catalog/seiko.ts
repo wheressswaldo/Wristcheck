@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const seiko: WatchEntry[] = [
  {
+  id: 'seiko-sarb033',
+  model: 'seiko/sarb033',
+  brand: 'Seiko',
+  type: 'Dress',
+  name: 'SARB033',
+  label: 'Black · 38.4 mm',
+  title: 'Seiko SARB033',
+  caption: 'SARB033',
+  price: 499,
+  reference: 'SARB033',
+  size: '38.4 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [38.4, 44.8, 11.2],
+  pinionHeight: 10.12,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-srpe93',
   model: 'seiko/turtle',
   brand: 'Seiko',
