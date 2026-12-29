@@ -67,14 +67,16 @@ export function seikoThree(root:T.Object3D,a:number,b:number,fit:Fit){
 }
 
 /** Five rows. Brushed half-round outer links and three small polished beads, laid like bricks. */
-export function jubilee(root:T.Object3D,a:number,b:number,fit:Fit,clasp:ClaspStyle){
+export function jubilee(root:T.Object3D,a:number,b:number,fit:Fit,clasp:ClaspStyle,
+ {shares=[.276,.149,.15,.149,.276],thick=2.9,joint,...size}:{shares?:number[];thick?:number;pitch?:number;arch?:number;core?:number;joint?:number}={}){
+ // The two outer beads of the end link can have a joint of their own at `joint`.
  const satin=metal(fit.alloy??'steel','satin'),polish=metal(fit.alloy??'steel','polish')
  buildBracelet(root,{
-  path:path(a,b,fit,2.9),pitch:3.55,thick:2.9,arch:.34,roll:1.05,gap:.06,taper:fit.claspWidth/fit.width,
-  columns:columns(fit.width,[.276,.149,.15,.149,.276],row=>Math.abs(row)===2
+  path:path(a,b,fit,thick),pitch:3.55,thick,arch:.34,roll:1.05,gap:.06,taper:fit.claspWidth/fit.width,...size,
+  columns:columns(fit.width,shares,row=>Math.abs(row)===2
    ? {face:satin,edge:polish,side:polish,bevel:.2}
    : {face:polish,phase:row?.5:0,lift:.1,crown:.1,bevel:.22}),
-  endLink:endLink(fit),clasp
+  endLink:{...endLink(fit),joint},clasp
  })
 }
 

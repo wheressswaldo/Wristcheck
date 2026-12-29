@@ -96,6 +96,24 @@ export const rolex: WatchEntry[] = [
   beatRate: 28800
  },
  {
+  id: 'rolex-lady-datejust-28',
+  model: 'datejust',
+  brand: 'Rolex',
+  type: 'Dress',
+  name: 'Lady-Datejust 28',
+  label: 'Lady-Datejust 28 · Pink · Domed · Jubilee',
+  title: 'Rolex Lady-Datejust',
+  caption: 'Lady-Datejust',
+  price: 7800,
+  reference: '279160-0001',
+  size: '28 mm',
+  material: 'Oystersteel',
+  metal: 'steel',
+  case: [28, 32.8, 10.5],
+  pinionHeight: 9.68,
+  beatRate: 28800
+ },
+ {
   id: 'rolex-datejust-36',
   model: 'datejust',
   brand: 'Rolex',

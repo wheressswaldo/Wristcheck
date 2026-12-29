@@ -1,0 +1,26 @@
+{
+ "reference": "279160-0001",
+ "size": {
+  "width": 28,
+  "length": 32.8,
+  "height": 10.5
+ },
+ "estimated": [
+  "height",
+  "band end"
+ ],
+ "band": [14, 11.3],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.rolex.com/watches/lady-datejust/m279160-0011.html"
+ },
+ "front": {
+  "url": "https://media.rolex.com/image/upload/q_auto:best/f_jpg/v1/a677b2c664f6/catalogue/2026/upright-c/m279160-0001",
+  "face": 10.05,
+  "x": 1984.7,
+  "y": 2957,
+  "scale": 47.482,
+  "seconds": 186
+ }
+}
