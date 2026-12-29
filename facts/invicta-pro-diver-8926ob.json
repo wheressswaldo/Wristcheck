@@ -1,0 +1,47 @@
+{
+ "reference": "8926OB",
+ "size": {
+  "width": 40,
+  "length": 48,
+  "height": 14
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://twobrokewatchsnobs.com/invicta-pro-diver-review-8926ob/"
+ },
+ "front": {
+  "url": "https://images.squarespace-cdn.com/content/v1/5c9cb86ec46f6d68c6b63267/1557840977990-U22YFAH5Q6U9OZP03KGP/invictaprodiver?format=2500w",
+  "face": 13.2,
+  "hands": [
+   311.7,
+   171,
+   52.5
+  ],
+  "seconds": 101.3,
+  "x": 920,
+  "y": 1804,
+  "scale": 23.05
+ },
+ "accepted": [
+  {
+   "check": "photo scale",
+   "upTo": 80,
+   "why": "The watch lies on dark slate, so the check reads the edge of the picture instead of the case. By hand the scalloped bezel measures 40 mm from edge to edge at the saved scale."
+  },
+  {
+   "check": "outline",
+   "upTo": 20,
+   "why": "Dark slate behind the watch, so no edge is found. The outline was laid over the photo by eye with --pair."
+  },
+  {
+   "check": "case length",
+   "upTo": 0.5,
+   "why": "Reviews round to 48 mm. The front photo measures 47.6 at the height of the lug tips."
+  }
+ ]
+}

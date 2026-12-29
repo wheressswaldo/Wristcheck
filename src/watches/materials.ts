@@ -250,6 +250,7 @@ export const MAT={
  // Omega's plots look pale green in daylight.
  mintLume:lume(0xdde9d0,0x48523f,0xc8ffc4,0x46ff52,1.55),
  creamLume:lume(0xe8e8c8,0x3a3a26,0xc2ffc6,0x48ff62,1.65),
+ yellowLume:lume(0xd6dc84,0x33351a,0xc2ffc6,0x48ff62,1.5),
  // Tan paint that imitates aged radium.
  sandLume:lume(0xd3bc8c,0x3c321c,0xc2ffc6,0x48ff62,1.6),
  // The same tan on Omega's 007 Edition, which glows blue but for the minute hand.
