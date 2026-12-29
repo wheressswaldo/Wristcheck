@@ -1,0 +1,25 @@
+{
+ "reference": "C12-40ADA1-S00B3-B0",
+ "size": {
+  "width": 40,
+  "length": 44.5,
+  "height": 9.95
+ },
+ "band": [
+  25,
+  17
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.christopherward.com/int/The-Twelve/C12-40ADA1-S00B3-B0.html"
+ },
+ "front": {
+  "url": "https://www.christopherward.com/on/demandware.static/-/Sites-cw-master-catalog/default/dw68a3b538/images/WATCHES/C12-40ADA1-S00B3-B0/C12-40ADA1-S00B3-B0_Picture_1.jpg",
+  "face": 16,
+  "seconds": 198,
+  "x": 1488.2,
+  "y": 1500,
+  "scale": 35.703
+ }
+}
