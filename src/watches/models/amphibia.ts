@@ -3,6 +3,7 @@ import {calendarTex} from '../calendar.ts'
 import {buildBracelet} from '../bracelet.ts'
 import {traced} from '../case.ts'
 import {engraving,fold} from '../clasp.ts'
+import {metal} from '../metal.ts'
 import {box,coin,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import type {Models} from '../index.ts'
@@ -11,21 +12,24 @@ import {canvasTex,MAT,once,sharedStd} from '../materials.ts'
 import {sunray} from '../sunray.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
 
-// 2416B / 420059. The shell carries a separate retaining ring around the back.
+// 2416B / 420059 and 710059. One dial, hands, back and bracelet on two shells.
+// The 710 is the wider barrel case on a 22 mm band, with a flat engraved bezel.
 const {abs,sin,cos,PI:pi}=Math
 const steel=MAT.steel,hand=MAT.steelHand
 const white=sharedStd({color:0xf5f6ed,roughness:.65})
 const red=sharedStd({color:0xc51c26,roughness:.36}),black=sharedStd({color:0x111015,roughness:.45})
-const flank=traced([[0,19.8],[5,19.3],[10,17.3],[14,14.4],[17,12.4],[20,11.45],[22.4,10.94],[23,10.35]])
 const deck=traced([[0,9.3],[14,9.25],[17,8.88],[20,7.45],[23,5.68]])
-function shell(root:T.Group){
+type Case={flank:(y:number)=>number,inner:number,crown:number,band:number,dial:number}
+const C420:Case={flank:traced([[0,19.8],[5,19.3],[10,17.3],[14,14.4],[17,12.4],[20,11.45],[22.4,10.94],[23,10.35]]),inner:9.07,crown:0,band:18,dial:1}
+const C710:Case={flank:traced([[0,20.8],[4,20.65],[9,19.9],[13,18.7],[16,17.3],[19,15.4],[21,13.6],[22.4,12.4],[23,11.8]]),inner:11.07,crown:1.1,band:22,dial:1.033}
+function shell(root:T.Group,{flank,inner,crown:out}:Case){
  // Rounded shoulders slope down over the pin. The inside walls are straight.
  for(const side of [1,-1]){
-  const lip:Pair[]=[[9.07,0],[9.07,.94],[9.23,1],[9.5,1]]
+  const lip:Pair[]=[[inner,0],[inner,.94],[inner+.16,1],[inner+.43,1]]
   const edge=(y:number)=>flank(abs(y))
   const profile=(i:number,y:number):Pair=>{
    const w=edge(y),z=deck(abs(y)),h=3.2+1.6*T.MathUtils.smoothstep(abs(y),17,22)
-   const [x,t]=lip[i]??[[w-.28,1],[w-.09,.985],[w,.945],[w,.055],[w-.1,.014],[w-.28,0],[9.07,0]][i-4]
+   const [x,t]=lip[i]??[[w-.28,1],[w-.09,.985],[w,.945],[w,.055],[w-.1,.014],[w-.28,0],[inner,0]][i-4]
    return [side*x,z-h*(1-t)]
   }
   for(let i=0;i<10;i++){
@@ -45,7 +49,7 @@ function shell(root:T.Group){
  for(let i=0;i<8;i++)box(groupAt(root,0,0,0,i*pi/4),MAT.steelSatin,0,16.21,2.39,1.8,1.15,.08)
  const back=put(root,new T.PlaneGeometry(23,23),stamp(),0,0,-.025)
  back.rotation.y=pi
- const crown=groupAt(root,0,0,7.25)
+ const crown=groupAt(root,out,0,7.25)
  crown.rotation.y=pi/2
  put(crown,polar([[2.16,19],[2.16,20],[3.26,20],[3.35,20.25]]),steel)
  put(crown,polar([[3.35,20.2],[3.48,20.48],[3.48,23.54],[3.31,23.88]],24,.18),steel)
@@ -112,6 +116,48 @@ function bezel(root:T.Group){
   })
  }
  put(root,new T.ShapeGeometry(ring,24),steel,0,0,top)
+ crystal(root)
+}
+
+// Bezel marks, engraved and filled: a dot at 12, a bar each five minutes and red
+// pips between them up to 17, then 20 to 50 with dots halfway. Read on the 710059 front.
+const DIGITS:Record<string,string>={
+ '0':'M-.5-1.5H.5Q.9-1.5 .9-1.1V1.1Q.9 1.5 .5 1.5H-.5Q-.9 1.5-.9 1.1V-1.1Q-.9-1.5-.5-1.5Z',
+ '2':'M-.9-1.5H.5Q.9-1.5 .9-1.1V-.4Q.9 0 .5 0H-.5Q-.9 0-.9 .4V1.5H.9',
+ '3':'M-.9-1.5H.5Q.9-1.5 .9-1.1V-.4Q.9 0 .5 0H-.3M.5 0Q.9 0 .9 .4V1.1Q.9 1.5 .5 1.5H-.9',
+ '4':'M-.9-1.5V.3H.9M.55-1.5V1.5',
+ '5':'M.9-1.5H-.9V0H.5Q.9 0 .9 .4V1.1Q.9 1.5 .5 1.5H-.9'
+}
+const marks=once(()=>canvasTex(2048,2048,c=>{
+ c.translate(1024,1024);c.scale(1024/19.5,1024/19.5)
+ c.lineJoin='round';c.lineCap='butt'
+ for(let i=0;i<60;i++){
+  c.save();c.rotate(i*tau/60)
+  c.fillStyle=c.strokeStyle='#121216'
+  if(i===0){c.beginPath();c.arc(0,-18.1,.98,0,tau);c.fill()}
+  else if(i<18){
+   if(i%5===0)c.fillRect(-.52,-19.05,1.04,2.05)
+   else{c.fillStyle='#b81822';c.beginPath();c.roundRect(-.25,-18.7,.5,1.3,.25);c.fill()}
+  }else if(i%10===0){
+   c.lineWidth=.68
+   for(const [k,d] of [...String(i)].entries()){
+    c.save();c.translate(k?1.55:-1.55,-17.85);c.scale(1.08,1.05);c.stroke(new Path2D(DIGITS[d]));c.restore()
+   }
+  }else if(i%10===5){c.beginPath();c.arc(0,-18.1,.6,0,tau);c.fill()}
+  c.restore()
+ }
+}))
+const engraved=once(()=>sharedStd({map:marks(),transparent:true,roughness:.45,depthWrite:false}))
+function flatBezel(root:T.Group){
+ put(root,polar([[15.1,9.28],[19.2,9.28],[19.75,9.58],[19.93,9.9]]),steel)
+ put(root,polar([[19.93,9.88],[20.07,10.08],[20.07,11.45],[19.9,11.65]],180,.12,1440),steel)
+ put(root,polar([[19.9,11.65],[19.82,11.92],[19.55,12.14]]),steel)
+ put(root,polar([[15.98,12.14],[15.7,11.89],[15.6,11.6],[15.25,11.5],[15.25,12.36],[14.95,12.46],[14,10.2],[13.95,9.2]]),steel)
+ put(root,new T.RingGeometry(15.97,19.56,256),metal('steel','frosted'),0,0,12.14)
+ put(root,new T.RingGeometry(16.4,19.5,256),engraved(),0,0,12.155)
+ crystal(root)
+}
+function crystal(root:T.Group){
  put(root,polar([[15.18,11.86],[15.22,12.9],[15.14,13.24],[14.94,13.58],[14.48,13.93],[13.6,14.19],[11.8,14.47],[9,14.73],[5,14.91],[0,15]]),MAT.crystal).renderOrder=1
 }
 
@@ -149,8 +195,9 @@ const date=once(()=>sharedStd({map:calendarTex(384,256,{date:26},(c,roll)=>{
  c.fillStyle='#f3f3ed';c.fillRect(0,0,384,256)
  c.fillStyle='#15161b';c.font='205px Arial';c.textAlign='center';roll('date',[0,0,384,256],value=>c.fillText(String(value),192,197))
 })}))
-function dial(root:T.Group){
+function dial(root:T.Group,size:number){
  const p=groupAt(root,0,0,9.45)
+ p.scale.set(size,size,1)
  const plate=new T.Shape()
  plate.absarc(0,0,14,0,tau)
  const aperture=new T.Path()
@@ -197,41 +244,46 @@ function dial(root:T.Group){
 const logo=once(()=>engraving(9,9,c=>{
  c.scale(3,3);c.lineWidth=.09;monogram(c)
 }))
-function bracelet(root:T.Group,a:number,b:number){
+function bracelet(wide:number,root:T.Group,a:number,b:number){
  // One folded end cap spans all five rows, with two tongues continuing into the bracelet.
  for(const side of [-1,1]){
   const cap=groupAt(root,0,0,0,side<0?pi:0)
   for(let row=-2;row<=2;row++){
-   const bridge=box(cap,row%2?steel:MAT.steelSatin,3.59*row,20.41,6.42,3.58,5.4,1.54,.075)
+   const bridge=box(cap,row%2?steel:MAT.steelSatin,3.59*row*wide,20.41,6.42,3.58*wide,5.4,1.54,.075)
    bridge.rotation.x=-.55
   }
-  box(cap,steel,0,22.35,4.45,17.91,1.4,2.34,.48)
+  box(cap,steel,0,22.35,4.45,17.91*wide,1.4,2.34,.48)
  }
  const path=new BandPath(wristCurve(a,b,23,3.65,1.86))
  buildBracelet(root,{
-  path,pitch:7.85,thick:3.32,arch:.38,roll:.81,gap:.13,taper:1,
-  columns:[-2,-1,0,1,2].map(i=>({x:i*3.6,width:3.6,phase:i%2?.5:0,face:i%2?steel:MAT.steelSatin,edge:steel,bevel:.15})),
+  path,pitch:7.85,thick:3.32,arch:.38,roll:.81,gap:.13,taper:wide>1?.9:1,
+  columns:[-2,-1,0,1,2].map(i=>({x:i*3.6*wide,width:3.6*wide,phase:i%2?.5:0,face:i%2?steel:MAT.steelSatin,edge:steel,bevel:.15})),
   endLink:{from:18.12,top:y=>deck(y)-.88,bend:21.85},
   clasp:{half:14,build(space){
-   const {top,low}=space
+   const {top,low}=space,k=wide>1?wide*.93:1
    const cover=space.piece('clasp-cover',12,-14.7,top,-1.5)
-   cover.tile({x:[-9.55,9.55],s:[-14.7,14.65],top:top+.54,low:low+.21,face:MAT.steelSatin,edge:steel,bevel:.28})
+   cover.tile({x:[-9.55*k,9.55*k],s:[-14.7,14.65],top:top+.54,low:low+.21,face:MAT.steelSatin,edge:steel,bevel:.28})
    cover.decal(logo(),9,9,-8.57,top+.54)
    cover.done()
    const lock=space.piece('clasp-lock',6,14.7,top+.64,-1.85)
-   for(const x of [-9.5,7.9])lock.tile({x:[x,x+1.6],s:[-.7,14.7],top:top+1.12,low:top+.57,face:steel})
-   for(const [u,v] of [[-.7,4.68],[10.66,14.7]])lock.tile({x:[-7.9,7.9],s:[u,v],top:top+1.12,low:top+.57,face:MAT.steelSatin})
+   for(const x of [-9.5*k,9.5*k-1.6])lock.tile({x:[x,x+1.6],s:[-.7,14.7],top:top+1.12,low:top+.57,face:steel})
+   for(const [u,v] of [[-.7,4.68],[10.66,14.7]])lock.tile({x:[1.6-9.5*k,9.5*k-1.6],s:[u,v],top:top+1.12,low:top+.57,face:MAT.steelSatin})
    lock.done()
-   fold(space,[6,1.3],[-13,.9],[13,.5])
+   fold(space,[6*k,1.3],[-13,.9],[13,.5])
   }}
  })
 }
 
-export const models:Models={
- 'vostok-amphibia-420':(a,b)=>{
+function watch(spec:Case,ring:(root:T.Group)=>void){
+ return (a:number,b:number)=>{
   const root=new T.Group()
-  shell(root);bezel(root);dial(root)
-  fitBand(root,a,b,bracelet)
+  shell(root,spec);ring(root);dial(root,spec.dial)
+  fitBand(root,a,b,(band,a,b)=>bracelet(spec.band/18,band,a,b))
   return root
  }
+}
+
+export const models:Models={
+ 'vostok-amphibia-420':watch(C420,bezel),
+ 'vostok-amphibia-710':watch(C710,flatBezel)
 }

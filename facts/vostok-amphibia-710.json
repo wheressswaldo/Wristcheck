@@ -1,0 +1,54 @@
+{
+ "reference": "710059",
+ "size": {
+  "width": 41.6,
+  "length": 46,
+  "height": 15
+ },
+ "band": [
+  22,
+  20
+ ],
+ "estimated": [
+  "height (taken from the 420 and dealer listings)",
+  "bracelet taper",
+  "individual case heights",
+  "bracelet pitch",
+  "clasp internals"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 1,
+  "buttons": false,
+  "source": "https://scubadudestore.com/products/vostok-amphibia-710059"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0816/9442/5386/files/20771823449.webp?v=1797476818",
+  "face": 14.2,
+  "seconds": 34,
+  "hands": [
+   180,
+   357,
+   201,
+   306,
+   60
+  ],
+  "x": 436.2,
+  "y": 460.5,
+  "scale": 10.17
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "crown side",
+   "upTo": 4.4,
+   "why": "The dealer front shows the closed bracelet running down behind the case to the right of the upper lug, outside the case outline."
+  },
+  {
+   "check": "print",
+   "near": "toward 6 o'clock",
+   "upTo": 7,
+   "why": "The photo's second hand points toward 7 o'clock and its tip crosses the print; the model poses it elsewhere."
+  }
+ ]
+}
