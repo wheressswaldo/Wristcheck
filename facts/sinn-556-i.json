@@ -1,0 +1,35 @@
+{
+ "reference": "556.010",
+ "size": {
+  "width": 38.5,
+  "length": 45.5,
+  "height": 11
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.watchbuys.com/store/pc/Sinn-556-I-on-Strap-p731.htm"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0125/7792/files/Screenshot2024-01-18at11.45.19.jpg?v=1797443099",
+  "face": 15.18,
+  "seconds": 225,
+  "x": 337.8,
+  "y": 566.7,
+  "scale": 16.826,
+  "hands": [
+   304,
+   49
+  ]
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 2,
+   "why": "The straight leather end leaves a narrow opening at each lug. The Jura front shows about 1.6 square mm of white beside the left spring bar at 16.83 px/mm. Allow 2 for the rolled edge on a 13 cm wrist."
+  }
+ ]
+}
