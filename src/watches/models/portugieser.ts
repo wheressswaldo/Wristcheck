@@ -7,7 +7,7 @@ import {BandPath} from '../links.ts'
 import {MAT,canvasTex,needsPaint,once,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {layPattern,preparePattern} from '../patterns.ts'
-import {buildStrap} from '../strap.ts'
+import {buildStrap,roundEnds} from '../strap.ts'
 import {fitBand,wristCurve} from '../wrist.ts'
 import type {Models,Prepare} from '../index.ts'
 
@@ -261,22 +261,7 @@ function alligator(){
  return sharedStd({map,bumpMap,bumpScale:1.5,roughness:.37,envMapIntensity:.62})
 }
 const lining=sharedStd({color:0x191b22,roughness:.76})
-// The padded strap follows the round case at the bar and straightens over the first scale.
 const bow=(x:number)=>21.37-Math.sqrt(21.37**2-x*x)
-function fittedEnds(band:T.Group){
- for(const name of ['band-12','band-6']){
-  const side=band.getObjectByName(name)!
-  for(const mesh of side.children){
-   if(!(mesh instanceof T.Mesh))continue
-   const {position:p,station}=mesh.geometry.attributes
-   for(let i=0;i<p.count;i++){
-    const t=1-T.MathUtils.smoothstep(station.getX(i),0,7)
-    p.setY(i,p.getY(i)-t*bow(p.getX(i)))
-   }
-   mesh.geometry.computeVertexNormals()
-  }
- }
-}
 function portugieser(a:number,b:number){
  const root=new T.Group()
  housing(root);dial(root);back(root)
@@ -287,7 +272,7 @@ function portugieser(a:number,b:number){
    loops:[14,20],buckle:{metal:mirror,bow:()=>0,bar:2,depth:1.64,frame:buckleFrame,mark:{material:crownSeal(),w:4.55,h:4.55,y:4}},
    deployant:{metal:mirror,matt:soft,folds:2,length:38,buttons:false}
   })
-  fittedEnds(band)
+  roundEnds(band,21.37)
  })
  return root
 }

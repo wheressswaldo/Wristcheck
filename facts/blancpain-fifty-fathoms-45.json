@@ -1,0 +1,29 @@
+{
+ "reference": "5015-1130-52B",
+ "size": {
+  "width": 45,
+  "length": 49.6,
+  "height": 15.5
+ },
+ "estimated": [
+  "length"
+ ],
+ "band": [
+  23,
+  20
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 2,
+  "buttons": false,
+  "source": "https://www.europeanwatch.com/watch/blancpain-5015-1130-52a-5015-fifty-fathoms-automatique-ss-black-d-70313"
+ },
+ "front": {
+  "url": "https://images.europeanwatch.com/images/65/65335-1.jpg",
+  "face": 15.2,
+  "seconds": 230.1,
+  "x": 541.2,
+  "y": 443.2,
+  "scale": 14.844
+ }
+}

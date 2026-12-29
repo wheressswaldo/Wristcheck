@@ -239,6 +239,19 @@ export function buildStrap(root:T.Object3D,spec:StrapSpec){
  if(deployant)foldingPlate(space,deployant)
 }
 
+/** Curves the ends of a strap toward a round case of this radius, and lets them straighten over the first 7 mm. `share` below 1 follows it only in part. */
+export function roundEnds(band:T.Object3D,radius:number,share=1){
+ for(const name of ['band-12','band-6'])for(const mesh of band.getObjectByName(name)!.children){
+  if(!(mesh instanceof T.Mesh))continue
+  const {position:p,station}=mesh.geometry.attributes
+  for(let i=0;i<p.count;i++){
+   const t=share*(1-smoothstep(station.getX(i),0,7)),x=p.getX(i)
+   p.setY(i,p.getY(i)-t*(radius-Math.sqrt(radius**2-x*x)))
+  }
+  mesh.geometry.computeVertexNormals()
+ }
+}
+
 /** One closed skin of resin, from the case to the end of the strap. */
 function molded({relief,hollow,steps=[],edge=.55}:Resin,thick:number,end:number,half:(s:number)=>number,place:(s:number,h:number)=>{y:number;z:number},twelve:boolean){
  const at=new Set<number>([0,end])
