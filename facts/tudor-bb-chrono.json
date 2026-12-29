@@ -1,0 +1,50 @@
+{
+ "reference": "M79360N-0012",
+ "size": {
+  "width": 41,
+  "length": 47.8,
+  "height": 14.4
+ },
+ "band": [
+  22,
+  18
+ ],
+ "estimated": [
+  "lug-to-lug measured on the front picture",
+  "band end width",
+  "caseback",
+  "clasp internals",
+  "pusher and crown depth"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://content.thewosgroup.com/productimage/17771100/17771100_2.jpg"
+ },
+ "front": {
+  "url": "https://content.thewosgroup.com/productimage/17771100/17771100_1.jpg",
+  "face": 16.1,
+  "x": 798.4,
+  "y": 767.7,
+  "scale": 19.372,
+  "seconds": 0
+ },
+ "dials": [
+  {
+   "at": [
+    -7.85,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    7.85,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ]
+}

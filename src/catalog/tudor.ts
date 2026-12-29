@@ -54,5 +54,23 @@ export const tudor: WatchEntry[] = [
   case: [37, 45.8, 11.2],
   pinionHeight: 9.5,
   beatRate: 28800
+ },
+ {
+  id: 'tudor-bb-chrono',
+  model: 'tudor/blackbay-chrono',
+  brand: 'Tudor',
+  type: 'Chronograph',
+  name: 'Black Bay Chrono',
+  label: 'Black Bay Chrono · 41 mm',
+  title: 'Tudor Black Bay Chrono',
+  caption: 'Black Bay Chrono',
+  price: 6875,
+  reference: 'M79360N-0012',
+  size: '41 mm',
+  material: 'Steel · Panda',
+  metal: 'steel',
+  case: [41, 47.8, 14.4],
+  pinionHeight: 13.0,
+  beatRate: 28800
  }
 ]

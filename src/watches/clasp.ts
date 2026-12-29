@@ -236,6 +236,28 @@ export const tudorClasp:ClaspStyle={half:14.8,build(space){
  foldOver(space,end)
 }}
 
+const solidShield=once(()=>engraving(5,5.6,c=>{
+ c.beginPath();c.moveTo(-1.7,-2.05);c.lineTo(0,-1.75);c.lineTo(1.7,-2.05)
+ c.bezierCurveTo(1.72,.7,1.45,1.3,0,2.15)
+ c.bezierCurveTo(-1.45,1.3,-1.72,.7,-1.7,-2.05)
+ c.closePath();c.fill()
+ c.globalCompositeOperation='destination-out';c.fillRect(-1.8,-.65,3.6,.34);c.fillRect(-.17,-2.1,.34,2.4)
+}))
+/** Tudor's T-fit: a straight cover with a raised middle strip, and the solid shield between two polished bars. */
+export const tudorTfitClasp:ClaspStyle={half:14.8,build(space){
+ const w=space.width/2+.4,{top}=space,low=space.low+.5,joint=9,end=15.6,mid=w*.52
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ cover.tile({x:[-w,w],s:[-end,joint-.06],top:top+.62,low,face:satin,edge:polish,bevel:.24})
+ cover.tile({x:[-mid,mid],s:[-end+.05,joint-.1],top:top+.82,low:top+.5,face:satin,edge:polish,bevel:.14})
+ cover.done()
+ const lock=space.piece('clasp-lock',6,end,top,-1.9)
+ lock.tile({x:[-w,w],s:[joint+.06,end],top:top+.62,low,face:satin,edge:polish,bevel:.24})
+ for(const s of [joint+.15,joint+4.9])lock.tile({x:[-mid,mid],s:[s,s+.85],top:top+.95,low:top+.5,face:polish,edge:polish,bevel:.24})
+ lock.decal(solidShield(),4.2,4.6,joint+2.95,top+.63)
+ lock.done()
+ foldOver(space,end)
+}}
 const seikoStamp=once(()=>engraving(11,4,c=>inscription(c,'SEIKO',0,6.4,1.25,16)))
 /** Seiko: a plain brushed cover between two buttons, with a second flap that folds over its end. */
 export const seikoClasp:ClaspStyle={half:17,build(space){

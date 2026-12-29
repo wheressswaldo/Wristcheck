@@ -96,7 +96,7 @@ export function president(root:T.Object3D,a:number,b:number,fit:Fit){
  * Tudor's take on a fifties folded bracelet. The long middle links keep their
  * width. The outer links end in a stepped flank with two rivet heads each.
  */
-export function riveted(root:T.Object3D,a:number,b:number,fit:Fit){
+export function riveted(root:T.Object3D,a:number,b:number,fit:Fit,clasp=tudorClasp){
  const satin=metal('steel','satin'),polish=metal('steel','polish')
  const rivet=new T.SphereGeometry(.85,18,6,0,Math.PI*2,0,Math.PI/2).rotateX(Math.PI/2).scale(1,1,.45)
  buildBracelet(root,{
@@ -105,7 +105,7 @@ export function riveted(root:T.Object3D,a:number,b:number,fit:Fit){
    ? {face:satin,side:satin,phase:.33,lift:.12}
    : Math.abs(row)===1?{face:satin,side:satin}:{face:satin,edge:polish,side:satin,lift:-.3,bevel:.16,loose:true}),
   endLink:{...endLink(fit),joint:fit.startY-2,half:fit.width/2+.45},
-  clasp:tudorClasp,
+  clasp,
   detail:(links,frame,{column,x,width,length})=>{
    if(column%4)return
    const side=column?1:-1
