@@ -253,6 +253,8 @@ export const MAT={
  // Tan paint that imitates aged radium.
  sandLume:lume(0xd3bc8c,0x3c321c,0xc2ffc6,0x48ff62,1.6),
  // The same tan on Omega's 007 Edition, which glows blue but for the minute hand.
+ /** Warm ivory of vintage-style Seikos. */
+ beigeLume:lume(0xe8d3ae,0x3c321f,0xc2ffc6,0x48ff62,1.6),
  tanLumeBlue:lume(0xdba878,0x3a2716,0x94f3ff,0x1cd4ff,1.55),
  tanLumeGreen:lume(0xdba878,0x3a2716,0xc8ffc4,0x46ff52,1.55),
  // Black Super-LumiNova (matte charcoal-black in daylight, soft legible glow at night).

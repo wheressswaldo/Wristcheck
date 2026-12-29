@@ -1,0 +1,65 @@
+{
+ "reference": "SSC961P1",
+ "size": {
+  "width": 39,
+  "length": 45.5,
+  "height": 13.3
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.seikowatches.com/us-en/products/prospex/ssc961"
+ },
+ "front": {
+  "url": "https://www.seikowatches.com/us-en/-/media/Images/Product--Image/All/Seiko/2025/12/18/21/16/SSC961P1/SSC961P1.png",
+  "face": 19.4,
+  "seconds": 277,
+  "x": 519.5,
+  "y": 512.9,
+  "scale": 15.773
+ },
+ "dials": [
+  {
+   "at": [
+    -7.44,
+    0
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 253
+  },
+  {
+   "at": [
+    7.44,
+    -0.04
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 152.7
+  },
+  {
+   "at": [
+    0,
+    -7.43
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 277
+  }
+ ],
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "crown side, 21 mm below",
+   "upTo": 0.95,
+   "why": "Seiko's photo is taken from slightly to the right, which moves the low lugs 0.5 mm toward the crown: both pairs of lugs stand 13.0 and 13.9 mm from the pinion. The symmetric case follows their midpoint."
+  }
+ ]
+}

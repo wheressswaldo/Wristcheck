@@ -38,6 +38,24 @@ export const seiko: WatchEntry[] = [
   beatRate: 21600
  },
  {
+  id: 'seiko-speedtimer-solar',
+  model: 'seiko/speedtimer',
+  brand: 'Seiko',
+  type: 'Chronograph',
+  name: 'Prospex Speedtimer Solar',
+  label: 'White · 39 mm',
+  title: 'Seiko Prospex Speedtimer Solar “Panda”',
+  caption: 'Speedtimer Solar',
+  price: 750,
+  reference: 'SSC961 · SSC961P1',
+  size: '39 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [39, 45.5, 13.3],
+  pinionHeight: 11.2,
+  beatRate: 3600
+ },
+ {
   id: 'seiko-spb143',
   model: 'spb143',
   brand: 'Seiko',
