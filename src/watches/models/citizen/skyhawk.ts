@@ -1,23 +1,23 @@
 import * as T from 'three'
 import {buildBracelet} from '../../bracelet.ts'
 import {buildLugs,traced} from '../../case.ts'
+import {citizenClasp} from '../../clasp.ts'
 import {buildScreen,lcdPanel,SAYS} from '../../digital.ts'
 import type {Field,Sign} from '../../digital.ts'
 import {along,signature} from '../../dial-print.ts'
-import {box,coin,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,tau} from '../../geometry.ts'
+import {box,coin,facets,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,tau} from '../../geometry.ts'
 import type {Pair} from '../../geometry.ts'
 import type {Models} from '../../index.ts'
 import {BandPath} from '../../links.ts'
 import {MAT,canvasTex,dialCanvas,once,seeded,sharedStd} from '../../materials.ts'
 import {NUM3,NUM9} from '../../print/skyhawk-print.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
-import {knurledCrown,nighthawkClasp} from './nighthawk.ts'
 
 // JY8078-52L, Citizen Promaster Skyhawk A-T "Blue Angels" (45 mm, Caliber U680, radio-controlled Eco-Drive ana-digi).
 // Sizes in mm, measured on Citizen's front photo (28.43 px/mm, centre 644, 1022) and crown-side profile.
 
 const {PI:pi,sin,cos,log10}=Math
-const {steel:polish,steelSatin:satin,steelHand:hand,creamLume:lume}=MAT
+const {steel:polish,steelSatin:satin,creamLume:lume}=MAT
 
 const DIAL_Z=10.3
 const FACE=14.95,RING=18.45
@@ -27,7 +27,7 @@ const YELLOW=0xf2c41c,YEL='#f2c41c',WHITE='#eef1f4'
 const darkMat=sharedStd({color:0x0e1322,roughness:.55,envMapIntensity:.3})
 const whitePaint=sharedStd({color:0xf2f4f6,roughness:.32,envMapIntensity:1.1})
 const yellowPaint=sharedStd({color:YELLOW,roughness:.34,envMapIntensity:.8})
-const navy=sharedStd({color:0x1c2c58,metalness:.72,roughness:.34,envMapIntensity:1.1})
+const navy=sharedStd({color:0x141d42,metalness:.72,roughness:.34,envMapIntensity:1.1})
 
 const rad=(deg:number)=>deg*pi/180
 /** A point `r` from the middle, `deg` clockwise from 12. */
@@ -57,20 +57,20 @@ function housing(root:T.Group){
  put(root,polar([[9.3,.12],[9.6,0]]),polish)
  const back=groupAt(root)
  back.rotation.y=pi
- put(back,new T.RingGeometry(9.7,15.2,96),backPrint(),0,0,.02)
+ put(back,new T.RingGeometry(9.7,15.2,96),backPrint(),0,0,.03)
  put(back,new T.CircleGeometry(9.3,96),crest(),0,0,-.1)
 
  // Crown at 3 and the two pushers, inside 'buttons' so that the case measures without them.
  const buttons=groupAt(root);buttons.name='buttons'
  const crown=groupAt(buttons,20.9,0,6.0)
  crown.rotation.y=pi/2
- knurledCrown(crown,3.25,3.9,36)
+ knurl(crown,3.25,.5,3.9,30)
  put(groupAt(crown,0,0,4.16),new T.PlaneGeometry(4.4,4.4),capMark(),0,0,.02)
  for(const deg of [59,121]){
   const arm=groupAt(buttons,0,0,6.0,rad(90-deg))
   const push=groupAt(arm,20.3,0,0)
   push.rotation.y=pi/2
-  knurledCrown(push,2.8,3.6,40)
+  knurl(push,2.8,.6,3.4,28)
   put(push,polar([[0,5.9],[1.6,5.85],[2.05,5.5],[2.05,3.7]]),polish)
   box(arm,satin,20.3,0,0,2,5.4,4.6,.5)
  }
@@ -80,9 +80,23 @@ const capMark=once(()=>sharedStd({color:0x3b3f45,roughness:.5,transparent:true,m
  c.translate(128,128);c.scale(52,52);c.fillStyle='#fff'
  c.fill(new Path2D(PROMASTER))
 })}))
-const PROMASTER='M-2 1.1L-.35 -1.9H.0V1.1H-.5V-.5L-1.3 1.1ZM2 1.1L.35 -1.9H.2V1.1H.7V-.5L1.4 1.1Z'
+/** A diamond knurl: rows of small pyramids round a crown that runs along Z. */
+function knurl(parent:T.Object3D,radius:number,from:number,to:number,n:number){
+ const rows=Math.max(2,Math.round((to-from)/(tau*radius/n))),step=(to-from)/rows,faces:[number,number,number][][]=[]
+ const point=(i:number,z:number,r:number):[number,number,number]=>[r*cos(i*tau/n),r*sin(i*tau/n),z]
+ for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
+  const o=j%2/2,z=from+j*step
+  const corners=[point(i+o,z,radius-.22),point(i+o+1,z,radius-.22),point(i+o+1,z+step,radius-.22),point(i+o,z+step,radius-.22)]
+  const top=point(i+o+.5,z+step/2,radius)
+  for(let k=0;k<4;k++)faces.push([corners[k],corners[(k+1)%4],top])
+ }
+ facets(parent,faces,satin)
+ put(parent,polar([[radius-.22,to],[radius-.5,to+.25],[0,to+.25]]),polish)
+ put(parent,polar([[radius*.6,from-.9],[radius*.6,from],[radius-.22,from]]),satin)
+}
+const PROMASTER='M-.18 -1.9V1.3L-.9 .5L-2.3 1.3ZM.18 -1.9V1.3L.9 .5L2.3 1.3Z'
 
-const backPrint=once(()=>sharedStd({color:0x55585d,roughness:.6,transparent:true,map:dialCanvas(1536,15.2,c=>{
+const backPrint=once(()=>sharedStd({color:0x26292e,roughness:.6,transparent:true,map:dialCanvas(1536,15.2,c=>{
  c.fillStyle=c.strokeStyle='#fff';c.lineWidth=.1
  for(const r of [10.1,14.9]){c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
  along(c,'SKYHAWK',-34,34,11.3,'700 1.7px Arial, Helvetica, sans-serif')
@@ -93,8 +107,11 @@ const backPrint=once(()=>sharedStd({color:0x55585d,roughness:.6,transparent:true
  along(c,'ST. STEEL',55,95,13.7,'600 1px Arial, Helvetica, sans-serif')
  along(c,'JAPAN',110,135,13.7,'600 1px Arial, Helvetica, sans-serif')
  along(c,'WATER RESIST 20BAR',150,215,13.7,'600 1px Arial, Helvetica, sans-serif')
- along(c,'U680-S115701',232,278,13.7,'600 1px Arial, Helvetica, sans-serif')
- along(c,'SAPPHIRE',292,325,13.7,'600 1px Arial, Helvetica, sans-serif')
+ along(c,'U680-S115701',222,262,13.7,'600 1px Arial, Helvetica, sans-serif')
+ along(c,'SAPPHIRE',272,302,13.7,'600 1px Arial, Helvetica, sans-serif')
+ along(c,'SERVICE CENTER  DO NOT OPEN',-58,58,12.45,'600 .95px Arial, Helvetica, sans-serif')
+ along(c,'ANTIMAGNETIC',205,245,12.45,'600 .9px Arial, Helvetica, sans-serif')
+ along(c,'861020219',160,200,12.45,'600 .95px Arial, Helvetica, sans-serif')
 })}))
 
 function jet(c:CanvasRenderingContext2D,x:number,y:number){
@@ -102,30 +119,37 @@ function jet(c:CanvasRenderingContext2D,x:number,y:number){
  c.fill(new Path2D('M0 -1.05L.2 -.3L.85 .25V.45L.2 .25L.15 .65L.4 .9H-.4L-.15 .65L-.2 .25L-.85 .45V.25L-.2 -.3Z'))
  c.restore()
 }
-/** The Blue Angels crest, drawn simply: gold shield with its bend, a cloud with four jets and the ribbon. */
+/** The Blue Angels crest, simplified: the shield halved by its bend, a cloud with four jets, a seal and the ribbon. */
 const crest=once(()=>sharedStd({roughness:.25,metalness:.1,envMapIntensity:.9,map:dialCanvas(1024,9.3,c=>{
- c.fillStyle='#14215a';c.fillRect(-10,-10,20,20)
- const shield=new Path2D('M-5 -6.3Q0 -5.2 5 -6.3Q5.6 -1 3.8 2Q2.4 4.2 0 5.3Q-2.4 4.2 -3.8 2Q-5.6 -1 -5 -6.3Z')
- c.fillStyle=YEL;c.fill(shield)
- c.strokeStyle='#14215a';c.lineWidth=.28
- c.save();c.scale(.9,.9);c.stroke(shield);c.restore()
- c.lineWidth=.7;c.beginPath();c.moveTo(-4.1,-4.9);c.lineTo(3.2,3.1);c.stroke()
+ const BLUE='#18215c'
+ c.fillStyle=BLUE;c.fillRect(-10,-10,20,20)
+ const shield=new Path2D('M-5 -5.9L-2.8 -6.6L0 -5.8L2.8 -6.6L5 -5.9Q5.7 -1.5 4 1.6Q2.6 3.9 0 5.1Q-2.6 3.9 -4 1.6Q-5.7 -1.5 -5 -5.9Z')
+ c.save();c.clip(shield);c.fillStyle=YEL
+ c.beginPath();c.moveTo(-6,-6.6);c.lineTo(5,5.6);c.lineTo(-6,5.6);c.closePath();c.fill()
+ c.strokeStyle=BLUE;c.lineWidth=.95;c.beginPath();c.moveTo(-5.4,-6);c.lineTo(4.4,4.9);c.stroke()
+ c.strokeStyle=YEL;c.lineWidth=.5;c.stroke()
+ c.restore()
+ c.strokeStyle=YEL;c.lineWidth=.32;c.stroke(shield)
  c.fillStyle='#f4f6fa'
- for(const [x,y,r] of [[1.7,-3.7,1.35],[2.8,-2.7,1.2],[2.3,-1.2,1.25],[.9,-4.3,1],[3.1,-4.1,.9]]){c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
- c.fillStyle='#14215a'
- for(const [x,y] of [[2.1,-4.1],[1.2,-2.9],[3,-2.9],[2.1,-1.7]])jet(c,x,y)
- c.fillStyle='#f4f6fa';c.beginPath();c.arc(-1.9,1,1.35,0,tau);c.fill()
- c.fillStyle='#14215a';jet(c,-1.9,.8)
- c.fillStyle=YEL
- c.fill(new Path2D('M-5.6 4.4L-4.6 5.4Q0 7 4.6 5.4L5.6 4.4L6 6.4L5 7Q0 9 -5 7L-6 6.4Z'))
- c.fillStyle='#14215a';c.font='700 1.35px Georgia, serif';c.textAlign='center';c.textBaseline='middle'
- c.fillText('BLUE ANGELS',0,6.85)
+ for(const [x,y,r] of [[1.3,-4.2,1.05],[2.6,-4.3,1.1],[3.2,-3,1.05],[2.2,-2.6,1.6],[2.8,-1.2,1.15],[3.3,-.3,.8],[1.3,-3.2,1.1]]){c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
+ c.fillStyle=BLUE
+ for(const [x,y] of [[1.55,-3.6],[2.95,-3.45],[1.65,-2],[3,-1.85]]){c.save();c.translate(x,y);c.rotate(-.7);c.scale(.62,.62);jet(c,0,0);c.restore()}
+ c.fillStyle=BLUE;c.beginPath();c.arc(-2,.4,1.7,0,tau);c.fill()
+ c.fillStyle='#f4f6fa';c.beginPath();c.arc(-2,.4,1.2,0,tau);c.fill()
+ c.fillStyle=BLUE;c.fill(new Path2D('M-3.1 .9Q-2.4 .2 -2.3 -.6L-1.9 -.2L-1.5 .1L-2 .5Q-1.2 .8 -.9 1.1Q-2 1.7 -3.1 .9Z'))
+ c.fillStyle=YEL;c.fill(new Path2D('M-4 1.6Q-3 2 -2.3 1.8H-1.7Q-1 2 0 1.6Q-.7 2.5 -1.6 2.5L-2 3L-2.4 2.5Q-3.3 2.5 -4 1.6Z'))
+ const ribbon=new Path2D('M-6.6 4.2L-4.9 4.6Q0 6.8 4.9 4.6L6.6 4.2L5.8 5.3L6.3 6.2L5 6.3Q0 8.9 -5 6.3L-6.3 6.2L-5.8 5.3Z')
+ c.fillStyle=BLUE;c.fill(ribbon);c.lineWidth=.28;c.stroke(ribbon)
+ c.fillStyle=YEL;c.textAlign='center';c.textBaseline='middle';c.font='700 1.25px Georgia, serif'
+ const word='BLUE ANGELS',widths=[...word].map(l=>c.measureText(l).width)
+ let x=-widths.reduce((a,b)=>a+b)/2
+ ;[...word].forEach((l,i)=>{const m=x+widths[i]/2;x+=widths[i];c.save();c.translate(m,6.9-m*m*.052);c.rotate(Math.atan(-.104*m));c.fillText(l,0,0);c.restore()})
 })}))
 
 /* ---------- Turning slide-rule bezel ---------- */
 
 const bezelFace=once(()=>sharedStd({roughness:.34,metalness:.2,envMapIntensity:.95,map:dialCanvas(2560,21.05,c=>{
- c.fillStyle='#17244f';c.fillRect(-22,-22,44,44)
+ c.fillStyle='#0d142e';c.fillRect(-22,-22,44,44)
  c.save();c.scale(19.05/15.58,19.05/15.58)
  // Sizes inside are given as on a rule whose ticks end at 15.58.
  drawBezelScale(c)
@@ -149,7 +173,7 @@ function drawBezelScale(c:CanvasRenderingContext2D){
  for(const n of labels){
   c.save();c.rotate(spin(n));c.translate(0,-20.02*k)
   if(n===10){c.fillStyle=WHITE;c.fillRect(-.78*k,-.55*k,1.56*k,1.1*k)}
-  c.fillStyle=n===10?'#111c42':WHITE
+  c.fillStyle=n===10?'#0d142e':WHITE
   c.font=`700 ${(n<30&&n>10?1.32:1.62)*k}px Arial, Helvetica, sans-serif`
   c.fillText(String(n),0,.03)
   c.restore()
@@ -199,7 +223,7 @@ const ringFace=once(()=>sharedStd({roughness:.42,metalness:.05,envMapIntensity:1
  const spin=(n:number)=>tau*log10(n/60)
  for(let i=100;i<1000;i++){
   const n=i/10,step=n<15?1:n<30?2:n<60?5:10
-  if(i%step)continue
+  if(i%step||(i>585&&i<615))continue
   const major=n<25?i%10===0:n<60?i%50===0:i%100===0
   c.save();c.rotate(spin(n));c.fillStyle=WHITE
   c.fillRect(-(major?.15:.09)/2,-(major?17.8:17.45),major?.15:.09,major?1.3:.85)
@@ -216,10 +240,13 @@ const ringFace=once(()=>sharedStd({roughness:.42,metalness:.05,envMapIntensity:1
  for(const [t,d] of [['H',36],['M',54],['L',71]] as const)text(t,d,15.45,.9,YEL)
  c.save();c.rotate(rad(80));c.translate(0,-15.45);c.fillStyle=YEL;c.fillRect(-.6,-.45,1.2,.9)
  c.fillStyle='#0d1430';c.font='700 .7px Arial, Helvetica, sans-serif';c.fillText('10',0,0);c.restore()
- for(const [d,color] of [[0,WHITE],[-98,YEL],[-76,YEL]] as const){
+ for(const [d,color] of [[-94,YEL],[-72,YEL]] as const){
   c.save();c.rotate(rad(d));c.fillStyle=color
   c.beginPath();c.moveTo(-.42,-16.3);c.lineTo(.42,-16.3);c.lineTo(0,-15.85);c.closePath();c.fill();c.restore()
  }
+ c.strokeStyle=WHITE;c.lineWidth=.13
+ c.beginPath();c.moveTo(-.55,-16.25);c.lineTo(.25,-16.25);c.lineTo(-.15,-15.75);c.closePath();c.stroke()
+ c.fillStyle=YEL;c.beginPath();c.moveTo(.3,-15.75);c.lineTo(.75,-15.75);c.lineTo(.52,-16.15);c.closePath();c.fill()
 })}))
 
 function ring(root:T.Group){
@@ -239,15 +266,17 @@ const MODE={x:.05,y:-7.1}
 const dialFace=once(()=>sharedStd({roughness:.46,metalness:.1,envMapIntensity:.85,map:dialCanvas(3072,FACE,c=>{
  c.fillStyle='#161f3f';c.fillRect(-15,-15,30,30)
  c.textAlign='center';c.textBaseline='middle'
+ // The black minute track outside, a lighter blue band inside it and the edge of the middle plate.
+ for(const [out,inner,color] of [[FACE,13.3,'#0a0f22'],[13.3,11.4,'#223466'],[11.4,11.1,'#0c1126']] as const){
+  c.fillStyle=color;c.beginPath();c.arc(0,0,out,0,tau);c.arc(0,0,inner,0,tau,true);c.fill()
+ }
  // Fine grooves round the dial.
  const rnd=seeded(8078)
  for(let r=10.6;r<FACE;r+=.17){
   c.strokeStyle=rnd()>.5?'rgba(120,150,220,.14)':'rgba(0,0,0,.28)';c.lineWidth=.07
   c.beginPath();c.arc(0,0,r,0,tau);c.stroke()
  }
- c.strokeStyle='rgba(120,150,220,.18)';c.lineWidth=.9
- c.beginPath();c.arc(0,0,12.2,0,tau);c.stroke()
- const disc=(x:number,y:number,r:number,color:string)=>{c.fillStyle=color;c.beginPath();c.arc(x,-y,r,0,tau);c.fill()}
+  const disc=(x:number,y:number,r:number,color:string)=>{c.fillStyle=color;c.beginPath();c.arc(x,-y,r,0,tau);c.fill()}
  const text=(t:string,x:number,y:number,size:number,color=WHITE,weight=700)=>{
   c.fillStyle=color;c.font=`${weight} ${size}px Arial, Helvetica, sans-serif`;c.fillText(t,x,-y)
  }
@@ -288,11 +317,9 @@ const dialFace=once(()=>sharedStd({roughness:.46,metalness:.1,envMapIntensity:.8
  // Promaster mark, Eco-Drive and the yellow ribbon.
  c.save();c.translate(-6.0,3.4);c.scale(.42,.42);c.fillStyle=WHITE;c.fill(new Path2D(PROMASTER));c.restore()
  text('Eco-Drive',-6.0,-4.5,1.08,WHITE,'italic 600' as unknown as number)
- c.fillStyle=YEL
- const ribbon=new Path2D('M-9.55 5.15L-8.1 5.05L-8.35 5.6Q-6 5.0 -3.7 5.6L-3.95 5.05L-2.5 5.15L-3.3 5.75L-3.0 6.5L-3.7 6.55Q-6 7.55 -8.35 6.55L-9.05 6.5L-8.75 5.75Z')
- c.fill(ribbon)
- c.fillStyle='#131a33';c.beginPath();c.moveTo(-8.3,5.72);c.quadraticCurveTo(-6,5.2,-3.75,5.72);c.lineTo(-3.75,6.45);c.quadraticCurveTo(-6,7.3,-8.3,6.45);c.closePath();c.fill()
- c.save();c.fillStyle=YEL;c.font='700 .66px Georgia, serif';c.fillText('BLUE ANGELS',-6,6.3);c.restore()
+ const ribbon=new Path2D('M-9.55 5.05L-8.2 5.2Q-6 6.1 -3.8 5.2L-2.45 5.05L-3.15 5.85L-2.85 6.55L-3.75 6.6Q-6 7.75 -8.25 6.6L-9.15 6.55L-8.85 5.85Z')
+ c.fillStyle='#131a33';c.fill(ribbon);c.strokeStyle=YEL;c.lineWidth=.24;c.stroke(ribbon)
+ c.fillStyle=YEL;c.font='700 .66px Georgia, serif';c.fillText('BLUE ANGELS',-6,6.45)
  // Mode dial at six.
  line(.1,-3.6,.1,-6.1,'#c8ccd6');line(-1.3,-3.95,1.5,-3.95,'#c8ccd6')
  for(const y of [-5.65,-7.15])line(-1.7,y,1.9,y,'#c8ccd6')
@@ -302,10 +329,14 @@ const dialFace=once(()=>sharedStd({roughness:.46,metalness:.1,envMapIntensity:.8
  for(const [t,x,y,w] of [['CAL',-2.2,-8.65,2.0],['RX-S',2.4,-8.65,2.0],['TME',.1,-10.0,2.0]] as const){
   c.fillStyle=YEL;c.fillRect(x-w/2,-y-.55,w,1.1);text(t,x,y-.03,.84,'#131a33')
  }
- text('RADIO CONTROLLED',.1,-11.05,.76)
+ c.font='700 .76px Arial, Helvetica, sans-serif';c.fillStyle=WHITE
+ const words='RADIO CONTROLLED',sizes=[...words].map(l=>c.measureText(l).width)
+ let along6=-sizes.reduce((a,b)=>a+b)/2
+ ;[...words].forEach((l,i)=>{const m=along6+sizes[i]/2;along6+=sizes[i];c.save();c.rotate(-m/11.1);c.fillText(l,.1,11.1);c.restore()})
  // Frames of the screens and the striped plate between them.
- c.fillStyle='#8b93a5'
- c.fillRect(-10.55,-.7,6.75,3.5);c.fillRect(4.1,-.7,6.5,8.55)
+ c.fillStyle='#0c1126'
+ c.fillRect(-10.5,-.62,6.55,3.35)
+ c.beginPath();for(const [x,y] of [[4.12,-.62],[10.52,-.62],[10.52,5.2],[8.1,7.75],[4.12,7.75]])c.lineTo(x,y);c.fill()
  c.fillStyle='#9aa1ad';c.fillRect(-4.05,-.45,8.2,2.85)
  c.save();c.beginPath();c.rect(-3.85,-.3,7.8,2.55);c.clip()
  c.strokeStyle='#1b1f2b';c.lineWidth=.42
@@ -318,23 +349,23 @@ const dialFace=once(()=>sharedStd({roughness:.46,metalness:.1,envMapIntensity:.8
 
 // Fourteen segments for the city names, each a narrow pointed shape.
 function cell(w:number,h:number){
- const s=.36,m=h/2,x=w/2,p=s/2
+ const s=.25,m=h/2,x=w/2,p=s/2
  const bar=(x0:number,y0:number,x1:number,y1:number,t=s):Pair[]=>{
   const d=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/d,uy=(y1-y0)/d,nx=-uy*t/2,ny=ux*t/2,c=t*.35
   return [[x0,y0],[x0+ux*c+nx,y0+uy*c+ny],[x1-ux*c+nx,y1-uy*c+ny],[x1,y1],[x1-ux*c-nx,y1-uy*c-ny],[x0+ux*c-nx,y0+uy*c-ny]]
  }
  const shapes:[string,Pair[]][]=[
   ['a',bar(p,h-p,w-p,h-p)],['b',bar(w-p,h-p,w-p,m)],['c',bar(w-p,m,w-p,p)],['d',bar(p,p,w-p,p)],['e',bar(p,m,p,p)],['f',bar(p,h-p,p,m)],
-  ['g',bar(p,m,x,m)],['G',bar(x,m,w-p,m)],['h',bar(p+.14,h-p-.14,x-.08,m+.1)],['i',bar(x,h-p-.1,x,m+.05)],['j',bar(w-p-.14,h-p-.14,x+.08,m+.1)],
-  ['k',bar(x+.08,m-.1,w-p-.14,p+.14)],['l',bar(x,m-.05,x,p+.1)],['m',bar(x-.08,m-.1,p+.14,p+.14)]
+  ['g',bar(p,m,x,m)],['G',bar(x,m,w-p,m)],['h',bar(p,h,x,m)],['i',bar(x,h-p-.1,x,m+.05)],['j',bar(w-p,h,x,m)],
+  ['k',bar(x+.08,m-.1,w-p-.14,p+.14)],['l',bar(x,m,x,0)],['m',bar(x-.08,m-.1,p+.14,p+.14)]
  ]
  return {shapes,lit:{' ':'','8':'abcdefgGhijklm',N:'efhkbc',Y:'hjl',C:'afed',T:'ail',O:'abcdef',U:'fedcb'}}
 }
 /** Tokyo is nine hours ahead of UTC. Posed as in Citizen's photo, where it reads 0:09 beside ten past ten. */
 const tokyo=({hours,turn,today}:{hours:number;turn:number;today:Date})=>turn<.5?(hours+14)%24:(today.getUTCHours()+9)%24
 const FIELDS:Field[]=[
- {name:'home',at:[-9.8,-2.05],width:1.4,height:1.85,stroke:.36,places:[1.95,3.9],cell:cell(1.4,1.85),text:()=>'NYC'},
- {name:'city',at:[5.2,-1.9],width:1.3,height:1.8,stroke:.34,places:[1.68,3.36],cell:cell(1.3,1.8),text:()=>'TYO'},
+ {name:'home',at:[-9.8,-2.05],width:1.4,height:1.85,stroke:.26,places:[1.95,3.9],cell:cell(1.4,1.85),text:()=>'NYC'},
+ {name:'city',at:[5.2,-1.9],width:1.3,height:1.8,stroke:.25,places:[1.68,3.36],cell:cell(1.3,1.8),text:()=>'TYO'},
  {name:'hours',at:[5.25,-4.65],width:.95,height:1.75,stroke:.28,places:[],text:r=>String(tokyo(r)%10)},
  {name:'tens',at:[4.45,-4.65],width:.6,height:1.75,stroke:.24,text:r=>tokyo(r)>=10?String(Math.floor(tokyo(r)/10)):' '},
  {name:'minutes',at:[7.05,-4.65],width:1.0,height:1.75,stroke:.28,places:[1.25],text:SAYS.minutes},
@@ -343,12 +374,13 @@ const FIELDS:Field[]=[
 const SIGNS:Sign[]=[
  {name:'colon',dots:[[6.6,-3.35,.14],[6.6,-4.15,.14]],on:()=>true},
  {name:'rule',lines:[[[4.55,-2.35],[10.1,-2.35]]],pen:.14,on:()=>true},
- {name:'speaker',areas:[[[9.35,-3.85],[9.55,-3.85],[9.55,-4.3],[9.35,-4.3]],[[9.55,-3.85],[9.95,-3.55],[9.95,-4.6],[9.55,-4.3]]],on:()=>true}
+ {name:'speaker',areas:[[[9.2,-5.6],[9.38,-5.6],[9.38,-6.0],[9.2,-6.0]],[[9.38,-5.6],[9.75,-5.3],[9.75,-6.3],[9.38,-6.0]]],on:()=>true}
 ]
 
 function screens(p:T.Group){
  const panel=(x0:number,y0:number,x1:number,y1:number)=>put(p,new T.PlaneGeometry(x1-x0,y1-y0),lcdPanel,(x0+x1)/2,(y0+y1)/2,.03)
- panel(-10.3,-2.55,-4.15,.45);panel(4.3,-7.6,10.35,.45)
+ panel(-10.3,-2.55,-4.15,.45)
+ put(p,new T.ShapeGeometry(new T.Shape(([[4.3,.45],[10.35,.45],[10.35,-5.1],[8.0,-7.55],[4.3,-7.55]] as Pair[]).map(([x,y])=>new T.Vector2(x,y)))),lcdPanel,0,0,.03)
  buildScreen(p,.06,FIELDS,SIGNS)
 }
 
@@ -377,12 +409,12 @@ function dial(root:T.Group){
  // Stencil numerals.
  for(const {outer,holes} of [...NUM3,...NINE,...SIX])put(p,shapeWithHoles(outer,holes,.3,.02),lume,0,0,.04)
  // The pointed marker at 12 and the batons.
- slab(p,[[-2.65,11.85],[2.65,11.85],[0,14.75]],hand,.02,.24,.03)
- slab(p,[[-2.3,12.02],[2.3,12.02],[0,14.5]],lume,.14,.18,.02)
+ slab(p,[[-2.6,11.85],[2.6,11.85],[0,14.75]],polish,.02,.12,.02)
+ slab(p,[[-2.48,11.91],[2.48,11.91],[0,14.66]],MAT.whiteLume,.1,.18,.02)
  for(const i of [1,2,4,5,7,8,10,11]){
   const g=groupAt(p,0,0,0,-i*pi/6)
-  slab(g,[[-.55,11.6],[.55,11.6],[.55,14.8],[-.55,14.8]],hand,.02,.22,.03)
-  slab(g,[[-.42,11.74],[.42,11.74],[.42,14.66],[-.42,14.66]],lume,.12,.18,.02)
+  slab(g,[[-.48,11.65],[.48,11.65],[.8,14.8],[-.8,14.8]],polish,.02,.12,.02)
+  slab(g,[[-.43,11.72],[.43,11.72],[.73,14.72],[-.73,14.72]],MAT.whiteLume,.1,.18,.02)
  }
  hands(p)
 }
@@ -405,22 +437,21 @@ function hands(p:T.Group){
  const mode=groupAt(p,MODE.x,MODE.y,.3)
  small(groupAt(mode,0,0,0,pi),2.55,.3,whitePaint,.6);coin(mode,darkMat,.65,0,.18);coin(mode,polish,.18,.18,.06)
 
- const skeleton=(g:T.Group,length:number,w:number,open:number)=>{
-  const outline=mirror([[.4,-2.2],[.55,0],[w*.55,1.2],[w*.62,open],[w,open+1.1],[w*.5,length-.7],[0,length]])
-  const slot:Pair[]=[[-w*.24,1.6],[w*.24,1.6],[w*.3,open-.2],[-w*.3,open-.2]]
-  const window=mirror([[0,open+.45],[w*.72,open+1.25],[w*.33,length-.95],[0,length-.45]])
-  put(g,shapeWithHoles(outline,[slot,window],.17,.03),hand)
-  slab(g,window,lume,.01,.13,.008)
- }
+ const bright=whitePaint
  const hour=handAt(p,'hour',.7,rad(-304.5))
- skeleton(hour,9.0,1.15,4.6);coin(hour,hand,.95,0,.18)
+ const slot:Pair[]=[[-.36,1.6],[.36,1.6],[.5,4.3],[-.5,4.3]],tip=mirror([[0,4.85],[.82,5.6],[.42,8.2],[0,8.6]])
+ put(hour,shapeWithHoles(mirror([[.55,-2.2],[.7,0],[.85,1.2],[.85,4.4],[1.2,5.4],[.6,8.4],[0,9]]),[slot,tip],.17,.03),bright)
+ slab(hour,tip,MAT.whiteLume,.01,.13,.008);coin(hour,bright,.95,0,.18)
  const minute=handAt(p,'minute',1.02,rad(-56))
- skeleton(minute,13.4,.8,6.6);coin(minute,hand,.8,0,.18)
+ const near=mirror([[0,2.5],[.34,2.8],[.42,6.3],[0,6.3]]),far=mirror([[0,6.75],[.5,6.75],[.6,11.6],[0,12.9]])
+ put(minute,shapeWithHoles(mirror([[.45,-2.2],[.6,0],[.62,2],[.82,10.8],[.45,12.5],[0,13.4]]),[near,far],.17,.03),bright)
+ for(const part of [near,far])slab(minute,part,MAT.whiteLume,.01,.13,.008)
+ coin(minute,bright,.8,0,.18)
  const second=handAt(p,'seconds',1.36,rad(-208))
- slab(second,mirror([[.34,-5.2],[.5,-3.9],[.13,-2.6],[.2,0],[.07,13.3]]),yellowPaint,0,.09,.008)
+ slab(second,mirror([[0,-5.2],[.42,-3.7],[.16,-2.7],[.2,0],[.07,13.3]]),yellowPaint,0,.09,.008)
  // The crescent across the tail.
- const curve=(r:number)=>Array.from({length:13},(_,i)=>{const d=rad(125+110*i/12);return [r*sin(d),-2.2+r*cos(d)] as Pair})
- slab(second,[...curve(1.3),...curve(.92).reverse()],yellowPaint,0,.09,.008)
+ const curve=(r:number)=>Array.from({length:13},(_,i)=>{const d=rad(115+130*i/12);return [r*sin(d),-1.7+r*cos(d)] as Pair})
+ slab(second,[...curve(1.35),...curve(1.05).reverse()],yellowPaint,0,.09,.008)
  coin(second,yellowPaint,.62,0,.14);coin(second,darkMat,.18,.13,.05)
 }
 
@@ -434,13 +465,13 @@ function skyhawk(a:number,b:number){
  dial(root)
  fitBand(root,a,b,(band,a,b)=>{
   const side={width:5.3,face:satin,edge:polish,bevel:.22}
-  const narrow={width:2.75,face:satin,edge:polish,bevel:.16,phase:.5}
+  const narrow={width:2.75,face:polish,edge:polish,bevel:.3,phase:.5}
   buildBracelet(band,{
    path:new BandPath(wristCurve(a,b,24,3.3,2.0)),
    pitch:8.2,thick:3.5,arch:.4,roll:.9,taper:20/22,core:5.6,
-   columns:[{...side,x:-8.35},{...narrow,x:-4.3},{x:0,width:5.75,face:satin,edge:polish,bevel:.2,lift:.08},{...narrow,x:4.3},{...side,x:8.35}],
+   columns:[{...side,x:-8.35},{...narrow,x:-4.3},{x:0,width:5.75,face:satin,edge:polish,bevel:.2,lift:.08,phase:.5},{...narrow,x:4.3},{...side,x:8.35}],
    endLink:{from:16.8,bend:21,top:y=>deck(y)-.2,joint:22.3},
-   clasp:nighthawkClasp
+   clasp:citizenClasp
   })
  })
  return root
