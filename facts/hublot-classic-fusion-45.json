@@ -1,0 +1,35 @@
+{
+ "reference": "511.NX.1171.LR",
+ "size": {
+  "width": 45,
+  "length": 53,
+  "height": 11
+ },
+ "band": [
+  25,
+  22
+ ],
+ "estimated": [
+  "band end",
+  "case layer heights",
+  "clasp blades",
+  "movement details"
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "buttons": true,
+  "source": "https://shop-nishikino7.com/en/products/hublot-uburo-classic-fusion-511-nx-1171-lr-stainless-steel-x-rubber-black-automatic-mens-black-dial-watch-a-rank"
+ },
+ "front": {
+  "url": "https://media2.thewatchagency.com/watches/new/gh/hublot-511.NX.1171.LR.jpg",
+  "face": 16,
+  "seconds": 0,
+  "hands": [
+   30,
+   51
+  ],
+  "x": 314,
+  "y": 462.5,
+  "scale": 13.379
+ }
+}
