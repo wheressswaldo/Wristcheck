@@ -9,8 +9,6 @@ import {execFileSync,spawnSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
 const SITE='https://wheressswaldo.github.io/Wristchecker/'
-// The address until the repository is renamed on GitHub. Remove it after that.
-const FORMER='https://wheressswaldo.github.io/Wristcheck/'
 const args=process.argv.slice(2),id=args.find(a=>!a.startsWith('--')),dry=args.includes('--dry-run')
 if(!id){console.error('Usage: node scripts/ship.mjs <catalogue-id> [--dry-run]');process.exit(1)}
 const run=(cmd,argv)=>spawnSync(cmd,argv,{encoding:'utf8',maxBuffer:32*1024*1024,shell:process.platform==='win32'&&cmd==='npm'})
@@ -57,8 +55,8 @@ console.log('deployed')
 const script=/assets\/index-[\w-]+\.js/,built=script.exec(readFileSync('dist/index.html','utf8'))?.[0]
 const curl=url=>{const r=run('curl',['-sL','-m','20',url]);return r.status?'':r.stdout}
 for(let i=0;i<20;i++){
- for(const site of [SITE,FORMER])if(curl(site+'?v='+head.slice(0,7)+i).includes(built)){
-  console.log('live: '+site+'?v='+head.slice(0,7))
+ if(curl(SITE+'?v='+head.slice(0,7)+i).includes(built)){
+  console.log('live: '+SITE+'?v='+head.slice(0,7))
   process.exit(0)
  }
  execFileSync(process.execPath,['-e','setTimeout(()=>{},12000)'])
