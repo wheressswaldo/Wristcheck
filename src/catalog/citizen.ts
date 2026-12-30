@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const citizen: WatchEntry[] = [
  {
+  id: 'citizen-ana-digi-temp',
+  model: 'citizen/ana-digi-temp',
+  brand: 'Citizen',
+  type: 'Digital',
+  name: 'Ana-Digi Temp',
+  label: 'JG2101-78E · 32.5 mm',
+  title: 'Citizen Ana-Digi Temp',
+  caption: 'Ana-Digi Temp',
+  price: 234,
+  reference: 'JG2101-78E',
+  size: '32.5 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [32.5, 36.9, 8],
+  pinionHeight: 7.5,
+  beatRate: 3600
+ },
+ {
   id: 'citizen-tsuyosa',
   model: 'tsuyosa',
   brand: 'Citizen',

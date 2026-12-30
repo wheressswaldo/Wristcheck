@@ -1,0 +1,39 @@
+{
+ "reference": "JG2101-78E",
+ "size": {
+  "width": 32.5,
+  "length": 36.9,
+  "height": 8
+ },
+ "band": [
+  24.8,
+  16
+ ],
+ "estimated": [
+  "band end",
+  "clasp internals",
+  "caseback depth",
+  "pusher depth"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://citizenwatch-global.com/support/maintenance/images/bandlength/Metal-Band-1_Free-Type-Deployment-Clasp_en-260521.pdf"
+ },
+ "front": {
+  "url": "https://citizen.jp/img/goods/5/CCL_JG2101-78E_00_EC.png",
+  "x": 480,
+  "y": 446.6,
+  "scale": 12.603,
+  "face": [
+   13.7,
+   12.5
+  ],
+  "reading": {
+   "weekday": "MO",
+   "date": "10"
+  },
+  "rows": 0.025, "seconds": 204
+ }
+}
+
