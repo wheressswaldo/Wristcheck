@@ -34,15 +34,19 @@ const bottom=traced([[0,2.35],[6,2.3],[12,1.95],[16,1.35],[19.5,.78],[21.5,.5]])
 
 const rehaut=sharedStd({color:0x1b1c1f,roughness:.42,metalness:.25,envMapIntensity:.45})
 
-function casework(root:T.Object3D){
- // Bead-blasted midcase and stepped fixed bezel (14.78 mm crystal opening).
+export function snkCase(root:T.Object3D,brushed=false){
+ const flank=brushed?metal('steel','satinAcross'):matt, rim=brushed?MAT.steel:matt
+ // Shared 7S26-02J0 case. The 793 has a polished bezel and brushed flanks.
+ const radius=brushed?18.25:18.5 // Keep the cylinder under the brushed lug flanks.
  put(root,polar([
-  [16.1,1.7],[17.1,2.05],[17.95,2.4],[18.4,2.85],[18.5,3.45],
-  [18.5,7.35],[18.42,7.58],[18.2,7.7],[17.85,7.72],[17.78,8.35],
+  [16.1,1.7],[17.1,2.05],[17.95,2.4],[radius-.1,2.85],[radius,3.45],
+  [radius,7.35],[radius-.08,7.58],[18.2,7.7],[17.85,7.72]
+ ]),flank)
+ put(root,polar([[17.85,7.72],[17.78,8.35],
   [17.65,8.62],[17.1,9.22],[16.2,9.92],[15.28,10.48],[14.98,10.56],
   [14.8,10.52],[14.76,10.2]
- ]),matt)
- buildLugs(root,{inner:9.05,length:21.5,clip:17.7,edge,top,bottom,fall:.14,belly:.03,bevel:.16,tip:.38,face:matt,flank:matt})
+ ]),rim)
+ buildLugs(root,{inner:9.05,length:21.5,clip:17.7,edge,top,bottom,fall:.14,belly:.03,bevel:.16,tip:.38,face:brushed?metal('steel','satin'):matt,flank})
  for(const sy of [-1,1])put(root,new T.CylinderGeometry(.5,.5,18.3,24).rotateZ(pi/2),MAT.steel,0,sy*BAR.y,BAR.z)
 
  // Matte dark sloped inner rehaut down to the dial.
@@ -51,14 +55,17 @@ function casework(root:T.Object3D){
  // Flat Hardlex crystal sitting slightly proud of the bezel rim with a clean chamfer.
  put(root,polar([[14.78,10.25],[14.78,TOP-.24],[14.56,TOP-.02],[14.42,TOP],[0,TOP]]),MAT.crystal).renderOrder=1
 
- // Tucked 4 o'clock crown (23° below 3 o'clock), bead-blasted with 24 fine flutes.
+ // Tucked 4 o'clock crown (23° below 3 o'clock), with 24 fine flutes.
  const ang=23*pi/180
  const crown=groupAt(root,0,0,5.0)
  crown.rotation.order='ZYX';crown.rotation.set(0,pi/2,-ang)
- put(crown,polar([[1.35,16.8],[1.35,18.1],[1.85,18.15]]),matt)
+ put(crown,polar([[1.35,16.8],[1.35,18.1],[1.85,18.15]]),rim)
  const rib=(r:number,z:number,cut:number)=>({valley:[r-cut,z] as Pair,ridge:[r,z] as Pair})
- flutes(crown,24,[rib(1.85,18.12,.02),rib(2.04,18.34,.16),rib(2.04,19.48,.16),rib(1.88,19.7,.02)],matt)
- put(crown,polar([[1.88,19.68],[1.74,19.78],[1.25,19.83],[0,19.86]]),matt)
+ flutes(crown,24,[rib(1.85,18.12,.02),rib(2.04,18.34,.16),rib(2.04,19.48,.16),rib(1.88,19.7,.02)],rim)
+ put(crown,polar([[1.88,19.68],[1.74,19.78],[1.25,19.83],[0,19.86]]),rim)
+
+ seeThrough(root,brushed)
+ return top
 }
 
 /* ---------- Exhibition caseback (7S26-02J0) ---------- */
@@ -84,7 +91,7 @@ const paintMovement=()=>({
  })})
 })
 
-function seeThrough(root:T.Object3D){
+function seeThrough(root:T.Object3D,slots:boolean){
  // Polished stainless steel screw-down caseback ring (contrasting with the bead-blasted case).
  put(root,polar(([[16.4,1.95],[16.1,1.72],[15.2,1.5],[14.25,.25],[13.95,.03],[12.85,0],[GLASS+.1,.12],[GLASS+.1,1.4]] as Pair[]).reverse()),MAT.steel)
  movement??=paintMovement()
@@ -95,6 +102,12 @@ function seeThrough(root:T.Object3D){
  }
  put(back,new T.CircleGeometry(GLASS+.12,96),movement.plate)
  const half=new T.Shape();half.absarc(0,0,10.8,pi*1.02,-pi*.02);half.lineTo(3.7,.8);half.absarc(0,0,3.75,.22,pi-.22);half.closePath()
+ if(slots)for(const side of [-1,1]){
+  const slot=new T.Path()
+  slot.absarc(0,0,5.5,-pi/2+side*.43-.32,-pi/2+side*.43+.32)
+  slot.absarc(0,0,4.6,-pi/2+side*.43+.32,-pi/2+side*.43-.32,true)
+  slot.closePath();half.holes.push(slot)
+ }
  put(back,new T.ExtrudeGeometry(half,{depth:.28,bevelThickness:.05,bevelSize:.05,bevelSegments:2,curveSegments:64}),rotorMat,0,0,.12)
  put(back,new T.PlaneGeometry(2*GLASS,2*GLASS).rotateZ(pi),movement.rotor,0,0,.46).castShadow=false
  coin(back,MAT.steel,1.35,.44,.12);coin(back,MAT.darkVoid,.98,.56,.01);coin(back,MAT.steel,.68,.56,.06)
@@ -372,8 +385,7 @@ function blackCanvas(){
 
 export function snk809(a:number,b:number){
  const watch=new T.Group()
- casework(watch)
- seeThrough(watch)
+ snkCase(watch)
  dialwork(watch)
  const {canvas,lining}=blackCanvas()
  const {buckleMark}=dialFaces!

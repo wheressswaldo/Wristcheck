@@ -200,6 +200,24 @@ export const seiko: WatchEntry[] = [
   beatRate: 21600
  },
  {
+  id: 'seiko-snk793',
+  model: 'seiko/snk793',
+  brand: 'Seiko',
+  type: 'Dress',
+  name: '5 Automatic SNK793',
+  label: 'Blue · 37 mm',
+  title: 'Seiko 5 Automatic',
+  caption: '5 Automatic',
+  price: 95,
+  reference: 'SNK793K1',
+  size: '37 mm',
+  material: 'Steel · bracelet',
+  metal: 'steel',
+  case: [37, 43, 11],
+  pinionHeight: 9.95,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-snk809',
   model: 'snk809',
   brand: 'Seiko',

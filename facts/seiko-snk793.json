@@ -1,0 +1,44 @@
+{
+ "reference": "SNK793K1",
+ "size": {
+  "width": 37,
+  "length": 43,
+  "height": 11
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  18,
+  16
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://millenarywatches.com/seiko-5-snk793-review/"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0984/5859/9795/files/apickwp6c__66041.1619741354.1280.1280.jpg?v=1779790617",
+  "face": 14.6,
+  "seconds": 0,
+  "hands": [
+   307,
+   64,
+   0
+  ],
+  "x": 212,
+  "y": 297,
+  "scale": 9.75
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "upTo": 3.6,
+   "why": "The return side of the bracelet projects beyond the upper right lug in the Long Island Watch photo. The lug itself ends at the inner edge of those links."
+  },
+  {
+   "check": "small hand",
+   "why": "At (0, 13.2) the fixed lume dot and tapered double index at twelve resemble a pinion and hand. This dial has no subdial."
+  }
+ ]
+}
