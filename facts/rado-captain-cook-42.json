@@ -1,0 +1,25 @@
+{
+ "reference": "R32505203",
+ "size": {
+  "width": 42,
+  "length": 48.3,
+  "height": 12.1
+ },
+ "band": [
+  21,
+  18
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.rado.com/media/catalog/product/c/a/captaincook_0176305053020_r32505203_c_4.png"
+ },
+ "front": {
+  "url": "https://www.rado.com/media/catalog/product/r/g/rgb_cat_hycook_763_0505_3_020_5.png",
+  "face": 15.6,
+  "seconds": 221.2,
+  "x": 588.1,
+  "y": 969.2,
+  "scale": 24.363
+ }
+}

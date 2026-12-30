@@ -610,3 +610,11 @@ The 2025 generation of the black-dial steel Marina, which looks almost like PAM0
 - **Sizes:** 47 mm case (Garmin). Height 14.5 mm with the sensor bump (Garmin's table and the side picture), lug to lug 52.4 mm, read from the front picture.
 - **Screen:** 454 px over 35.56 mm (Garmin). The time, seconds, month, date and weekday follow Local time. The other figures are painted.
 - **Estimates:** heights of the case layers and buttons, the flashlight lens, the underside of the band.
+
+## Rado Captain Cook Automatic 42 (R32505203)
+
+[Rado US](https://www.rado.com/en_us/captain-cook-automatic-r32505203.html) lists the blue steel model at $2,500, 42 mm wide and 12.1 mm thick. Its [front photo](https://www.rado.com/media/catalog/product/r/g/rgb_cat_hycook_763_0505_3_020_5.png) measures 48.3 mm lug to lug, 21 mm between the lugs and 5.4 mm across the crown. The blue ceramic slopes down towards the raised sapphire. The date wheel has red figures.
+
+[aBlogtoWatch](https://www.ablogtowatch.com/rado-captain-cook-automatic-42mm-watch-review/) shows both profiles, the closed clasp and the seven rows of links, and gives 3 Hz for the movement. [Rado’s open clasp](https://www.rado.com/media/catalog/product/c/a/captaincook_0176305053020_r32505203_c_4.png) shows the folding blades under a single cover with two pushers. The [back](https://www.rado.com/media/catalog/product/c/a/captaincook_0176305053020_r32505203_b_4.png) has three seahorses alternating with stars.
+
+Estimates include the 18 mm bracelet width at the clasp, link pitch, hinge positions, case layer heights and lume colour. The seahorse engraving is simplified. The anchor stays at the angle in the front photo.
