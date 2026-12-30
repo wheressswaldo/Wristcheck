@@ -38,6 +38,10 @@ const tFit:ClaspStyle={half:20.4,build(space){
  badge.scale.set(1.24,1.23,1)
  shield(badge,0)
  lock.done()
+ // The plate under the catch stays on the bracelet. It reaches the blades when the catch is up.
+ const under=space.piece('clasp-link',6,end,top)
+ under.tile({x:[-8.75,8.75],s:[joint-.6,end],top:top+.3,low,face:satin,bevel:.2})
+ under.done()
  // The blades fold as on a shorter clasp. As long as this cover, they lift the far half off the wrist.
  foldOver(space,15.6)
 }}
