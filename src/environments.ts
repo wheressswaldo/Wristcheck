@@ -483,6 +483,66 @@ export const presets:ScenePreset[]=[
   sun:-.35,power:2.16,color:0xe6eff8,fill:1.08,softness:8.0,
   hemiSky:0xd6e2ee,hemiGround:0x26292e,hemiPower:.46,metalExposure:.96,lume:0,
   image:'iceland.jpg',blur:.0030,brightness:.92
+ },
+ {
+  title:'Coastal lighthouse',light:'night',pose:0,height:144,width:130,angle:.28,roll:-.11,tilt:.07,
+  sun:-.42,power:.46,color:0xb8cde4,fill:.28,softness:9.6,
+  hemiSky:0x2a4464,hemiGround:0x141b22,hemiPower:.19,metalExposure:.25,lume:.96,
+  image:'coastal-lighthouse.jpg',blur:.0026,brightness:.82
+ },
+ {
+  title:'Billiard hall',light:'evening',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:-.36,power:1.18,color:0xffc882,fill:.56,softness:7.8,
+  hemiSky:0x744a24,hemiGround:0x1c4a34,hemiPower:.27,metalExposure:.46,lume:.42,
+  image:'billiard-hall.jpg',blur:.0028,brightness:.84
+ },
+ {
+  title:'Ship bridge',light:'night',pose:0,height:144,width:130,angle:.26,roll:-.11,tilt:.07,
+  sun:.58,power:.44,color:0x90b4dc,fill:.26,softness:9.5,
+  hemiSky:0x223b5a,hemiGround:0x281210,hemiPower:.18,metalExposure:.24,lume:.96,
+  image:'ship-bridge.jpg',blur:.0024,brightness:.84
+ },
+ {
+  title:'Lava caldera',light:'night',pose:0,height:144,width:130,angle:.28,roll:-.11,tilt:.07,
+  sun:-.45,power:.66,color:0xff9d5c,fill:.32,softness:9.0,
+  hemiSky:0x242c4a,hemiGround:0x4a1d0c,hemiPower:.22,metalExposure:.32,lume:.90,
+  image:'lava-caldera.jpg',blur:.0026,brightness:.84
+ },
+ {
+  title:'Marina twilight',light:'evening',pose:0,height:142,width:130,angle:.26,roll:-.11,tilt:.08,
+  sun:-.84,power:1.16,color:0xffcba8,fill:.54,softness:8.2,
+  hemiSky:0x526fa0,hemiGround:0x262e3c,hemiPower:.32,metalExposure:.50,lume:.54,
+  image:'marina-twilight.jpg',blur:.0028,brightness:.78
+ },
+ {
+  title:'Winter village',light:'night',pose:0,height:144,width:130,angle:.28,roll:-.11,tilt:.07,
+  sun:.48,power:.56,color:0xc2d6ee,fill:.32,softness:9.4,
+  hemiSky:0x264468,hemiGround:0x3b3430,hemiPower:.23,metalExposure:.30,lume:.90,
+  image:'winter-village.jpg',blur:.0026,brightness:.82
+ },
+ {
+  title:'Touring coupe',light:'night',pose:1,height:133,width:125,angle:.08,roll:-.085,tilt:.06,
+  sun:.58,power:.78,color:0xffd29e,fill:.38,softness:8.8,
+  hemiSky:0x5a4834,hemiGround:0x161412,hemiPower:.22,metalExposure:.36,lume:.88,
+  image:'touring-coupe.jpg',blur:.0022,brightness:.80
+ },
+ {
+  title:'Izakaya counter',light:'evening',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:-.58,power:1.24,color:0xffc684,fill:.60,softness:8.2,
+  hemiSky:0x7c542c,hemiGround:0x4c341c,hemiPower:.28,metalExposure:.48,lume:.44,
+  image:'izakaya-counter.jpg',blur:.0028,brightness:.80
+ },
+ {
+  title:'Film darkroom',light:'night',pose:0,height:144,width:128,angle:.24,roll:-.11,tilt:.08,
+  sun:-.74,power:.62,color:0xff8c66,fill:.30,softness:8.4,
+  hemiSky:0x542218,hemiGround:0x221612,hemiPower:.20,metalExposure:.32,lume:.90,
+  image:'film-darkroom.jpg',blur:.0026,brightness:.80
+ },
+ {
+  title:'Firefly glade',light:'night',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:-.56,power:.38,color:0x9ac4bc,fill:.24,softness:10,
+  hemiSky:0x203a34,hemiGround:0x1e2614,hemiPower:.16,metalExposure:.20,lume:1.0,
+  image:'firefly-glade.jpg',blur:.0026,brightness:.76
  }
 ]
 
