@@ -36,7 +36,7 @@ node scripts/review-watches.mjs --sheet <id>          # sheet-<id>-dial.png and 
 node scripts/swap-frames.mjs <id>                     # the watch change; part=off zoom=2.5 for the clasp
 node scripts/review-watches.mjs --thumbnails <id>
 
-# 5. All tests, quiet unless one fails
+# 5. The tests of a watch, quiet unless one fails (the app's own run only if the app changed)
 node scripts/check-watch.mjs <id>
 
 # 6. A fresh reviewer (see AGENTS.md), then publish and tick

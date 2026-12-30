@@ -86,9 +86,9 @@ The person or agent that built the model stops seeing its faults, so a fresh rev
 
 ### Step 6 — Refresh thumbnails, check shared code, and run gates
 - Run `node scripts/review-watches.mjs --thumbnails` to generate `public/watches/<id>.webp` and commit the affected WebP file(s).
-- Before you change shared geometry, materials, lettering or bracelet code, run `node scripts/review-watches.mjs 17` and copy the three `review-17-*.local.png` files to another folder. Run it again afterwards, compare, and run `--check` for all watches.
+- Before you change shared geometry, materials, lettering or bracelet code, run `node scripts/review-watches.mjs 17` and copy the three `review-17-*.local.png` files to another folder. Run it again afterwards, compare, and run `--check` for all watches. The other checks for shared code run once, afterwards: see "What to test" in [AGENTS.md](../AGENTS.md#what-to-test).
 - Check the watch at phone and desktop sizes, search for the full reference in the picker, and verify PNG export.
-- Run `npm test`, `npm run build`, `node tests/preview.mjs`, and `node scripts/validate-watch.mjs <id>`.
+- Run `node scripts/check-watch.mjs <id>`. It runs the tests of the app (`preview.mjs`, `scale.mjs`) only when the app changed.
 - Record the verified dimensions, photo sources, and any model-specific quirks in [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md).
 
 ---
@@ -373,8 +373,8 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 | --- | --- |
 | `npm test` | Catalogue structure, counts and unique IDs, valid `pinionHeight` and `beatRate`, one thumbnail per watch, limits and direction of wrist rotation, and wrist circumference. |
 | `npm run build` | TypeScript compilation (`tsc --noEmit`) and production Vite bundle (`dist/`). |
-| `node tests/preview.mjs` | Run `npm run build` first. Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. |
-| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. All watches take about three minutes without a graphics card. |
+| `node tests/preview.mjs` | For changes to the app, not for a new watch. Run `npm run build` first. Headless Chromium smoke test across desktop, mobile, picker search, scenes, and PNG export with zero page, console, or WebGL errors. `SHOTS=1` saves pictures. |
+| `node scripts/validate-watch.mjs <id …>` or `--all` | Is the model right? See below. 165 watches take about 10 minutes on four cores without a graphics card. `--no-swap` leaves out the watch change, when `tests/swap.mjs` runs as well. |
 | `node tests/validity.mjs` | Plants faults in good watches and expects the checks to find each one. Run it after a change to `scripts/checks/`. |
 | `node scripts/review-watches.mjs --watch <id>` | Generates `reviews.local/<id>-*/dial.png`, `fit.png`, and `review.md` (**Pending comparison**) and checks the built 3D mesh for a live `seconds-hand` (when `beatRate !== null`), finite vertex positions (no `NaN`), and non-negative scales. |
 | `node scripts/review-watches.mjs --look <id> <view …>` | Close-ups from a product photo's distance, in any scene, with or without the arm. |

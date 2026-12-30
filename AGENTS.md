@@ -106,15 +106,17 @@ The app shows a hand opening the clasp, taking the watch off and putting the nex
 
 | When | Run |
 | --- | --- |
-| New or updated watch (all-in-one quiet gate) | `node scripts/check-watch.mjs <id>` (runs `npm test`, `npm run build`, `validate-watch`, `scale.mjs`, `swap.mjs` at 17/14/20 cm, and `preview.mjs`; prints compact pass lines and full output only on failure) |
+| New or updated watch (all-in-one quiet gate) | `node scripts/check-watch.mjs <id>` (runs `npm test`, `npm run build`, `validate-watch` and `swap.mjs` at 17/14/20 cm; adds `scale.mjs` and `preview.mjs` only when the app differs from `origin/main`; prints compact pass lines and full output only on failure) |
 | New kind of clasp or band, or a changed one | Also `FEMALE=1 ONLY=<id> node tests/swap.mjs`, and again with `CM=12` and `CM=20`. `check-watch` tests only the man's hand |
-| Changed shared geometry, metal, band or clasp code | `node scripts/validate-watch.mjs --all` and `node tests/swap.mjs`, before and after |
+| Changed the app (menus, controls, viewer, assets or the catalogue code, not just a watch) | `npm run build`, then `node tests/preview.mjs` and `node tests/scale.mjs` |
+| Changed shared geometry, metal, band or clasp code | `node scripts/validate-watch.mjs --all --no-swap` and `node tests/swap.mjs`, once, after the change. Then run only the watches that fail or get a LOOK on the old code as well |
 | Changed `scripts/checks/` | `node tests/validity.mjs` |
 
 - `npm run build` has to end without a type error. If it fails, `preview.mjs` tests the old build without a warning.
 - `preview.mjs` can be split with `ONLY=desktop` and `ONLY=phone`, which helps when it times out on a slow machine. Don't run `swap.mjs` beside it there.
 - In PowerShell, set variables first: `$env:ONLY='<id>'; node tests/swap.mjs`, and clear them with `Remove-Item Env:ONLY`.
 - After a failure, run only what failed until it passes.
+- To run failures on the old code: `git worktree add ../old origin/main`, run `npm ci` there, then `node scripts/validate-watch.mjs <ids>` or `ONLY=<ids with commas> node tests/swap.mjs`. A failure that the old code has too says nothing about your change.
 
 ## Rules that are easy to break
 

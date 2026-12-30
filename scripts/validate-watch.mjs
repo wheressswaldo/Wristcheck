@@ -6,12 +6,13 @@ import {openStudio} from './studio.mjs'
 // Says whether a model is right, and why not. Usage:
 //  node scripts/validate-watch.mjs <id …>     those watches
 //  node scripts/validate-watch.mjs --all      every watch
+//  … --no-swap                                leave out the watch change, when tests/swap.mjs runs as well
 //  node scripts/validate-watch.mjs --locate <id …>
 //                                             find the pinion and scale of the front photo and save them in facts/<id>.json
 // The real sizes and the link to the photo stand in facts/<id>.json, see section 6 of docs/WATCH-MODELLING.md.
 // The photo itself is kept in reviews.local/photos/, which git ignores. It is downloaded when it is missing.
 const PAGES=3
-const args=process.argv.slice(2),locating=args.includes('--locate'),wanted=args.filter(a=>!a.startsWith('--'))
+const args=process.argv.slice(2),locating=args.includes('--locate'),changing=!args.includes('--no-swap'),wanted=args.filter(a=>!a.startsWith('--'))
 const unknown=wanted.filter(id=>!WATCHES.some(w=>w.id===id))
 if(unknown.length)throw Error('Not in the catalogue: '+unknown.join(', '))
 if(!wanted.length&&!args.includes('--all'))throw Error('Expected watch ids or --all')
@@ -110,7 +111,7 @@ try{
    }
    const {findings,picture}=result
    // A band that is built wrong cannot be animated.
-   if(!findings.some(f=>f.check==='structure'&&f.level==='fail')){
+   if(changing&&!findings.some(f=>f.check==='structure'&&f.level==='fail')){
     const found=await page.evaluate(measure,[id,1,17.145]),rise=Math.max(found.off,found.on),bad=fault(found)
     findings.push({check:'animation',level:bad?'fail':'pass',value:rise,text:bad??`The band rises at ${rise.toFixed(0)} mm/s while the watch is changed, and ${MOST} is the most that hands and gravity can do`})
    }
