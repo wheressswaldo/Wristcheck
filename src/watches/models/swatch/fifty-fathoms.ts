@@ -82,7 +82,8 @@ function bezel(root:T.Group){
  const bar=(half:number,from:number,to:number,i:number)=>around(plainRecess([[-half,from-R],[half,from-R],[half,to-R],[-half,to-R]]),R,i*tau/60)
  const cuts=[FIFTEEN,THIRTY,FORTY_FIVE].flatMap(path=>pathRecess(path,SCALE))
  cuts.push(plainRecess([[0,16.45],[1.5,18.1],[0,19.75],[-1.5,18.1]]))
- for(let i=1;i<60;i++)if(i%5===0){if(i%15)cuts.push(bar(.3,16.75,19.4,i))}else if(i<15)cuts.push(bar(.21,18,19.3,i))
+ // Minute marks stop at 13: the 1 of the 15 stands where the fourteenth would.
+ for(let i=1;i<60;i++)if(i%5===0){if(i%15)cuts.push(bar(.3,16.75,19.4,i))}else if(i<14)cuts.push(bar(.21,18,19.3,i))
  // A glossy domed ring, lower than the 45 mm watch's sapphire.
  const dome=smooth([[15.45,10.95],[15.7,11.4],[16.3,11.72],[17.25,11.85],[18.2,11.68],[18.95,11.32],[19.5,10.85],[19.8,10.4]],4)
  engravedInsert(root,dome,cuts,insert,white,{depth:.012,draft:.004})

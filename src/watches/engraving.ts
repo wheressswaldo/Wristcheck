@@ -75,6 +75,26 @@ function along(profile:Pair[]){
  }
 }
 
+const within=([x,y]:Pair,ring:Pair[])=>ring.reduce((odd,[ax,ay],i)=>{
+ const [bx,by]=ring.at(i-1)!
+ return (ay>y)!==(by>y)&&x<ax+(y-ay)/(by-ay)*(bx-ax)?!odd:odd
+},false)
+
+/** A place where two markings run into each other. The top then breaks through the paint. */
+function clashOf(recesses:Recess[]){
+ const boxes=recesses.map(({outline})=>{
+  const xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1])
+  return [Math.min(...xs),max(...xs),Math.min(...ys),max(...ys)]
+ })
+ for(const [i,a] of recesses.entries())for(const [j,b] of recesses.entries()){
+  const [l,r,d,u]=boxes[i],[l2,r2,d2,u2]=boxes[j]
+  if(i===j||l>r2||l2>r||d>u2||d2>u)continue
+  // Stepped in a little, so that markings which only touch pass.
+  const at=inset(turned(a.outline,false),.02).find(p=>within(p,b.outline)&&!b.islands.some(island=>within(p,island)))
+  if(at)return at
+ }
+}
+
 /** Points no further apart than `step`, so that walls follow a curved top. */
 const dense=(points:Pair[],step:number)=>points.flatMap(([x,y],i)=>{
  const [nx,ny]=points[(i+1)%points.length],n=ceil(hypot(nx-x,ny-y)/step)||1
@@ -148,6 +168,8 @@ export function engravedInsert(parent:T.Object3D,profile:Cone|Pair[],recesses:Re
   g.setAttribute('position',new T.Float32BufferAttribute(position,3))
   g.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
   g.setAttribute('occlusion',new T.Float32BufferAttribute(occlusion,1))
-  put(parent,g,material)
+  const mesh=put(parent,g,material)
+  // For the checks.
+  if(material===ceramic)mesh.userData.clash=clashOf(recesses)
  }
 }

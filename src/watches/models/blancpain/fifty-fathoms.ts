@@ -95,7 +95,7 @@ function bezel(root:T.Group){
  const bar=(half:number,from:number,to:number,i:number)=>around(plainRecess([[-half,from-18.9],[half,from-18.9],[half,to-18.9],[-half,to-18.9]]),18.9,i*tau/60)
  const cuts=[FIFTEEN,THIRTY,FORTY_FIVE].flatMap(path=>pathRecess(path,1))
  cuts.push(plainRecess([[0,17.02],[1.65,18.9],[0,20.78],[-1.65,18.9]]))
- for(let i=1;i<60;i++)if(i%5===0){if(i%15)cuts.push(bar(.33,17.4,20.5,i))}else if(i<15)cuts.push(bar(.24,17.4,i===1?18.28:19.1,i))
+ for(let i=1;i<60;i++)if(i%5===0){if(i%15)cuts.push(bar(.33,17.4,20.5,i))}else if(i<14)cuts.push(bar(.24,17.4,i===1?18.28:19.1,i))
  // Luminous paint under a domed sapphire ring: the recess is only as deep as it takes to give it an edge.
  const dome=smooth([[16.75,11.7],[17,12.2],[17.6,12.55],[18.5,12.68],[19.4,12.52],[20.2,12.1],[20.75,11.6],[21.05,11.15]],4)
  engravedInsert(root,dome,cuts,sapphire,mintLume,{depth:.012,draft:.004})

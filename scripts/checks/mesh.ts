@@ -254,6 +254,14 @@ function layers(parts:Part[],report:Report){
  if(flicker)report.above('flicker',flicker.area,[.3,1],`Two surfaces share one height over ${flicker.area.toFixed(2)} mm² at ${place(flicker.x,flicker.y)}, which flickers`)
 }
 
+/** Two markings of an insert that run into each other cut into one another. */
+function markings(watch:T.Object3D,report:Report){
+ watch.traverse(part=>{
+  const at=part.userData.clash as [number,number]|undefined
+  if(at)report.fail('markings',`Two markings of an insert overlap at ${clock(...at)}`)
+ })
+}
+
 /** Turn a hand all the way round and look for something in its way. */
 function sweep(watch:T.Object3D,parts:Part[],name:HandName,report:Report){
  const hand=watch.getObjectByName(name)
@@ -559,6 +567,7 @@ export function checkMesh(watch:T.Object3D,ticking:boolean,facts:Facts|null,repo
  }
  litSide(parts,report)
  layers(parts,report)
+ markings(watch,report)
  for(const name of HANDS)sweep(watch,parts,name,report)
  dials(parts,facts?.dials,report)
  screen(watch,report)

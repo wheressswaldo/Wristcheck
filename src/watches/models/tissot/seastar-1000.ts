@@ -88,10 +88,11 @@ function bezel(root:T.Group){
  for(let i=1;i<60;i++){
   if(i%10===0)continue
   if(i%5===0)marks.push(around(bar(17.45,20.22,.31),18.6,i*tau/60))
-  else if(i<20)marks.push(around(bar(17.65,20.02,.10),18.6,i*tau/60))
+  // The 10 and the 20 stand where the marks beside them would.
+  else if(i<19&&i!==9&&i!==11)marks.push(around(bar(17.65,20.02,.10),18.6,i*tau/60))
  }
  // 12h inverted triangle framing the luminous pip.
- marks.push(around(plainRecess([[0,-1.48],[2.42,1.62],[-2.42,1.62]]),18.80,0,true))
+ marks.push(around(plainRecess([[0,-1.48],[1.85,1.62],[-1.85,1.62]]),18.80,0,true))
  engravedInsert(root,[[16.92,12.50],[20.52,12.06]],marks,ceramicBlue,enamel,{depth:.055,draft:.014})
 
  // 12h luminous pip inside polished surround.
