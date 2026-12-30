@@ -707,7 +707,7 @@ export class BandRig {
  /** The folded steel that joins both halves. */
  private fold(clasp:T.Object3D){
   const {drape,pins,strands:[twelve,six]}=this,last=pins.length-1
-  const inner=pins.slice(1,last).map(p=>drape.add(p.y,p.z,.4))
+  const inner=pins.slice(1,last).map(p=>drape.add(p.y,p.z,this.kind==='butterfly'?1:.4))
   const first=twelve.nodes[twelve.nodes.length-1],end=six.nodes[six.nodes.length-1]
   this.hinges=[first,...inner,end]
   this.hinges.forEach((b,i)=>{if(i)drape.rod(this.hinges[i-1],b,bow(pins[i].distanceTo(pins[i-1])))})
@@ -721,7 +721,8 @@ export class BandRig {
    if(this.kind==='deployant'&&last===3&&i===1)this.latch={joint,low:joint.low,high:joint.high,shut}
   })
   if(this.wings.length)return
-  const width=new T.Box3().setFromObject(clasp).getSize(new T.Vector3()).x*.56,material=metal(this.alloy(clasp),'polish')
+  // A cover may span only the middle of the bracelet, as on the Ballon Bleu. The blades don't narrow with it.
+  const width=max(new T.Box3().setFromObject(clasp).getSize(new T.Vector3()).x,clasp.userData.width??0)*.56,material=metal(this.alloy(clasp),'polish')
   for(let i=1;i<=last;i++){
    const length=pins[i].distanceTo(pins[i-1]),toward=pins[i].y<pins[i-1].y?1:-1
    // The upper blade nests in the lower one.

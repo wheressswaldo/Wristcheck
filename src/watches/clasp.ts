@@ -47,6 +47,7 @@ export class ClaspSpace {
  readonly low:number
  constructor(path:BandPath,width:number,top:number,low:number){
   this.group.name='clasp'
+  this.group.userData.width=width
   this.path=path; this.width=width; this.top=top; this.low=low
  }
  surface(s:number,h:number){
