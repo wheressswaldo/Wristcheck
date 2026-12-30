@@ -298,7 +298,7 @@ body:not(.browsing) #scenes button{flex:0 0 118px}
  .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,44px));gap:2px 0;justify-content:space-between;margin-inline:-5px}
  .swatches button{width:100%;height:auto;aspect-ratio:1}
  #fit{margin-top:20px}
- #fit svg{display:block}
+ #fit svg{display:block;max-height:250px}
  #fit figcaption{display:none}
  .done{display:none}
  .browsing .find{grid-template-columns:minmax(0,1fr)}

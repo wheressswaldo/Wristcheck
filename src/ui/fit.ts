@@ -17,15 +17,16 @@ export function drawFit(watch:WatchEntry,cm:number){
  const span=(reach:number,y:number,color:string)=>
   `<path d="M${-reach} ${y}H${reach}M${-reach} ${y-1.8}v3.6M${reach} ${y-1.8}v3.6" stroke="var(${color})" stroke-width=".5"/>`
  const text=(value:number,y:number,color:string)=>`<text y="${y}" fill="var(${color})">${Math.round(value)} mm</text>`
- // One frame for every wrist, so the drawing grows and shrinks with the tape.
+ // One frame for every wrist, so the drawing grows and shrinks with the tape. It holds the
+ // widest wrist and the thickest case.
  const svg=$('#fit svg')
- svg.setAttribute('viewBox','-46 -25 92 62')
+ svg.setAttribute('viewBox','-46 -30 92 92')
  svg.innerHTML=`
   <ellipse cy="${b}" rx="${a}" ry="${b}" fill="var(--sunk)"/>
   <ellipse cy="${b}" rx="${a+1.2}" ry="${b+1.2}" fill="none" stroke="var(--soft)" stroke-width="2.4"/>
   <path fill="var(--ink)" d="M${-half} ${drop}Q${-half*.97} ${rim*.75} ${-body} ${rim}H${body}Q${half*.97} ${rim*.75} ${half} ${drop}Q${half*.86} ${-height*.16} ${body*.8} 0H${-body*.8}Q${-half*.86} ${-height*.16} ${-half} ${drop}Z"/>
   <rect x="${-bezel}" y="${-height}" width="${bezel*2}" height="${height*.27}" rx="1" fill="var(--ink)"/>
   ${span(half,-height-4,'--mark')}${span(a,b,'--soft')}
-  <g font-size="4.4" font-weight="600" text-anchor="middle">${text(length,-height-6.6,'--ink')}${text(a*2,b+6.4,'--soft')}</g>`
+  <g font-size="5" font-weight="600" text-anchor="middle">${text(length,-height-6.6,'--ink')}${text(a*2,b+6.4,'--soft')}</g>`
  $('#fit-text').textContent=fitText(watch,cm)
 }
