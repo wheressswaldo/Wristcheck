@@ -116,7 +116,6 @@ async function settle(){
 function describeWatch(){
  describe(wear)
  drawFit(currentWatch(),settings.cm)
- document.title=currentWatch().title+' on the wrist, Wristchecker'
 }
 /** Put a watch on. The controls answer at once, and the model follows. */
 async function wear(watch:WatchEntry){
