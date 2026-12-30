@@ -360,6 +360,66 @@ export const presets:ScenePreset[]=[
   sun:-.40,power:2.52,color:0xfff0e6,fill:1.10,softness:3.4,
   hemiSky:0xf7eae8,hemiGround:0x7c746c,hemiPower:.50,metalExposure:1.08,lume:0,
   image:'sakura.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Orbital cupola',pose:0,height:142,width:128,angle:.26,roll:-.11,tilt:.08,
+  sun:-.58,power:1.15,color:0xd4e8ff,fill:.46,softness:4.0,
+  hemiSky:0x1e3658,hemiGround:0x3b5875,hemiPower:.28,metalExposure:.52,lume:.65,
+  image:'orbital-cupola.jpg',blur:.0024,brightness:.86
+ },
+ {
+  title:'Track day',pose:1,height:133,width:125,angle:.08,roll:-.085,tilt:.06,
+  sun:.82,power:2.68,color:0xfff5e6,fill:.96,softness:2.6,
+  hemiSky:0xd8ecff,hemiGround:0x1e2024,hemiPower:.44,metalExposure:1.06,lume:0,
+  image:'track-day.jpg',blur:.0022,brightness:.93
+ },
+ {
+  title:'Private hangar',pose:2,height:136,width:132,angle:.30,roll:-.12,tilt:.14,
+  sun:.72,power:2.58,color:0xfff6e8,fill:.94,softness:2.4,
+  hemiSky:0xd6e8fa,hemiGround:0x706c64,hemiPower:.48,metalExposure:1.12,lume:0,
+  image:'hangar.jpg',blur:.0028,brightness:.94
+ },
+ {
+  title:'Grand concourse',pose:0,height:140,width:130,angle:.26,roll:-.13,tilt:.10,
+  sun:-.68,power:2.46,color:0xffe4bc,fill:1.04,softness:3.4,
+  hemiSky:0xf2e4cc,hemiGround:0x78664e,hemiPower:.46,metalExposure:1.04,lume:0,
+  image:'grand-concourse.jpg',blur:.0028,brightness:.93
+ },
+ {
+  title:'Burgundy cellar',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:.72,power:1.16,color:0xffc078,fill:.56,softness:8.2,
+  hemiSky:0x7a542e,hemiGround:0x261a10,hemiPower:.24,metalExposure:.46,lume:.44,
+  image:'wine-cellar.jpg',blur:.0028,brightness:.85
+ },
+ {
+  title:'Ocean aquarium',pose:0,height:144,width:130,angle:.28,roll:-.11,tilt:.08,
+  sun:-.45,power:.82,color:0x78d2e8,fill:.42,softness:8.5,
+  hemiSky:0x226882,hemiGround:0x0c1c24,hemiPower:.26,metalExposure:.40,lume:.82,
+  image:'aquarium.jpg',blur:.0028,brightness:.86
+ },
+ {
+  title:'Glacier lagoon',pose:2,height:134,width:132,angle:.34,roll:-.12,tilt:.18,
+  sun:-.58,power:2.78,color:0xf0f7ff,fill:.92,softness:1.9,
+  hemiSky:0xcce4fa,hemiGround:0x6c8490,hemiPower:.54,metalExposure:1.14,lume:0,
+  image:'glacier-lagoon.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Big Sur cliff',pose:2,height:136,width:132,angle:.30,roll:-.13,tilt:.16,
+  sun:.88,power:2.76,color:0xffdfae,fill:.98,softness:2.3,
+  hemiSky:0xe6e8ec,hemiGround:0x76664c,hemiPower:.50,metalExposure:1.10,lume:0,
+  image:'big-sur.jpg',blur:.0030,brightness:.93
+ },
+ {
+  title:'Concrete atrium',pose:0,height:142,width:132,angle:.28,roll:-.14,tilt:.09,
+  sun:.58,power:2.36,color:0xf6f8fa,fill:1.12,softness:4.2,
+  hemiSky:0xeaf0f4,hemiGround:0x787872,hemiPower:.48,metalExposure:1.05,lume:0,
+  image:'concrete-atrium.jpg',blur:.0028,brightness:.94
+ },
+ {
+  title:'Lantern alley',pose:0,height:142,width:128,angle:.24,roll:-.11,tilt:.08,
+  sun:-.48,power:.88,color:0xffb474,fill:.46,softness:8.8,
+  hemiSky:0x305082,hemiGround:0x261a14,hemiPower:.28,metalExposure:.42,lume:.72,
+  image:'lantern-alley.jpg',blur:.0028,brightness:.86
  }
 ]
 
