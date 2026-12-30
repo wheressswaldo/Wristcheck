@@ -225,7 +225,7 @@ function buildBack(root:T.Group){
 }
 
 // Adjustable clasp with a stamped cover that hooks over a sliding plate.
-const stamp=once(()=>engraving(12,3,c=>squareType(c,[['C',-5.58,-3.2],['A',-3.1,-.62],['S',-.5,1.65],['I',2.03,2.47],['O',2.82,5.24]],[1,-1],[.46,.39])))
+export const casioStamp=once(()=>engraving(12,3,c=>squareType(c,[['C',-5.58,-3.2],['A',-3.1,-.62],['S',-.5,1.65],['I',2.03,2.47],['O',2.82,5.24]],[1,-1],[.46,.39])))
 /** Also on the Databank, which marks its cover along the band. */
 export const claspWith=(mark:(cover:Piece,h:number)=>void,knuckle=5.12):ClaspStyle=>({half:8.3,build(space){
  const w=space.width/2+.37,{top,low}=space
@@ -242,7 +242,7 @@ export const claspWith=(mark:(cover:Piece,h:number)=>void,knuckle=5.12):ClaspSty
  joint.done()
  fold(space,[3.3,1.05],[-7.6,.82],[7.6,.36])
 }})
-const clasp=claspWith((cover,h)=>cover.decal(stamp(),12,3,5.02,h))
+const clasp=claspWith((cover,h)=>cover.decal(casioStamp(),12,3,5.02,h))
 function bracelet(band:T.Object3D,a:number,b:number){
  const thick=2.04,width=21.4
  const path=new BandPath(wristCurve(a,b,END+.53,2.68,thick/2+.31))

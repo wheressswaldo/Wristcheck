@@ -1,0 +1,50 @@
+{
+ "reference": "AQ-230A-1 (AQ-230A-1DMQ), black dial, module 5154",
+ "size": {
+  "width": 29.8,
+  "length": 38.8,
+  "height": 8.1
+ },
+ "band": [
+  20.4,
+  17.4
+ ],
+ "estimated": [
+  "band end",
+  "band"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.casio.com/europe/watches/casio/product.AQ-230A-1DMQ"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0951/3720/2517/files/image463716232.jpg?v=1758810777",
+  "face": [
+   11,
+   11.5
+  ],
+  "reading": {
+   "month": " 6",
+   "date": "30",
+   "weekday": "SU"
+  },
+  "x": 1000,
+  "y": 979.7,
+  "scale": 30.45,
+  "rows": 0.045
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "crown side, 18 mm below",
+   "upTo": 2.3,
+   "why": "The photo is taken a little from the side, and the bracelet under the case shows past the right hood."
+  },
+  {
+   "check": "lone mark",
+   "near": "4 o'clock",
+   "why": "The mark is the light catching a step of the polished bezel at its lower right corner in the photo."
+  }
+ ]
+}

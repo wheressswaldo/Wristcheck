@@ -252,5 +252,23 @@ export const casio: WatchEntry[] = [
   case: [33.1, 46.5, 8.7],
   pinionHeight: 8.35,
   beatRate: 3600
+ },
+ {
+  id: 'casio-aq-230',
+  model: 'casio/aq230',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'AQ-230',
+  label: 'AQ-230A-1 · 30 mm',
+  title: 'Casio AQ-230',
+  caption: 'AQ-230',
+  price: 60,
+  reference: 'AQ-230A-1 · AQ230A-1',
+  size: '29.8 mm',
+  material: 'Chrome resin and steel',
+  metal: 'chrome resin and steel',
+  case: [29.8, 38.8, 8.1],
+  pinionHeight: 7.36,
+  beatRate: null
  }
 ]

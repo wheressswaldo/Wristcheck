@@ -565,3 +565,13 @@ The 2025 generation of the black-dial steel Marina, which looks almost like PAM0
 ### F.P. Journe
 
 - **Chronomètre Bleu (`CB`, 39 mm tantalum, chrome blue lacquer):** hand-wound caliber 1304 in 18k rose gold, 21,600 vph, small seconds near 7:30, no lume. Priced at $23,300, the US figure in [this 2016 article](https://professionalwatches.com/fp-journe-chronometre-bleu-hands-on/), which is the latest one found in dollars; F.P. Journe has raised prices since. Photos of one watch: [front](https://images.europeanwatch.com/images/53/53634-1.jpg), [both angles](https://images.europeanwatch.com/images/53/53634-2.jpg), [back](https://images.europeanwatch.com/images/53/53634-4.jpg), [buckle](https://images.europeanwatch.com/images/53/53634-6.jpg). [A Collected Man](https://www.acollectedman.com/collections/f-p-journe/products/1-chronometre-bleu-tantalum) shows the bare case head, which the numerals and name were traced from. The minute hand covers the 2 there, so the 2 of the 12 was turned into its place. A pin buckle.
+
+## Casio AQ-230A-1
+
+- Reference: AQ-230A-1 (sold as AQ-230A-1DMQ), black dial, module 5154. The modeling plan named no version. Chrome-plated resin case, steel back and bracelet, two hands and a small screen with month, date and weekday. No seconds hand, so `beatRate` is null.
+- Published: 38.8 × 29.8 × 8.1 mm, $60 US ([Teddy Baldassarre review](https://teddybaldassarre.com/blogs/watches/casio-aq-230-review)).
+- Photos: front, side band, back and pusher side from [Watch Nation](https://www.watchnation.com/products/casio-collection-quartz-black-dial-stainless-steel-brac). The sharpest straight front (3000 px, used for the print and the face) is `AQ-230A_1D_product_square.jpg` on [Casio Australia's shop](https://casioau.com/products/aq230a-1ds). The review has angled close-ups and the back.
+- Estimates: every single height, the bracelet width (20.4 mm, 17.4 at the clasp), the end pieces under the hoods and the clasp length (the A168W's clasp).
+- The screen has no seconds in this mode, and its signal and bell marks are always lit.
+- Each case end is two ears beside an open notch 18.4 mm wide, which the brushed end piece of the band fills. Loose side columns of a bracelet get no end link, so a `band-end` part has to close the space under the hood.
+- Not modelled: the raised side plates, tongue and T link of the real clasp (it shares the A168W clasp), and the relief of the stamped lettering.
