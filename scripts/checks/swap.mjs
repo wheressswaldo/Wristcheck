@@ -18,6 +18,8 @@ export const LOOSE=1.5,HELD=.6
 export const APART=1.5
 /** The least width of the folding blades of a butterfly clasp, as a share of the width of the bracelet. Narrower, and the open bracelet seems to have a gap. */
 export const NARROW=.5
+/** How far two links may come apart right through, from the face to the back, in mm beyond what they have when worn. Further, and the wrist shows between them. */
+export const PARTED=.5
 /** How far the middle of a fingertip may be from the middle of the button that it presses, along the band, in mm. Further off, only its edge touches. */
 export const BESIDE=5.5
 /** The tightest bend of a leather strap, as a radius in mm, and how far its tail may cut into the half under it, in mm. */
@@ -27,13 +29,14 @@ export const KICK=.85
 /** The most that the speed of the end of a hanging band may change within a twentieth of a second when the fingers bring it to its place, in mm/s. Anything more looks like a jerk. */
 export const SNATCH=380
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0,kick=0,snatch=0,blade=1}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0,kick=0,snatch=0,blade=1,parted=0}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(sunk<=0))return `The safety catch opens ${sunk.toFixed(0)} mm into the wrist instead of away from it`
  if(!(gap<=LOOSE))return `A fingertip is ${gap.toFixed(1)} mm away from what it should hold`
  if(!(apart<=APART))return `The clasp comes ${apart.toFixed(1)} mm away from the link that it hangs on`
  if(!(blade>=NARROW))return `The folding blades are ${Math.round(blade*100)}% as wide as the bracelet, so it seems to have a gap when it opens`
+ if(!(parted<=PARTED))return `Two links come ${parted.toFixed(1)} mm apart, so the bracelet seems to have a gap`
  if(!(beside<=BESIDE))return `A fingertip lies ${beside.toFixed(1)} mm beside the button that it should press`
  if(!(held>=HELD))return `Thumb and index finger hold the clasp only ${Math.round(held*100)}% of the time that they work on it`
  if(!(bend>=TIGHT))return `The strap folds to a radius of ${bend.toFixed(1)} mm, and leather does not bend tighter than ${TIGHT}`
@@ -66,7 +69,7 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,look)
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0,kick:0,snatch:0,blade:1}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0,kick:0,snatch:0,blade:1,parted:0}
  const grip={frames:0,held:0}
  // From a point in the room to the drawn skin of a fingertip.
  const tips=new Map(),skin=viewer.mount.position.clone(),from=(arm,finger,point)=>{
@@ -124,7 +127,46 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
   const own=p=>button.parent.worldToLocal(p)
   return Math.abs(own(mean.divideScalar(list.length)).y-own(button.getWorldPosition(spare.clone())).y)
  }
- let joints=null,ends=[]
+ // Where one link along the edge of a bracelet ends and the next begins: how far they are apart from face to back, beyond what they have when worn.
+ const links=rig=>rig.halves.flatMap(half=>{
+  if(rig.opens||rig.kind==='deployant'||rig.kind==='coil')return []
+  const found=new Map()
+  half.group.traverse(mesh=>{
+   const {station}=mesh.geometry?.attributes??{}
+   for(let i=0;i<(station?.count??0);i++){
+    const s=station.getX(i).toFixed(2),p=rig.watch.worldToLocal(place(mesh,i))
+    found.has(s)||found.set(s,[])
+    found.get(s).push({mesh,i,p})
+   }
+  })
+  const order=meshes(rig),out=[],most=(list,of)=>list.reduce((m,v)=>Math.max(m,of(v)),-Infinity),least=(list,of)=>-most(list,v=>-of(v)),width=most([...found.values()].flat(),v=>v.p.x)
+  for(const side of [-1,1]){
+   // The links that run along this edge, one after another from the lugs.
+   const row=[...found].map(([s,list])=>[+s,list.filter(v=>v.p.x*side>width*.6)]).filter(([,list])=>list.length).sort((a,b)=>a[0]-b[0]).map(([,list])=>list)
+   const mean=list=>list.reduce((sum,v)=>sum.add(v.p),spare.clone().set(0,0,0)).divideScalar(list.length)
+   for(let k=1;k<row.length;k++){
+    const A=row[k-1],B=row[k],t=mean(B).sub(mean(A)).normalize(),along=v=>v.p.dot(t)
+    const last=most(A,along),first=least(B,along)
+    if(first-last>1)continue
+    const front=A.filter(v=>along(v)>last-.6),back=B.filter(v=>along(v)<first+.6),start=least(A,along),tail=A.filter(v=>along(v)<start+.6)
+    const pairs=front.map(a=>{
+     const b=back.reduce((best,v)=>v.p.distanceTo(a.p)<best.p.distanceTo(a.p)?v:best)
+     return b.p.distanceTo(a.p)<1?[a,b]:null
+    }).filter(Boolean)
+    if(!pairs.length)continue
+    const ref=v=>[order.indexOf(v.mesh),v.i],A0=tail.map(ref),A1=front.map(ref),P=pairs.map(([a,b])=>[ref(a),ref(b)])
+    const gap=all=>{
+     const at=([k,i])=>place(all[k],i),centre=list=>list.reduce((sum,r)=>sum.add(at(r)),spare.clone().set(0,0,0)).divideScalar(list.length)
+     const axis=centre(A1).sub(centre(A0)).normalize()
+     return Math.min(...P.map(([a,b])=>at(b).sub(at(a)).dot(axis)))
+    }
+    const rest=Math.max(0,gap(order))
+    out.push(now=>gap(meshes(now))-rest)
+   }
+  }
+  return out
+ })
+ let joints=null,seamed=null,ends=[]
  const widths=new Map(),drawn=(mesh,i)=>place(mesh,i)
  let now=performance.now(),before=null,at=null,over=false,rotation=null,turn=null
  performance.now=()=>now
@@ -148,6 +190,8 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
    // The first watch is still closed in the first picture.
    joints??=rig.kind==='butterfly'?seams(rig):[]
    for(const far of joints)most.apart=Math.max(most.apart,far(rig))
+   seamed??=links(rig)
+   for(const far of seamed)most.parted=Math.max(most.parted,far(rig))
    if(rig.kind==='butterfly'){
     // Against the widest of the links that lead up to the clasp.
     widths.has(rig)||rig.watch.updateMatrixWorld(true)

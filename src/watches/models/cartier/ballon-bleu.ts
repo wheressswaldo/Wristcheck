@@ -324,7 +324,7 @@ function buildBand(root:T.Object3D,a:number,b:number,size:Size){
    if(!index)bridge(links,new T.Vector3(0,size===36?17.05:size*.465,6.05*height/HEIGHT),at(notch(start,end,false)-.12),1)
    if(!last){
     const next=end+(end-start)
-    bridge(links,at(notch(start,end,true)+.3),at(notch(end,next,false)-.12),end)
+    bridge(links,at(notch(start,end,true)+.14),at(notch(end,next,false)-.1),end)
    }else middle=end-notch(start,end,true)-.3
    // The halves turn 180 degrees, putting the screw heads on opposite edges.
    if(index||size===33)for(const y of [-1,1])for(const s of size===33?[1]:[-1,1]){

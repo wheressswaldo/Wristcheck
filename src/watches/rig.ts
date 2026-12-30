@@ -18,6 +18,13 @@ interface Path {length:number;at(s:number):T.Vector3}
 /** Angle of the band at every millimetre from the lugs, in the YZ plane. */
 type Shape=Float32Array
 
+/** The shortest piece of a band that counts as a rigid link, in mm. */
+const LINK=1.2
+/** How far apart the ends of two links may lie along the band and still be pinned together. */
+const ABUT=1.2
+/** Where a link turns on its neighbour: a station, and how far out from the path. */
+interface Pin {s:number;depth:number}
+
 class Half {
  readonly group:T.Object3D
  /** To the middle of the clasp. */
@@ -33,6 +40,8 @@ class Half {
  readonly side:1|-1
  readonly step:number
  private bones:T.Bone[]=[]
+ /** Rigid links by their station: the bone that carries each, and the stations of its two ends. */
+ private rigid=new Map<number,{bone:number;from:Pin;to:Pin;length:number}>()
  private skeleton:T.Skeleton
  private swapped:[T.Mesh,T.SkinnedMesh][]=[]
  /** Loops for the tail, which slide along the strap. */
@@ -41,7 +50,8 @@ class Half {
  /** Where the links end. What follows up to `length` is part of the clasp. */
  readonly links:number
 
- constructor(group:T.Object3D){
+ /** Only a bracelet is `linked`: the small parts of a strap ride on the leather. */
+ constructor(group:T.Object3D,linked=false){
   this.group=group
   this.side=group.name==='band-12'?1:-1
   const path=group.userData.path as Path
@@ -77,6 +87,7 @@ class Half {
    this.bones.push(bone)
    group.add(bone)
   }
+  if(linked)this.span(inverses)
   this.skeleton=new T.Skeleton(this.bones,inverses)
   for(const mesh of [...group.children])if(mesh instanceof T.Mesh&&mesh.geometry.attributes.station){
    const loop=mesh.userData.keeper as {at:number;length:number}|undefined
@@ -86,11 +97,60 @@ class Half {
    }else this.skin(mesh)
   }
  }
+ /** A rigid link gets a bone of its own that spans it from pin to pin. Turned about its middle, it would pull away from its neighbours wherever the band bends. */
+ private span(inverses:T.Matrix4[]){
+  // How far each reaches along the band, and in and out from it.
+  const spans=new Map<number,[number,number,number,number]>(),p=new T.Vector3()
+  for(const mesh of this.group.children){
+   const station=mesh instanceof T.Mesh&&!mesh.userData.keeper&&mesh.geometry.attributes.station as T.BufferAttribute|undefined
+   if(!station)continue
+   mesh.updateMatrix()
+   const {position}=(mesh as T.Mesh).geometry.attributes
+   for(let i=0;i<station.count;i++){
+    const s=station.getX(i),at=this.bone(s),{y,z}=this.restPoints[at]
+    p.fromBufferAttribute(position as T.BufferAttribute,i).applyMatrix4(mesh.matrix)
+    const along=(p.y-y)*cos(this.rest[at])+(p.z-z)*sin(this.rest[at])+at*this.step-s
+    const out=(p.z-z)*cos(this.rest[at])-(p.y-y)*sin(this.rest[at]),span=spans.get(s)
+    if(!span)spans.set(s,[along,along,out,out])
+    else{span[0]=min(span[0],along);span[1]=max(span[1],along);span[2]=min(span[2],out);span[3]=max(span[3],out)}
+   }
+  }
+  // Mesh has many stations close together, each with no length of its own, and bends as before.
+  const links=[...spans].filter(([s,[low,high]])=>s>0&&high-low>=LINK).map(([s,[low,high,under,over]])=>({s,from:max(0,s+low),to:min(this.total*this.step,s+high),depth:(under+over)/2}))
+  // Links that abut share the pin between them: one place along the band, halfway through both.
+  const ends=links.map(l=>({from:{s:l.from,depth:l.depth},to:{s:l.to,depth:l.depth}}))
+  links.forEach((a,i)=>{
+   let next=-1,near=ABUT
+   links.forEach((b,j)=>{if(b.s>a.s&&Math.abs(b.from-a.to)<near){next=j;near=Math.abs(b.from-a.to)}})
+   if(next>=0)ends[i].to=ends[next].from={s:(a.to+links[next].from)/2,depth:(a.depth+links[next].depth)/2}
+  })
+  links.forEach(({s},i)=>{
+   const {from,to}=ends[i],a=this.joint(this.restPoints,this.rest,from.s,from.depth),b=this.joint(this.restPoints,this.rest,to.s,to.depth)
+   const middle=a.clone().add(b).multiplyScalar(.5),bone=new T.Bone()
+   const angle=atan2(b.z-a.z,b.y-a.y)
+   this.rigid.set(s,{bone:this.bones.length,from,to,length:a.distanceTo(b)})
+   // Its own Y runs from pin to pin.
+   bone.position.copy(middle)
+   bone.rotation.x=angle
+   inverses.push(new T.Matrix4().makeRotationX(-angle).multiply(new T.Matrix4().makeTranslation(-middle.x,-middle.y,-middle.z)))
+   this.bones.push(bone)
+   this.group.add(bone)
+  })
+ }
+ /** The place `depth` mm out from a path at a station. */
+ private joint(path:T.Vector3[],shape:Shape,s:number,depth:number){
+  const at=clamp(s/this.step,0,this.total),low=min(Math.floor(at),this.total-1),angle=lerp(shape[low],shape[low+1],at-low),p=path[low].clone().lerp(path[low+1],at-low)
+  p.y-=sin(angle)*depth
+  p.z+=cos(angle)*depth
+  return p
+ }
  private skin(mesh:T.Mesh){
   const g=mesh.geometry as T.BufferGeometry
   if(!g.attributes.skinIndex){
    const station=g.attributes.station,index=new Uint16Array(station.count*4),weight=new Float32Array(station.count*4)
    for(let i=0;i<station.count;i++){
+    const link=this.rigid.get(station.getX(i))
+    if(link){index[i*4]=link.bone;weight[i*4]=1;continue}
     const at=clamp(station.getX(i)/this.step,0,this.total),low=min(Math.floor(at),this.total-1)
     index[i*4]=low; index[i*4+1]=low+1
     weight[i*4]=1-(at-low); weight[i*4+1]=at-low
@@ -151,9 +211,16 @@ class Half {
  }
  pose(shape:Shape){
   const path=this.trace(shape)
-  for(const [i,bone] of this.bones.entries()){
-   bone.position.copy(path[i])
-   bone.rotation.x=shape[i]-this.rest[i]
+  for(let i=0;i<=this.total;i++){
+   this.bones[i].position.copy(path[i])
+   this.bones[i].rotation.x=shape[i]-this.rest[i]
+  }
+  // A bending band would still open a slit at a pin, where the path is longer than the link. It gives that little.
+  for(const {bone,from,to,length} of this.rigid.values()){
+   const a=this.joint(path,shape,from.s,from.depth),b=this.joint(path,shape,to.s,to.depth),link=this.bones[bone]
+   link.position.copy(a).add(b).multiplyScalar(.5)
+   link.rotation.x=atan2(b.z-a.z,b.y-a.y)
+   link.scale.y=a.distanceTo(b)/length
   }
  }
  /** How far the band has turned at a station. */
@@ -348,7 +415,8 @@ export class BandRig {
   }
   const clasp=watch.getObjectByName('clasp')
   if(!clasp)throw Error('A watch without a clasp cannot be opened')
-  this.halves=['band-12','band-6'].map(name=>new Half(watch.getObjectByName(name)!))
+  const linked=!clasp.getObjectByName('buckle-pin')&&!clasp.getObjectByName('clasp-ring')
+  this.halves=['band-12','band-6'].map(name=>new Half(watch.getObjectByName(name)!,linked))
   for(const piece of clasp.children){
    const half=this.halves[piece.userData.half===6?1:0]
    this.rides.push({piece,half,at:half.nearest(piece.position),position:piece.position.clone(),quaternion:piece.quaternion.clone()})
