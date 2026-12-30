@@ -1,1 +1,0 @@
-export{t as gent,n as models}from"./swatch-thQy-765.js";

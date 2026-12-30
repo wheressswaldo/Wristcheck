@@ -1,0 +1,1 @@
+export{t as gent,n as models}from"./swatch-B0jszY_K.js";
