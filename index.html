@@ -17,13 +17,13 @@
 try{for(const k of ['choices','pace','ui']){const old=localStorage.getItem('wristcheck-'+k);if(old===null)continue;if(localStorage.getItem('wristchecker-'+k)===null)localStorage.setItem('wristchecker-'+k,old);localStorage.removeItem('wristcheck-'+k)}}catch{}
 </script>
 <script>try{document.documentElement.dataset.ui=localStorage.getItem('wristchecker-ui')||'light'}catch{}</script>
-  <script type="module" crossorigin src="./assets/index-D56W2DcR.js"></script>
+  <script type="module" crossorigin src="./assets/index-CsMjzgsg.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/materials-CBeAQW3T.js">
   <link rel="modulepreload" crossorigin href="./assets/BufferGeometryUtils-EoWFFdRF.js">
   <link rel="modulepreload" crossorigin href="./assets/dom-CMMcqRbo.js">
   <link rel="modulepreload" crossorigin href="./assets/clock-PUU6ZzQH.js">
   <link rel="modulepreload" crossorigin href="./assets/calendar-BuWZERRf.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-oZtTMwWZ.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-DibNn-9F.css">
 </head>
 <body>
 <div id="loader" role="status"><div aria-hidden="true"><i></i></div><span>Loading</span></div>
@@ -115,9 +115,14 @@ try{for(const k of ['choices','pace','ui']){const old=localStorage.getItem('wris
   </div>
 
   <div id="scene" class="panel" role="tabpanel" aria-labelledby="tab-scene">
-   <div class="find"><h2>Scenes</h2><button class="done">Done</button></div>
-   <button id="browse-scenes" class="browse"><i data-lucide="layout-grid"></i><span></span></button>
-   <div id="scenes" role="group" aria-label="Scene"></div>
+   <div class="find">
+    <h2>Scenes</h2><button class="done">Done</button>
+    <div id="scene-light" class="segments" role="group" aria-label="Lighting"></div>
+   </div>
+   <div class="strip">
+    <button id="browse-scenes" class="browse"><i data-lucide="layout-grid"></i><span></span></button>
+    <div id="scenes" role="group" aria-label="Scene"></div>
+   </div>
   </div>
  </div>
 </section>
