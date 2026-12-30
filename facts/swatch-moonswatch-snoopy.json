@@ -1,0 +1,73 @@
+{
+ "reference": "SO33W700",
+ "size": {
+  "width": 42,
+  "length": 47.3,
+  "height": 13.75
+ },
+ "band": [
+  20,
+  20
+ ],
+ "clasp": {
+  "kind": "velcro",
+  "source": "https://www.fratellowatches.com/hands-on-with-the-new-omega-x-swatch-speedmaster-moonswatch-misson-to-the-moonphase/"
+ },
+ "front": {
+  "url": "https://media.1815.io/yourwatchhub/i/full/2024/03/omega-x-swatch-bioceramic-moonswatch-moonphase-ref-SO33W700.jpg",
+  "face": 15.1,
+  "seconds": 0,
+  "hands": [
+   222.6
+  ],
+  "x": 960,
+  "y": 943.4,
+  "scale": 22.159
+ },
+ "dials": [
+  {
+   "at": [
+    -6.68,
+    3.86
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    0,
+    -7.71
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  }
+ ],
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "9 o'clock side",
+   "upTo": 2.4,
+   "why": "the front studio photo is a white Bioceramic watch on a pure white JPEG background, so the bright upper-left white lug blends into the background; the case and lug silhouette is identical to SO33M100"
+  },
+  {
+   "check": "detail",
+   "near": "5 mm from the centre toward 12 o'clock",
+   "upTo": 8,
+   "why": "the chronograph hand rests at 12 in the model and covers the swatch wordmark, whereas in the photo it points toward 7:37"
+  },
+  {
+   "check": "print",
+   "near": "3 mm from the centre toward 6 o'clock",
+   "upTo": 6,
+   "why": "the chronograph hand counterweight rests at 6 in the model and crosses the top of the 6 o'clock register, whereas in the photo it points toward 1:37"
+  },
+  {
+   "check": "detail",
+   "near": "7 mm from the centre toward 2 o'clock",
+   "upTo": 6,
+   "why": "the moonphase cloud mask is set perfectly horizontal (0 deg) per Swatch's official mask template, whereas the studio photo has a slight rotational offset and soft studio drop shadow"
+  }
+ ]
+}

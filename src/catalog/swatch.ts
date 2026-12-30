@@ -20,6 +20,24 @@ export const swatch: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'swatch-moonswatch-snoopy',
+  model: 'moonswatch',
+  brand: 'Swatch',
+  type: 'Chronograph',
+  name: 'Omega x Swatch Bioceramic MoonSwatch Mission to the Moonphase',
+  label: 'MoonSwatch Snoopy · 42 mm',
+  title: 'MoonSwatch Mission to the Moonphase',
+  caption: 'MoonSwatch Snoopy',
+  price: 310,
+  reference: 'SO33W700',
+  size: '42 mm',
+  material: 'Bioceramic',
+  metal: 'white ceramic and plastic',
+  case: [42, 47.3, 13.75],
+  pinionHeight: 11.23,
+  beatRate: 3600
+ },
+ {
   id: 'swatch-jelly-fish',
   model: 'swatch/jelly-fish',
   brand: 'Swatch',
