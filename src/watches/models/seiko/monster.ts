@@ -217,10 +217,10 @@ function monster(a:number,b:number){
  bezel(root);dial(root)
  fitBand(root,a,b,(band,a,b)=>buildBracelet(band,{
   path:new BandPath(wristCurve(a,b,24.25,3.04,1.86)),pitch:7.65,thick:3.64,roll:.89,arch:.31,taper:.9,
-  // Each link is one piece with a notch in its clasp edge, and a sunken bar in the notch.
+  // Each link is one piece with a notch in its clasp edge. A polished bar fills the notch, a step below the face.
   columns:[{x:0,width:20,face:satin,edge:steel,span:[0,.68]},
    ...[-8,8].map(x=>({x,width:4,face:satin,edge:steel,span:[.42,1] as [number,number],loose:true})),
-   {x:0,width:12,face:satin,edge:satin,span:[.62,1],lift:-.95,shape:{thick:1.6,roll:.5},loose:true}],
+   {x:0,width:12,face:steel,edge:steel,span:[.62,1],lift:-.35,shape:{thick:2.6,roll:.35},loose:true}],
   endLink:{from:17.6,top,bend:22.6},clasp
  }))
  return root
