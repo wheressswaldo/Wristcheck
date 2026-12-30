@@ -283,7 +283,7 @@ export function daytona(a:number,b:number,finish:Finish){
   [18.98,z+2.14],[18.9,z+2.1],[18.9,z+1.8],[15.4,z+2.3]
  ]),steel)
  put(root,polar([[15.44,z+2.5],[15.4,z+2.6],[15.32,z+2.62],[15.2,z+2.56],[15.16,z+2.4],[15.16,z+.8]]),steel)
- engravedInsert(root,[[15.44,z+2.55],[16.3,z+2.5],[17.2,z+2.41],[18.1,z+2.28],[18.91,z+2.1]],tachymeter(),insert,platinum,{depth:.16})
+ engravedInsert(root,[[15.44,z+2.55],[18.91,z+2.1]],tachymeter(),insert,platinum,{depth:.16})
 
  dialAssembly(root,finish,thickness-2.62)
  fitBand(root,a,b,(band,a,b)=>oyster(band,a,b,{top:lugTop,startY:halfL-1.1,startZ:2.3,width:lugW,claspWidth:16},oysterlock(true),true))

@@ -203,10 +203,10 @@ function bezel(p:T.Object3D,gmt?:GMT){
    cut(i/60,17.25,[...narrowDigit(String(i/10),first),...narrowDigit('0',zero)],true)
   }
  }
- // The face of the insert is slightly domed, so a reflection travels across it.
- engravedInsert(p,[[15.47,11.66],[16.3,11.56],[17.25,11.4],[18.2,11.18],[19,10.93]],recesses,insert,gold?roseFill:platinumFill,{depth:.18,draft:.04})
+ // The face of the insert is a flat cone: a reflection lies evenly across it and changes around the ring.
+ engravedInsert(p,[[15.47,11.66],[19,10.93]],recesses,insert,gold?roseFill:platinumFill,{depth:.18,draft:.04})
  if(gmt)return
- const pip=groupAt(p,0,17.37,11.37)
+ const pip=groupAt(p,0,17.37,11.27)
  pip.rotation.x=-.204
  coin(pip,mirror,1.14,-.1,.4,0,.38)
  wire(pip,1.025,.097,.34,0,.38)
