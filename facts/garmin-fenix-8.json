@@ -1,0 +1,37 @@
+{
+ "reference": "010-02904-20, fēnix 8 47 mm AMOLED Sapphire, carbon gray DLC titanium, black and pebble gray silicone band",
+ "size": {
+  "width": 47,
+  "length": 52.4,
+  "height": 14.5
+ },
+ "band": [
+  22,
+  22
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.exquisitetimepieces.com/products/garmin-010-02904-20-fenix-8-47mm-amoled-sapphire-carbon"
+ },
+ "front": {
+  "url": "https://content.abt.com/image.php/x?image=/images/products/BDP_Images/garmin-smartwatch-010-02904-20-front-view-4.jpg&width=1500&height=1500&canvas",
+  "face": 19.6,
+  "reading": {
+   "hours": "10",
+   "minutes": "10",
+   "seconds": "38",
+   "month": "AUG",
+   "date": "01",
+   "day0": "off", "day1": "off", "day2": "off", "day3": "off", "day4": "off", "day5": "off", "day6": "on"
+  },
+  "x": 756.5,
+  "y": 651,
+  "scale": 18.75
+ },
+ "accepted": [
+  {"check": "photo scale", "upTo": 3, "why": "The middle button on the left stands out past the 47 mm case in the row that the check reads. The screen, 35.6 mm, gives the scale."}
+ ]
+}

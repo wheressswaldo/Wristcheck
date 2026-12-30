@@ -575,3 +575,13 @@ The 2025 generation of the black-dial steel Marina, which looks almost like PAM0
 - The screen has no seconds in this mode, and its signal and bell marks are always lit.
 - Each case end is two ears beside an open notch 18.4 mm wide, which the brushed end piece of the band fills. Loose side columns of a bracelet get no end link, so a `band-end` part has to close the space under the hood.
 - Not modelled: the raised side plates, tongue and T link of the real clasp (it shares the A168W clasp), and the relief of the stamped lettering.
+
+## Garmin fēnix 8 (010-02904-20)
+
+47 mm AMOLED Sapphire, carbon gray DLC titanium, black and pebble gray silicone band. $999.99 ([Exquisite Timepieces](https://www.exquisitetimepieces.com/products/garmin-010-02904-20-fenix-8-47mm-amoled-sapphire-carbon), [Garmin](https://www.garmin.com/en-US/p/1228429/)). Model: `garmin/fenix8.ts`, face: `print/fenix-face.ts`.
+
+- **Photos:** [Abt](https://www.abt.com/Garmin-fenix-8-Smartwatch-47mm-AMOLED-Sapphire-in-Carbon-Gray-DLC-Titanium-with-Black-Silicone-Band-0100290420/p/211048.html) has Garmin's 1500 px pictures: five straight fronts, both sides, the back and two angled ones. The face with FĒNIX and large digits is only on an angled picture, so it was laid flat with a perspective warp on the bezel numbers and drawn from that.
+- **Front photo for the checks:** `facts/garmin-fenix-8.json` gives Abt's `front-view-4`, which shows a greeting screen. Lay the flattened face over its screen (35.5 mm circle round x 756.5, y 651 at 18.75 px/mm) and save it as `reviews.local/photos/garmin-fenix-8.png`, or the face fails.
+- **Sizes:** 47 mm case (Garmin). Height 14.5 mm with the sensor bump (Garmin's table and the side picture), lug to lug 52.4 mm, read from the front picture.
+- **Screen:** 454 px over 35.56 mm (Garmin). The time, seconds, month, date and weekday follow Local time. The other figures are painted.
+- **Estimates:** heights of the case layers and buttons, the flashlight lens, the underside of the band.
