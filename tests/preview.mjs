@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {preview} from 'vite'
 import {WATCHES,WIDTHS,findWatches} from '../src/catalog.ts'
 import {presets} from '../src/environments.ts'
-// Set VIEW_URL to test a running site, SCENES=1 to picture every scene as well, and
+// Set VIEW_URL to test a running site, SHOTS=1 to save pictures, SCENES=1 to picture every scene as well, and
 // ONLY=desktop or ONLY=phone to run one half.
 const server=process.env.VIEW_URL?null:await preview({preview:{host:'127.0.0.1',port:4173}})
 const url=process.env.VIEW_URL||server.resolvedUrls.local[0]
@@ -37,13 +37,14 @@ async function open(options,path=''){
  const tiles=()=>page.locator('[data-model]').count()
  const pressed=q=>page.locator(q+'[aria-pressed=true]').innerText()
  const tab=t=>page.locator('#tab-'+t).click()
+ // Draws the screen as it is now, so that a fault in drawing shows. Saving it is slow without a graphics card.
  async function picture(file){
   await page.evaluate(async()=>{
    window.drawing=true
    dispatchEvent(new Event('resize'))
    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
   })
-  await page.screenshot({path:file+'.local.png'})
+  if(process.env.SHOTS||process.env.SCENES)await page.screenshot({path:file+'.local.png'})
   await page.evaluate(()=>{window.drawing=false})
  }
  return {context,page,name,tiles,pressed,tab,picture}
@@ -259,6 +260,7 @@ async function desktop(){
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
  await page.reload()
  await ready(page)
+ await page.evaluate(()=>{window.drawing=false})
  assert.deepEqual([await name(),await pressed('#sizes button')],['Rolex Datejust','36'])
  assert.equal(await reading.textContent(),'15.0 cm')
  await tab('wrist')
@@ -288,6 +290,7 @@ async function desktop(){
  assert.equal(await swatch('colors'),'Forest')
  assert.equal(await page.locator('#circumference').getAttribute('max'),'90')
  assert.equal(await page.locator('#motion').getAttribute('aria-checked'),'false')
+ await picture('desktop-sleeve')
  // The link of a watch that left the catalogue opens its replacement
  await page.goto('about:blank')
  await page.goto(url+'#tissot-prx-35-white')
