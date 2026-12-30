@@ -41,7 +41,7 @@ interface MurphSpec {
  crystalR:number
  crystalDrop:number
  crown:{x:number;z:number;r:number;len:number;cap:number;hScale:number}
- back:{winR:number;outR:number;rimR:number;ringR:number;notchR:number;code:string;codeR:number;rotorR:number;moveScale:number}
+ back:{winR:number;outR:number;rimR:number;ringR:number;notchR:number;code:string;codeR:number;rotorR:number;moveScale:number;water?:string;slots?:boolean;emblem?:Pair[]}
  hands:{
   hrAngle:number;mnAngle:number;scAngle:number
   hrScale:number;mnScale:number;scScale:number
@@ -261,8 +261,9 @@ function housing(root:T.Group,spec:MurphSpec){
 }
 
 // Exhibition sapphire caseback with H-10 caliber and per-reference engraving (H706050 / H704050).
+type BackSpec=Pick<MurphSpec,'id'|'back'>
 const backEngravingCache=new Map<string,T.MeshStandardMaterial>()
-function engraving(spec:MurphSpec){
+function engraving(spec:BackSpec){
  let m=backEngravingCache.get(spec.id)
  if(m)return m
  const {ringR,code,codeR,outR}=spec.back
@@ -278,7 +279,7 @@ function engraving(spec:MurphSpec){
     c.restore()
    }
   }
-  writeArc('WATER RESISTANT 10 bar/145 psi',.22,.054,ringR,false)
+  writeArc(spec.back.water??'WATER RESISTANT 10 bar/145 psi',.22,.054,ringR,false)
   writeArc(code,-.78,.062,codeR,true)
   writeArc('SWISS MADE',.68,.062,codeR,true)
  })})
@@ -286,29 +287,40 @@ function engraving(spec:MurphSpec){
  return m
 }
 
-const rotorMark=once(()=>sharedStd({transparent:true,depthWrite:false,map:canvasTex(1024,512,c=>{
+const paintRotor=(emblem?:Pair[])=>sharedStd({transparent:true,depthWrite:false,map:canvasTex(1024,512,c=>{
  c.translate(512,128);c.scale(32,32);c.fillStyle='#403e37';c.font='bold 1.56px Arial';c.textAlign='center'
  Array.from('HAMILTON').forEach((ch,i)=>{c.save();c.rotate((3.5-i)*.186);c.fillText(ch,0,10.65);c.restore()})
  c.font='.58px Arial'
  const stamp='TWENTY-FIVE 25 JEWELS · SWISS'
  Array.from(stamp).forEach((ch,i)=>{c.save();c.rotate((i-14)*.167);c.fillText(ch,0,-2.34);c.restore()})
  c.beginPath()
- for(const x of [-.74,.74]){
+ if(emblem){
+  emblem.forEach(([x,y],i)=>i?c.lineTo(x*1.5,5-y*1.5):c.moveTo(x*1.5,5-y*1.5))
+  c.closePath()
+ }else for(const x of [-.74,.74]){
   c.moveTo(x,3.70);c.lineTo(x+.21,4.76);c.lineTo(x+1.03,5.00);c.lineTo(x+.21,5.24)
   c.lineTo(x,6.25);c.lineTo(x-.21,5.24);c.lineTo(x-1.03,5.00);c.lineTo(x-.21,4.76);c.closePath()
  }
  c.fill()
-})}))
+})})
+
+const rotorMark=once(()=>paintRotor())
+const marks=new Map<string,T.MeshStandardMaterial>()
 
 const ruby=sharedStd({color:0x8f183f,roughness:.23})
-function exhibition(root:T.Group,spec:MurphSpec){
+export function exhibition(root:T.Group,spec:BackSpec){
  const {winR,outR,rimR,notchR,rotorR,moveScale:s}=spec.back
  const back=groupAt(root);back.rotation.y=pi
  // Wide brushed steel screwback surround with 6 recessed wrench notches.
  put(back,polar([[winR,-1.20],[winR,-.34],[winR+.28,0],[outR,0],[rimR,-1.56],[rimR,-2.05]]),soft)
  put(back,new T.RingGeometry(winR+.26,outR-.5,160),engraving(spec),0,0,.008)
  const notchMat=sharedStd({color:0x64676d,metalness:.85,roughness:.38,envMapIntensity:.45})
- for(let i=0;i<6;i++)box(groupAt(back,0,0,0,i*pi/3),notchMat,0,notchR,-.06,1.65*s+.1,1.85*s+.1,.26,.06)
+ for(let i=0;i<6;i++){
+  const at=groupAt(back,0,0,0,i*pi/3)
+  // A square recess, or a steel slot that runs out through the rim.
+  if(spec.back.slots)box(at,soft,0,(notchR+outR)/2+.3,-.1,1.5,outR-notchR+1.1,.26,.06)
+  else box(at,notchMat,0,notchR,-.06,1.65*s+.1,1.85*s+.1,.26,.06)
+ }
  // Caliber H-10 movement inside exhibition opening.
  coin(back,satin,winR+.28,-2.6,.52)
  const gold=metal('yellowGold','soft')
@@ -334,7 +346,9 @@ function exhibition(root:T.Group,spec:MurphSpec){
   rotor.holes.push(slot)
  }
  put(back,new T.ExtrudeGeometry(rotor,{depth:.42,bevelThickness:.055,bevelSize:.055,bevelSegments:3,curveSegments:60}),satin,0,0,-1.24)
- put(back,new T.PlaneGeometry(32*s,16*s),rotorMark(),0,-4*s,-.75)
+ let mark=spec.back.emblem?marks.get(spec.id):rotorMark()
+ if(!mark)marks.set(spec.id,mark=paintRotor(spec.back.emblem))
+ put(back,new T.PlaneGeometry(32*s,16*s),mark,0,-4*s,-.75)
  coin(back,polish,2.20*s,-.78,.09);coin(back,gold,1.72*s,-.69,.06);coin(back,soft,1.40*s,-.63,.05)
  for(let i=0;i<10;i++)coin(back,polish,.20*s,-.64,.07,1.62*s*sin(i*tau/10),1.62*s*cos(i*tau/10))
  put(back,new T.CircleGeometry(winR+.03,128),MAT.crystal,0,0,-.31).renderOrder=1

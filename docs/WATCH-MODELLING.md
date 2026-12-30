@@ -265,7 +265,11 @@ The animation reads the kind of clasp from the parts of the model, so nothing ha
 | Butterfly on a bracelet | `clasp-base` and four pins | Squeezes the buttons and keeps the centre plate in place by them, and both wings spring open around it | A closed loop |
 | Pin and tuck on a sport strap | `buildTuck` | Draws the tail out through the slot, bends it back, pulls the strap off the pin | The strap opens flat, and the watch is lifted off |
 
-#### Leather straps
+#### Open-heart dials
+
+Read the openings' outlines off the front picture, extrude the dial with them as holes (`models/hamilton/jazzmaster.ts`) and lay the movement under it at its own heights: a grained plate, bridges as `slab`s from a soft outline, wheels and jewels. Every part has to reach the plate, or the check calls it floating. A slab counts its picture in millimetres, so a painted perlage needs `RepeatWrapping`.
+
+## Leather straps
 
 These rules hold for every strap with a tail, of rubber and resin too. `tests/swap.mjs` fails when a strap bends to a radius under 8 mm (`TIGHT`), when its tail goes more than 0.6 mm into the half under it (`CUT`), or when the tail bends more than 49° away from the wrist and stands out stiffly (`KICK`).
 

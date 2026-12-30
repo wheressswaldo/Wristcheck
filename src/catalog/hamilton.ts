@@ -98,5 +98,23 @@ export const hamilton: WatchEntry[] = [
   variant: '38',
   pinionHeight: 9.63,
   beatRate: 21600
+ },
+ {
+  id: 'hamilton-jazzmaster-open-heart',
+  model: 'hamilton/jazzmaster',
+  brand: 'Hamilton',
+  type: 'Dress',
+  name: 'Jazzmaster Open Heart',
+  label: 'Jazzmaster Open Heart · 42 mm',
+  title: 'Hamilton Jazzmaster Open Heart',
+  caption: 'Open Heart',
+  price: 1295,
+  reference: 'H32705121',
+  size: '42 mm',
+  material: 'Steel · Steel bracelet',
+  metal: 'steel',
+  case: [42, 50, 11.44],
+  pinionHeight: 9.7,
+  beatRate: 21600
  }
 ]

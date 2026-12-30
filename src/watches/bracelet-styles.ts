@@ -176,6 +176,18 @@ export function planetOcean(root:T.Object3D,a:number,b:number,fit:Fit){
  })
 }
 
+/** Hamilton Jazzmaster: five brushed rows with polished edges. The second and fourth trail by half a link. */
+export function jazzmaster(root:T.Object3D,a:number,b:number,fit:Fit,clasp:ClaspStyle){
+ const satin=metal('steel','satin'),polish=metal('steel','polish')
+ buildBracelet(root,{
+  path:path(a,b,fit,3.2),pitch:8.8,thick:3.2,arch:.3,roll:.8,taper:fit.claspWidth/fit.width,
+  columns:columns(fit.width,[.205,.19,.21,.19,.205],row=>Math.abs(row)===1
+   ? {face:satin,edge:polish,side:polish,phase:.5}
+   : {face:satin,edge:polish,side:polish,lift:.08,bevel:.2}),
+  endLink:endLink(fit),clasp
+ })
+}
+
 /** Grand Seiko's titanium five-row bracelet: broad flat links and two mirror strips. */
 export function grandSeikoFive(root:T.Object3D,a:number,b:number,fit:Fit,monogram:Parameters<typeof grandSeikoClasp>[0]){
  const satin=metal('titanium','satin'),polish=metal('titanium','polish')

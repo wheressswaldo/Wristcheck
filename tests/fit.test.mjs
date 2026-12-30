@@ -24,7 +24,7 @@ test('catalog organizes watches by brand -> type -> watch',()=>{
  assert.equal(watchesFor('Patek Philippe','Dress')[0].reference,'6119R-001')
  assert.equal(watchesFor('Patek Philippe','Sport')[0].reference,'5711/1A-010')
  assert.deepEqual(typesForBrand('Vacheron Constantin'),['Dress','Sport'])
- assert.deepEqual(typesForBrand('Hamilton'),['Field'])
+ assert.deepEqual(typesForBrand('Hamilton'),['Field','Dress'])
  assert.equal(new Set(WATCHES.map(w=>w.id)).size,WATCHES.length)
  assert.deepEqual(typesForBrand('Casio'),['Digital','Sport','Diver','Everyday'])
  assert.deepEqual(watchesFor('Rolex','Dress').map(w=>w.reference),[

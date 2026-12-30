@@ -1,0 +1,46 @@
+{
+ "reference": "H32705121",
+ "size": {
+  "width": 42,
+  "length": 50,
+  "height": 11.44
+ },
+ "band": [
+  22,
+  20
+ ],
+ "estimated": [
+  "band end",
+  "component heights",
+  "movement under the openings",
+  "clasp blades"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://www.hamiltonwatch.com/en-int/h32705121-jazzmaster-auto.html"
+ },
+ "front": {
+  "url": "https://www.hamiltonwatch.com/media/catalog/product/h/3/h32705121.png",
+  "face": 18.2,
+  "seconds": 222.7,
+  "x": 1000.8,
+  "y": 934.5,
+  "scale": 23.511
+ },
+ "accepted": [
+  {
+   "check": "small hand",
+   "near": "x -9.0, y 2.5",
+   "upTo": 0,
+   "why": "A slotted screw on the H-10 seen through the caseback, as on the Murph. No subdial here."
+  },
+  {
+   "check": "small hand",
+   "near": "x 3.6, y 5.6",
+   "upTo": 0,
+   "why": "A screw of the H-10 seen through the open dial, as on Hamilton's picture. No subdial here."
+  }
+ ]
+}
