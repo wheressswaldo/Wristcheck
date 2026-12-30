@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const iwc: WatchEntry[] = [
  {
+  id: 'iwc-portofino',
+  model: 'iwc/portofino',
+  brand: 'IWC',
+  type: 'Dress',
+  name: 'Portofino Automatic',
+  label: 'Portofino Automatic · 40 mm',
+  title: 'IWC Portofino Automatic',
+  caption: 'Portofino',
+  price: 5400,
+  reference: 'IW356501',
+  size: '40 mm',
+  material: 'Steel · Alligator strap',
+  metal: 'steel',
+  case: [40, 45, 9.2],
+  pinionHeight: 8.25,
+  beatRate: 28800
+ },
+ {
   id: 'iwc-pilot-chronograph',
   model: 'iwc/pilot-chronograph',
   brand: 'IWC',

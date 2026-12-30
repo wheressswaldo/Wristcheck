@@ -1,0 +1,31 @@
+{
+ "reference": "IW356501",
+ "size": {
+  "width": 40,
+  "length": 45,
+  "height": 9.2
+ },
+ "band": [
+  20,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.watchesofswitzerland.com/products/iwc-schaffhausen-portofino-iw356501-17810324"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0712/8570/2900/files/17810324_1.jpg?v=1743890365",
+  "face": 17,
+  "seconds": 209.14,
+  "x": 1185.3,
+  "y": 1122.4,
+  "scale": 24.936
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 6.5,
+   "why": "The lower straight roll starts near y=1615 px in the 2400 px front, 19.76 mm from the pinion. Between x=5 and 10 mm the crescent against the 20 mm case radius covers about 6.4 square mm. The black return strap behind it hides most of the opening in the product shot. The 13 cm wrist shows 5.59 square mm."
+  }
+ ]
+}
