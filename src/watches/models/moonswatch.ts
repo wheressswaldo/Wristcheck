@@ -6,7 +6,7 @@ import {box,coin,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometr
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,once,seeded,sharedStd} from '../materials.ts'
 import {SCRIPT,tachymeter} from '../print/moonwatch-print.ts'
-import {BACKMOON,CUTOUT_TOP,MOONRING,SNOOPY,UVSTARS} from '../print/moonswatch-snoopy-print.ts'
+import {BACKMOON,CUTOUT_TOP,MOON,MOONRING,QUOTE,SNOOPY,UVSTARS} from '../print/moonswatch-snoopy-print.ts'
 import {omega} from '../brands/omega.ts'
 import {buildVelcro,canvasFabric,label,loopPile} from '../velcro.ts'
 import {fitBand} from '../wrist.ts'
@@ -189,12 +189,8 @@ const snoopyAssets=once(()=>{
   c.translate(512,512);c.scale(512/MASK_UV,512/MASK_UV)
   c.fillStyle='#000000';c.fillRect(-MASK_UV,-MASK_UV,MASK_UV*2,MASK_UV*2)
   c.fillStyle='#ffffff'
-  // Clean, crisp hand-lettered style capitals rendered perfectly horizontal (MOON_TILT=0 per user request) spanning the cloud bridge.
-  c.save();c.rotate(MOON_TILT);c.scale(.86,1.06)
-  c.font='700 .48px "Comic Sans MS", "Trebuchet MS", Arial, sans-serif'
-  c.textAlign='center';c.textBaseline='middle'
-  c.fillText("I CAN'T SLEEP WITHOUT A NIGHT LIGHT!",0,.02)
-  c.restore()
+  // The comic lettering of the real print, traced, level across the cloud.
+  c.save();c.rotate(MOON_TILT);c.fill(new Path2D(QUOTE),'evenodd');c.restore()
  })
  const maskMat=sharedStd({color:0xf6f7f9,emissive:0x1ae8ff,emissiveMap:maskUvTex,emissiveIntensity:0,roughness:.48,metalness:0,envMapIntensity:.48})
 
@@ -277,8 +273,19 @@ const snoopyAssets=once(()=>{
  // Rotating moonphase disc at 2 o'clock (rotated -16° so both Snoopy & Woodstock + full crescents clear the cloud cover):
  // - Daylight: crisp black-line Snoopy & Woodstock lying on two crescent moons (0° and 180°).
  // - Night: hidden UV-reactive glowing cyan crescent moons + starry night sky beneath Snoopy & Woodstock!
- const DISC=3.55,DISC_ROT=-16*pi/180
- const snoopyPath=new Path2D(SNOOPY)
+ const DISC=3.55,DISC_ROT=-16*pi/180,TRACED=27.3*pi/180
+ const snoopyPath=new Path2D(SNOOPY),moonPath=new Path2D(MOON)
+ /** Both sleepers, half a turn apart: the black line of the crescent, and Snoopy on it. */
+ const sleepers=(c:CanvasRenderingContext2D,glow:boolean)=>{
+  c.lineJoin=c.lineCap='round'
+  for(const rot of [0,pi]){
+   c.save();c.rotate(DISC_ROT+rot+TRACED)
+   c.strokeStyle=glow?'#000000':'#141517';c.lineWidth=.055;c.stroke(moonPath)
+   if(glow){c.fillStyle='#ffffff';c.fill(moonPath)}
+   c.fillStyle=c.strokeStyle=glow?'#000000':'#141517';c.lineWidth=.012;c.fill(snoopyPath,'evenodd');c.stroke(snoopyPath)
+   c.restore()
+  }
+ }
  const moonDiscTex=canvasTex(1024,1024,c=>{
   c.translate(512,512);c.scale(512/DISC,512/DISC)
   // Soft recessed snowy-white with subtle edge vignette so the raised white 3D cloud mask separates cleanly in daylight.
@@ -291,43 +298,19 @@ const snoopyAssets=once(()=>{
    c.fillStyle=rand()<.5?'rgba(255,255,255,.04)':'rgba(0,0,0,.015)'
    c.fillRect(sin(t)*r,cos(t)*r,.03,.03)
   }
-  c.fillStyle=c.strokeStyle='#141517'
-  c.lineWidth=.024;c.lineJoin='round'
-  for(const rot of [DISC_ROT,pi+DISC_ROT]){
-   c.save();c.rotate(rot);c.fill(snoopyPath,'evenodd');c.stroke(snoopyPath);c.restore()
-  }
+  sleepers(c,false)
  })
  const moonUvTex=canvasTex(1024,1024,c=>{
   c.translate(512,512);c.scale(512/DISC,512/DISC)
   c.fillStyle='#000000';c.fillRect(-DISC,-DISC,DISC*2,DISC*2)
-  c.save();c.rotate(DISC_ROT)
-  // Smooth circular-arc glowing cyan crescents tightly matching Snoopy's black moon outline (tips at (.02,-1.77) and (2.40,-2.25)).
+  // The stars of one half, repeated on the other.
   c.fillStyle='#ffffff'
   for(const rot of [0,pi]){
-   c.save();c.rotate(rot)
-   c.beginPath()
-   c.moveTo(.02,-1.77)
-   c.bezierCurveTo(.14,-.48,1.58,-.12,2.38,-.96)
-   c.bezierCurveTo(2.74,-1.35,2.66,-1.96,2.40,-2.25)
-   c.bezierCurveTo(2.08,-1.56,1.62,-1.32,1.06,-1.34)
-   c.bezierCurveTo(.60,-1.36,.26,-1.55,.02,-1.77)
-   c.closePath();c.fill()
+   c.save();c.rotate(DISC_ROT+rot)
+   for(const [x,y,r] of UVSTARS){c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
    c.restore()
   }
-  // Evenly scattered varied-size starry sky filling both moonphase apertures (38 deterministic stars, avoiding Snoopy & moons).
-  const starRand=seeded(2024)
-  for(let i=0;i<38;i++){
-   const ang=starRand()*tau,r=.85+starRand()*2.45
-   const sx=cos(ang)*r,sy=sin(ang)*r,sr=.058+starRand()*.066
-   // Skip points inside either Snoopy/crescent silhouette region.
-   if(Math.hypot(sx-1.30,sy+1.55)<1.08||Math.hypot(sx+1.30,sy-1.55)<1.08)continue
-   c.beginPath();c.arc(sx,sy,sr,0,tau);c.fill()
-  }
-  for(const [sx,sy,sr] of UVSTARS){c.beginPath();c.arc(sx,sy,sr*1.08,0,tau);c.fill()}
-  // Keep Snoopy & Woodstock crisp dark silhouettes over the glowing crescents.
-  c.fillStyle=c.strokeStyle='#000000';c.lineWidth=.048;c.lineJoin='round'
-  for(const rot of [0,pi]){c.save();c.rotate(rot);c.fill(snoopyPath,'evenodd');c.stroke(snoopyPath);c.restore()}
-  c.restore()
+  sleepers(c,true)
  })
  const moonDiscMat=sharedStd({map:moonDiscTex,emissive:0x1ae8ff,emissiveMap:moonUvTex,emissiveIntensity:0,roughness:.58,metalness:0,envMapIntensity:.34})
 
