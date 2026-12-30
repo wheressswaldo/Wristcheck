@@ -57,7 +57,7 @@ const FINISHES={
  frosted:{roughness:.44},
  coated:{roughness:.5},
  /** Metal sputtered into a moulded recess: a fine grain that still flashes. */
- sputtered:{roughness:.3},
+ sputtered:{roughness:.4},
  blasted:{roughness:.5,blasted:true},
  hand:{roughness:.1,crowned:true}
 } satisfies Record<string,Finish>
