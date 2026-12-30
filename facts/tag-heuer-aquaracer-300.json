@@ -1,0 +1,61 @@
+{
+  "reference": "WBP5110.BA0013",
+  "size": {
+    "width": 42,
+    "length": 46.6,
+    "height": 12
+  },
+  "estimated": [
+    "length",
+    "band end"
+  ],
+  "band": [
+    21,
+    18
+  ],
+  "clasp": {
+    "kind": "bracelet",
+    "buttons": true,
+    "source": "https://www.tagheuer.com/us/en/timepieces/collections/tag-heuer-aquaracer/42-mm-th31-00-cosc/WBP5110.BA0013.html"
+  },
+  "front": {
+    "url": "https://www.tagheuer.com/on/demandware.static/-/Sites-tagheuer-master/default/dw2f8e5518/TAG_Heuer_Aquaracer/WBP5110.BA0013/WBP5110.BA0013_Soldier.png",
+    "face": 20,
+    "seconds": 223.5,
+    "x": 997.4,
+    "y": 1573.9,
+    "scale": 29.087
+  },
+  "accepted": [
+    {
+      "check": "print",
+      "near": "18 mm from the centre toward 11 o'clock",
+      "upTo": 4,
+      "why": "The studio light cuts diagonally across unmarked ceramic in the product photo."
+    },
+    {
+      "check": "lone mark",
+      "near": "18 mm from the centre toward 11 o'clock",
+      "upTo": 0.8,
+      "why": "The studio light cuts diagonally across unmarked ceramic in the product photo."
+    },
+    {
+      "check": "print",
+      "near": "18 mm from the centre toward 5 o'clock",
+      "upTo": 3,
+      "why": "The studio light cuts diagonally across unmarked ceramic in the product photo."
+    },
+    {
+      "check": "lone mark",
+      "near": "18 mm from the centre toward 5 o'clock",
+      "upTo": 0.8,
+      "why": "The studio light cuts diagonally across unmarked ceramic in the product photo."
+    },
+    {
+      "check": "lone mark",
+      "near": "13 mm from the centre toward 12 o'clock",
+      "upTo": 0.8,
+      "why": "A bright ridge of the wave pattern left of the twelve marker falls at a different height."
+    }
+  ]
+}

@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const tagHeuer: WatchEntry[] = [
  {
+  id: 'tag-heuer-aquaracer-300',
+  model: 'tag-heuer/aquaracer',
+  brand: 'TAG Heuer',
+  type: 'Diver',
+  name: 'Aquaracer Professional 300 Date',
+  label: 'Aquaracer Professional 300 Date · 42 mm',
+  title: 'TAG Heuer Aquaracer',
+  caption: 'Aquaracer 300',
+  price: 4550,
+  reference: 'WBP5110.BA0013',
+  size: '42 mm',
+  material: 'Stainless steel · black ceramic bezel',
+  metal: 'steel',
+  case: [42, 46.6, 12],
+  pinionHeight: 10.72,
+  beatRate: 28800
+ },
+ {
   id: 'tag-heuer-monaco-calibre-11',
   model: 'monaco',
   brand: 'TAG Heuer',
