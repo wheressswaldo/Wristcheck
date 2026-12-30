@@ -10,7 +10,7 @@ import {ridged} from '../day-date.ts'
 import {box,chamfered,coin,flutes,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
-import {ceramic,metal} from '../metal.ts'
+import {cerachrom,metal} from '../metal.ts'
 import {appliedCoronet,coronet,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
@@ -160,7 +160,7 @@ function tachymeter():Recess[]{
  cut(TRACK,at(100),[plainRecess(rail)])
  return recesses
 }
-const chestnut=ceramic(0x3a1c04),black=ceramic(0x030304),platinum=metal('platinum','coated')
+const chestnut=cerachrom(0x3a1c04),black=cerachrom(0x030304),platinum=metal('platinum','sputtered')
 
 const side=traced([[0,19.68],[2,19.55],[4,19.24],[6,18.75],[8,18.09],[10,17.28],[12,16.41],[14,15.53],[16,14.74],[18,14],[20,13.33],[22,12.65],[24,12]])
 
@@ -283,7 +283,7 @@ export function daytona(a:number,b:number,finish:Finish){
   [18.98,z+2.14],[18.9,z+2.1],[18.9,z+1.8],[15.4,z+2.3]
  ]),steel)
  put(root,polar([[15.44,z+2.5],[15.4,z+2.6],[15.32,z+2.62],[15.2,z+2.56],[15.16,z+2.4],[15.16,z+.8]]),steel)
- engravedInsert(root,[[15.44,z+2.55],[18.91,z+2.1]],tachymeter(),insert,platinum)
+ engravedInsert(root,[[15.44,z+2.55],[16.3,z+2.5],[17.2,z+2.41],[18.1,z+2.28],[18.91,z+2.1]],tachymeter(),insert,platinum,{depth:.16})
 
  dialAssembly(root,finish,thickness-2.62)
  fitBand(root,a,b,(band,a,b)=>oyster(band,a,b,{top:lugTop,startY:halfL-1.1,startZ:2.3,width:lugW,claspWidth:16},oysterlock(true),true))

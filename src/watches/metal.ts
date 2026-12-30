@@ -56,6 +56,8 @@ const FINISHES={
  radial:{roughness:.21,spread:.3,radial:true},
  frosted:{roughness:.44},
  coated:{roughness:.5},
+ /** Metal sputtered into a moulded recess: a fine grain that still flashes. */
+ sputtered:{roughness:.3},
  blasted:{roughness:.5,blasted:true},
  hand:{roughness:.1,crowned:true}
 } satisfies Record<string,Finish>
@@ -250,7 +252,15 @@ const fragmentShader=`
   #endif
   #ifdef CERAMIC
    vec3 paint=mix(alloy,upper,smoothstep(-fwidth(vLocal.y),fwidth(vLocal.y),vLocal.y));
-   gl_FragColor=vec4(paint*exposure*(.8+.3*shadow)+light*(.045+.6*pow(1.-nv,5.)),1.);
+   #ifdef GLOSS
+    // Polished zirconia mirrors more than lacquer or anodising does. The dim room
+    // hardly shows in it, so the colour stays deep and each lamp stands out.
+    float seen=dot(light,vec3(.2126,.7152,.0722));
+    vec3 shine=light*seen*seen/(seen*seen+.35)*(.12+.88*pow(1.-nv,5.));
+   #else
+    vec3 shine=light*(.045+.6*pow(1.-nv,5.));
+   #endif
+   gl_FragColor=vec4(paint*exposure*(.8+.3*shadow)+shine,1.);
    #include <colorspace_fragment>
    return;
   #endif
@@ -296,6 +306,11 @@ export function metal(alloy:Alloy,finish:FinishName){
 /** Glossy ceramic or anodised aluminium. A second colour covers the half above Y = 0. */
 export function ceramic(color:number,upper=color){
  return surface('ceramic '+color+' '+upper,{roughness:.16},color,{CERAMIC:1},upper)
+}
+
+/** Rolex's Cerachrom: ceramic polished to a mirror, unlike the satin of an aluminium insert. */
+export function cerachrom(color:number,upper=color){
+ return surface('cerachrom '+color+' '+upper,{roughness:.035},color,{CERAMIC:1,GLOSS:1},upper)
 }
 
 export const crystal=surface('crystal',{roughness:.05},0xffffff,{CRYSTAL:1})

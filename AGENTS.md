@@ -127,6 +127,7 @@ The app shows a hand opening the clasp, taking the watch off and putting the nex
 - Under a folding cover, give `foldOver` at most 20 mm, even if the cover is longer, or half of the bracelet stands up during the watch change.
 - On a butterfly clasp, use `foldTwice` or `fold` with four pins, and `base` for its buttons. Say in `half` which side each end link belongs to, then look at the open clasp from the side: every link has to hang on its neighbour, and both fingers have to lie on the buttons. See "A butterfly clasp" in the guide.
 - Never mirror a part with a negative scale.
+- A ceramic bezel has to look like ceramic while the watch turns, not like aluminium. Use `cerachrom()` on Rolex and compare several angles (guide, "Polished ceramic").
 - Give each watch its own `caption`, the name in the picker, in at most 18 characters with spaces. If another watch has the same name, put the size in both (`Aqua Terra 38`, `Aqua Terra 41`), and shorten the model if that is too long (`OP 41`).
 - Give each watch its own line in the `models` table. `npm test` doesn't find a second one on the same line.
 - When you take a watch out of the catalogue, name its successor in `REPLACED` in `src/catalog.ts`, so that saved choices still open.

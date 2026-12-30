@@ -10,7 +10,7 @@ import type {Recess} from '../engraving.ts'
 import {box,chamfered,coin,flutes,grid,groupAt,handAt,polar as basePolar,put,slab,tau,wire as baseWire} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,adaptLight,canvasTex as map,sharedStd} from '../materials.ts'
-import {ceramic,metal} from '../metal.ts'
+import {cerachrom,metal} from '../metal.ts'
 import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
@@ -19,20 +19,20 @@ const {sin,cos,PI:pi,sqrt}=Math
 const polar=(profile:Pair[],flutes=0,depth=0)=>basePolar(profile,flutes,depth,flutes?flutes*24:512,.86)
 
 const {steel:mirror,steelHand,crystal,chromalight:snow,darkVoid:dark}=MAT
-const machined=metal('steel','soft'),black=ceramic(0x030304)
+const machined=metal('steel','soft'),black=cerachrom(0x030304)
 const rose=metal('everose','polish'),roseHand=metal('everose','hand')
 // What the coating leaves in the numerals of a ceramic insert.
-const platinumFill=metal('platinum','coated'),roseFill=metal('everose','coated')
+const platinumFill=metal('platinum','sputtered'),roseFill=metal('everose','sputtered')
 const rosePrint=sharedStd({color:0xffd1b8,metalness:.31,roughness:.42,emissive:0x6b3825})
 function arrow(color:number,emissive:number){
  return sharedStd({color,metalness:.38,roughness:.23,emissive})
 }
 // The lower half of the 24-hour insert covers daylight hours, 06 to 18.
 const gmtFinishes={
- blnr:{insert:ceramic(0x00346f,0x050506),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
- blro:{insert:ceramic(0xac2036,0x242b65),arrow:arrow(0xe31228,0x630409),text:'#f6f6f6'},
- chnr:{insert:ceramic(0x5d2513,0x050506),arrow:rosePrint,text:'#f2b793'},
- grnr:{insert:ceramic(0x59595a,0x050506),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
+ blnr:{insert:cerachrom(0x00346f,0x050506),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
+ blro:{insert:cerachrom(0xac2036,0x242b65),arrow:arrow(0xe31228,0x630409),text:'#f6f6f6'},
+ chnr:{insert:cerachrom(0x5d2513,0x050506),arrow:rosePrint,text:'#f2b793'},
+ grnr:{insert:cerachrom(0x59595a,0x050506),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
 }
 type GMT=keyof typeof gmtFinishes
 const print=sharedStd({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})
@@ -203,9 +203,10 @@ function bezel(p:T.Object3D,gmt?:GMT){
    cut(i/60,17.25,[...narrowDigit(String(i/10),first),...narrowDigit('0',zero)],true)
   }
  }
- engravedInsert(p,[[15.47,11.66],[19,10.93]],recesses,insert,gold?roseFill:platinumFill)
+ // The face of the insert is slightly domed, so a reflection travels across it.
+ engravedInsert(p,[[15.47,11.66],[16.3,11.56],[17.25,11.4],[18.2,11.18],[19,10.93]],recesses,insert,gold?roseFill:platinumFill,{depth:.18,draft:.04})
  if(gmt)return
- const pip=groupAt(p,0,17.37,11.27)
+ const pip=groupAt(p,0,17.37,11.37)
  pip.rotation.x=-.204
  coin(pip,mirror,1.14,-.1,.4,0,.38)
  wire(pip,1.025,.097,.34,0,.38)
