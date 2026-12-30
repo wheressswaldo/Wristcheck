@@ -1,7 +1,8 @@
 import * as T from 'three'
+import {hours42,KHAKI42} from '../print/khaki-auto-print.ts'
 import {calendarTex} from '../calendar.ts'
 import {buildLugs,traced} from '../case.ts'
-import {box,coin,facets,flutes,grid,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
+import {box,coin,facets,flutes,grid,groupAt,handAt,polar,put,shapeWithHoles,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,once,seeded,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
@@ -29,7 +30,7 @@ function logo(c:CanvasRenderingContext2D){
 function roundel(c:CanvasRenderingContext2D,r:number,color:string){
  c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,tau);c.fill()
 }
-const dialMat=once(()=>sharedStd({roughness:.55,metalness:.09,envMapIntensity:.32,map:canvasTex(2048,2048,c=>{
+const dialFinish=(large:boolean)=>once(()=>sharedStd({roughness:.55,metalness:.09,envMapIntensity:.32,map:canvasTex(2048,2048,c=>{
  c.translate(1024,1024);c.scale(64,64)
  roundel(c,16,'#222225')
  // Fine concentric grooves only run through the large hour figures.
@@ -40,28 +41,42 @@ const dialMat=once(()=>sharedStd({roughness:.55,metalness:.09,envMapIntensity:.3
  for(let r=9.04;r<12.6;r+=.119){c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
  roundel(c,8.99,'#19191b')
  c.fillStyle='#fafafa';c.textAlign='center';c.textBaseline='middle'
- for(let i=0;i<180;i++){
-  c.save();c.rotate(i*tau/180)
-  if(i%15){
-   const h=i%3?.65:1.57
-   const clear=i>=84&&i<=96&&Math.abs(i-90)>=2?.36:0
-   c.fillRect(-.06,-14.63+clear,.12,h-clear)
+ const divisions=large?5:3,ticks=60*divisions
+ for(let i=0;i<ticks;i++){
+  // Leave one subdivision clear on each side of every luminous dot.
+  if(large&&(i%25===1||i%25===24))continue
+  c.save();c.rotate(i*tau/ticks)
+  if(i%(5*divisions)){
+   const h=i%divisions?.65:1.57
+   const distance=Math.abs(i-ticks/2)/divisions
+   const clear=distance<=2&&distance>=.6?.36:0
+   c.fillRect(-.06,(large?-14.42:-14.63)+clear,.12,h-clear)
   }else{
-   c.translate(0,-13.19);if(i>45&&i<135)c.rotate(pi)
-   c.scale(1.37,1);c.font='bold 1.06px Arial'
-   c.fillText(String(i?i/3:60),0,0)
+   c.translate(0,large?-13.18:-13.19);if(i>ticks/4&&i<3*ticks/4)c.rotate(pi)
+   c.scale(large?1.48:1.37,1);c.font='bold 1.06px Arial'
+   c.fillText(String(i?i/divisions:60),0,0)
   }
   c.restore()
  }
+ // The date crowds 15 inwards. The other numerals follow the photographed centres.
+ const innerX=[0,4.05,6.95,6.92,7.47,4.65,.12,-4.12,-7.09,-8.39,-7.23,-4.17]
  for(let i=0;i<12;i++){
   const t=i*pi/6
   c.font='bold 1.58px Arial'
-  c.save();c.translate((i===3?7.07:7.62)*sin(t),-7.84*cos(t)+.05);c.scale(1.14,1);c.fillText(String(i?i+12:24),0,0);c.restore()
+  const x=large?innerX[i]/1.12:(i===3?7.07:7.62)*sin(t)
+  c.save();c.translate(x,large?.09-7.94*cos(t):.05-7.84*cos(t))
+  c.scale(large?1.06:1.14,1);c.fillText(String(i?i+12:24),0,0);c.restore()
  }
  for(const [letter,at] of [['S',-10.5],['W',-8.4],['I',-6.9],['S',-5.7],['S',-4.1],['M',4.6],['A',6.5],['D',8.35],['E',10]] as const){
   c.save();c.rotate(-at*pi/180);c.font='bold .61px Arial';c.fillText(letter,0,14.61);c.restore()
  }
- logo(c);c.fill(new Path2D(AUTO),'evenodd')
+ logo(c)
+ if(large){
+  c.scale(1/1.12,1/1.12)
+  c.fill(new Path2D(KHAKI42),'evenodd')
+  return
+ }
+ c.fill(new Path2D(AUTO),'evenodd')
  c.fill(new Path2D(HOURS),'evenodd')
  c.save();c.translate(9.02,5.22);c.fill(new Path2D(TWO));c.restore()
  // Repeat the unobstructed 1 for 10, 11 and 12. The hour hand crosses the zero.
@@ -72,17 +87,19 @@ const dialMat=once(()=>sharedStd({roughness:.55,metalness:.09,envMapIntensity:.3
  c.ellipse(-8.76,-5.37,.46,.86,0,0,tau);c.fill('evenodd')
 })}))
 
+const dial38=dialFinish(false),dial42=dialFinish(true)
+
 // The date wheel sits below a four-sided polished surround.
 const recess=sharedStd({color:0x37383a,metalness:.86,roughness:.27,envMapIntensity:.5})
 const dateMat=once(()=>sharedStd({map:calendarTex(384,288,{date:8},(c,roll)=>{
  c.fillStyle='white';c.fillRect(0,0,384,288)
  c.fillStyle='#09090a';c.font='260px Arial';c.textAlign='center';roll('date',[0,0,384,288],value=>c.fillText(String(value),192,235))
 }),roughness:.6}))
-function calendar(dial:T.Group){
+function calendar(dial:T.Group,large:boolean){
  const g=groupAt(dial,10.4,0,.014)
- put(g,new T.PlaneGeometry(2.92,2.18),dateMat(),0,0,-.011)
+ put(g,new T.PlaneGeometry(large?2.66:2.92,large?2.06:2.18),dateMat(),0,0,-.011)
  const ring=(x:number,y:number,z:number):Point[]=>[[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]]
- const rings=[ring(1.4,1.04,0),ring(1.78,1.46,.24),ring(1.98,1.67,.24),ring(2,1.69,0)]
+ const rings=[large?ring(1.18,.92,0):ring(1.4,1.04,0),ring(1.78,1.46,.24),ring(1.98,1.67,.24),ring(2,1.69,0)]
  for(let k=0;k<3;k++){
   const a=rings[k],b=rings[k+1]
   facets(g,a.map((_,i)=>[a[i],b[i],b[(i+1)%4],a[(i+1)%4]]),k===1?soft:k===0?recess:polish)
@@ -90,20 +107,21 @@ function calendar(dial:T.Group){
 }
 const mirror=(points:Pair[]):Pair[]=>[...points,...[...points].reverse().map(([x,y]):Pair=>[-x,y])]
 const red=sharedStd({color:0xdf1109,roughness:.34})
-function hands(dial:T.Group){
+function hands(dial:T.Group,large:boolean){
  const lume=MAT.lumeGreen
- for(let i=0;i<12;i++)coin(dial,lume,.32,.01,.04,14.28*sin(i*pi/6),14.28*cos(i*pi/6))
+ const radius=large?14.1:14.28
+ for(let i=0;i<12;i++)coin(dial,large?MAT.pointerNumerals:lume,large?.25:.32,.01,.04,radius*sin(i*pi/6),radius*cos(i*pi/6))
  for(const [name,z,angle,shoulder,neck,tip,width] of [['hour',.36,55,6.7,7.6,9.95,.91],['minute',.69,-54.5,9.84,10.93,14.32,.77]] as const){
-  const g=handAt(dial,name,z,angle*pi/180)
-  slab(g,mirror([[.36,.42],[.47,1.65],[width,shoulder],[.19,neck],[.05,tip]]),MAT.steelHand,0,.12,.028)
+  const g=handAt(dial,name,z,(large&&name==='minute'?-49.5:angle)*pi/180)
+  slab(g,mirror([[.36,.42],[.47,1.65],[width,shoulder],[.19,neck],[.05,large?tip-.55:tip]]),MAT.steelHand,0,.12,.028)
   slab(g,mirror([[.27,1.89],[width-.19,shoulder-.05],[.09,neck-.19]]),lume,.13,.018,.012)
   const radius=name==='hour'?1.11:1.01
   put(g,polar([[radius,0],[radius,.09],[radius-.06,.16],[0,.16]],0,0,80),polish)
  }
- const s=handAt(dial,'seconds',1.02,138*pi/180)
- slab(s,mirror([[.144,-5.12],[.112,11.8]]),MAT.steelHand,0,.068,.012)
- coin(s,soft,.43,0,.085,0,-5.22)
- slab(s,mirror([[.29,11.17],[.34,11.42],[.045,14.22]]),red,.08,.055,.008)
+ const s=handAt(dial,'seconds',1.02,(large?139:138)*pi/180)
+ slab(s,mirror([[.144,large?-4.72:-5.12],[.112,large?12.4:11.8]]),MAT.steelHand,0,.068,.012)
+ coin(s,soft,large?.34:.43,0,.085,0,large?-4.72:-5.22)
+ slab(s,mirror([[.29,large?12.06:11.17],[.34,large?12.24:11.42],[.045,large?14.05:14.22]]),red,.08,.055,.008)
  put(s,polar([[.8,-.02],[.81,.12],[.74,.165],[.59,.165],[.54,.12],[.38,.135],[.28,.2],[0,.21]],0,0,96),polish);coin(s,MAT.darkVoid,.13,.21,.012)
 }
 
@@ -112,10 +130,15 @@ const edge=traced([[-4,18.6],[0,19],[3,18.77],[5,18.33],[7,17.7],[9,16.85],[11,1
  [13.3,14.79],[15.43,14.02],[17.57,13.33],[19.72,12.77],[21.86,12.34],[23.5,12.06]])
 const top=traced([[-4,8.44],[0,8.49],[5,8.36],[10,7.98],[15,7.12],[20,5.56],[23.5,4.02]])
 const bottom=traced([[-4,3.38],[0,3.4],[6,3.27],[11,2.82],[16,2.01],[20,1.06],[23.5,.35]])
-function housing(root:T.Group){
+const edge42=traced([[-4,20.66],[0,21],[4,20.66],[8,19.38],[12,17.55],[16,15.94],[20,14.8],[24,14.05],[26.5,13.56]])
+function housing(body:T.Group,large:boolean,bar:number){
+ const root=groupAt(body)
+ if(large)root.scale.set(42/38,42/38,1)
  put(root,polar([[15,1.65],[16.7,1.81],[18.66,3.16],[19,3.53],[19,8.23],[18.91,8.42],[18.66,8.48],[18.26,8.45],[18.12,8.28]]),satin)
- buildLugs(root,{inner:10.08,length:23.5,clip:18.43,edge,top,bottom,fall:.12,belly:.035,bevel:.16,tip:.3,rake:1.06,face:satin,flank:satin,edgeFinish:soft})
- for(const sy of [-1,1])put(root,new T.CylinderGeometry(.66,.66,20.45,32).rotateZ(pi/2),soft,0,sy*19.98,3.15)
+ if(large)buildLugs(body,{inner:11.08,length:26.5,clip:20.37,edge:edge42,
+  top:y=>top(y*23.5/26.5),bottom:y=>bottom(y*23.5/26.5),fall:.12,belly:.035,bevel:.16,tip:.3,rake:1.06,face:satin,flank:satin,edgeFinish:soft})
+ else buildLugs(root,{inner:10.08,length:23.5,clip:18.43,edge,top,bottom,fall:.12,belly:.035,bevel:.16,tip:.3,rake:1.06,face:satin,flank:satin,edgeFinish:soft})
+ for(const sy of [-1,1])put(body,new T.CylinderGeometry(.66,.66,large?22.45:20.45,32).rotateZ(pi/2),soft,0,sy*bar,3.15)
  put(root,polar([[18.12,8.27],[18.18,8.49],[18.41,8.59],[18.41,9.07],[18.33,9.2],[16.99,10.04],[16.8,10.08],[16.65,10.02],[16.57,9.91],[16.55,9.66]]),polish)
  put(root,polar([[16.59,9.93],[16.45,9.93],[16.35,9.73],[15.27,dialZ]]),satin)
  put(root,grid(256,28,(u,v)=>[sin(u*tau)*16.68*v,cos(u*tau)*16.68*v,11-1.01*v*v]),MAT.crystal).renderOrder=1
@@ -124,27 +147,35 @@ function housing(root:T.Group){
  put(crown,polar([[1.92,0],[1.92,.35],[2.75,.38]]),polish)
  const rib=(r:number,z:number,cut:number)=>({valley:[r-cut,z] as Pair,ridge:[r,z] as Pair})
  flutes(crown,36,[rib(2.73,.34,.02),rib(3.14,.59,.24),rib(3.14,3.12,.24),rib(2.83,3.38,.02)],polish)
- put(crown,polar([[2.85,3.36],[2.75,3.67],[2.62,3.8],[0,3.84]]),soft)
+ put(crown,polar([[2.85,3.36],[2.75,3.67],[2.62,3.8],[0,3.84]]),large?polish:soft)
+ if(large){
+  for(const y of [-1.21,1.21])box(crown,soft,0,y,3.86,3.04,.51,.12,.04)
+  box(crown,soft,0,0,3.86,.5,1.96,.12,.04)
+  return
+ }
  const star:Pair[]=[[.12,-.16],[.42,-.38],[.62,-1.55],[.9,-.42],[1.95,-.02],[.98,.3],[.78,1.55],[.46,.42],[.12,.16]]
  slab(crown,mirror(star),polish,3.82,.115,.022)
 }
 
 // Exhibition back viewed from the wrist. The H-10's pierced rotor sits above the bridges.
-const engraving=once(()=>sharedStd({transparent:true,depthWrite:false,map:canvasTex(1536,1536,c=>{
+const backPrint=(large:boolean)=>once(()=>sharedStd({transparent:true,depthWrite:false,map:canvasTex(1536,1536,c=>{
  c.translate(768,768);c.scale(1536/29.1,1536/29.1);c.fillStyle='#454441'
  c.font='.94px Arial';c.textAlign='center'
- for(const [text,angle] of [['WATER RESISTANT 10 bar / 145 psi',-1.35],['SWISS MADE',1.4]] as const){
+ for(const [text,angle] of [['WATER RESISTANT 10 bar / 145 psi',-1.35],['SWISS MADE',1.4],['H706050',0]] as const){
+  if(!angle&&!large)continue
   for(let i=0;i<text.length;i++){
    c.save();c.rotate(angle+(i-(text.length-1)/2)*.052);c.fillText(text[i],0,-12.92);c.restore()
   }
  }
 })}))
-const rotorMark=once(()=>sharedStd({transparent:true,depthWrite:false,map:canvasTex(1024,512,c=>{
+const engraving=backPrint(false),engraving42=backPrint(true)
+const rotorPrint=(large:boolean)=>once(()=>sharedStd({transparent:true,depthWrite:false,map:canvasTex(1024,512,c=>{
  c.translate(512,128);c.scale(32,32);c.fillStyle='#403e37';c.font='bold 1.52px Arial';c.textAlign='center'
  Array.from('HAMILTON').forEach((ch,i)=>{c.save();c.rotate((3.5-i)*.186);c.fillText(ch,0,10.37);c.restore()})
  c.font='.57px Arial'
  const stamp='TWENTY-FIVE 25 JEWELS · SWISS'
  Array.from(stamp).forEach((ch,i)=>{c.save();c.rotate((i-14)*.167);c.fillText(ch,0,-2.29);c.restore()})
+ if(large)return
  c.beginPath()
  for(const x of [-.72,.72]){
   c.moveTo(x,3.61);c.lineTo(x+.2,4.64);c.lineTo(x+1,4.88);c.lineTo(x+.2,5.11)
@@ -152,12 +183,15 @@ const rotorMark=once(()=>sharedStd({transparent:true,depthWrite:false,map:canvas
  }
  c.fill()
 })}))
+const rotorMark=rotorPrint(false),rotor42=rotorPrint(true)
 const ruby=sharedStd({color:0x8f183f,roughness:.23})
-function exhibition(root:T.Group){
+function exhibition(root:T.Group,large:boolean){
  const back=groupAt(root);back.rotation.y=pi
- put(back,polar([[16.66,-2],[16.66,-1.56],[15.22,-.38],[14.57,0],[11.85,0],[11.46,-.34],[11.46,-1.2]]),soft)
- put(back,new T.RingGeometry(11.83,14.55,160),engraving(),0,0,.008)
- for(let i=0;i<6;i++)box(groupAt(back,0,0,0,i*pi/3),satin,0,15.3,-.46,1.7,1.9,.28,.08)
+ const rim=groupAt(back)
+ if(large)rim.scale.set(1.12,1.12,1)
+ put(rim,polar([[16.66,-2],[16.66,-1.56],[15.22,-.38],[14.57,0],[11.85,0],[large?10.23:11.46,-.34],[large?10.23:11.46,-1.2]]),soft)
+ put(rim,new T.RingGeometry(11.83,14.55,160),large?engraving42():engraving(),0,0,.008)
+ for(let i=0;i<6;i++)box(groupAt(rim,0,0,0,i*pi/3),satin,0,15.3,-.46,1.7,1.9,.28,.08)
  coin(back,satin,12,-2.6,.52)
  const gold=metal('yellowGold','soft')
  for(const [x,y,r] of [[-4.6,4.35,4.42],[4,3.1,4.82],[6,-2.3,3.48],[-4,-4,4.6]]){
@@ -179,15 +213,24 @@ function exhibition(root:T.Group){
   slot.quadraticCurveTo(side*7,-5.6,side*3,-7.1);slot.closePath()
   rotor.holes.push(slot)
  }
+ if(large){
+  const emblem=new T.Path()
+  const outline=mirror([[.19,-4.71],[.53,-4.49],[.8,-3.35],[1.04,-4.51],[2,-4.87],[1.04,-5.15],[.8,-6.45],[.53,-5.19],[.19,-5.04]])
+  emblem.moveTo(...outline[0])
+  for(const point of outline.slice(1))emblem.lineTo(...point)
+  emblem.closePath()
+  rotor.holes.push(emblem)
+ }
  put(back,new T.ExtrudeGeometry(rotor,{depth:.42,bevelThickness:.055,bevelSize:.055,bevelSegments:3,curveSegments:60}),satin,0,0,-1.24)
- put(back,new T.PlaneGeometry(32,16),rotorMark(),0,-4,-.75)
+ put(back,new T.PlaneGeometry(32,16),large?rotor42():rotorMark(),0,-4,-.75)
  coin(back,polish,2.12,-.78,.09);coin(back,gold,1.66,-.69,.06);coin(back,soft,1.36,-.63,.05)
+ if(large)box(back,MAT.darkVoid,0,0,-.574,2.12,.22,.036,.012).rotation.z=.84
  for(let i=0;i<10;i++)coin(back,polish,.19,-.64,.07,1.56*sin(i*tau/10),1.56*cos(i*tau/10))
  put(back,new T.CircleGeometry(11.5,128),MAT.crystal,0,0,-.31).renderOrder=1
 }
 
 // Brown cowhide, cream saddle stitching and a plain pair of keepers.
-const leather=once(()=>{
+const strapFinish=(large:boolean)=>once(()=>{
  const paint=(c:CanvasRenderingContext2D)=>{
   const rand=seeded(70455)
   const shade=c.createLinearGradient(0,0,512,0)
@@ -206,7 +249,7 @@ const leather=once(()=>{
    c.beginPath();c.moveTo(x,2048-112);c.lineTo(x,0)
    thread(c)
   }
-  c.beginPath();c.moveTo(66,1936);c.lineTo(446,1936);thread(c)
+  c.beginPath();c.moveTo(66,1936);c.lineTo(446,1936);thread(c,large?76:95)
  })
  const material=sharedStd({map:stitched,bumpMap:stitched,bumpScale:.42,roughness:.58})
  const loop=sharedStd({map:grain,bumpMap:grain,bumpScale:.3,roughness:.59})
@@ -216,27 +259,38 @@ const leather=once(()=>{
  })})
  return {material,loop,lining,mark}
 })
-function thread(c:CanvasRenderingContext2D){
+const leather=strapFinish(false),leather42=strapFinish(true)
+function thread(c:CanvasRenderingContext2D,pitch=95){
  c.lineCap='round'
  c.strokeStyle='#341610';c.lineWidth=18;c.stroke()
- c.setLineDash([75,20]);c.strokeStyle='#d3bba0';c.lineWidth=13;c.stroke()
+ c.setLineDash([pitch-20,20]);c.strokeStyle='#d3bba0';c.lineWidth=13;c.stroke()
  c.strokeStyle='#ffecd2';c.lineWidth=7;c.stroke();c.setLineDash([])
 }
-function khakiAuto(a:number,b:number){
+function khakiAuto(a:number,b:number,large=false){
  const root=new T.Group()
- housing(root);exhibition(root)
+ const bar=large?21.72:19.98
+ housing(root,large,bar);exhibition(root,large)
  const dial=groupAt(root,0,0,dialZ)
- put(dial,new T.CircleGeometry(16,192),dialMat()).castShadow=false
- calendar(dial);hands(dial)
- const {material,lining,loop,mark}=leather()
+ // Both sizes use the H-10 date wheel. Only the chapter rings and hands grow.
+ const face=groupAt(dial)
+ if(large){
+  face.scale.set(1.12,1.12,1)
+  for(const {outer,holes} of hours42)put(dial,shapeWithHoles(outer,holes,.04,.004),MAT.pointerNumerals,0,0,.01)
+  const two=hours42[0]
+  put(dial,shapeWithHoles(two.outer,two.holes,.04,.004),MAT.pointerNumerals,10,-5.92,.01)
+ }
+ put(face,new T.CircleGeometry(16,192),large?dial42():dial38()).castShadow=false
+ calendar(dial,large);hands(face,large)
+ const {material,lining,loop,mark}=large?leather42():leather()
  fitBand(root,a,b,(band,a,b)=>buildStrap(band,{
-  path:new BandPath(wristCurve(a,b,19.98,3.15,1.65)),width:19.94,buckleWidth:18,thick:3.01,padding:.6,rolled:true,material,lining,
+  path:new BandPath(wristCurve(a,b,bar,3.15,1.65)),width:large?21.94:19.94,buckleWidth:large?20:18,thick:3.01,padding:.6,rolled:true,material,lining,
   holes:{pitch:7,before:4,after:2,shape:()=>slotShape(3.8,2.65)},
-  buckle:{metal:satin,bow:()=>0,bar:2.7,depth:1.74,square:true,prong:2.74,loop,mark:{material:mark,w:12,h:1.8}}
+  buckle:{metal:satin,bow:()=>0,bar:2.7,depth:1.74,square:true,prong:2.74,loop,mark:{material:mark,w:12,h:1.8,y:large?6.77:undefined}}
  }))
  return root
 }
 
 export const models:Models={
- 'hamilton-khaki-field-auto-38':khakiAuto
+ 'hamilton-khaki-field-auto-38':(a,b)=>khakiAuto(a,b),
+ 'hamilton-khaki-field-auto-42':(a,b)=>khakiAuto(a,b,true)
 }
