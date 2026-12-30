@@ -124,6 +124,7 @@ The app shows a hand opening the clasp, taking the watch off and putting the nex
 - Paint a date or weekday with `calendarTex` or `windowTex` (guide, "Date and weekday"), so it turns to today with Local time. Look at it with `node scripts/review-watches.mjs --calendar <id>`.
 - Build the band inside `fitBand`, with the groups, `station` values and clasp names that the guide lists under "Band layout". The animation that changes watches needs them.
 - Look up how the real clasp opens, and record its kind and source in the facts.
+- Under a folding cover, give `foldOver` at most 20 mm, even if the cover is longer, or half of the bracelet stands up during the watch change.
 - On a butterfly clasp, use `foldTwice` or `fold` with four pins, and `base` for its buttons. Say in `half` which side each end link belongs to, then look at the open clasp from the side: every link has to hang on its neighbour, and both fingers have to lie on the buttons. See "A butterfly clasp" in the guide.
 - Never mirror a part with a negative scale.
 - Give each watch its own `caption`, the name in the picker, in at most 18 characters with spaces. If another watch has the same name, put the size in both (`Aqua Terra 38`, `Aqua Terra 41`), and shorten the model if that is too long (`OP 41`).

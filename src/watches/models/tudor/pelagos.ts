@@ -38,7 +38,8 @@ const tFit:ClaspStyle={half:20.4,build(space){
  badge.scale.set(1.24,1.23,1)
  shield(badge,0)
  lock.done()
- foldOver(space,end)
+ // The blades fold as on a shorter clasp. As long as this cover, they lift the far half off the wrist.
+ foldOver(space,15.6)
 }}
 
 const ceramic=once(()=>{

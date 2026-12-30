@@ -9,6 +9,7 @@ import {fault,measure} from '../scripts/checks/swap.mjs'
 // And it fails when a part of a butterfly clasp comes away from the link that it hangs on, or a fingertip lies beside its button.
 // And it fails when a leather strap folds more tightly than leather can, when its tail cuts into the strap under it, or when that tail stands out stiffly.
 // And it fails when the folding blades of a butterfly clasp are so narrow that the open bracelet seems to have a gap.
+// And it fails when the far half of a folding clasp stands up off the wrist under its blades.
 // And it fails when two links of a bracelet come so far apart that the wrist shows between them.
 // And it fails when the fingers snatch a hanging band to its place instead of bringing it there.
 // ONLY=rolex-day-date-40 checks one watch, or several with commas between them, SPEED=3 runs the animation three times as fast, CM=14 sets the wrist, FEMALE=1 puts it on a woman's hand and VIEW=390x844 the window. WAIT=3000 makes every watch load for three seconds.
@@ -41,9 +42,9 @@ try{
   await Promise.all(pages.map(async page=>{
    await page.setViewportSize({width,height})
    for(let id=left.shift();id;id=left.shift()){
-    const found=await page.evaluate(measure,[id,+SPEED,+CM,+WAIT,+FPS,!!FEMALE]),{off,on,behind,slow,bent,dash,inside,high,up,gap,held,apart,beside,bend,cut,kick,snatch,blade,parted}=found,bad=fault(found)
+    const found=await page.evaluate(measure,[id,+SPEED,+CM,+WAIT,+FPS,!!FEMALE]),{off,on,behind,slow,bent,dash,inside,high,up,gap,held,apart,beside,bend,cut,kick,snatch,blade,parted,raised}=found,bad=fault(found)
     if(bad)failed++
-    console.log(bad?'FAIL':'ok  ',id.padEnd(26),`${width}x${height}`.padEnd(9),`off ${off.toFixed(0)} mm/s, on ${on.toFixed(0)} mm/s, behind ${behind.toFixed(0)} mm, held up ${slow.toFixed(1)} s, wrist ${bent.toFixed(0)}°, hand ${dash.toFixed(0)} mm/s, up ${up.toFixed(2)}, ${inside.toFixed(1)} mm into the wrist, ${high.toFixed(0)} mm high, fingertips ${gap.toFixed(1)} mm off, holding ${Math.round(held*100)}%, clasp ${apart.toFixed(1)} mm apart, ${beside.toFixed(1)} mm beside the buttons, jolt ${snatch.toFixed(0)} mm/s, links ${parted.toFixed(1)} mm apart${blade<1?`, blades ${Math.round(blade*100)}% wide`:''}${bend<99?`, strap radius ${bend.toFixed(0)} mm, cut ${cut.toFixed(1)} mm, tail ${(kick*57.3).toFixed(0)}° out`:''}`,bad??'')
+    console.log(bad?'FAIL':'ok  ',id.padEnd(26),`${width}x${height}`.padEnd(9),`off ${off.toFixed(0)} mm/s, on ${on.toFixed(0)} mm/s, behind ${behind.toFixed(0)} mm, held up ${slow.toFixed(1)} s, wrist ${bent.toFixed(0)}°, hand ${dash.toFixed(0)} mm/s, up ${up.toFixed(2)}, ${inside.toFixed(1)} mm into the wrist, ${high.toFixed(0)} mm high, fingertips ${gap.toFixed(1)} mm off, holding ${Math.round(held*100)}%, clasp ${apart.toFixed(1)} mm apart, ${beside.toFixed(1)} mm beside the buttons, jolt ${snatch.toFixed(0)} mm/s, links ${parted.toFixed(1)} mm apart, far blade hinge ${raised.toFixed(1)} mm out${blade<1?`, blades ${Math.round(blade*100)}% wide`:''}${bend<99?`, strap radius ${bend.toFixed(0)} mm, cut ${cut.toFixed(1)} mm, tail ${(kick*57.3).toFixed(0)}° out`:''}`,bad??'')
    }
   }))
  }

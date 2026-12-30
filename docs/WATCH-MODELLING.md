@@ -296,6 +296,7 @@ These rules hold for every strap with a tail, of rubber and resin too. `tests/sw
 - On a rubber strap, `clasp-link` and `clasp-lock` carry the two halves of the cover. Let the strap end about 1.4 mm under them, as in `aquanaut.ts`.
 - An end that reaches over the other, like the tongue with the name on the Ingenieur, belongs to one side only. That side opens first and closes last by itself.
 - While the watch changes, `rig.ts` pins each link (all vertices with one `station`) to the links that abut it along the band, so give every rigid link its own station. `tests/swap.mjs` fails when two links at the edge come more than 0.5 mm apart right through.
+- A long cover still takes short blades: give `foldOver` at most 20 mm, whatever the length of the cover. At 21 mm the 6 o'clock half stood up off the wrist on the Pelagos 39. `tests/swap.mjs` fails when the far hinge comes more than 20 mm from its place.
 - The folding blades are 56% as wide as the last links, even where the cover spans only the middle of the bracelet, as on the Ballon Bleu. Narrower blades make the open bracelet look broken, and `tests/swap.mjs` fails under 50%. It can't see a blade that sinks under the skin, so look for a break beside the end links while the watch goes on, with the right hand out of the way.
 - `tests/swap.mjs` fails when an end link comes more than 1.5 mm away from its neighbour, or when a fingertip lies more than 5.5 mm beside its button. It can't tell whether the opening looks right, so look at it while the watch comes off and while it goes on.
 

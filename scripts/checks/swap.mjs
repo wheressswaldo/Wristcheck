@@ -28,14 +28,17 @@ export const TIGHT=8,CUT=.6
 export const KICK=.85
 /** The most that the speed of the end of a hanging band may change within a twentieth of a second when the fingers bring it to its place, in mm/s. Anything more looks like a jerk. */
 export const SNATCH=380
+/** How far the 6 o'clock end of the folding blades may come from its worn place while the clasp is worked, in mm. Further, and that half of the bracelet stands up off the wrist. */
+export const RAISED=20
 /** What went wrong in a result of `measure`, or nothing. A number that is not one counts as wrong. */
-export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0,kick=0,snatch=0,blade=1,parted=0}){
+export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,through=0,twist=0,sunk=0,gap=0,held=1,apart=0,beside=0,bend=99,cut=0,kick=0,snatch=0,blade=1,parted=0,raised=0}){
  const rise=Math.max(off,on)
  if(lost)return `The hand that changes the watch is missing from ${lost} pictures`
  if(!(sunk<=0))return `The safety catch opens ${sunk.toFixed(0)} mm into the wrist instead of away from it`
  if(!(gap<=LOOSE))return `A fingertip is ${gap.toFixed(1)} mm away from what it should hold`
  if(!(apart<=APART))return `The clasp comes ${apart.toFixed(1)} mm away from the link that it hangs on`
  if(!(blade>=NARROW))return `The folding blades are ${Math.round(blade*100)}% as wide as the bracelet, so it seems to have a gap when it opens`
+ if(!(raised<=RAISED))return `The 6 o'clock half stands ${raised.toFixed(0)} mm off the wrist while the clasp is worked. The folding blades are probably too long`
  if(!(parted<=PARTED))return `Two links come ${parted.toFixed(1)} mm apart, so the bracelet seems to have a gap`
  if(!(beside<=BESIDE))return `A fingertip lies ${beside.toFixed(1)} mm beside the button that it should press`
  if(!(held>=HELD))return `Thumb and index finger hold the clasp only ${Math.round(held*100)}% of the time that they work on it`
@@ -69,7 +72,8 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
  swap.setSwapSpeed(speed)
  const done=swap.swapWatch(viewer,next,look)
  while(!viewer.drive)await new Promise(r=>setTimeout(r,10))
- const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0,kick:0,snatch:0,blade:1,parted:0}
+ const drive=viewer.drive,most={off:0,on:0,behind:0,slow:0,lost:0,bent:0,dash:0,inside:0,high:0,up:1,through:0,twist:0,sunk:0,gap:0,held:1,apart:0,beside:0,bend:99,cut:0,kick:0,snatch:0,blade:1,parted:0,raised:0}
+ const watched=new WeakSet()
  const grip={frames:0,held:0}
  // From a point in the room to the drawn skin of a fingertip.
  const tips=new Map(),skin=viewer.mount.position.clone(),from=(arm,finger,point)=>{
@@ -187,6 +191,17 @@ export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
    }
    if(drive.wearing.pace<.5)most.slow+=frame/1000*speed
    const {rig,score,hand:{arm}}=drive.wearing
+   // Under a cover, the far hinge of the blades stays by its place while the clasp is opened and closed.
+   if(rig.cover&&!watched.has(rig)){
+    watched.add(rig)
+    const update=rig.update.bind(rig)
+    rig.update=(clasp,room)=>{
+     update(clasp,room)
+     if(!(clasp.closed>0&&clasp.closed<1||clasp.lift>0&&clasp.lift<1)||clasp.closed>=1)return
+     const pin=rig.pins.at(-1),node=rig.hinges.at(-1)
+     most.raised=Math.max(most.raised,Math.hypot(pin.y-rig.drape.y[node],pin.z-rig.drape.z[node]))
+    }
+   }
    // The first watch is still closed in the first picture.
    joints??=rig.kind==='butterfly'?seams(rig):[]
    for(const far of joints)most.apart=Math.max(most.apart,far(rig))
