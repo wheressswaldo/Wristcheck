@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wrist. This file is for any agent that adds, corrects or audits a watch. It says what to read, what to check and when a watch is done. The details stand in the guide it links to.
+Wristchecker is a Three.js and TypeScript viewer that shows real watches on a wrist. This file is for any agent that adds, corrects or audits a watch. It says what to read, what to check and when a watch is done. The details stand in the guide it links to.
 
 ## Where things are
 
@@ -14,7 +14,7 @@ Wristcheck is a Three.js and TypeScript viewer that shows real watches on a wris
 | Watch models (supports `<brand>/<model>.ts` nesting) | [src/watches/models/](src/watches/models/) |
 | Brand kits & traced print data | [src/watches/brands/](src/watches/brands/), [src/watches/print/](src/watches/print/) |
 | Facts about the real watches, which the checks compare with | [facts/](facts/) |
-| The ranked list of watches to model, ticked as they go live | [docs/Wristcheck modeling plan.xlsx](docs/Wristcheck%20modeling%20plan.xlsx) |
+| The ranked list of watches to model, ticked as they go live | [docs/Wristchecker modeling plan.xlsx](docs/Wristchecker%20modeling%20plan.xlsx) |
 | App layout, setup and other tests | [README.md](README.md) |
 
 **The skill.** The owner's Claude account has a skill named `watch-modelling`. If your skill list shows it, load it first. It is not in this repository, and you don't need it: this file and the guide cover the same process. Where they differ, follow the guide.
@@ -150,6 +150,6 @@ After finishing and verifying changes, commit, push to main and deploy unless th
 1. Put the watch in one commit. Fetch and rebase on `origin/main` before the last full test run, and look for conflicts first. They are common in the brand's catalogue file, `strap.ts`, the tests and the docs.
 2. Fetch once more right before you push to `main`, because several agents publish there. If the push is refused, rebase and push again. Never force-push. Then compare `git rev-parse HEAD` with `git ls-remote origin main`. Don't chain the deploy after a piped push, because the pipe hides a failed push and an old state goes live.
 3. Run `npm run deploy`. It tests, builds and publishes to GitHub Pages. The site can show the old version for some minutes, so open it with `?v=<commit>`. If two agents deploy at the same time, make sure that the later build contains both watches.
-4. Tick the watch in the [modeling plan](docs/Wristcheck%20modeling%20plan.xlsx) once it is live, in a commit of its own. Git can't merge that file: if the push is refused, take the newest version from `origin/main` and tick it again. [How to edit it](docs/WATCH-MODELLING.md#the-modeling-plan) without losing its checkboxes.
+4. Tick the watch in the [modeling plan](docs/Wristchecker%20modeling%20plan.xlsx) once it is live, in a commit of its own. Git can't merge that file: if the push is refused, take the newest version from `origin/main` and tick it again. [How to edit it](docs/WATCH-MODELLING.md#the-modeling-plan) without losing its checkboxes.
 
 With several agents at once, give each its own copy of the repository and its own watch. Shared builders, the catalogue and the guide are where they collide, so merge those one at a time.

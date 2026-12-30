@@ -38,7 +38,7 @@ const enlarge=entries=>({
 
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--no-proxy-server']})
 async function measure(entries){
- const outDir=mkdtempSync(join(tmpdir(),'wristcheck-')),total=WATCHES.length+entries.length
+ const outDir=mkdtempSync(join(tmpdir(),'wristchecker-')),total=WATCHES.length+entries.length
  let server
  try{
   await build({base:'./',logLevel:'error',plugins:[enlarge(entries)],build:{outDir,emptyOutDir:true}})

@@ -1,5 +1,5 @@
 {
-  "name": "wristcheck",
+  "name": "wristchecker",
   "type": "module",
   "scripts": {
     "dev": "vite",

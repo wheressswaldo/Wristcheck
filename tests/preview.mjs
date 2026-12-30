@@ -245,7 +245,7 @@ async function desktop(){
  // Saving
  const download=page.waitForEvent('download')
  await page.locator('#save').click()
- assert.equal((await download).suggestedFilename(),'Wristcheck Rolex Datejust 36 mm.png')
+ assert.equal((await download).suggestedFilename(),'Wristchecker Rolex Datejust 36 mm.png')
 
  // Choices survive a reload
  // The watch shows ten past ten until it is asked for the local time

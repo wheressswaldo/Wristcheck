@@ -10,7 +10,7 @@ const GOAL=1000/60
 const SAMPLE=12,WAITING=3
 /** How long to trust a finding before trying again, in ms. */
 const PATIENCE=45000
-const KEY='wristcheck-pace'
+const KEY='wristchecker-pace'
 
 export class Pace {
  private gl:WebGL2RenderingContext

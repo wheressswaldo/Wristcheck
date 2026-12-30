@@ -1,6 +1,6 @@
-# Wristcheck
+# Wristchecker
 
-[Try on a watch](https://wheressswaldo.github.io/Wristcheck/)
+[Try on a watch](https://wheressswaldo.github.io/Wristchecker/)
 
 Interactive 3D wrist shots of real watches: more than 130 of them from 40 brands, from Casio, Seiko and Swatch to Rolex, Omega and Patek Philippe. New ones are added all the time. Pick a watch, set your wrist size and see how it wears.
 

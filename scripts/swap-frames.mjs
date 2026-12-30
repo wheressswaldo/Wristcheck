@@ -26,7 +26,7 @@ try{
  const page=await studio.open()
  const url=await page.evaluate(async({id,cm,part,female,count,from,to,zoom,ax,ay})=>{
   const load=f=>import(`/src/${f}.ts`),[{buildWatch},{radii},{WATCHES},swap,arms]=await Promise.all(['watches/index','fit','catalog','swap','arm/index'].map(load))
-  const {viewer,show}=window.wristcheck,{a,b}=radii(cm),look={tone:'#d6a07e',hair:0,outfit:null,cm,female}
+  const {viewer,show}=window.wristchecker,{a,b}=radii(cm),look={tone:'#d6a07e',hair:0,outfit:null,cm,female}
   const next=async()=>({watch:await buildWatch(id,a,b),entry:WATCHES.find(w=>w.id===id)})
   await show(id,cm)
   if(female){await arms.loadArm(look);viewer.show({arm:arms.buildArm({...look,pose:0}),...await next()})}

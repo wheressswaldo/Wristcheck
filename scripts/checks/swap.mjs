@@ -51,10 +51,10 @@ export function fault({off,on,behind,slow,lost,bent,dash,inside,high=0,up=1,thro
 
 /** The fastest rise of a link in mm/s, off and on, how far in mm the watch falls behind, for how many seconds of the animation that holds the hands up, and in how many pictures the right hand is `lost`: hidden, nowhere, or away from the watch it carries. `bent` is how many degrees its wrist bends to a side at most, and `dash` its highest speed in mm/s. `inside` is how deep in mm the band goes into the wrist while the watch is on it. The next watch takes `wait` milliseconds to load. `bend` is the tightest radius of a leather strap in mm, and `cut` how far its tail goes into the half under it. `snatch` is how suddenly the end of a hanging band changes speed in mm/s when the fingers take it. `gap` is how far a fingertip is from what it holds in mm, and `apart` is how far in mm a part of a butterfly clasp comes away from the link that it hangs on, `beside` how far a fingertip is from the middle of its button, and `held` the share of the work on the clasp during which both fingers hold something. A `female` hand can wear it. Steps the clock itself and draws nothing. */
 export async function measure([id,speed,cm,wait=0,fps=60,female=false]){
- const {viewer}=window.wristcheck,frame=1000/fps,real=performance.now
+ const {viewer}=window.wristchecker,frame=1000/fps,real=performance.now
  const load=path=>import(path),[{buildWatch},{radii},{WATCHES},swap,arms]=await Promise.all(['watches/index','fit','catalog','swap','arm/index'].map(f=>load(`/src/${f}.ts`)))
  const {a,b}=radii(cm),next=async()=>(await new Promise(r=>setTimeout(r,wait)),{watch:await buildWatch(id,a,b),entry:WATCHES.find(w=>w.id===id)}),look={tone:'#d6a07e',hair:0,outfit:null,cm,female}
- await window.wristcheck.show(id,cm)
+ await window.wristchecker.show(id,cm)
  if(female){
   await arms.loadArm(look)
   viewer.show({arm:arms.buildArm({...look,pose:0}),...await next()})

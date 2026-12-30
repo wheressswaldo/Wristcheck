@@ -8,7 +8,7 @@
 import {execFileSync,spawnSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
-const SITE='https://wheressswaldo.github.io/Wristcheck/'
+const SITE='https://wheressswaldo.github.io/Wristchecker/'
 const args=process.argv.slice(2),id=args.find(a=>!a.startsWith('--')),dry=args.includes('--dry-run')
 if(!id){console.error('Usage: node scripts/ship.mjs <catalogue-id> [--dry-run]');process.exit(1)}
 const run=(cmd,argv)=>spawnSync(cmd,argv,{encoding:'utf8',maxBuffer:32*1024*1024,shell:process.platform==='win32'&&cmd==='npm'})
