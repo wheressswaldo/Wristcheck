@@ -74,6 +74,24 @@ export const seiko: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'seiko-samurai',
+  model: 'seiko/samurai',
+  brand: 'Seiko',
+  type: 'Diver',
+  name: 'Prospex Samurai',
+  label: 'Prospex Samurai · 43.8 mm',
+  title: 'Seiko Prospex Samurai',
+  caption: 'Prospex Samurai',
+  price: 525,
+  reference: 'SRPB51',
+  size: '43.8 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [43.8, 48, 13.4],
+  pinionHeight: 11.1,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-spb143',
   model: 'spb143',
   brand: 'Seiko',

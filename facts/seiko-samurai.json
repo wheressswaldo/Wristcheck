@@ -1,0 +1,34 @@
+{
+ "reference": "SRPB51",
+ "size": {
+  "width": 43.8,
+  "length": 48,
+  "height": 13.4
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "crown side, 22 mm above",
+   "upTo": 0.59,
+   "why": "At 22 mm above the centre the factory photo shows the left lug 13.8 mm from the axis and the right lug 14.9 mm away. The symmetric lugs follow their midpoint."
+  }
+ ],
+ "band": [
+  22,
+  20
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.seikowatches.com/ph-en/products/prospex/srpb51"
+ },
+ "front": {
+  "url": "https://www.seikowatches.com/ph-en/-/media/Images/Product--Image/All/Seiko/2022/02/20/01/56/SRPB51K1/SRPB51K1.png",
+  "face": 20.9,
+  "seconds": 252,
+  "turn": 0.45,
+  "x": 517.1,
+  "y": 513.2,
+  "scale": 15.728
+ }
+}
