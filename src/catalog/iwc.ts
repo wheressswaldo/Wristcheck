@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const iwc: WatchEntry[] = [
  {
+  id: 'iwc-pilot-chronograph',
+  model: 'iwc/pilot-chronograph',
+  brand: 'IWC',
+  type: 'Chronograph',
+  name: "Pilot's Watch Chronograph",
+  label: 'Pilot’s Watch Chronograph · 43 mm',
+  title: 'IWC Pilot’s Watch Chronograph',
+  caption: 'Pilot’s Chrono 43',
+  price: 5800,
+  reference: 'IW377709',
+  size: '43 mm',
+  material: 'Steel · Calfskin strap',
+  metal: 'steel',
+  case: [43, 53.5, 15.4],
+  pinionHeight: 14.11,
+  beatRate: 28800
+ },
+ {
   id: 'iwc-ingenieur-40',
   model: 'iwc/ingenieur',
   brand: 'IWC',

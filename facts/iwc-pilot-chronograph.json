@@ -1,0 +1,75 @@
+{
+ "reference": "IW377709",
+ "size": {
+  "width": 43,
+  "length": 53.5,
+  "height": 15.4
+ },
+ "band": [
+  21,
+  18
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.bernardwatch.com/International-Watch-Company/Pilot%27s-Chronograph/IWC667"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/products/iwc-schaffhausen-pilots-watch-chronograph-iw377709-357858.jpg?v=1620868962",
+  "face": 18.8,
+  "x": 800,
+  "y": 795.2,
+  "scale": 19.299,
+  "seconds": 240,
+  "hands": [
+   305,
+   51,
+   225,
+   0
+  ]
+ },
+ "dials": [
+  {
+   "at": [
+    -8.69,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    -0.15,
+    8.36
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    -0.15,
+    -8.24
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ],
+ "accepted": [
+  {
+   "check": "gap",
+   "upTo": 9,
+   "why": "The photographed straight roll starts 21.8 mm from centre. At x=8 to 10.5 mm the round case leaves a 1.9 to 3 mm crescent, about 9 square mm including the narrowing inner end."
+  },
+  {
+   "check": "outline",
+   "near": "crown side, 4 mm below",
+   "upTo": 3.8,
+   "why": "CH Premier casts a grey shadow to the right below the crown. The steel ends near x=1208 at y=875, about 21.1 mm from the centre. The 7.1 mm crown ends at y=865, matching the photo."
+  },
+  {
+   "check": "detail",
+   "near": "toward 6 o'clock",
+   "upTo": 4,
+   "why": "The parked central hand's counterweight covers the 12 and the top tick in the lower register. The photo shows the chronograph running at 225 degrees. Both have the same 12 and tick positions."
+  }
+ ]
+}
