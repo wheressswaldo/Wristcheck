@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const tudor: WatchEntry[] = [
  {
+  id: 'tudor-pelagos-39',
+  model: 'tudor/pelagos',
+  brand: 'Tudor',
+  type: 'Diver',
+  name: 'Pelagos 39',
+  label: 'Pelagos 39 · 39 mm',
+  title: 'Tudor Pelagos 39',
+  caption: 'Pelagos 39',
+  price: 5625,
+  reference: 'M25407N-0001',
+  size: '39 mm',
+  material: 'Titanium · Black',
+  metal: 'titanium',
+  case: [39, 47, 11.8],
+  pinionHeight: 10.62,
+  beatRate: 28800
+ },
+ {
   id: 'tudor-bb41',
   model: 'blackbay',
   brand: 'Tudor',

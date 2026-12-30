@@ -1,0 +1,34 @@
+{
+ "reference": "M25407N-0001",
+ "size": {
+  "width": 40,
+  "length": 47,
+  "height": 11.8
+ },
+ "band": [
+  21,
+  16
+ ],
+ "estimated": [
+  "lug curvature",
+  "caseback steps",
+  "guard and crown depth",
+  "clasp length and internals",
+  "lume brightness",
+  "link pitch",
+  "marker and hand heights"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.tudorwatch.com/en/watches/pelagos/m25407n-0001"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0278/9723/3501/files/tudor-m25407n-0001_clipped_rev_1.jpg?v=1769101346",
+  "face": 14.5,
+  "x": 1289.2,
+  "y": 1234.2,
+  "scale": 27.137,
+  "seconds": 186
+ }
+}
