@@ -2,6 +2,7 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {preview} from 'vite'
 import {WATCHES,WIDTHS,findWatches} from '../src/catalog.ts'
+import {presets} from '../src/environments.ts'
 // Set VIEW_URL to test a running site, SCENES=1 to picture every scene as well, and
 // ONLY=desktop or ONLY=phone to run one half.
 const server=process.env.VIEW_URL?null:await preview({preview:{host:'127.0.0.1',port:4173}})
@@ -411,16 +412,24 @@ async function phone(){
  await page.locator('#browse').tap()
  assert.ok(await page.locator('#models').evaluate(e=>e.scrollWidth<=e.clientWidth))
  await page.locator('#watches .done').tap()
- // Dark scenes bring dark controls
+ // Dark scenes bring dark controls, and the lighting filter narrows the list
  await tab('scene')
  await page.waitForFunction(()=>[...document.querySelectorAll('#scenes img')].slice(0,2).every(i=>i.complete&&i.naturalWidth===300))
+ for(const key of ['day','evening','night','all']){
+  await page.locator(`#scene-light [data-light=${key}]`).tap()
+  const expected=key==='all'?presets.length:presets.filter(p=>p.light===key).length
+  assert.equal(await page.locator('#scenes button:visible').count(),expected,`scene filter ${key}`)
+  assert.equal(await page.locator('#browse-scenes span').innerText(),`All ${expected}`)
+ }
  // The full list of scenes closes once one is picked
  await page.locator('#browse-scenes').tap()
- await page.locator('#scenes button').filter({hasText:'Night'}).tap()
+ await page.locator('#scene-light [data-light=night]').tap()
+ await page.locator('#scenes button:visible').filter({hasText:'Night'}).tap()
  assert.ok(await page.locator('#browse-scenes').isVisible())
  await page.locator('html[data-ui=dark]').waitFor()
  await ready(page)
  assert.match(await pressed('#scenes button'),/Night/)
+ await page.locator('#scene-light [data-light=all]').tap()
  if(process.env.SCENES)for(const [i,button] of (await page.locator('#scenes button').all()).entries()){
   // A scene paints its reflections once, as it opens
   await page.evaluate(()=>{window.drawing=true})

@@ -140,10 +140,13 @@ function install({lens,bare,head}){
    c.drawImage(await window.shot(id,17,topPx,['',-.64,.42,span+12],{scene:0}),topPx+4,0)
    c.fillText('Angle (Studio)',topPx+14,topPx+17)
   }
+  const {presets}=await import('/src/environments.ts')
+  const daylight=presets.findIndex(p=>p.title==='Bright daylight')
+  const night=presets.findIndex(p=>p.title==='Night (Lume)')
   const bottom=[
-   ['Bright daylight / front',0,0,50,2],
-   ['Bright daylight / angle',-.64,.42,50,2],
-   ['Night lume / front',0,0,46,5]
+   ['Bright daylight / front',0,0,50,daylight],
+   ['Bright daylight / angle',-.64,.42,50,daylight],
+   ['Night lume / front',0,0,46,night]
   ]
   for(const [i,[label,roll,tilt,sp,sc]] of bottom.entries()){
    const x=i*botPx+(i*2)

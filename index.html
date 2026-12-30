@@ -128,9 +128,14 @@ try{for(const k of ['choices','pace','ui']){const old=localStorage.getItem('wris
   </div>
 
   <div id="scene" class="panel" role="tabpanel" aria-labelledby="tab-scene">
-   <div class="find"><h2>Scenes</h2><button class="done">Done</button></div>
-   <button id="browse-scenes" class="browse"><i data-lucide="layout-grid"></i><span></span></button>
-   <div id="scenes" role="group" aria-label="Scene"></div>
+   <div class="find">
+    <h2>Scenes</h2><button class="done">Done</button>
+    <div id="scene-light" class="segments" role="group" aria-label="Lighting"></div>
+   </div>
+   <div class="strip">
+    <button id="browse-scenes" class="browse"><i data-lucide="layout-grid"></i><span></span></button>
+    <div id="scenes" role="group" aria-label="Scene"></div>
+   </div>
   </div>
  </div>
 </section>

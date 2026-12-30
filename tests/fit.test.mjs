@@ -131,11 +131,18 @@ test('wrist cross section preserves requested circumference',()=>{
  assert.ok(Math.abs(perimeter-cm*10)<.01)
  }
 })
-test('every scene has a photo and a thumbnail',()=>{
- for(const {title,image} of presets)if(image){
-  assert.ok(existsSync('public/'+image),title+' has no photo')
-  assert.ok(existsSync('public/scenes/'+image.replace(/\.\w+$/,'')+'.webp'),title+' has no thumbnail: run node scripts/scene-thumbnails.mjs')
+test('every scene has a photo, thumbnail, and lighting group',()=>{
+ assert.equal(presets[0].title,'Studio')
+ const seen=new Set()
+ for(const {title,image,light} of presets){
+  assert.ok(['day','evening','night'].includes(light),title+' has invalid light: '+light)
+  seen.add(light)
+  if(image){
+   assert.ok(existsSync('public/'+image),title+' has no photo')
+   assert.ok(existsSync('public/scenes/'+image.replace(/\.\w+$/,'')+'.webp'),title+' has no thumbnail: run node scripts/scene-thumbnails.mjs')
+  }
  }
+ assert.equal(seen.size,3)
 })
 
 async function armSkin(female=true){

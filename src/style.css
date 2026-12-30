@@ -162,10 +162,10 @@ body:not(.browsing) #models img,body:not(.browsing) #models button:empty:before{
 .browsing #models h3{grid-column:1/-1;position:sticky;top:0;z-index:1;background:var(--surface);margin-bottom:-8px;padding:6px 0 8px}
 /* A slim scrollbar inside the margin, so the list keeps its edges. */
 @media(hover:hover){
- :is(#models,#panels)::-webkit-scrollbar{width:8px}
- :is(#models,#panels)::-webkit-scrollbar-thumb{border:solid transparent;border-width:0 2px 0 0;border-radius:6px;background:var(--line) padding-box}
- :is(#models,#panels):hover::-webkit-scrollbar-thumb{background-color:var(--soft)}
- .browsing #models{overflow-y:scroll;padding-right:calc(var(--gap) - 8px)}
+ :is(#models,#scenes,#panels)::-webkit-scrollbar{width:8px}
+ :is(#models,#scenes,#panels)::-webkit-scrollbar-thumb{border:solid transparent;border-width:0 2px 0 0;border-radius:6px;background:var(--line) padding-box}
+ :is(#models,#scenes,#panels):hover::-webkit-scrollbar-thumb{background-color:var(--soft)}
+ .browsing :is(#models,#scenes){overflow-y:scroll;padding-right:calc(var(--gap) - 8px)}
 }
 .none button{margin-top:8px;height:40px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
@@ -188,14 +188,24 @@ body:not(.browsing) #models img,body:not(.browsing) #models button:empty:before{
 #fit svg{display:none;width:100%}
 #fit figcaption{color:var(--soft);font-size:14px}
 
+[data-tab=scene] #scene{display:flex;flex-direction:column}
+body:not(.browsing)[data-tab=scene] #scene{padding:4px 0 8px}
+#scene .find{display:block;padding:0 var(--gap) 6px}
+body:not(.browsing) #scene .find :is(h2,.done){display:none}
+#scene-light{grid-column:1/-1}
+#scene-light button{min-width:0;padding:0 6px;font-size:13px}
+body:not(.browsing) #scene-light button{height:30px}
+#scene .strip{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+body:not(.browsing) #browse-scenes{padding-bottom:30px}
 #scenes button{scroll-margin:14px;text-align:left;font-size:13px;font-weight:550;line-height:1.25}
-#scenes :is(img,i){display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;margin-bottom:6px;border-radius:10px;background:linear-gradient(var(--studio-top),var(--studio-low))}
+#scenes :is(img,i){display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;margin-bottom:5px;border-radius:10px;background:linear-gradient(var(--studio-top),var(--studio-low))}
 #scenes [aria-pressed=true] :is(img,i){box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
 #scenes span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-body:not(.browsing) #scenes{display:flex;align-items:start;gap:10px;height:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:4px var(--gap) 0 92px;scrollbar-width:none}
+body:not(.browsing) #scenes{display:flex;align-items:start;gap:10px;height:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:2px var(--gap) 0 92px;scrollbar-width:none}
 body:not(.browsing) #scenes::-webkit-scrollbar{display:none}
-body:not(.browsing) #scenes button{flex:0 0 118px}
-.browsing #scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:14px 10px;align-items:start}
+body:not(.browsing) #scenes button{flex:0 0 102px}
+.browsing[data-tab=scene] #scene{height:100%;padding-inline:0;padding-bottom:0}
+.browsing #scenes{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:14px 10px;align-items:start;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--gap) var(--gap)}
 .browsing #scenes span{-webkit-line-clamp:3}
 
 /* Notes at the end of the full list of watches */
@@ -219,10 +229,9 @@ body:not(.browsing) #scenes button{flex:0 0 118px}
  .browsing #panels{flex:1;height:auto;min-height:0}
  .browsing :is(#watch,#tabs){display:none}
  .browsing #watches{padding-top:14px}
- .browsing[data-tab=scene] #scene{display:flex;flex-direction:column;padding:14px 0 0}
- #scene .find{align-items:center}
+ .browsing[data-tab=scene] #scene{padding-top:14px}
+ .browsing #scene .find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:0 var(--gap) 10px;align-items:center}
  #scene h2{font-size:18px}
- .browsing #scenes{flex:1;min-height:0;align-content:start;overflow-y:auto;overscroll-behavior:contain;padding:4px var(--gap) var(--gap)}
  .browsing :is(#views,#tools){visibility:hidden}
  #watch:has(#sizes button:nth-child(3)) #details{white-space:normal}
  @media(max-width:379px){
@@ -282,7 +291,7 @@ body:not(.browsing) #scenes button{flex:0 0 118px}
  #tab-skin,#tab-sleeve{display:none}
  #panels{flex:1;height:auto;min-height:0;overflow-y:auto}
  .panel{height:auto;padding-block:18px}
- #watches.panel{padding-top:14px}
+ :is(#watches,#scene).panel{padding-top:14px}
  #tools{right:calc(var(--shown) + 16px);top:14px;transition:right var(--slide)}
  #views{left:calc((100% - var(--shown))/2);transform:translateX(-50%);bottom:calc(var(--bottom) + 20px);transition:left var(--slide)}
  #status{left:calc((100% - var(--shown))/2)}
@@ -302,11 +311,9 @@ body:not(.browsing) #scenes button{flex:0 0 118px}
  #fit figcaption{display:none}
  .done{display:none}
  .browsing .find{grid-template-columns:minmax(0,1fr)}
- #scene .find{display:none}
- @media(hover:hover){
-  [data-tab=scene] #panels{overflow-y:scroll}
-  #scene.panel{padding-right:calc(var(--gap) - 8px)}
- }
+ #scene .find{display:block;padding:0 var(--gap) 12px}
+ #scene .find h2{display:none}
+ #scene-light button{height:36px}
 }
 @media(min-aspect-ratio:1/1) and (max-height:520px){
  #watch{padding-block:10px 8px}
@@ -314,6 +321,8 @@ body:not(.browsing) #scenes button{flex:0 0 118px}
  #tabs button{height:40px}
  #wears{display:none}
  .browsing .find{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:6px}
+ #scene .find{padding-bottom:8px}
+ #scene-light button{height:32px}
  .select{grid-column:auto}
  #size{display:flex;align-items:center;gap:12px}
  #size p{flex:none}
