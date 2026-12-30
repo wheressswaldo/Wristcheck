@@ -420,6 +420,66 @@ export const presets:ScenePreset[]=[
   sun:-.48,power:.88,color:0xffb474,fill:.46,softness:8.8,
   hemiSky:0x305082,hemiGround:0x261a14,hemiPower:.28,metalExposure:.42,lume:.72,
   image:'lantern-alley.jpg',blur:.0028,brightness:.86
+ },
+ {
+  title:'Amalfi terrace',pose:2,height:134,width:132,angle:.34,roll:-.11,tilt:.18,
+  sun:.78,power:2.86,color:0xfff4e0,fill:.90,softness:1.8,
+  hemiSky:0xcce6ff,hemiGround:0x8e8474,hemiPower:.54,metalExposure:1.18,lume:0,
+  image:'amalfi-terrace.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Sailboat helm',pose:1,height:133,width:125,angle:.08,roll:-.085,tilt:.06,
+  sun:.90,power:2.82,color:0xffe4be,fill:.94,softness:2.0,
+  hemiSky:0xe2ecfa,hemiGround:0x7c5e3e,hemiPower:.50,metalExposure:1.16,lume:0,
+  image:'sailboat-helm.jpg',blur:.0022,brightness:.94
+ },
+ {
+  title:'Ski gondola',pose:0,height:138,width:130,angle:.26,roll:-.12,tilt:.12,
+  sun:.78,power:2.74,color:0xf0f7ff,fill:.98,softness:2.2,
+  hemiSky:0xc2dfff,hemiGround:0x8ea2b8,hemiPower:.54,metalExposure:1.16,lume:0,
+  image:'ski-gondola.jpg',blur:.0026,brightness:.94
+ },
+ {
+  title:'Tailor atelier',pose:0,height:140,width:130,angle:.26,roll:-.13,tilt:.10,
+  sun:-.74,power:2.34,color:0xf6f7f4,fill:1.08,softness:4.8,
+  hemiSky:0xeaece8,hemiGround:0x88623e,hemiPower:.46,metalExposure:1.04,lume:0,
+  image:'tailor-atelier.jpg',blur:.0028,brightness:.93
+ },
+ {
+  title:'Salt flats',pose:2,height:136,width:132,angle:.28,roll:-.14,tilt:.16,
+  sun:-1.02,power:2.68,color:0xffd8aa,fill:1.06,softness:2.6,
+  hemiSky:0xf2dce4,hemiGround:0xadb4c2,hemiPower:.54,metalExposure:1.06,lume:0,
+  image:'salt-flats.jpg',blur:.0030,brightness:.92
+ },
+ {
+  title:'Misty fjord',pose:2,height:138,width:130,angle:.28,roll:-.13,tilt:.12,
+  sun:-.48,power:2.14,color:0xe4eef4,fill:1.08,softness:8.2,
+  hemiSky:0xd6e0e6,hemiGround:0x344446,hemiPower:.46,metalExposure:.95,lume:0,
+  image:'misty-fjord.jpg',blur:.0030,brightness:.92
+ },
+ {
+  title:'Stone cloister',pose:0,height:140,width:130,angle:.26,roll:-.13,tilt:.10,
+  sun:-.64,power:2.42,color:0xffe0b2,fill:1.02,softness:3.4,
+  hemiSky:0xeee4d0,hemiGround:0x765c3e,hemiPower:.46,metalExposure:1.04,lume:0,
+  image:'stone-cloister.jpg',blur:.0028,brightness:.93
+ },
+ {
+  title:'Recording studio',pose:0,height:142,width:128,angle:.24,roll:-.12,tilt:.10,
+  sun:-.52,power:1.06,color:0xffbe76,fill:.52,softness:8.6,
+  hemiSky:0x6e4422,hemiGround:0x362416,hemiPower:.24,metalExposure:.44,lume:.62,
+  image:'recording-studio.jpg',blur:.0028,brightness:.85
+ },
+ {
+  title:'Roadside diner',pose:0,height:142,width:128,angle:.24,roll:-.12,tilt:.08,
+  sun:-.45,power:1.12,color:0xffc888,fill:.54,softness:8.4,
+  hemiSky:0x485260,hemiGround:0x584a3e,hemiPower:.26,metalExposure:.46,lume:.64,
+  image:'roadside-diner.jpg',blur:.0028,brightness:.82
+ },
+ {
+  title:'Bioluminescent bay',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:-.48,power:.44,color:0x7acae6,fill:.28,softness:10,
+  hemiSky:0x22385c,hemiGround:0x0c5674,hemiPower:.20,metalExposure:.24,lume:1.0,
+  image:'bioluminescent-bay.jpg',blur:.0024,brightness:.86
  }
 ]
 
