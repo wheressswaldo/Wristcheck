@@ -9,7 +9,7 @@ import {box,coin,flutedCrown,grid,groupAt,handAt,mirror,polar,put,shapeWithHoles
 import type {Models} from '../../index.ts'
 import {BandPath} from '../../links.ts'
 import {dialCanvas,MAT,seeded,sharedStd} from '../../materials.ts'
-import {ceramic,metal} from '../../metal.ts'
+import {polishedCeramic,metal} from '../../metal.ts'
 import {nameplate,logo,depth,ten,twenty,thirty,forty,fifty} from '../../print/aquaracer-print.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
 
@@ -49,7 +49,7 @@ function housing(root:T.Group){
  put(crown,new T.PlaneGeometry(3.85,3.85),crownMark??=shield(3.85),0,0,4.33)
 }
 
-const insert=ceramic(0x0a0a0c)
+const insert=polishedCeramic(0x0a0a0c)
 const enamel=sharedStd({color:0xf8f8fa,roughness:.34,envMapIntensity:.59})
 function bezel(root:T.Group){
  put(root,polar([[15.36,8.74],[15.49,11.56],[15.75,11.88],[16,11.88],[16,8.6]]),turned)
