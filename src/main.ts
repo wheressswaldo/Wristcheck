@@ -116,7 +116,7 @@ async function settle(){
 function describeWatch(){
  describe(wear)
  drawFit(currentWatch(),settings.cm)
- document.title=currentWatch().title+' on the wrist, Wristcheck'
+ document.title=currentWatch().title+' on the wrist, Wristchecker'
 }
 /** Put a watch on. The controls answer at once, and the model follows. */
 async function wear(watch:WatchEntry){
@@ -244,7 +244,7 @@ function matchScene(index:number){
  document.documentElement.dataset.ui=ui
  if(themeColor)themeColor.content=ui==='dark'?'#1b1c1f':'#c3c5c8'
  // The loading screen of the next visit starts in the same colors.
- try{localStorage.setItem('wristcheck-ui',ui)}catch{/* Private windows may refuse. */}
+ try{localStorage.setItem('wristchecker-ui',ui)}catch{/* Private windows may refuse. */}
 }
 let wanted=settings.scene
 async function visit(index:number){
@@ -288,7 +288,7 @@ $('#save').onclick=async()=>{
  const picture=await viewer.capture()
  try{
   if(!picture)throw new Error('No picture')
-  await sharePhoto(picture,'Wristcheck '+currentWatch().title+' '+currentWatch().size)
+  await sharePhoto(picture,'Wristchecker '+currentWatch().title+' '+currentWatch().size)
  }catch{
   say('Couldn’t save the photo. Try again.',5)
  }
@@ -386,7 +386,7 @@ if(new URLSearchParams(location.search).has('fps')){
 }
 
 // The review script drives the real application through this handle.
-if(import.meta.env.DEV)Object.assign(window,{wristcheck:{
+if(import.meta.env.DEV)Object.assign(window,{wristchecker:{
  viewer,
  async show(id:string,cm:number){
   save({watch:id,cm})

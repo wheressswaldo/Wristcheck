@@ -26,7 +26,7 @@ try{
   const page=await browser.newPage({viewport:{width:views[0][0],height:views[0][1]}})
   page.on('pageerror',e=>{failed++;console.log(e.message)})
   await page.goto(server.resolvedUrls.local[0])
-  await page.waitForFunction(()=>window.wristcheck?.viewer.watchModel,null,{timeout:120000})
+  await page.waitForFunction(()=>window.wristchecker?.viewer.watchModel,null,{timeout:120000})
   return page
  }
  const first=await open(),ids=ONLY?ONLY.split(','):await first.evaluate(async()=>{

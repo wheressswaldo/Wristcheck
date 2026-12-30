@@ -1,6 +1,6 @@
 {
- "name": "Wristcheck",
- "short_name": "Wristcheck",
+ "name": "Wristchecker",
+ "short_name": "Wristchecker",
  "start_url": "./",
  "display": "standalone",
  "background_color": "#c3c5c8",

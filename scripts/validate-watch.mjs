@@ -37,7 +37,7 @@ const asData=(bytes,kind)=>`data:image/${kind==='jpg'?'jpeg':kind};base64,${byte
 /** Runs in the page. */
 async function validate({id,ticking,facts,photo,locating,entry}){
  const load=path=>import(path),[{checkMesh,smallHands,turnHand},P,{Report}]=await Promise.all(['mesh','photo','report'].map(f=>load(`/scripts/checks/${f}.ts`)))
- const {viewer,show}=window.wristcheck,report=new Report(),SPAN=60
+ const {viewer,show}=window.wristchecker,report=new Report(),SPAN=60
  viewer.pause()
  // The app paints a watch again after it was put away, so it has to come out the same each time.
  const {random}=Math,callers=new Set()

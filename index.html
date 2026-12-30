@@ -6,11 +6,11 @@
 <meta name="description" content="See how a watch wears on a wrist your size.">
 <meta name="theme-color" content="#c3c5c8">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Wristcheck">
+<meta name="apple-mobile-web-app-title" content="Wristchecker">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke-linecap='round' stroke-linejoin='round'%3E%3Cstyle%3Esvg{fill:none;stroke:%2317181a}.d{fill:%23fff}@media(prefers-color-scheme:dark){svg{stroke:%23f1f2f4}.d{fill:none}}%3C/style%3E%3Ccircle class='d' cx='7.5' cy='7.5' r='6.9' stroke-width='1.2'/%3E%3Cpath stroke-width='1' stroke-linecap='butt' d='M15.5 6v3M7.5 2v1M7.5 12v1'/%3E%3Cpath stroke-width='1.2' d='M5 5L7.5 7.5L11 4'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="./dial-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>Wristcheck</title>
+<title>Wristchecker</title>
 <style>
 /* Written here so it shows before anything else has loaded. */
 #loader{
@@ -32,7 +32,11 @@
 @keyframes tape{to{transform:translateX(-100px)}}
 #loader span{margin-top:18px;font-size:17px;font-weight:600}
 </style>
-<script>try{document.documentElement.dataset.ui=localStorage.getItem('wristcheck-ui')||'light'}catch{}</script>
+<script>
+// Visitors' choices saved under the app's former name, Wristcheck, move to the new names.
+try{for(const k of ['choices','pace','ui']){const old=localStorage.getItem('wristcheck-'+k);if(old===null)continue;if(localStorage.getItem('wristchecker-'+k)===null)localStorage.setItem('wristchecker-'+k,old);localStorage.removeItem('wristcheck-'+k)}}catch{}
+</script>
+<script>try{document.documentElement.dataset.ui=localStorage.getItem('wristchecker-ui')||'light'}catch{}</script>
 </head>
 <body>
 <div id="loader" role="status"><div aria-hidden="true"><i></i></div><span>Loading</span></div>
@@ -93,7 +97,7 @@
    <div id="models">
     <footer>
      <p>Prices are US retail before tax, checked in December 2026. A watch that is no longer made shows the price it came out at.</p>
-     <p>Case shapes and fit are close estimates. Wristcheck is independent and not affiliated with any watch brand.</p>
+     <p>Case shapes and fit are close estimates. Wristchecker is independent and not affiliated with any watch brand.</p>
     </footer>
    </div>
   </div>

@@ -8,7 +8,7 @@ const facts=id=>JSON.parse(readFileSync(`facts/${id}.json`,'utf8'))
 /** Runs in the page. */
 async function plant({id,ticking,facts,only}){
  const load=path=>import(path),[M,P,{Report}]=await Promise.all(['/scripts/checks/mesh.ts','/scripts/checks/photo.ts','/scripts/checks/report.ts'].map(load))
- const {viewer,show}=window.wristcheck,SPAN=60,front={...facts.front,x:600,y:600,scale:20,cutout:false,hands:undefined,skip:undefined}
+ const {viewer,show}=window.wristchecker,SPAN=60,front={...facts.front,x:600,y:600,scale:20,cutout:false,hands:undefined,skip:undefined}
  viewer.pause()
  await show(id,17)
  const watch=viewer.scene.getObjectByName('watch'),named=name=>watch.getObjectByName(name)

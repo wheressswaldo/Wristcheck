@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tick a watch in docs/Wristcheck modeling plan.xlsx, without losing its checkboxes.
+"""Tick a watch in docs/Wristchecker modeling plan.xlsx, without losing its checkboxes.
 
   python scripts/tick.py "HydroConquest 41" [brand=Longines] [ref=L3.781.4.96.6]
   ... push trailer="Co-Authored-By: ..."   commit it and push to main, starting over if main moved
@@ -13,7 +13,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-PLAN = 'docs/Wristcheck modeling plan.xlsx'
+PLAN = 'docs/Wristchecker modeling plan.xlsx'
 SHEET, STRINGS = 'xl/worksheets/sheet1.xml', 'xl/sharedStrings.xml'
 
 

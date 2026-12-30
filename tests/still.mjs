@@ -13,7 +13,7 @@ const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swi
 
 /** Runs in the page. Returns how many pixels are wrong and the largest error, from 0 to 255. */
 async function compare([ratio,ticks]){
- const {viewer}=window.wristcheck,{renderer}=viewer,gl=renderer.getContext()
+ const {viewer}=window.wristchecker,{renderer}=viewer,gl=renderer.getContext()
  viewer.pause()
  viewer.drive=null
  // Average as many pictures as a graphics card does.
@@ -57,7 +57,7 @@ try{
   const page=await browser.newPage({viewport:{width:500,height:400}})
   page.on('pageerror',e=>{failed++;console.log(e.message)})
   await page.goto(server.resolvedUrls.local[0]+'#'+id)
-  await page.waitForFunction(()=>window.wristcheck?.viewer.watchModel,null,{timeout:120000})
+  await page.waitForFunction(()=>window.wristchecker?.viewer.watchModel,null,{timeout:120000})
   await page.locator('#loader').waitFor({state:'detached',timeout:120000})
   for(const ratio of RATIOS.split(',').map(Number)){
    const {wrong,most,shot}=await page.evaluate(compare,[ratio,+TICKS])

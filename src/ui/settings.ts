@@ -3,7 +3,7 @@ import {FIRST_WATCH,knownWatch} from '../catalog.ts'
 import {defaultWristCm} from '../fit.ts'
 import {presets} from '../environments.ts'
 
-const KEY='wristcheck-choices'
+const KEY='wristchecker-choices'
 /** How many times as fast as in life a watch change plays. */
 export const SPEEDS=[1,2,3]
 export const wristRange=(female:boolean)=>female?{min:12,max:20}:{min:13,max:22}

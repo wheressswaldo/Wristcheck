@@ -3,7 +3,7 @@ import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import {WATCHES} from '../src/catalog.ts'
 
-// Render the real application through the window.wristcheck hook, which the
+// Render the real application through the window.wristchecker hook, which the
 // development server exposes. Usage:
 //  --watch <id>         review pack for one watch
 //  --sheet <id> [photo x=… y=… scale=…]
@@ -42,7 +42,7 @@ const option=(name,value)=>{
 
 /** Runs in the page. */
 function install({lens,bare,head}){
- const {viewer,show}=window.wristcheck
+ const {viewer,show}=window.wristchecker
  viewer.pause()
  viewer.queue=()=>{}
  // Ignore the controls, which cover part of the window.
@@ -225,10 +225,10 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(server.resolvedUrls.local[0])
- await page.waitForFunction(()=>window.wristcheck)
+ await page.waitForFunction(()=>window.wristchecker)
  await page.evaluate(install,{lens:closeUp||mode==='--calendar'?option('lens',0):1,bare:rest.includes('bare'),head:rest.includes('head')})
  const initScene=option('scene',0)
- await page.evaluate(async i=>{window._defaultScene=i;window._scene=i;if(i)await window.wristcheck.viewer.setScene(i)},initScene)
+ await page.evaluate(async i=>{window._defaultScene=i;window._scene=i;if(i)await window.wristchecker.viewer.setScene(i)},initScene)
  const check=({id,beatRate})=>page.evaluate(a=>window.check(...a),[id,beatRate!==null])
  const sheet=(...args)=>page.evaluate(a=>window.sheet(...a),args)
 

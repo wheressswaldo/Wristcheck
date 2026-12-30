@@ -1,6 +1,6 @@
 # Watch Modelling & Review Guide
 
-Universal workflow and engineering checklist for modelling any new watch in Wristcheck. Existing watch dimensions, photo sources, and model-specific quirks live separately in [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md). Per-watch review sheets are generated from [WATCH-REVIEW.md](WATCH-REVIEW.md).
+Universal workflow and engineering checklist for modelling any new watch in Wristchecker. Existing watch dimensions, photo sources, and model-specific quirks live separately in [WATCH-CATALOGUE.md](WATCH-CATALOGUE.md). Per-watch review sheets are generated from [WATCH-REVIEW.md](WATCH-REVIEW.md).
 
 ---
 
@@ -383,7 +383,7 @@ node scripts/review-watches.mjs --watch <catalogue-id>
 
 ### The modeling plan
 
-`docs/Wristcheck modeling plan.xlsx`, sheet "Watches", lists what to model, in order of rank. Tick a watch with `python scripts/tick.py "<name in the Watch column>" [ref=…] [push]`. It finds the row by name, because row numbers shift, and edits the XML inside the file, since libraries such as openpyxl can drop the checkboxes when they save.
+`docs/Wristchecker modeling plan.xlsx`, sheet "Watches", lists what to model, in order of rank. Tick a watch with `python scripts/tick.py "<name in the Watch column>" [ref=…] [push]`. It finds the row by name, because row numbers shift, and edits the XML inside the file, since libraries such as openpyxl can drop the checkboxes when they save.
 
 ### What validate-watch checks
 
