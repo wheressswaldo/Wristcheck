@@ -1,0 +1,63 @@
+{
+ "reference": "JY8078-52L",
+ "size": {
+  "width": 43.4,
+  "length": 48,
+  "height": 14
+ },
+ "band": [
+  22,
+  20
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.citizenwatch.com/us/en/product/JY8078-52L.html"
+ },
+ "front": {
+  "url": "https://citizenwatch.widen.net/content/mzecb3exsu/webp/Promaster+Skyhawk+A-T.webp?width=3000",
+  "face": 18.3,
+  "seconds": 208,
+  "x": 644,
+  "y": 1022,
+  "scale": 28.43
+ },
+ "dials": [
+  {
+   "at": [
+    0,
+    7.3
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 58
+  },
+  {
+   "at": [
+    7.35,
+    4.0
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 150
+  },
+  {
+   "at": [
+    0.05,
+    -7.1
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 180
+  },
+  {
+   "at": [
+    -7.25,
+    4.0
+   ],
+   "from": 285,
+   "to": 378,
+   "photo": 17
+  }
+ ]
+}

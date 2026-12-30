@@ -90,5 +90,23 @@ export const citizen: WatchEntry[] = [
   case: [42, 46.5, 12.6],
   pinionHeight: 10.75,
   beatRate: 3600
+ },
+ {
+  id: 'citizen-skyhawk',
+  model: 'citizen/skyhawk',
+  brand: 'Citizen',
+  type: 'Pilot',
+  name: 'Promaster Skyhawk A-T',
+  label: 'Blue · 45 mm',
+  title: 'Citizen Promaster Skyhawk A-T',
+  caption: 'Skyhawk A-T',
+  price: 795,
+  reference: 'JY8078-52L',
+  size: '45 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [45, 48, 14],
+  pinionHeight: 12.09,
+  beatRate: 3600
  }
 ]

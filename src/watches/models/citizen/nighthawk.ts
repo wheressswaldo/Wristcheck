@@ -65,7 +65,7 @@ const backPrint=once(()=>engraving(30,30,c=>{
  along(c,'JAPAN MOV\'T   GN-4W-S',230,304,12.5,'600 0.98px Arial, Helvetica, sans-serif')
 }))
 
-function knurledCrown(parent:T.Group,radius:number,length:number,ribs:number){
+export function knurledCrown(parent:T.Group,radius:number,length:number,ribs:number){
  // Cross-hatched/knurled crown cylinder approximated by fine sharp flutes + beveled rings.
  put(parent,polar([[radius*.72,.45],[radius*.62,.35],[radius*.62,-.65]]),satin)
  flutes(parent,ribs,[
@@ -425,7 +425,7 @@ const citizenLockMark=once(()=>engraving(12.5,3.2,c=>{
 }))
 
 /** Citizen Promaster folding clasp: brushed cover, twin push buttons, flip-over safety lock stamped CITIZEN. */
-const nighthawkClasp:ClaspStyle={half:16.8,build(space){
+export const nighthawkClasp:ClaspStyle={half:16.8,build(space){
  const w=space.width/2+.45,{top}=space,low=space.low+.35,joint=4.5,end=17.6
  const cover=space.piece('clasp-cover',12,-end,top,-1.5)
  cover.tile({x:[-w,w],s:[-end,end-.5],top:top+.58,low,face:satin,edge:polish,bevel:.24})
