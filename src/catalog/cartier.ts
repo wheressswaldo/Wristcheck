@@ -176,6 +176,24 @@ export const cartier: WatchEntry[] = [
   beatRate: 28800
  },
  {
+  id: 'cartier-ballon-bleu-33',
+  model: 'cartier/ballon-bleu',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Ballon Bleu de Cartier 33 mm',
+  label: 'Ballon Bleu · 33 mm',
+  title: 'Cartier Ballon Bleu',
+  caption: 'Ballon Bleu 33',
+  price: 7050,
+  reference: 'WSBB0044',
+  size: '33 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [33, 35, 10.49],
+  pinionHeight: 7.79,
+  beatRate: 28800
+ },
+ {
   id: 'cartier-ballon-bleu-36',
   model: 'cartier/ballon-bleu',
   brand: 'Cartier',
@@ -191,6 +209,24 @@ export const cartier: WatchEntry[] = [
   metal: 'steel',
   case: [36.6, 38.3, 12.1],
   pinionHeight: 8.99,
+  beatRate: 28800
+ },
+ {
+  id: 'cartier-ballon-bleu-42',
+  model: 'cartier/ballon-bleu',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Ballon Bleu de Cartier 42 mm',
+  label: 'Ballon Bleu · 42 mm',
+  title: 'Cartier Ballon Bleu',
+  caption: 'Ballon Bleu 42',
+  price: 8500,
+  reference: 'WSBB0049',
+  size: '42 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [42, 43.5, 13],
+  pinionHeight: 9.66,
   beatRate: 28800
  },
  {

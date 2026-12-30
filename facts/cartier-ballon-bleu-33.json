@@ -1,0 +1,36 @@
+{
+ "reference": "WSBB0044, Ballon Bleu de Cartier 33 mm, steel, automatic",
+ "size": {
+  "width": 33,
+  "length": 35,
+  "height": 10.49
+ },
+ "band": [
+  15.7,
+  13.8
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://elementintime.com/products/33mm-steel-silver-dial-automatic"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0015/2335/1646/products/WSBB0044.jpg",
+  "face": 12.3,
+  "seconds": 230,
+  "x": 1006.7,
+  "y": 823.9,
+  "scale": 22.223
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "x 15.8",
+   "why": "The open crown guard exposes skin beside the blue spinel, visible through the back in the reference photos.",
+   "upTo": 6.5
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "reference": "WSBB0049, Ballon Bleu de Cartier 42 mm, steel, automatic",
+ "size": {
+  "width": 42,
+  "length": 43.5,
+  "height": 13
+ },
+ "band": [
+  19.8,
+  19.5
+ ],
+ "estimated": [
+  "band end"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.cartier.com/dam/rcq/car/20/98/16/0/2098160.jpeg"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0015/2335/1646/products/WSBB0049.jpg?v=1669834652",
+  "face": 15.9,
+  "seconds": 137,
+  "x": 928.8,
+  "y": 778,
+  "scale": 21.043
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "x 20.1",
+   "why": "The open crown guard exposes skin beside the blue spinel, visible through the back in the reference photos.",
+   "upTo": 10.3
+  }
+ ]
+}
