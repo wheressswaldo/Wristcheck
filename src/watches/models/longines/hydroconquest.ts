@@ -11,7 +11,7 @@ import type {Pair,Point} from '../../geometry.ts'
 import type {Models} from '../../index.ts'
 import {BandPath} from '../../links.ts'
 import {canvasTex,MAT,once,seeded,sharedStd} from '../../materials.ts'
-import {ceramic,metal} from '../../metal.ts'
+import {polishedCeramic,metal} from '../../metal.ts'
 import {fifty,forty,glow,lines,name,numerals,ten,thirty,twenty,wings} from '../../print/hydroconquest-print.ts'
 import {sunray} from '../../sunray.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
@@ -54,7 +54,7 @@ function housing(root:T.Group){
 
 /* ---------- Bezel ---------- */
 
-const insert=ceramic(0x002e47)
+const insert=polishedCeramic(0x002e47)
 const enamel=sharedStd({color:0xf4f6f7,roughness:.4,envMapIntensity:.55})
 const rehaut=sharedStd({color:0x1b2a36,metalness:.8,roughness:.22,envMapIntensity:.8})
 function bezel(root:T.Group){

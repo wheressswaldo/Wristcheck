@@ -10,7 +10,7 @@ import type {Recess} from '../engraving.ts'
 import {box,chamfered,coin,flutes,grid,groupAt,handAt,polar as basePolar,put,slab,tau,wire as baseWire} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,adaptLight,canvasTex as map,sharedStd} from '../materials.ts'
-import {cerachrom,metal} from '../metal.ts'
+import {polishedCeramic,metal} from '../metal.ts'
 import {appliedCoronet,coronet,cyclops,dateLens,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
@@ -19,7 +19,7 @@ const {sin,cos,PI:pi,sqrt}=Math
 const polar=(profile:Pair[],flutes=0,depth=0)=>basePolar(profile,flutes,depth,flutes?flutes*24:512,.86)
 
 const {steel:mirror,steelHand,crystal,chromalight:snow,darkVoid:dark}=MAT
-const machined=metal('steel','soft'),black=cerachrom(0x030304)
+const machined=metal('steel','soft'),black=polishedCeramic(0x030304)
 const rose=metal('everose','polish'),roseHand=metal('everose','hand')
 // What the coating leaves in the numerals of a ceramic insert.
 const platinumFill=metal('platinum','sputtered'),roseFill=metal('everose','sputtered')
@@ -29,10 +29,10 @@ function arrow(color:number,emissive:number){
 }
 // The lower half of the 24-hour insert covers daylight hours, 06 to 18.
 const gmtFinishes={
- blnr:{insert:cerachrom(0x00346f,0x050506),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
- blro:{insert:cerachrom(0xac2036,0x242b65),arrow:arrow(0xe31228,0x630409),text:'#f6f6f6'},
- chnr:{insert:cerachrom(0x5d2513,0x050506),arrow:rosePrint,text:'#f2b793'},
- grnr:{insert:cerachrom(0x59595a,0x050506),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
+ blnr:{insert:polishedCeramic(0x00346f,0x050506),arrow:arrow(0x0057cf,0x001763),text:'#f6f6f6'},
+ blro:{insert:polishedCeramic(0xac2036,0x242b65),arrow:arrow(0xe31228,0x630409),text:'#f6f6f6'},
+ chnr:{insert:polishedCeramic(0x5d2513,0x050506),arrow:rosePrint,text:'#f2b793'},
+ grnr:{insert:polishedCeramic(0x59595a,0x050506),arrow:arrow(0x00934b,0x003718),text:'#00aa58'}
 }
 type GMT=keyof typeof gmtFinishes
 const print=sharedStd({color:0xc3c6c8,metalness:.27,roughness:.49,envMapIntensity:.93,emissive:0x474b50})

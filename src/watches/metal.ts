@@ -73,7 +73,13 @@ const vertexShader=`
  centroid varying vec3 vN;
  varying vec3 vP,vLocal,vOut,vGrain,vGrainLocal;
  varying float vOcclusion;
+ #ifdef PRINT
+  varying vec2 vUv;
+ #endif
  void main(){
+  #ifdef PRINT
+   vUv=uv;
+  #endif
   vec3 n=normal;
   #ifdef CROWNED
    n=normalize(n+vec3(position.x*.18,position.y*.042,0.));
@@ -120,6 +126,10 @@ const fragmentShader=`
  uniform vec3 alloy,upper;
  uniform float roughness,spread,studioLods,exposure;
  uniform samplerCube studio;
+ #ifdef PRINT
+  uniform sampler2D print;
+  varying vec2 vUv;
+ #endif
  #if defined(TURNED) || defined(RADIAL)
   uniform mat3 normalMatrix;
  #endif
@@ -251,7 +261,11 @@ const fragmentShader=`
    return;
   #endif
   #ifdef CERAMIC
-   vec3 paint=mix(alloy,upper,smoothstep(-fwidth(vLocal.y),fwidth(vLocal.y),vLocal.y));
+   #ifdef PRINT
+    vec3 paint=texture2D(print,vUv).rgb;
+   #else
+    vec3 paint=mix(alloy,upper,smoothstep(-fwidth(vLocal.y),fwidth(vLocal.y),vLocal.y));
+   #endif
    #ifdef GLOSS
     // Polished zirconia mirrors more than lacquer or anodising does. The dim room
     // hardly shows in it, so the colour stays deep and each lamp stands out.
@@ -308,9 +322,17 @@ export function ceramic(color:number,upper=color){
  return surface('ceramic '+color+' '+upper,{roughness:.16},color,{CERAMIC:1},upper)
 }
 
-/** Rolex's Cerachrom: ceramic polished to a mirror, unlike the satin of an aluminium insert. */
-export function cerachrom(color:number,upper=color){
- return surface('cerachrom '+color+' '+upper,{roughness:.035},color,{CERAMIC:1,GLOSS:1},upper)
+const POLISHED={roughness:.035}
+/** Ceramic polished to a mirror, unlike the satin of an aluminium insert. */
+export function polishedCeramic(color:number,upper=color){
+ return surface('polished ceramic '+color+' '+upper,POLISHED,color,{CERAMIC:1,GLOSS:1},upper)
+}
+
+/** The same polish over a painted insert, whose scale lies flush under it. Needs UVs. */
+export function printedCeramic(map:T.Texture){
+ const material=surface('printed ceramic '+map.uuid,POLISHED,0xffffff,{CERAMIC:1,GLOSS:1,PRINT:1})
+ material.uniforms.print={value:map}
+ return material
 }
 
 export const crystal=surface('crystal',{roughness:.05},0xffffff,{CRYSTAL:1})

@@ -9,7 +9,7 @@ import type {Recess} from '../engraving.ts'
 import {box,chamfered,coin,facets,flutes,grid,groupAt,handAt,polar,put,smooth,tau,wire} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
-import {ceramic,metal} from '../metal.ts'
+import {polishedCeramic,metal} from '../metal.ts'
 import {omega,seamaster as script,wordmark} from '../brands/omega.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
@@ -37,7 +37,7 @@ export interface Look {
  drop:number
 }
 const blue=():Look=>({
- steel,satin,soft,slope:steel,cuts:satin,hand:steelHand,lume:lumeBlue,second:lumeGreen,insert:ceramic(0x00284d),scale:enamel,drop:2.35
+ steel,satin,soft,slope:steel,cuts:satin,hand:steelHand,lume:lumeBlue,second:lumeGreen,insert:polishedCeramic(0x00284d),scale:enamel,drop:2.35
 })
 
 // Seamaster Diver 300M 42 mm. What lies in the plane of the dial is measured on

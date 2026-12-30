@@ -9,7 +9,7 @@ import type {Recess} from '../../engraving.ts'
 import {box,chamfered,coin,grid,groupAt,handAt,polar,put,tau,wire} from '../../geometry.ts'
 import type {Pair} from '../../geometry.ts'
 import {MAT,dialCanvas,sharedStd} from '../../materials.ts'
-import {ceramic} from '../../metal.ts'
+import {polishedCeramic} from '../../metal.ts'
 import {omega,seamaster as script,wordmark} from '../../brands/omega.ts'
 import {fitBand} from '../../wrist.ts'
 import type {Models} from '../../index.ts'
@@ -185,7 +185,7 @@ function bezel(root:T.Object3D){
  }
  const triangle=(top:number,x:number,foot:number):Pair[]=>[[-x,top],[x,top],[0,foot]]
  recesses.push(around({outline:triangle(1.4,2.15,-1.6),islands:[triangle(1.12,1.7,-1.14)]},18.25,0,true))
- engravedInsert(root,[[16.45,12.9],[19.95,12.56]],recesses,ceramic(0x040405),enamel,{depth:.015,draft:.006})
+ engravedInsert(root,[[16.45,12.9],[19.95,12.56]],recesses,polishedCeramic(0x040405),enamel,{depth:.015,draft:.006})
  const pip=groupAt(root,0,18.75,12.66)
  coin(pip,steel,.78,-.1,.3)
  wire(pip,steel,.68,.11,.2)

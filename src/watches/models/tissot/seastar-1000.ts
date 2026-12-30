@@ -12,7 +12,7 @@ import type {Pair} from '../../geometry.ts'
 import type {Models} from '../../index.ts'
 import {BandPath} from '../../links.ts'
 import {MAT,dialCanvas,once,seeded,sharedStd} from '../../materials.ts'
-import {ceramic,metal} from '../../metal.ts'
+import {polishedCeramic,metal} from '../../metal.ts'
 import {DEPTH,FIFTY,FORTY,TEN,THIRTY,TISSOT,TWENTY,YEAR} from '../../print/seastar-print.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
 
@@ -64,7 +64,7 @@ function housing(root:T.Group){
 
 /* ---------- Bezel ---------- */
 
-const ceramicBlue=ceramic(0x03385d)
+const ceramicBlue=polishedCeramic(0x03385d)
 const enamel=sharedStd({color:0xf2f6f9,roughness:.28,metalness:.22,envMapIntensity:.75})
 const rehautMat=sharedStd({color:0x093554,metalness:.72,roughness:.24,envMapIntensity:.85})
 

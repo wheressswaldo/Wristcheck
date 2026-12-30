@@ -12,7 +12,7 @@ import type {Pair} from '../../geometry.ts'
 import type {Models} from '../../index.ts'
 import {BandPath} from '../../links.ts'
 import {dialCanvas,MAT,seeded,sharedStd} from '../../materials.ts'
-import {ceramic,metal} from '../../metal.ts'
+import {polishedCeramic,metal} from '../../metal.ts'
 import {depth,fifty,forty,logo,thirty,twenty} from '../../print/aquis-print.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
 
@@ -53,7 +53,7 @@ function housing(root:T.Group){
  }
 }
 
-const insert=ceramic(0x001e2e)
+const insert=polishedCeramic(0x001e2e)
 const enamel=sharedStd({color:0xf4f6fa,roughness:.34,envMapIntensity:.58})
 function bezel(root:T.Group){
  put(root,polar([[15.05,8.7],[15.35,11.45],[15.65,11.73],[16,11.73],[19.43,11.12],[19.9,11.09],[20.08,10.96],[20.08,8.53],[19.9,8.4],[15,8.4]]),turned)

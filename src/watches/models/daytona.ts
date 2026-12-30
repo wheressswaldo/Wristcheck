@@ -10,7 +10,7 @@ import {ridged} from '../day-date.ts'
 import {box,chamfered,coin,flutes,groupAt,handAt,polar,put,slab,tau} from '../geometry.ts'
 import type {Pair} from '../geometry.ts'
 import {MAT,canvasTex,sharedStd} from '../materials.ts'
-import {cerachrom,metal} from '../metal.ts'
+import {polishedCeramic,metal} from '../metal.ts'
 import {appliedCoronet,coronet,gasket,rolexRehaut,wordmarkAt} from '../brands/rolex.ts'
 import {fitBand} from '../wrist.ts'
 import type {Models} from '../index.ts'
@@ -160,7 +160,7 @@ function tachymeter():Recess[]{
  cut(TRACK,at(100),[plainRecess(rail)])
  return recesses
 }
-const chestnut=cerachrom(0x3a1c04),black=cerachrom(0x030304),platinum=metal('platinum','sputtered')
+const chestnut=polishedCeramic(0x3a1c04),black=polishedCeramic(0x030304),platinum=metal('platinum','sputtered')
 
 const side=traced([[0,19.68],[2,19.55],[4,19.24],[6,18.75],[8,18.09],[10,17.28],[12,16.41],[14,15.53],[16,14.74],[18,14],[20,13.33],[22,12.65],[24,12]])
 

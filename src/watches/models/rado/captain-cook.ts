@@ -9,7 +9,7 @@ import {coin,crownRib,flutes,grid,groupAt,handAt,mirror,polar,put,shapeWithHoles
 import type {Models} from '../../index.ts'
 import {BandPath} from '../../links.ts'
 import {MAT,dialCanvas,once,seeded,sharedStd} from '../../materials.ts'
-import {ceramic,metal} from '../../metal.ts'
+import {polishedCeramic,metal} from '../../metal.ts'
 import {ANCHOR,COOK,FIFTEEN,FORTYFIVE,RADO,SWISS,THIRTY} from '../../print/captain-cook-print.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
 
@@ -38,7 +38,7 @@ function housing(root:T.Group){
  put(crown,new T.PlaneGeometry(3.4,3.4),anchor(),0,0,3.46)
 }
 
-const insert=ceramic(0x123453)
+const insert=polishedCeramic(0x123453)
 const silver=sharedStd({color:0xbcc0c3,roughness:.36,metalness:.54})
 function bezel(root:T.Group){
  put(root,polar([[18,8.25],[20.28,8.32],[20.28,7.67],[19,7.61]]),steel)

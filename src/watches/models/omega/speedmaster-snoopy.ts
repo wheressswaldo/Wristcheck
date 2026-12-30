@@ -6,7 +6,7 @@ import {box,coin,grid,groupAt,handAt,polar,put,slab,smooth,tau} from '../../geom
 import type {Pair} from '../../geometry.ts'
 import {BandPath} from '../../links.ts'
 import {MAT,canvasTex,once,seeded,sharedStd} from '../../materials.ts'
-import {metal} from '../../metal.ts'
+import {metal,printedCeramic} from '../../metal.ts'
 import {omega} from '../../brands/omega.ts'
 import {SCRIPT_50,tachymeter} from '../../print/moonwatch-print.ts'
 import {buildStrap} from '../../strap.ts'
@@ -106,7 +106,7 @@ const make=once(()=>{
   ground:['#e9e9e8','#e4e4e4'],register:BLUE,ink:NAVY,light:SILVER,applied:true,script:SCRIPT_50,
   patch
  })})
- const insert=sharedStd({map:tachymeter(RIM,-.18,1.1,'#eef2f8','#1c3b78',1.2),roughness:.2,metalness:.04,envMapIntensity:.6})
+ const insert=printedCeramic(tachymeter(RIM,-.18,1.1,'#eef2f8','#1c3b78',1.2))
  // Sapphire shows a grey rim, clearer than the milky one of Hesalite.
  const wall=sharedStd({color:0x9a9fa6,roughness:.18,metalness:.6,envMapIntensity:.8})
  const print=canvasTex(1536,1536,backPrint)

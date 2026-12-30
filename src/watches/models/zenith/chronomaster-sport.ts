@@ -9,13 +9,13 @@ import {box,coin,flutes,grid,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab
 import type {Pair} from '../../geometry.ts'
 import type {Models} from '../../index.ts'
 import {MAT,canvasTex,dialCanvas,once,sharedStd} from '../../materials.ts'
-import {ceramic,metal} from '../../metal.ts'
+import {polishedCeramic,printedCeramic,metal} from '../../metal.ts'
 import {fitBand} from '../../wrist.ts'
 
 const {PI:pi,sin,cos,pow,min,max,abs}=Math
 const polish=metal('steel','polish'),satin=metal('steel','satin'),handMetal=metal('steel','hand')
 const turned=metal('steel','turned'),blued=metal('blued','polish'),gold=metal('yellowGold','polish')
-const blackCeramic=ceramic(0x050608)
+const blackCeramic=polishedCeramic(0x050608)
 const redPaint=sharedStd({color:0xc81e28,roughness:.32,metalness:.06,envMapIntensity:.3})
 const blackEnamel=sharedStd({color:0x0c0e11,roughness:.24,metalness:.05,envMapIntensity:.28})
 const dateBevelMat=sharedStd({color:0xe5e7ea,roughness:.46,metalness:.08,envMapIntensity:.26})
@@ -229,8 +229,7 @@ const bezelMaterial=once(()=>{
   arcText('OF A SECOND',30.8,2.55,.84,19.18,16)
  }
  const map=dialCanvas(4096,R,c=>paint(c,'#eef0f2','#090a0c'))
- const rough=dialCanvas(2048,R,c=>paint(c,'#606060','#161616'))
- return sharedStd({map,roughnessMap:rough,roughness:1,metalness:.10,envMapIntensity:.95})
+ return printedCeramic(map)
 })
 
 /** Matte white dial + 300-tick 1/5s outer track + overlapping tri-color snailed subdials + typography. */
