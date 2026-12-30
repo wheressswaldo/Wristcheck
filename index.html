@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="See how a watch wears on a wrist your size.">
-<meta name="theme-color" content="#c3c5c8">
+<meta name="theme-color" content="#d3d5d7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wristchecker">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke-linecap='round' stroke-linejoin='round'%3E%3Cstyle%3Esvg{fill:none;stroke:%2317181a}.d{fill:%23fff}@media(prefers-color-scheme:dark){svg{stroke:%23f1f2f4}.d{fill:none}}%3C/style%3E%3Ccircle class='d' cx='7.5' cy='7.5' r='6.9' stroke-width='1.2'/%3E%3Cpath stroke-width='1' stroke-linecap='butt' d='M15.5 6v3M7.5 2v1M7.5 12v1'/%3E%3Cpath stroke-width='1.2' d='M5 5L7.5 7.5L11 4'/%3E%3C/svg%3E">
@@ -14,7 +14,7 @@
 <style>
 /* Written here so it shows before anything else has loaded. */
 #loader{
- --surface:#c3c5c8;--ink:#17181a;--soft:#44474c;
+ --surface:#d3d5d7;--ink:#17181a;--soft:#44474c;
  position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;
  background:var(--surface);color:var(--ink);font:400 15px/1.4 Archivo,system-ui,sans-serif;transition:opacity .4s
 }
@@ -50,6 +50,16 @@ try{for(const k of ['choices','pace','ui']){const old=localStorage.getItem('wris
  <button id="solo" aria-pressed="false" aria-label="Hide controls" title="Hide controls"><i data-lucide="maximize"></i></button>
  <button id="save" aria-label="Save photo" title="Save photo"><i data-lucide="camera"></i><span>Save photo</span></button>
 </header>
+
+<button id="install" aria-label="Add to Home Screen" title="Add to Home Screen" hidden><i data-lucide="square-plus"></i></button>
+<dialog id="install-help" aria-labelledby="install-title">
+ <div>
+  <h2 id="install-title">Add to Home Screen</h2>
+  <ol id="install-steps"></ol>
+  <p id="install-else"></p>
+  <button id="install-close">Close</button>
+ </div>
+</dialog>
 
 <div id="views" role="group" aria-label="View">
  <button data-view="front">Front</button>

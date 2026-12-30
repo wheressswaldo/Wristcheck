@@ -59,6 +59,17 @@ svg.lucide{width:20px;height:20px;stroke-width:1.75;flex:none;display:block}
  max-width:calc(100% - 32px);padding:8px 14px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:14px
 }
 
+/* Top left, a bar of its own in line with the tools */
+#install{position:fixed;z-index:1;top:calc(var(--top) + 10px);left:calc(var(--left) + 10px);display:grid;place-items:center;width:48px;height:48px;border-radius:13px;background:var(--surface)}
+#install-help{width:min(340px,calc(100% - 32px));padding:0;border:0;border-radius:16px;background:var(--surface);color:var(--ink)}
+#install-help::backdrop{background:#0008}
+#install-help>div{padding:20px}
+#install-help h2{font-size:18px}
+#install-help ol{margin:14px 0;padding-left:20px}
+#install-help li{margin-top:8px;padding-left:4px}
+#install-help p{color:var(--soft);font-size:14px}
+#install-close{width:100%;height:44px;margin-top:16px;border-radius:10px;background:var(--ink);color:var(--surface);font-weight:600}
+
 /* Controls, along the bottom of a tall window */
 #dock{
  left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--surface);
@@ -232,7 +243,7 @@ body:not(.browsing) #scenes button{flex:0 0 102px}
  .browsing[data-tab=scene] #scene{padding-top:14px}
  .browsing #scene .find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:0 var(--gap) 10px;align-items:center}
  #scene h2{font-size:18px}
- .browsing :is(#views,#tools){visibility:hidden}
+ .browsing :is(#views,#tools,#install){visibility:hidden}
  #watch:has(#sizes button:nth-child(3)) #details{white-space:normal}
  @media(max-width:379px){
   #watch:has(#sizes button) .kind{display:none}
@@ -251,7 +262,24 @@ body:not(.browsing) #scenes button{flex:0 0 102px}
   #tools #time:after{display:none}
   #tools #time[aria-checked=true]{background:var(--ink);color:var(--surface)}
  }
+ /* Room for the install button, left of the tools */
+ @media(max-width:429px){
+  .installable #tools #time{padding:0}
+  .installable #tools #time:after{display:none}
+  .installable #tools #time[aria-checked=true]{background:var(--ink);color:var(--surface)}
+  .installable #tools #motion{padding:0 8px}
+ }
+ @media(max-width:389px){
+  .installable #tools #motion:after{display:none}
+  .installable #tools #motion[aria-checked=true]{background:var(--ink);color:var(--surface)}
+  .installable #tools #speed{margin:0;min-width:36px}
+  .installable #tools :is(#solo,#save){min-width:40px}
+ }
+ /* The narrowest phones have no room beside the tools. */
+ @media(max-width:344px){#install{top:calc(var(--top) + 66px)}}
  /* The arrow sits in the top margin of the sheet. */
+ /* The labels may sit a little into the margin that the home indicator asks for. */
+ #dock{padding-bottom:max(0px,calc(var(--bottom) - 12px))}
  .folded #dock{transform:translateY(100%)}
  #fold{z-index:2;left:50%;bottom:calc(var(--dock,296px) - 24px);width:48px;height:24px;margin-left:-24px;transition:translate var(--slide)}
  #fold:before{inset:-10px -4px 0}
@@ -293,6 +321,7 @@ body:not(.browsing) #scenes button{flex:0 0 102px}
  .panel{height:auto;padding-block:18px}
  :is(#watches,#scene).panel{padding-top:14px}
  #tools{right:calc(var(--shown) + 16px);top:14px;transition:right var(--slide)}
+ #install{top:14px}
  #views{left:calc((100% - var(--shown))/2);transform:translateX(-50%);bottom:calc(var(--bottom) + 20px);transition:left var(--slide)}
  #status{left:calc((100% - var(--shown))/2)}
  /* There is room for everything about the arm at once. */
@@ -333,6 +362,6 @@ body:not(.browsing) #scenes button{flex:0 0 102px}
  #views{bottom:calc(var(--bottom) + 8px)}
 }
 
-.solo :is(#dock,#fold,#views){display:none}
+.solo :is(#dock,#fold,#views,#install){display:none}
 
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}

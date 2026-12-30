@@ -108,7 +108,8 @@ export function setupLayout(viewer:Viewer,revealWatch:()=>void,revealScene:()=>v
   openTab(body.dataset.tab!)
  })
  addEventListener('resize',()=>fit(false))
- new ResizeObserver(()=>fit(false)).observe(dock)
+ // The border box, because a phone may report its safe area late, and that only changes the padding.
+ new ResizeObserver(()=>fit(false)).observe(dock,{box:'border-box'})
  body.classList.toggle('browsing',wide.matches)
  openTab('watches')
  fold(settings.folded,false)

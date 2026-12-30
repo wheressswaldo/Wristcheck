@@ -10,6 +10,7 @@ import {choices} from './ui/choices.ts'
 import {$,drawIcons,painted,wheelSideways} from './ui/dom.ts'
 import {drawFit} from './ui/fit.ts'
 import {setupGestures} from './ui/gestures.ts'
+import {setupInstall} from './ui/install.ts'
 import {setupLayout} from './ui/layout.ts'
 import {sharePhoto} from './ui/photo.ts'
 import {setupScenes} from './ui/scenes.ts'
@@ -191,6 +192,7 @@ async function redraw(changes:Parameters<typeof save>[0]){
 const list=setupWatches(watch=>void wear(watch))
 const layout=setupLayout(viewer,()=>list.reveal(),()=>scenes.reveal(),()=>list.clear())
 const views=setupViews(viewer,settle)
+setupInstall()
 setupGestures(canvas,viewer,()=>{void settle();views.release()},()=>void views.show('front'))
 let measuring=0
 const drawTape=setupTape(()=>{
@@ -241,7 +243,7 @@ const themeColor=document.querySelector<HTMLMetaElement>('meta[name=theme-color]
 function matchScene(index:number){
  const ui=presets[index].power<2?'dark':'light'
  document.documentElement.dataset.ui=ui
- if(themeColor)themeColor.content=ui==='dark'?'#1b1c1f':'#c3c5c8'
+ if(themeColor)themeColor.content=ui==='dark'?'#1b1c1f':'#d3d5d7'
  // The loading screen of the next visit starts in the same colors.
  try{localStorage.setItem('wristchecker-ui',ui)}catch{/* Private windows may refuse. */}
 }
