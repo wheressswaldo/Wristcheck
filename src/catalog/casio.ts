@@ -146,6 +146,24 @@ export const casio: WatchEntry[] = [
   beatRate: 3600
  },
  {
+  id: 'casio-gm-b2100d',
+  model: 'casio/gmb2100',
+  brand: 'Casio',
+  type: 'Sport',
+  name: 'G-Shock GM-B2100 Metal CasiOak',
+  label: 'G-Shock GM-B2100 “Metal CasiOak” · Steel',
+  title: 'Casio G-Shock “Metal CasiOak”',
+  caption: 'Metal CasiOak',
+  price: 550,
+  reference: 'GM-B2100D-1A · GMB2100D-1A',
+  size: '44.4 mm',
+  material: 'Steel',
+  metal: 'steel',
+  case: [44.4, 49.8, 12.8],
+  pinionHeight: 11.9,
+  beatRate: 3600
+ },
+ {
   id: 'casio-ae-1200whd',
   model: 'royale',
   brand: 'Casio',

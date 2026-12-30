@@ -1,0 +1,45 @@
+{
+ "reference": "GM-B2100D-1A",
+ "size": {
+  "width": 44.4,
+  "length": 49.8,
+  "height": 12.8
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  25.1,
+  17.2
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.casio.com/intl/watches/gshock/product.GM-B2100D-1A/"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0094/2252/products/GM-B2100D-1A_02.jpg",
+  "face": 16,
+  "reading": {
+   "seconds": "36",
+   "date": " 630"
+  },
+  "x": 996.1,
+  "y": 992.2,
+  "scale": 46.723,
+  "tilted": true
+ },
+ "accepted": [
+  {
+   "check": "face",
+   "downTo": 0.44,
+   "why": "Casio's macro shows the brushed grain of the dial, fine ribs on the markers and glossy edges on the black hands, which the app draws much flatter. Overlaid on the model, print and markers line up within 0.1 mm."
+  },
+  {
+   "check": "position",
+   "near": "toward 7 o'clock",
+   "upTo": 0.45,
+   "why": "Overlaid on the macro, print and markers there line up within 0.1 mm. The difference is in the shading of the stepped plate."
+  }
+ ]
+}

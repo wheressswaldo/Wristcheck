@@ -248,6 +248,8 @@ export const MAT={
  pointerNumerals:lume(0xececee,0x505052,0x65c6ab,0x257356,.25),
  markXXPlots:lume(0xececee,0x505052,0x338cff,0x06a9fa,1),
  markXXHands:lume(0xececee,0x505052,0x92dfff,0x4cb0ff,1.1),
+ // Casio's grey paint, which looks dull by day.
+ greyLume:lume(0xa9ada6,0x363b35,0xc8ffc4,0x46ff52,1.55),
  // Omega's plots look pale green in daylight.
  mintLume:lume(0xdde9d0,0x48523f,0xc8ffc4,0x46ff52,1.55),
  creamLume:lume(0xe8e8c8,0x3a3a26,0xc2ffc6,0x48ff62,1.65),

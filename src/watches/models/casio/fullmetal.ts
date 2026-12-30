@@ -34,10 +34,16 @@ const PLAN:Corner[]=[
  [21.6,3.3,.4],[20,6.3,1],[19.65,8.4,2.5],[20.1,11,.45],[19.45,11.75,.3],[18.5,11.55,.2],[17.6,12.95,.2],
  [18.1,13.6,.35],[16.95,15,.3],[16,14.5,.2],[15,15.5,.2],[14.95,16.4,.3],[14,19.2,6],[13.1,22.75,.12]
 ]
-/** Height of the shoulder, which rounds off toward the bracelet. */
-const shoulder=(y:number)=>STEP-2.43*clamp((y-17.35)/5.4,0,1)**1.8
+/**
+ * What sets one square-bracelet G-Shock case apart from another. `rings` run from the glass outwards, `cuts` part the
+ * teeth, the shoulder drops by `fall` from `from` over 5.4 mm, and `end` is where the bracelet starts.
+ */
+export type Shell={rings:Corner[][];plan:Corner[];glass:number;top:number;step:number;cuts:Pair[];from:number;fall:number;dimple?:Pair;end:number;wide:number}
+const SHELL:Shell={rings:RINGS,plan:PLAN,glass:GLASS,top:TOP,step:STEP,cuts:[[18.15,12.35],[15.6,15.15]],from:17.35,fall:2.43,dimple:[9.9,20],end:24.5,wide:25.5}
 
-function buildShell(root:T.Object3D){
+export function buildShell(root:T.Object3D,{rings:RINGS,plan:PLAN,glass:GLASS,top:TOP,step:STEP,cuts,from,fall,dimple:dent,end,wide}:Shell=SHELL){
+ /** Height of the shoulder, which rounds off toward the bracelet. */
+ const shoulder=(y:number)=>STEP-fall*clamp((y-from)/5.4,0,1)**1.8
  const corners=outline(PLAN),rings=RINGS.map(r=>reach(outline(r))),plan:Pair[]=[]
  corners.forEach(([x,y],i)=>{
   const [u,v]=corners[(i+1)%corners.length],n=ceil(hypot(u-x,v-y)/(min(abs(y),abs(v))>16?.16:.3))
@@ -64,9 +70,9 @@ function buildShell(root:T.Object3D){
  const height=(i:number,q:number)=>{
   const [dx,dy]=edges[i][4],[sx,sy]=plan[i],x=lerp(abs(dx),abs(sx),q),y=lerp(abs(dy),abs(sy),q),ay=abs(sy)
   const lobe=smoothstep(ay,15.7,16.3),guard=1-smoothstep(ay,3.3,5.8)
-  const cut=max(...[[18.15,12.35],[15.6,15.15]].map(([u,v])=>1-smoothstep(hypot(abs(sx)-u,ay-v),.75,1)))
+  const cut=max(...cuts.map(([u,v])=>1-smoothstep(hypot(abs(sx)-u,ay-v),.75,1)))
   const side=STEP-lerp(.8,.45,guard)*q-1.05*cut*smoothstep(q,.14,.3)
-  return lerp(side,shoulder(y),lobe)+lobe*dimple(hypot(x-9.9,y-20),1.8,.55)
+  return lerp(side,shoulder(y),lobe)+(dent?lobe*dimple(hypot(x-dent[0],y-dent[1]),1.8,.55):0)
  }
  const roll=(i:number)=>{const [dx,dy]=edges[i][4],[sx,sy]=plan[i];return .32/max(.7,hypot(sx-dx,sy-dy))}
  sheet(POLISH,46,(i,v)=>{
@@ -82,21 +88,22 @@ function buildShell(root:T.Object3D){
  sheet(POLISH,3,(i,v)=>{const [x,y]=plan[i],k=1-v*2.6/hypot(x,y);return [x*k,y*k,low(i)-.05*sin(v*pi)]})
  // The last strip before the bracelet has a slope of its own.
  for(const side of [1,-1]){
-  const strip=new T.Shape(v2([[22.4,3.4],[24.45,3.4],[24.5,6.85],[24.35,7.05],[22.85,8.28],[22.4,8.3]]))
-  const g=new T.ExtrudeGeometry(strip,{depth:25.5,bevelSize:.12,bevelThickness:.12,bevelOffset:-.12,bevelSegments:2}).translate(0,0,-12.75)
+  const strip=new T.Shape(v2([[end-2.1,3.4],[end-.05,3.4],[end,6.85],[end-.15,7.05],[end-1.65,8.28],[end-2.1,8.3]]))
+  const g=new T.ExtrudeGeometry(strip,{depth:wide,bevelSize:.12,bevelThickness:.12,bevelOffset:-.12,bevelSegments:2}).translate(0,0,-wide/2)
   put(groupAt(root,0,0,0,side<0?pi:0),g.applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0))),[SATIN,POLISH])
  }
 }
 
-function buildControls(root:T.Object3D){
+/** Buttons at the four corners and the screws of the bracelet: x, y, z and how far they turn toward 12 and 6. */
+export function buildControls(root:T.Object3D,[bx,by,bz,bt,br]=[18.2,6.6,7.7,.33,1.72],[hx,hy,hz]=[13.35,20.5,5.9]){
  const buttons=groupAt(root);buttons.name='buttons'
  for(const sx of [-1,1])for(const sy of [-1,1]){
-  const button=groupAt(buttons,sx*18.2,sy*6.6,7.7)
+  const button=groupAt(buttons,sx*bx,sy*by,bz)
   button.rotation.order='ZYX'
-  button.rotation.set(0,sx*pi/2,sx*sy*.33)
-  put(button,polar([[1.72,0],[1.72,2.5],[1.66,2.64],[1.5,2.72],[0,2.76]],0,0,64),POLISH)
+  button.rotation.set(0,sx*pi/2,sx*sy*bt)
+  put(button,polar([[br,0],[br,2.5],[br-.06,2.64],[br-.22,2.72],[0,2.76]],0,0,64),POLISH)
   // Slotted screws of the bracelet.
-  const screw=groupAt(root,sx*13.35,sy*20.5,5.9)
+  const screw=groupAt(root,sx*hx,sy*hy,hz)
   screw.rotation.order='ZYX'
   screw.rotation.set(0,sx*pi/2,sx*sy*.25)
   put(screw,polar([[1.2,0],[1.2,.62],[1.08,.76],[0,.78]],0,0,48),POLISH)
@@ -231,7 +238,7 @@ const etched=once(()=>{
  return sharedStd({color:0xb3a893,alphaMap:map,transparent:true,roughness:.7,metalness:.2,envMapIntensity:.5})
 })
 
-function buildBack(root:T.Object3D){
+export function buildBack(root:T.Object3D,print:T.Material=etched()){
  // The black inner case, with the blocks that hold the bracelet between them.
  const body=new T.Shape(v2(outline(octagon(18.6,17.9,7.5,11.2,5))))
  put(root,new T.ExtrudeGeometry(body,{depth:5.4,bevelSize:.4,bevelThickness:.4,bevelOffset:-.4,bevelSegments:3}),BLACK,0,0,2.6)
@@ -245,7 +252,7 @@ function buildBack(root:T.Object3D){
   notch.rotation.order='ZXY';notch.rotation.x=-.4
   box(notch,MAT.darkVoid,0,0,0,2.3,1.4,.12,.03)
  }
- put(back,new T.CircleGeometry(15,64),etched(),0,0,1.006).castShadow=false
+ put(back,new T.CircleGeometry(15,64),print,0,0,1.006).castShadow=false
 }
 
 const stamp=once(()=>engraving(14,3,c=>{
@@ -253,7 +260,7 @@ const stamp=once(()=>engraving(14,3,c=>{
  squareType(c,line('G-SHOCK',[[-6.2,-4.6],[-4.1,-3.2],[-2.8,-1.3],[-.95,.65],[1,2.6],[2.95,4.45],[4.8,6.2]]),[.8,-.8],[.33,.26])
 }))
 /** One long pressed cover with bevelled flanks. An oval button on each side opens it, nearer to the end with the name. */
-const clasp:ClaspStyle={half:13.4,build(space){
+export const clasp:ClaspStyle={half:13.4,build(space){
  const w=space.width/2+.35,top=.55,low=space.low+.5,end=14
  const cover=space.piece('clasp-cover',12,-end,0,-1.5)
  const slope=1.15,base=top-.5
@@ -278,18 +285,19 @@ const clasp:ClaspStyle={half:13.4,build(space){
  * Each link is a plate with a tongue that reaches into a notch of the next one. The notch is deeper than the tongue,
  * so a polished roll shows between them. A dimple with a flat stud marks each pin.
  */
-function buildBand(band:T.Object3D,a:number,b:number){
- const thick=3.1,gap=.05,bevel=.16,notch=3.1,tongue=1.75,half=4.5
+/** `half` is half the width of the notch and `inset` how far the dimples sit inside the edge. `narrow` shrinks both with the band. */
+export function buildBand(band:T.Object3D,a:number,b:number,{half:wideHalf=4.5,inset:wideInset=2.25,from=24.55,z=6.95,narrow=false}={}){
+ const thick=3.1,gap=.05,bevel=.16,notch=3.1,tongue=1.75
  buildPlates(band,{
-  path:new BandPath(integratedCurve(a,b,24.55,6.95,thick+.2,.78)),pitch:6.6,first:8.4,thick,width:25,claspWidth:17.2,taperLength:58,clasp,
+  path:new BandPath(integratedCurve(a,b,from,z,thick+.2,.78)),pitch:6.6,first:8.4,thick,width:25,claspWidth:17.2,taperLength:58,clasp,
   plate(links,frame,{index,last,length,start,end}){
-   const y=length/2-gap,near=start/2,far=end/2,at=(py:number)=>lerp(near,far,py/length+.5)
+   const y=length/2-gap,near=start/2,far=end/2,k=narrow?near/12.5:1,half=wideHalf*k,inset=wideInset*k,at=(py:number)=>lerp(near,far,py/length+.5)
    const shape=new T.Shape(v2([
     ...index?[[half,-y],[near,-y]]:[[-near,-y],[near,-y]] as Pair[],[far,y],
     ...last?[]:[[half-.12,y],[half-.12,y+tongue],[.12-half,y+tongue],[.12-half,y]] as Pair[],[-far,y],
     ...index?[[-near,-y],[-half,-y],[-half,notch-y],[half,notch-y]] as Pair[]:[]
    ] as Pair[]))
-   const row=index?notch-y+.15:.3,studs:Pair[]=[-1,1].map(s=>[s*(at(row)-2.25-(near-8.6)*.16),row])
+   const row=index?notch-y+.15:.3,studs:Pair[]=[-1,1].map(s=>[s*(at(row)-inset-(near-8.6)*.16),row])
    for(const [x,py] of studs)shape.holes.push(new T.Path().absarc(x,py,1.25,0,tau,true) as T.Path)
    links.part(frame,new T.ExtrudeGeometry(shape,{depth:thick-2*bevel,curveSegments:20,bevelThickness:bevel,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:2}).translate(0,0,bevel-thick/2),[SATIN,POLISH])
    for(const [x,py] of studs)links.part(frame,polar([[1.3,-.15],[1.22,-.4],[1.08,-.58],[.95,-.62],[.9,-.5],[.84,-.45],[0,-.44]],0,0,32).translate(x,py,thick/2),POLISH)
@@ -299,7 +307,7 @@ function buildBand(band:T.Object3D,a:number,b:number){
     // The hinge under the notch closes the band, and its roll catches the light.
     links.part(frame,new T.BoxGeometry(2*half+.2,notch+.9,1.1).translate(0,notch/2-y-.35,-thick/2+.62),SATIN)
     links.part(frame,new T.CylinderGeometry(1,1,2*half+.1,20).rotateZ(pi/2).translate(0,notch-y-.95,-.35),POLISH)
-   }else for(const x of [-5,5])links.part(caseFrame,new T.BoxGeometry(4.6,7,1.8).translate(x,21.6,4.35),SATIN)
+   }else for(const x of [-5,5])links.part(caseFrame,new T.BoxGeometry(4.6,7,1.8).translate(x,from-2.95,z-2.6),SATIN)
   }
  })
 }
@@ -311,7 +319,7 @@ function fullMetal(a:number,b:number){
  buildFace(root)
  buildBack(root)
  WORDS.forEach(([, ,[top,bottom]],i)=>put(root,new T.PlaneGeometry(18,2.25),pressed()[i],0,(top+bottom)/2,TOP+.008).castShadow=false)
- fitBand(root,a,b,buildBand)
+ fitBand(root,a,b,(band,a,b)=>buildBand(band,a,b))
  return root
 }
 
