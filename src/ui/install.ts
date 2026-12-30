@@ -1,9 +1,12 @@
-import {$,el} from './dom.ts'
+import {$,el,setIcon} from './dom.ts'
 
 /** Chrome's offer to install the page, which a button may open later. */
 type Offer=Event&{prompt():Promise<unknown>}
 
-/** A button in phone and tablet browsers that puts the app on the home screen, where it opens without the browser's bars. */
+/**
+ * The button beside the tools, on phones and tablets. In a browser it puts the app on the home screen, where it opens
+ * without the browser's bars. There it reloads the page instead, which the missing bars would have done.
+ */
 export function setupInstall(){
  const button=$<HTMLButtonElement>('#install'),help=$<HTMLDialogElement>('#install-help')
  const agent=navigator.userAgent
@@ -11,13 +14,20 @@ export function setupInstall(){
  const apple=/iPhone|iPad|iPod/.test(agent)||/Macintosh/.test(agent)&&navigator.maxTouchPoints>1
  // Opened from the home screen icon.
  const installed=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches||(navigator as {standalone?:boolean}).standalone===true
- if(installed||!(apple||/Android/.test(agent)))return
+ if(!(apple||/Android/.test(agent)))return
  /** The bar of tools makes room for the button while it shows. */
  const show=(on:boolean)=>{
   button.hidden=!on
   document.body.classList.toggle('installable',on)
  }
  show(true)
+ if(installed){
+  setIcon(button,'rotate-cw')
+  button.title='Refresh'
+  button.setAttribute('aria-label','Refresh')
+  button.onclick=()=>location.reload()
+  return
+ }
 
  let offer:Offer|null=null
  addEventListener('beforeinstallprompt',e=>{
