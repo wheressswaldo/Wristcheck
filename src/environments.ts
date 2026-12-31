@@ -603,6 +603,30 @@ export const presets:ScenePreset[]=[
   sun:.64,power:.58,color:0xbce0d4,fill:.30,softness:8.8,
   hemiSky:0x2f423c,hemiGround:0x1c201e,hemiPower:.21,metalExposure:.30,lume:.90,
   image:'subway-platform.jpg',blur:.0026,brightness:.76
+ },
+ {
+  title:'Moonlit ruins',light:'night',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:-.78,power:.42,color:0xb8cfff,fill:.19,softness:3.2,
+  hemiSky:0x293e62,hemiGround:0x30323a,hemiPower:.16,metalExposure:.22,lume:1,
+  image:'moonlit-ruins.jpg',blur:.0024,brightness:.80
+ },
+ {
+  title:'Pit lane',light:'night',pose:0,height:144,width:128,angle:.24,roll:-.11,tilt:.08,
+  sun:.80,power:.78,color:0xe1efff,fill:.34,softness:6.4,
+  hemiSky:0x414b58,hemiGround:0x303339,hemiPower:.24,metalExposure:.36,lume:.76,
+  image:'pit-lane.jpg',blur:.0028,brightness:.78
+ },
+ {
+  title:'Sky lanterns',light:'night',pose:2,height:142,width:130,angle:.26,roll:-.11,tilt:.08,
+  sun:-.48,power:.58,color:0xffa251,fill:.24,softness:8.6,
+  hemiSky:0x452919,hemiGround:0x391b0b,hemiPower:.18,metalExposure:.28,lume:.94,
+  image:'paper-lanterns.jpg',blur:.0026,brightness:.82
+ },
+ {
+  title:'Ice cave',light:'night',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:.98,power:.48,color:0x87d7ff,fill:.28,softness:9.2,
+  hemiSky:0x205575,hemiGround:0x102939,hemiPower:.22,metalExposure:.25,lume:.98,
+  image:'ice-cave.jpg',blur:.0026,brightness:.82
  }
 ]
 
