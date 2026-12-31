@@ -395,10 +395,10 @@ export const presets:ScenePreset[]=[
   image:'misty-fjord.jpg',blur:.0030,brightness:.92
  },
  {
-  title:'Orbital cupola',light:'night',pose:0,height:142,width:128,angle:.26,roll:-.11,tilt:.08,
-  sun:-.58,power:1.15,color:0xd4e8ff,fill:.46,softness:4.0,
-  hemiSky:0x1e3658,hemiGround:0x3b5875,hemiPower:.28,metalExposure:.52,lume:.65,
-  image:'orbital-cupola.jpg',blur:.0024,brightness:.86
+  title:'Orbital cupola',light:'day',pose:0,height:142,width:128,angle:.26,roll:-.11,tilt:.08,
+  sun:-.58,power:2.30,color:0xe4f0ff,fill:.92,softness:2.6,
+  hemiSky:0x54749c,hemiGround:0x7fa4c8,hemiPower:.44,metalExposure:1.02,lume:0,
+  image:'orbital-cupola.jpg',blur:.0024,brightness:.92
  },
  {
   title:'Yacht deck',light:'day',pose:2,height:134,width:132,angle:.34,roll:-.11,tilt:.20,
