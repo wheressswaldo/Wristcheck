@@ -1,0 +1,24 @@
+{
+ "reference": "AQU11BLUG81",
+ "size": {
+  "width": 39,
+  "length": 47,
+  "height": 13
+ },
+ "band": [
+  20,
+  16
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://cdn.shopify.com/s/files/1/0012/9299/2583/files/tropic-fkm-black-buckle-steel-face.png"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0012/9299/2583/files/aquascaphe-blue-gilt-face-tropic-black.png",
+  "face": 14.1,
+  "seconds": 224.8,
+  "x": 667.5,
+  "y": 928,
+  "scale": 27.013
+ }
+}
