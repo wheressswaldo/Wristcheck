@@ -395,10 +395,10 @@ export const presets:ScenePreset[]=[
   image:'misty-fjord.jpg',blur:.0030,brightness:.92
  },
  {
-  title:'Orbital cupola',light:'day',pose:0,height:142,width:128,angle:.26,roll:-.11,tilt:.08,
-  sun:-.58,power:2.30,color:0xe4f0ff,fill:.92,softness:2.6,
-  hemiSky:0x54749c,hemiGround:0x7fa4c8,hemiPower:.44,metalExposure:1.02,lume:0,
-  image:'orbital-cupola.jpg',blur:.0024,brightness:.92
+  title:'Orbital cupola',light:'night',pose:0,height:142,width:128,angle:.26,roll:-.11,tilt:.08,
+  sun:-.58,power:1.15,color:0xd4e8ff,fill:.46,softness:4.0,
+  hemiSky:0x1e3658,hemiGround:0x3b5875,hemiPower:.28,metalExposure:.52,lume:.65,
+  image:'orbital-cupola.jpg',blur:.0024,brightness:.86
  },
  {
   title:'Yacht deck',light:'day',pose:2,height:134,width:132,angle:.34,roll:-.11,tilt:.20,
@@ -603,6 +603,30 @@ export const presets:ScenePreset[]=[
   sun:.64,power:.58,color:0xbce0d4,fill:.30,softness:8.8,
   hemiSky:0x2f423c,hemiGround:0x1c201e,hemiPower:.21,metalExposure:.30,lume:.90,
   image:'subway-platform.jpg',blur:.0026,brightness:.76
+ },
+ {
+  title:'Shanghai Bund',light:'night',pose:0,height:144,width:130,angle:.26,roll:-.11,tilt:.08,
+  sun:.20,power:.78,color:0xd6c4f4,fill:.40,softness:9.0,
+  hemiSky:0x4a4478,hemiGround:0x241a22,hemiPower:.23,metalExposure:.40,lume:.86,
+  image:'shanghai-bund.jpg',blur:.0022,brightness:.90
+ },
+ {
+  title:'St Peter\'s Square',light:'night',pose:0,height:144,width:130,angle:.28,roll:-.11,tilt:.07,
+  sun:-.55,power:.74,color:0xffe6c0,fill:.38,softness:8.6,
+  hemiSky:0x2c2e3c,hemiGround:0x4a4234,hemiPower:.22,metalExposure:.36,lume:.88,
+  image:'st-peters-square.jpg',blur:.0022,brightness:.90
+ },
+ {
+  title:'Italian piazza',light:'night',pose:0,height:144,width:130,angle:.26,roll:-.11,tilt:.08,
+  sun:.62,power:.76,color:0xffd8a0,fill:.36,softness:8.4,
+  hemiSky:0x1e2c50,hemiGround:0x3c2c1c,hemiPower:.21,metalExposure:.35,lume:.90,
+  image:'italian-piazza.jpg',blur:.0022,brightness:.90
+ },
+ {
+  title:'Moonlit golf',light:'night',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:-.30,power:.48,color:0xa8c0e8,fill:.28,softness:9.6,
+  hemiSky:0x2c4066,hemiGround:0x1a2414,hemiPower:.18,metalExposure:.25,lume:.98,
+  image:'moonlit-golf.jpg',blur:.0022,brightness:.90
  }
 ]
 

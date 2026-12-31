@@ -11,7 +11,7 @@ Interactive 3D wrist shots of real watches: more than 130 of them from 40 brands
 - **Find a watch.** Search, filter by brand and case size, and switch between sizes of the same model. Each shows its US retail price.
 - **Match your wrist.** Set its size in inches or centimeters and see how much room the watch leaves.
 - **Make the arm yours.** Choose a man's or woman's arm, six skin tones, arm hair or nail color, and a sleeve in several colors.
-- **Change the setting.** 96 scenes with their own lighting, including a yacht deck, a Paris café and a night scene that shows the lume.
+- **Change the setting.** 100 scenes with their own lighting, including a yacht deck, a Paris café and a night scene that shows the lume.
 - **Watch it being changed.** The other hand opens the clasp, takes the watch off and puts the next one on, at 1x, 2x or 3x speed. You can turn this off.
 - **Look closely.** Drag to turn the wrist, scroll or pinch to zoom, jump to the front, close-up, side or clasp view, or let it turn slowly. Double-click or double-tap to face front again.
 - **Tell the time.** Watches stand at ten past ten until you switch on Local time. Then they show the time in your time zone, and the date and weekday turn to today.
@@ -60,4 +60,4 @@ After pushing source changes to main, run `npm run deploy` to test, build and pu
 
 The arms use the realistic male and female bodies in the [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) bundle by Blender Studio, released under CC0. Their skin, hair, bones, knit textures and draped sleeves are made by the Python scripts in [scripts/arm/](scripts/arm/), which need Blender's `bpy` module.
 
-The daylight scene uses [Autumn Park](https://polyhaven.com/a/autumn_park) and the shirts use [Stretch Poplin](https://polyhaven.com/a/stretch_poplin), both from Poly Haven under CC0.
+The daylight scene uses [Autumn Park](https://polyhaven.com/a/autumn_park), the Shanghai Bund, St Peter's Square, Italian piazza and Moonlit golf scenes are cut from [Shanghai Bund](https://polyhaven.com/a/shanghai_bund), [St. Peter's Square Night](https://polyhaven.com/a/st_peters_square_night), [Vignaioli Night](https://polyhaven.com/a/vignaioli_night) and [Moonlit Golf](https://polyhaven.com/a/moonlit_golf), and the shirts use [Stretch Poplin](https://polyhaven.com/a/stretch_poplin), both from Poly Haven under CC0.
