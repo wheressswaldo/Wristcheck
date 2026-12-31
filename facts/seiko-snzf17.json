@@ -1,0 +1,37 @@
+{
+ "reference": "SNZF17K1",
+ "size": {
+  "width": 40.7,
+  "length": 47.6,
+  "height": 12.5
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  22,
+  20
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.seikowatches.com/nl-nl/products/5sports/snzf17"
+ },
+ "front": {
+  "url": "https://www.seikowatches.com/nl-nl/-/media/Images/Product--Image/All/Seiko/2022/02/20/00/31/SNZF17K1/SNZF17K1.png",
+  "face": 14.8,
+  "turn": -0.7,
+  "seconds": 251.6,
+  "x": 529.8,
+  "y": 543,
+  "scale": 15.914
+ },
+ "accepted": [
+  {
+   "check": "outline",
+   "near": "crown side, 19 mm below",
+   "upTo": 1.4,
+   "why": "The far side of the folded bracelet projects beyond the lower right lug in the factory photo. The brushed lug ends at the seam inside it."
+  }
+ ]
+}

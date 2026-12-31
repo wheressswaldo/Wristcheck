@@ -130,7 +130,7 @@ const stamp=engraving(13,3.5,c=>{
  c.fillStyle=c.strokeStyle='#55565a'
  seikoMark(c,0,0,11)
 })
-const clasp:ClaspStyle={half:17,build(space){
+export const clasp:ClaspStyle={half:17,build(space){
  const w=space.width/2+.4,{top}=space,low=space.low+.4,end=18
  const cover=space.piece('clasp-cover',12,-end,top,-1.5)
  cover.tile({x:[-w,w],s:[-end,end-.5],top:top+.55,low,face:satin,edge:steel,bevel:.22})

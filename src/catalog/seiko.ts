@@ -146,6 +146,24 @@ export const seiko: WatchEntry[] = [
   beatRate: 21600
  },
  {
+  id: 'seiko-snzf17',
+  model: 'seiko/sea-urchin',
+  brand: 'Seiko',
+  type: 'Sport',
+  name: '5 Sports Sea Urchin',
+  label: 'Black · 40.7 mm',
+  title: 'Seiko 5 Sea Urchin',
+  caption: 'Sea Urchin',
+  price: 325,
+  reference: 'SNZF17K1',
+  size: '40.7 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [40.7, 47.6, 12.5],
+  pinionHeight: 10.45,
+  beatRate: 21600
+ },
+ {
   id: 'seiko-5-srpd51',
   model: 'seiko5',
   brand: 'Seiko',
