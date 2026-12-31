@@ -68,6 +68,14 @@ async function desktop(){
   assert.deepEqual(await cut(page),[],id)
  }
 
+ // A second click on the watch being worn shows its model number, and a third puts it away
+ const bubble=page.locator('.bubble.shown'),worn=page.locator('[data-model][aria-pressed=true]')
+ assert.equal(await bubble.count(),0)
+ await worn.click()
+ assert.equal(await bubble.locator('b').innerText(),WATCHES.find(w=>w.id==='rolex-submariner-date').reference)
+ await worn.click()
+ assert.equal(await bubble.count(),0)
+
  // The price is the last caption line, below the name and the size
  const price=async id=>{
   // Tiles far from view are empty.

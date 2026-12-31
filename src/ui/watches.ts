@@ -2,6 +2,7 @@ import {FIRST_WATCH,WATCHES,WIDTHS,brands,byId,findWatches,sizesOf} from '../cat
 import {$,centerInStrip,el,press} from './dom.ts'
 import {choices} from './choices.ts'
 import {fitText} from './fit.ts'
+import {setupModelNumber} from './model-number.ts'
 import {setupRange} from './range.ts'
 import {settings} from './settings.ts'
 import type {WatchEntry} from '../catalog.ts'
@@ -38,6 +39,7 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
  const list=$('#models'),query=$<HTMLInputElement>('#query'),notes=$('#models footer')
  const brand=$<HTMLSelectElement>('#brand'),reset=$('#clear'),tiles=new Map<string,HTMLButtonElement>()
  let marked:HTMLButtonElement|undefined
+ const number=setupModelNumber()
 
  // Thousands of pictures and captions would slow every scroll. Only tiles near the visible part have any.
  const near=new IntersectionObserver(entries=>{
@@ -62,7 +64,12 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
    button=el('button')
    button.dataset.model=watch.id
    button.title=watch.brand+' '+watch.name+', '+watch.reference
-   button.onclick=()=>choose(watch)
+   // A second tap, on the watch already worn, asks for its model number.
+   button.onclick=e=>{
+    if(watch.id===settings.watch)return number.toggle(e.currentTarget as HTMLElement,watch)
+    number.hide()
+    choose(watch)
+   }
    press(button,false)
    tiles.set(watch.id,button)
    near.observe(button)
@@ -73,6 +80,8 @@ export function setupWatches(choose:(watch:WatchEntry)=>void){
   if(marked)press(marked,false)
   marked=tiles.get(settings.watch)
   if(marked)press(marked,true)
+  // The watch may have changed without a tap: a size button, or one that failed to load.
+  number.hide()
  }
  function refresh(){
   const found=findWatches(query.value,brand.value,size.value()),groups=new Map<string,HTMLElement>()
