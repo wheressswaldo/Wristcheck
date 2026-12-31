@@ -1,0 +1,28 @@
+{
+ "reference": "BR03A-BL-CE/SRB",
+ "size": {
+  "width": 41,
+  "length": 50,
+  "height": 10.6
+ },
+ "band": [
+  31.4,
+  22
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://bellross.com/en-us/products/br-03-black-matte-rubber-strap"
+ },
+ "front": {
+  "url": "https://bellross.com/cdn/shop/files/BR-03-BLACK-MATTE_soldat.png",
+  "face": 16.35,
+  "hands": [
+   304,
+   53
+  ],
+  "seconds": 222,
+  "x": 438,
+  "y": 525,
+  "scale": 10.51
+ }
+}
