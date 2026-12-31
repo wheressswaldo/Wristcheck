@@ -543,6 +543,66 @@ export const presets:ScenePreset[]=[
   sun:-.56,power:.38,color:0x9ac4bc,fill:.24,softness:10,
   hemiSky:0x203a34,hemiGround:0x1e2614,hemiPower:.16,metalExposure:.20,lume:1.0,
   image:'firefly-glade.jpg',blur:.0026,brightness:.76
+ },
+ {
+  title:'Seaplane dock',light:'day',pose:2,height:134,width:132,angle:.34,roll:-.11,tilt:.18,
+  sun:.82,power:2.82,color:0xfff5e4,fill:.90,softness:1.9,
+  hemiSky:0xc8e4ff,hemiGround:0x466d66,hemiPower:.52,metalExposure:1.16,lume:0,
+  image:'seaplane-dock.jpg',blur:.0030,brightness:.94
+ },
+ {
+  title:'Whisky distillery',light:'evening',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:-.56,power:1.14,color:0xffbc72,fill:.54,softness:8.2,
+  hemiSky:0x6e4826,hemiGround:0x3b2416,hemiPower:.25,metalExposure:.45,lume:.48,
+  image:'whisky-distillery.jpg',blur:.0028,brightness:.84
+ },
+ {
+  title:'Art Deco lobby',light:'evening',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:.58,power:1.24,color:0xffd292,fill:.60,softness:8.0,
+  hemiSky:0x7e5e32,hemiGround:0x1a382c,hemiPower:.27,metalExposure:.48,lume:.38,
+  image:'art-deco-lobby.jpg',blur:.0028,brightness:.84
+ },
+ {
+  title:'Vintage garage',light:'evening',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:.56,power:1.18,color:0xffc684,fill:.56,softness:7.8,
+  hemiSky:0x6a5a4c,hemiGround:0x3a2618,hemiPower:.27,metalExposure:.46,lume:.48,
+  image:'vintage-garage.jpg',blur:.0028,brightness:.84
+ },
+ {
+  title:'Desert dusk',light:'evening',pose:2,height:142,width:130,angle:.26,roll:-.11,tilt:.08,
+  sun:-.82,power:1.06,color:0xffbe8a,fill:.50,softness:8.4,
+  hemiSky:0x6b5c86,hemiGround:0x3a241c,hemiPower:.30,metalExposure:.46,lume:.58,
+  image:'desert-dusk.jpg',blur:.0028,brightness:.82
+ },
+ {
+  title:'Clock tower',light:'evening',pose:0,height:142,width:128,angle:.22,roll:-.12,tilt:.10,
+  sun:.72,power:1.22,color:0xffcc86,fill:.58,softness:7.8,
+  hemiSky:0x665850,hemiGround:0x3c342e,hemiPower:.28,metalExposure:.48,lume:.44,
+  image:'clock-tower.jpg',blur:.0028,brightness:.83
+ },
+ {
+  title:'Riverboat deck',light:'evening',pose:0,height:142,width:130,angle:.26,roll:-.11,tilt:.08,
+  sun:.78,power:1.18,color:0xffc686,fill:.54,softness:8.0,
+  hemiSky:0x426699,hemiGround:0x34241e,hemiPower:.30,metalExposure:.48,lume:.56,
+  image:'riverboat-deck.jpg',blur:.0028,brightness:.82
+ },
+ {
+  title:'Control tower',light:'night',pose:0,height:144,width:130,angle:.26,roll:-.11,tilt:.07,
+  sun:-.54,power:.44,color:0x8ac4dc,fill:.26,softness:9.6,
+  hemiSky:0x1b3446,hemiGround:0x262018,hemiPower:.18,metalExposure:.24,lume:.98,
+  image:'control-tower.jpg',blur:.0024,brightness:.84
+ },
+ {
+  title:'Lakeside fire',light:'night',pose:0,height:146,width:130,angle:.30,roll:-.10,tilt:.06,
+  sun:-.68,power:.56,color:0xff9a52,fill:.28,softness:9.2,
+  hemiSky:0x1c2c4a,hemiGround:0x3c2212,hemiPower:.18,metalExposure:.28,lume:.94,
+  image:'lakeside-fire.jpg',blur:.0026,brightness:.82
+ },
+ {
+  title:'Subway platform',light:'night',pose:0,height:144,width:128,angle:.24,roll:-.11,tilt:.08,
+  sun:.64,power:.58,color:0xbce0d4,fill:.30,softness:8.8,
+  hemiSky:0x2f423c,hemiGround:0x1c201e,hemiPower:.21,metalExposure:.30,lume:.90,
+  image:'subway-platform.jpg',blur:.0026,brightness:.76
  }
 ]
 
