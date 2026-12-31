@@ -60,5 +60,23 @@ export const audemarsPiguet: WatchEntry[] = [
   variant: '41',
   pinionHeight: 9.5,
   beatRate: 28800
+ },
+ {
+  id: 'ap-royaloak-chrono-41',
+  model: 'royaloak',
+  brand: 'Audemars Piguet',
+  type: 'Chronograph',
+  name: 'Royal Oak Chronograph 41',
+  label: 'Royal Oak Chronograph · 41 mm',
+  title: 'Audemars Piguet Royal Oak Selfwinding Chronograph',
+  caption: 'Royal Oak Chrono',
+  price: 44400,
+  reference: '26240ST.OO.1320ST.05',
+  size: '41 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [41, 45, 12.4],
+  pinionHeight: 11.72,
+  beatRate: 28800
  }
 ]

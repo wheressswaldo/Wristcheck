@@ -1,0 +1,77 @@
+{
+ "reference": "26240ST.OO.1320ST.05",
+ "size": {
+  "width": 41,
+  "height": 12.4
+ },
+ "estimated": [
+  "band start",
+  "band end"
+ ],
+ "band": [
+  26.4,
+  16.5
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://eravault.com/en/products/audemars-piguet-royal-oak-26240st-oo-1320st-05-stainless-steel"
+ },
+ "front": {
+  "url": "https://dynamicmedia.audemarspiguet.com/is/image/audemarspiguet/watch-926?size=2000,0&fmt=png-alpha",
+  "face": 15.2,
+  "x": 442.5,
+  "y": 548,
+  "scale": 16.9
+ },
+ "dials": [
+  {
+   "at": [
+    -7.9,
+    0.55
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    7.9,
+    0.55
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    0,
+    -8.2
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  }
+ ],
+ "accepted": [
+  {
+   "check": "print",
+   "near": "near the centre",
+   "upTo": 7,
+   "why": "AP poses the central stopwatch hand toward 7:30. The viewer parks it at 12, with the 6.1 mm slotted counterweight crossing the top of the seconds register."
+  },
+  {
+   "check": "gap",
+   "near": "x -7.1, y 19.7",
+   "upTo": 1.4,
+   "why": "Seen obliquely through the clearance beside a polished bracelet stud, also visible between links in the side photos."
+  },
+  {
+   "check": "outline",
+   "near": "15 mm below the centre",
+   "upTo": 0.71,
+   "why": "Perspective in AP\u2019s image puts the upper and lower pusher tips 14.1 and 15.6 mm from the horizontal. Their axes are symmetric on the case."
+  }
+ ]
+}

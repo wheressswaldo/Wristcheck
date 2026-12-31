@@ -4,9 +4,9 @@ import {royalOakLinks,royalOakStud} from '../bracelet-styles.ts'
 import {traced} from '../case.ts'
 import {inscription,signature} from '../dial-print.ts'
 import {engraving} from '../clasp.ts'
-import {box,coin,facets,facing,grid,groupAt,handAt,polar,put,shapeWithHoles,tau} from '../geometry.ts'
+import {box,coin,facets,facing,grid,groupAt,handAt,polar,put,shapeWithHoles,slab,tau} from '../geometry.ts'
 import type {Pair,Point} from '../geometry.ts'
-import {MAT,canvasTex,sharedStd} from '../materials.ts'
+import {MAT,canvasTex,dialCanvas,sharedStd} from '../materials.ts'
 import {metal} from '../metal.ts'
 import {paintMonogram} from '../monogram.ts'
 import {eachSquare,squareRelief} from '../tapisserie.ts'
@@ -16,12 +16,13 @@ import type {Models} from '../index.ts'
 const {sin,cos,sqrt,hypot,abs,min,max,round,PI:pi}=Math
 const {lerp,clamp}=T.MathUtils
 
-// Royal Oak 41 (15510ST), 37 (15550ST) and the 39 mm "Jumbo" (16202ST). Cases,
+// Royal Oak 41 (15510ST), Chronograph (26240ST), 37 (15550ST) and Jumbo (16202ST). Cases,
 // bezels and bracelets are measured from straight photos of each size, and so are
 // the dials: black on the 41, grey on the 37 and blue with small squares on the
 // Jumbo, which has no seconds hand. All sizes in millimetres.
 
 interface Dial {
+ chrono?:boolean
  /** Where the wall around the dial meets it. */
  edge:number
  /** Brightness at the light spot and at the rim, and of the grooves. */
@@ -94,8 +95,18 @@ interface Spec {
  band:number
  clasp:number
 }
-type Size='37'|'39'|'41'
+type Size='37'|'39'|'41'|'chrono'
 const SPECS:Record<Size,Spec>={
+ chrono:{
+  opening:16,face:19.03,foot:20.5,screws:18.05,screw:1.08,top:12.38,bevel:11,seat:8.85,low:2.25,
+  side:8.2,crease:21,joint:25.3,middle:20.4,crown:21.55,flat:2.85,band:26.4,clasp:16.5,
+  flank:[[8.2,19.6],[10.2,18.65],[13.4,17.2],[16.7,15.9],[20,14.7],[23.2,13.75],[25.3,13.2]],
+  dial:{
+   chrono:true,edge:15.25,tone:[106,49],pit:.48,step:1.266,square:.87,minutes:[13.98,14.87],markers:[12.66,3.65,1.17,.64],
+   plate:[-6.38,6.48,8.25,6.15],name:[-6.04,6.13,6.43,1.59,1.31],swiss:[14.51,.126],maker:[1.61,.43],
+   date:[13.04,[1.68,1.55],[1.38,1.27]],hour:[57.6,8.95],minute:[-48.5,13.7],hub:1.02
+  }
+ },
  '41':{
   opening:16.15,face:19.08,foot:20.55,screws:18,screw:1.05,top:10.15,bevel:8.9,seat:7.25,low:2,
   side:8.15,crease:20.85,joint:25,middle:20.4,crown:20.4,band:26.1,clasp:16.5,
@@ -126,7 +137,8 @@ const SPECS:Record<Size,Spec>={
  }
 }
 /** Fall from the crease to the first link, and depth of the polished chamfer. */
-const FALL=3.7,CUT=.6
+const fall=(s:Spec)=>s.dial.chrono?4.8:3.7
+const CUT=.6
 
 /** Eight shallow arcs that meet in crisp corners. Their centres lie across the dial. */
 function octagon(t:number,r:number,foot:number){
@@ -139,9 +151,8 @@ const faces=new Map<Dial,T.Material>()
 function dialFace(d:Dial){
  const known=faces.get(d)
  if(known)return known
- const S=2048,R=d.edge,span=R*1.03,STEP=d.step,SQUARE=d.square,j=d.jumbo,[red,green,blue]=j?.tint??[.985,.99,1.03]
- const map=canvasTex(S,S,c=>{
-  c.translate(S/2,S/2); c.scale(S/2/span,S/2/span)
+ const S=2048,R=d.edge,span=R*1.03,STEP=d.step,SQUARE=d.square,j=d.jumbo,[red,green,blue]=j?.tint??(d.chrono?[.54,.88,1.22]:[.985,.99,1.03])
+ const map=dialCanvas(S,span,c=>{
   const [bright,dim]=d.tone,grey=(v:number)=>`rgb(${v*red},${v*green},${v*blue})`
   const tone=(x:number,y:number)=>lerp(bright,dim,min(1,hypot(x+2.4,y+9)/18.5))
   // The fine lines in the grooves of the Jumbo scatter more light than its squares.
@@ -176,7 +187,11 @@ function dialFace(d:Dial){
 
   c.fillStyle='#f1f2f0'
   const mark=(i:number,inner:number,outer:number,w:number)=>{c.save();c.rotate(i*pi/30);c.fillRect(-w/2,-outer,w,outer-inner);c.restore()}
-  for(let i=0;i<60;i++)if(i%5&&!(j&&abs(i-15)<2))mark(i,...d.minutes,j?.15:.095)
+  if(d.chrono){
+   c.strokeStyle='#0c2033';c.lineWidth=1.34;c.beginPath();c.arc(0,0,14.61,0,tau);c.stroke()
+   c.strokeStyle='#8196a8';c.lineWidth=.055;c.beginPath();c.arc(0,0,13.94,0,tau);c.stroke()
+   for(let i=0;i<240;i++)if(abs(i-120)>7&&i%20)mark(i/4,i%4?14.33:14.05,14.86,i%4?.075:.115)
+  }else for(let i=0;i<60;i++)if(i%5&&!(j&&abs(i-15)<2))mark(i,...d.minutes,j?.15:.095)
   if(d.three)mark(15,...d.three,.13)
   // Both words start with a taller capital. Applied letters throw a thin shadow, the Jumbo has them printed.
   const [x0,x1,foot,tall,low]=d.name,at=(x:number)=>lerp(x0,x1,(x+5.38)/10.88)
@@ -202,7 +217,7 @@ const wall=(d:Dial)=>{
  let m=walls.get(d)
  if(!m){
   // On the Jumbo it stays bare steel.
-  m=d.jumbo?metal('steel','soft'):sharedStd({color:new T.Color().setRGB(...([.985,.99,1.03].map(k=>k*d.tone[1]/255) as [number,number,number]),T.SRGBColorSpace),roughness:.22,metalness:.45})
+  m=d.chrono?sharedStd({color:0x102436,metalness:.35,roughness:.3}):d.jumbo?metal('steel','soft'):sharedStd({color:new T.Color().setRGB(...([.985,.99,1.03].map(k=>k*d.tone[1]/255) as [number,number,number]),T.SRGBColorSpace),roughness:.22,metalness:.45})
   walls.set(d,m)
  }
  return m
@@ -216,12 +231,13 @@ const discs=new Map<Dial,T.Material>()
 function dateDisc(d:Dial){
  let disc=discs.get(d)
  if(!disc){
-  const v=round(d.tone[1]*.8),[red,green,blue]=d.jumbo?[.2,.84,1.42]:[1,1,1+2/v],tall=d.jumbo?186:222
+  const v=round(d.tone[1]*.8),[red,green,blue]=d.chrono?[.42,.91,1.35]:d.jumbo?[.2,.84,1.42]:[1,1,1+2/v],tall=d.jumbo?186:222
   disc=sharedStd({map:calendarTex(256,256,{date:8},(c,roll)=>{
    c.fillStyle=`rgb(${v*red},${v*green},${v*blue})`; c.fillRect(0,0,256,256)
    c.fillStyle=c.strokeStyle='#f2f4f6'
    roll('date',[0,0,256,256],(value,posed)=>{
-    if(posed)inscription(c,'8',128,118,198,13,128)
+    if(d.chrono)chronoDigits(c,value,128,128,value>9?170:185)
+    else if(posed)inscription(c,'8',128,118,198,13,128)
     else{
      const [,,[ww,wh]]=d.date,wide=ww/wh
      c.scale(1/wide,1);figures(c,value,{x:128*wide,y:128,height:tall,pen:23,one:tall*.63,two:tall*1.1,gap:26})
@@ -317,15 +333,15 @@ function buildBezel(root:T.Object3D,s:Spec){
 
 /** The case: a flat top, a crease, and shoulders that fall to the bracelet between two polished chamfers. */
 function buildCase(root:T.Object3D,s:Spec){
- const {side,crease,joint,low,middle}=s,satin=MAT.steelSatin
+ const {side,crease,joint,low,middle}=s,drop=fall(s),satin=MAT.steelSatin
  const flank=traced(s.flank),deck0=s.seat-.15,deckEnd=deck0-.75
  const flat=side,outer=(y:number)=>y<flat?lerp(middle,s.flank[0][1],(y/flat)**2):flank(y)
  const part=(y:number)=>clamp((y-side)/(crease-side),0,1)
  const wide=(y:number)=>1.04*part(y)-.14*clamp((y-crease)/(joint-crease),0,1)
- const deck=(y:number)=>y<crease?deck0-.75*part(y):deckEnd-FALL*(y-crease)/(joint-crease)
+ const deck=(y:number)=>y<crease?deck0-.75*part(y):deckEnd-drop*(y-crease)/(joint-crease)
  // The outer edge of the chamfer turns a little before the crease.
  const turn=crease-.4
- const rim=(y:number)=>y<turn?deck(y)-CUT*part(y):lerp(deck(turn)-CUT*part(turn),deckEnd-FALL-CUT,(y-turn)/(joint-turn))
+ const rim=(y:number)=>y<turn?deck(y)-CUT*part(y):lerp(deck(turn)-CUT*part(turn),deckEnd-drop-CUT,(y-turn)/(joint-turn))
  const tip=joint-2.1,belly=joint-5.5
  const under=(y:number)=>y<side?low:y<belly?lerp(low,low-.35,(y-side)/(belly-side))
   :y<tip?lerp(low-.35,.05,(y-belly)/(tip-belly))
@@ -368,7 +384,7 @@ function buildCase(root:T.Object3D,s:Spec){
   sheet(1,sy,1,1,(u,v)=>[lerp(-1,1,u)*(outer(joint)-.9*v),joint,lerp(rim(joint),deck(joint),v)],[0,sy,0],satin)
 
   // The first pair of studs lies in the shoulder and hinges the bracelet.
-  const run=joint-crease,angle=Math.atan2(FALL,run)
+  const run=joint-crease,angle=Math.atan2(drop,run)
   for(const sx of [-1,1]){
    const thick=2.2,h=s.band*.049+.6,holder=groupAt(root,sx*s.band*.247,sy*joint,deck(joint))
    holder.rotation.x=-sy*angle
@@ -386,7 +402,7 @@ function buildCase(root:T.Object3D,s:Spec){
 
 /** Screwed back: an octagon with a brushed face, and the movement behind sapphire. */
 function buildBack(root:T.Object3D,s:Spec){
- const wide=!!s.dial.jumbo,r=wide?18.9:s.opening*1.03,g=groupAt(root)
+ const wide=!!s.dial.jumbo||!!s.dial.chrono,r=wide?18.9:s.opening*1.03,g=groupAt(root)
  // The Jumbo has a wider window, down to the ring with the screws.
  const rim=wide?14.6:s.opening*.74,glass=wide?14.35:s.opening*.72,[circle,head]=wide?[17,1.25]:[s.opening*.87,.78]
  g.rotation.y=pi
@@ -398,8 +414,8 @@ function buildBack(root:T.Object3D,s:Spec){
  ring([[r,-.55],[r-.8,0]],MAT.steel)
  ring([[r-.8,0],[rim,0]],MAT.steelSatin)
  put(g,polar([[rim,0],[glass,-.25],[0,-.25]]),MAT.steel)
- put(g,new T.CircleGeometry(glass,96),wide?thinMovement():movement(),0,0,-.2)
- if(wide)put(g,new T.PlaneGeometry(7,2.4),backName(),0,16.75,.006)
+ put(g,new T.CircleGeometry(glass,96),s.dial.chrono?flyback():wide?thinMovement():movement(),0,0,-.2)
+ if(wide)put(g,new T.PlaneGeometry(s.dial.chrono?8.8:7,2.4),backName(),0,16.75,.006)
  for(let i=0;i<8;i++){
   const a=(i+.5)*pi/4,hole=groupAt(g,circle*cos(a),circle*sin(a),0,i*1.7)
   coin(hole,MAT.darkVoid,head+.07,.002,.01); coin(hole,MAT.steel,head,.008,.01)
@@ -514,12 +530,143 @@ function buildCrown(root:T.Object3D,s:Spec){
  }
  put(crown,polar([[2.35*k,end+.12],[2.27*k,end+.12],[2.27*k,end+.42],[2.19*k,end+.5],[0,end+.5]]),brushed)
  // Neck in the narrow gap between crown and case.
- if(s.flat)put(crown,new T.CylinderGeometry(1.6,1.6,1,32).rotateX(pi/2),MAT.steelSatin,0,0,-.3)
+ if(s.dial.chrono)coin(crown,MAT.steelSatin,2.56,-1.72,1.93)
+ else if(s.flat)put(crown,new T.CylinderGeometry(1.6,1.6,1,32).rotateX(pi/2),MAT.steelSatin,0,0,-.3)
  const mark=put(crown,new T.PlaneGeometry(3*k,3*k),crownMark(),0,0,end+.51)
  mark.rotation.z=pi/2
 }
 let cut:T.Material|undefined
 const crownMark=()=>cut??=engraving(3,3,c=>{c.fillStyle='rgba(20,20,20,.86)';paintMonogram(c,1)})
+
+// Calibre 4401, seen through the sapphire back. The twin arms frame the AP monogram.
+let rotor:T.Material|undefined
+const flyback=()=>rotor??=sharedStd({map:dialCanvas(1024,14.35,c=>{
+ const disc=(x:number,y:number,r:number,ink:string)=>{
+  c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,tau);c.fill();c.stroke()
+ }
+ // Bridge contours in the 650 px caseback crop, centred on the rotor bearing.
+ c.save();c.scale(1/21.5,1/21.5);c.translate(-328,-330)
+ c.lineWidth=2;c.strokeStyle='#514944'
+ c.fillStyle='#45403d';c.fillRect(0,0,650,650)
+ const stripe=c.createLinearGradient(0,0,330,440)
+ for(let i=0;i<=32;i++)stripe.addColorStop(i/32,i%2?'#aca8a4':'#e2dfda')
+ const bridge=(path:string,fill:string|CanvasGradient=stripe)=>{
+  const shape=new Path2D(path)
+  c.fillStyle=fill;c.fill(shape,'evenodd');c.stroke(shape)
+ }
+ for(const [x,y,r] of [[155,306,60],[223,184,46],[419,263,34],[487,309,55],[420,462,67],[313,146,47]]){
+  disc(x,y,r,'#d5a34d');disc(x,y,r*.8,'#584634')
+  c.save();c.translate(x,y);c.fillStyle='#f5c576'
+  for(let i=0;i<48;i++){c.rotate(tau/48);c.fillRect(-1.4,r-3,2.8,6)}
+  for(let i=0;i<6;i++){c.rotate(tau/6);c.fillRect(-2,0,4,r)}
+  c.restore()
+ }
+ bridge('M0 0H650V340L573 284Q529 290 538 329L464 315L444 293Q479 261 438 249Q530 214 523 150L487 184L451 139L386 147L321 180L267 151L175 185L117 238L48 238Z M154 136Q308 9 460 113L446 130Q395 123 345 153L257 142Z')
+ bridge('M123 112Q296 -55 455 61L487 122L430 129Q379 128 342 150L282 146Q218 118 156 143Z')
+ bridge('M26 250L108 237L157 253Q213 258 276 244L272 364Q154 375 126 299L76 310L81 279L20 282Z')
+ bridge('M101 397L236 328L329 410L263 501Q201 510 164 472Z M112 451A46 46 0 1 0 204 451A46 46 0 1 0 112 451')
+ bridge('M413 551Q467 496 459 431L493 401L566 418L497 512Z')
+ bridge('M139 137L166 140L164 207Q191 222 260 208L250 239L151 229Z M253 142L278 149L303 235L274 222Z M365 138L397 132Q409 197 450 216L514 172L530 206L441 248Z','#bcb9b6')
+ for(const [x,y,r] of [[294,48,17],[400,70,15],[318,118,14],[312,165,23],[108,142,22],[549,147,22],[105,268,12],[158,453,19],[617,287,23]]){
+  disc(x,y,r,'#26262a');c.save();c.translate(x,y);c.rotate(x*.03);c.fillStyle='#aaa7a5';c.fillRect(-r,-2,r*2,4);c.restore()
+ }
+ for(const [x,y] of [[239,188],[364,194],[495,176],[103,229],[570,314]])disc(x,y,14,'#262832')
+ for(const [x,y] of [[493,450],[399,492],[249,413],[469,151],[484,310]]){
+  disc(x,y,15,'#ddd6d1');disc(x,y,9,'#913869');disc(x,y,4,'#4c173a')
+ }
+ c.restore();c.lineWidth=.075;c.strokeStyle='#514944'
+ c.fillStyle='#785630';signature(c,'AUDEMARS PIGUET',0,-10.7,7.4,.84,4)
+ c.strokeStyle='#916538'
+ for(const side of [-1,1]){
+  c.save();c.rotate(side*.25)
+  for(const y of [-1.65,.48]){
+   c.fillStyle='#efc489';c.fillRect(side*4,y,side*9,.95);c.strokeRect(side*4,y,side*9,.95)
+  }
+  c.restore()
+ }
+ c.fillStyle='#efc489';c.beginPath();c.arc(0,0,14.12,.04,pi-.04);c.arc(0,0,11.5,pi-.04,.04,true);c.closePath();c.fill();c.stroke()
+ c.fillRect(-4.5,9.85,9,2.55);c.save();c.translate(0,7.6);const mark=()=>paintMonogram(c,1.9)
+ c.fillStyle='#664025';mark();c.translate(-.07,-.06);c.fillStyle='#ffd494';mark();c.restore()
+ c.fillStyle='#543922';signature(c,'AUDEMARS PIGUET',0,10.86,8.3,.91,4);signature(c,'SWISS',0,11.78,2.05,.47,4)
+ disc(0,0,5.15,'#f0bf83');disc(0,0,4.25,'#bebcb9');disc(0,0,2.45,'#969492')
+ for(let i=0;i<8;i++)disc(3.62*sin(i*pi/4),3.62*cos(i*pi/4),.22,'#4f5052')
+ for(let i=0;i<3;i++)disc(1.2*sin(i*tau/3),1.2*cos(i*tau/3),.54,'#403f42')
+}),roughness:.35,metalness:.54})
+
+// Squared counter and date figures. Stroke centres on a 6 by 9 grid.
+const strokes=[
+ 'M1 0H5Q6 0 6 1V8Q6 9 5 9H1Q0 9 0 8V1Q0 0 1 0Z',
+ 'M0 2L2 0V9',
+ 'M0 2V1Q0 0 1 0H5Q6 0 6 1V3.5Q6 4.5 5 4.5H1Q0 4.5 0 5.5V9H6.5',
+ 'M0 1.7V1Q0 0 1 0H5Q6 0 6 1V3.5Q6 4.5 5 4.5H1M5 4.5Q6 4.5 6 5.5V8Q6 9 5 9H1Q0 9 0 8V7.3',
+ 'M5 9V0H4L0 6H7',
+ 'M6 0H0V4.5H5Q6 4.5 6 5.5V8Q6 9 5 9H1Q0 9 0 8V7',
+ 'M6 1.8V1Q6 0 5 0H1Q0 0 0 1V8Q0 9 1 9H5Q6 9 6 8V5.5Q6 4.5 5 4.5H0',
+ 'M0 0H6V1L2 9',
+ 'M1 0H5Q6 0 6 1V3.5Q6 4.5 5 4.5H1Q0 4.5 0 5.5V8Q0 9 1 9H5Q6 9 6 8V5.5Q6 4.5 5 4.5H1Q0 4.5 0 3.5V1Q0 0 1 0Z',
+ 'M0 7V8Q0 9 1 9H5Q6 9 6 8V1Q6 0 5 0H1Q0 0 0 1V3.5Q0 4.5 1 4.5H6'
+]
+function chronoDigits(c:CanvasRenderingContext2D,value:number,x:number,y:number,h:number){
+ const digits=String(value),width=(d:string)=>d==='1'?2:6
+ c.save();c.translate(x,y);c.scale(h/10.4,h/10.4);c.lineWidth=1.4
+ c.translate(-([...digits].reduce((w,d)=>w+width(d)+2.6,0)-2.6)/2,-4.5)
+ for(const d of digits){c.stroke(new Path2D(strokes[+d]));c.translate(width(d)+2.6,0)}
+ c.restore()
+}
+
+const counters=new Map<number,T.Material>()
+function counter(n:number){
+ let m=counters.get(n)
+ if(!m){
+  m=sharedStd({map:dialCanvas(768,5,c=>{
+   const light=c.createConicGradient(-pi/4,0,0)
+   for(let i=0;i<=4;i++)light.addColorStop(i/4,i%2?'#496681':'#0a1b2e')
+   c.fillStyle=light;c.fillRect(-5,-5,10,10)
+   c.strokeStyle='rgba(0,8,22,.38)';c.lineWidth=.025
+   for(let r=.1;r<3.55;r+=.073){c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
+   c.lineWidth=.1;c.beginPath();c.arc(0,0,3.57,0,tau);c.stroke()
+   c.fillStyle=c.strokeStyle='#ffffff'
+   const ticks=n===12?24:n,step=n===12?3:n/3
+   for(let i=0;i<ticks;i++){
+    const major=i%(n===12?2:5)===0
+    c.save();c.rotate(i*tau/ticks);c.fillRect(major?-.088:-.046,-4.76,major?.176:.092,major?.83:.49);c.restore()
+   }
+   for(let i=step;i<=n;i+=step){
+    const a=tau*i/n
+    chronoDigits(c,i,2.7*sin(a),-2.62*cos(a),1.18)
+   }
+  }),metalness:.25,roughness:.45})
+  counters.set(n,m)
+ }
+ return m
+}
+
+function chronograph(root:T.Object3D,p:T.Object3D){
+ // Average the two projections. The lower pusher appears farther out in the perspective photo.
+ for(const side of [-1,1]){
+  const mount=groupAt(root,17.92,side*11.05,5.55,side*pi/6)
+  const button=groupAt(mount)
+  button.rotation.y=pi/2
+  put(button,new T.CylinderGeometry(2.75,2.75,3.9,6).rotateX(pi/2),MAT.steelSatin,0,0,.78)
+  put(button,polar([[2.37,2.73],[2.2,2.9],[1.88,2.9],[1.88,4.32],[1.77,4.43],[0,4.43]]),MAT.steel)
+  const guard:Pair[]=[[18.1,3.24],[22.22,3.24],[22.22,5.51],[19.57,9.94],[17.5,9.7]]
+  slab(root,guard.map(([x,y])=>[x,side*y]),MAT.steelSatin,3.03,5.15,.19)
+ }
+ for(const [x,y,n] of [[-7.92,.54,30],[7.92,.54,12],[0,-8.19,60]]){
+  const g=groupAt(p,x,y)
+  put(g,polar([[4.96,.04],[5.03,.12],[5.14,.1],[5.17,0]]),MAT.steelHand)
+  put(g,new T.CircleGeometry(5,96),counter(n),0,0,.05)
+  const needle=n===60?handAt(p,'seconds',.19,0,x,y):groupAt(g,0,0,.19)
+  box(needle,MAT.steelHand,0,2.28,.05,.33,4.56,.1,.04)
+  coin(needle,MAT.steelHand,.73,0,.14);coin(needle,MAT.darkVoid,.27,.14,.025);coin(needle,MAT.steel,.17,.165,.025)
+ }
+ const sweep=groupAt(p,0,0,1.46)
+ box(sweep,MAT.steelHand,0,7.28,.05,.13,14.56,.09,.02)
+ box(sweep,MAT.steelHand,0,-1.15,.05,.27,1.6,.09,.02)
+ const tail=bar(.87,4.49,0,0,-3.9),slot=bar(.47,4.06,0,0,-3.9)
+ put(sweep,shapeWithHoles(tail,[slot],.08,.018),MAT.steelHand,0,0,.025)
+ coin(sweep,MAT.steelHand,.81,0,.14);coin(sweep,MAT.darkVoid,.32,.14,.015);coin(sweep,MAT.steelSatin,.21,.155,.015)
+}
 
 export function royaloak(a:number,b:number,size:Size){
  const s=SPECS[size],root=new T.Group()
@@ -535,13 +682,15 @@ export function royaloak(a:number,b:number,size:Size){
  put(p,polar([[d.edge,0],[rehaut-.12,depth-.35],[rehaut,depth]]),wall(d))
  put(p,new T.CircleGeometry(d.edge*1.03,192),dialFace(d)).receiveShadow=true
 
- for(let i=0;i<12;i++)if(i!==3){
+ if(d.chrono)chronograph(root,p)
+ for(let i=0;i<12;i++)if(i!==3||d.chrono){
   const holder=groupAt(p,0,0,0,-i*pi/6),mark=(x=0)=>d.jumbo?rod(holder,radius,width,length,.34,x):baton(holder,radius,width,length,.42,0,x)
-  if(i)mark()
+  if(d.chrono&&i&&i%3===0)baton(holder,14.14,1.16,1.43,.42)
+  else if(i)mark()
   else for(const side of [-1,1])mark(side*apart)
  }
  // Date in a bevelled frame of the dial's colour.
- const [middle,[fw,fh],[ww,wh]]=d.date,date=groupAt(p,middle,0,.02)
+ const [middle,[fw,fh],[ww,wh]]=d.date,date=d.chrono?groupAt(p,middle/sqrt(2),-middle/sqrt(2),.02,pi/4):groupAt(p,middle,0,.02)
  facets(date,[[1,1],[-1,1],[-1,-1],[1,-1]].map(([x,y],i,all)=>{
   const [u,v]=all[(i+1)%4]
   return [[x*fw,y*fh,.06],[u*fw,v*fh,.06],[u*ww,v*wh,.01],[x*ww,y*wh,.01]] as Point[]
@@ -575,7 +724,7 @@ export function royaloak(a:number,b:number,size:Size){
  put(p,new T.CircleGeometry(rehaut,192),MAT.crystal,0,0,depth+.02).renderOrder=1
 
  fitBand(root,a,b,(band,a,b)=>royalOakLinks(band,a,b,{
-  y:s.joint,z:s.seat-.15-.75-FALL,slope:FALL/(s.joint-s.crease),width:s.band,claspWidth:s.clasp,pitch:6.3
+  y:s.joint,z:s.seat-.15-.75-fall(s),slope:fall(s)/(s.joint-s.crease),width:s.band,claspWidth:s.clasp,pitch:6.3
  }))
  return root
 }
@@ -583,5 +732,6 @@ export function royaloak(a:number,b:number,size:Size){
 export const models:Models={
  'ap-royaloak-37':(a,b)=>royaloak(a,b,'37'),
  'ap-royaloak-jumbo':(a,b)=>royaloak(a,b,'39'),
+ 'ap-royaloak-chrono-41':(a,b)=>royaloak(a,b,'chrono'),
  'ap-royaloak-41':(a,b)=>royaloak(a,b,'41')
 }
