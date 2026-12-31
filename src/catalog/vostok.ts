@@ -36,5 +36,23 @@ export const vostok: WatchEntry[] = [
   case: [41.6,46,15],
   pinionHeight: 12.25,
   beatRate: 19800
+ },
+ {
+  id: 'vostok-komandirskie',
+  model: 'vostok/komandirskie',
+  brand: 'Vostok',
+  type: 'Field',
+  name: 'Komandirskie K-35',
+  label: 'Komandirskie · K-35',
+  title: 'Vostok Komandirskie',
+  caption: 'Komandirskie',
+  price: 125,
+  reference: '350514',
+  size: '42 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [42,48.8,15],
+  pinionHeight: 11.85,
+  beatRate: 19800
  }
 ]

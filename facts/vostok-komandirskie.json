@@ -1,0 +1,36 @@
+{
+ "reference": "350514",
+ "size": {
+  "width": 42,
+  "length": 48.8,
+  "height": 15
+ },
+ "band": [
+  22,
+  20
+ ],
+ "estimated": [
+  "band end",
+  "leather section and hole spacing",
+  "case section heights",
+  "bezel relief",
+  "buckle dimensions",
+  "lume hue"
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://scubadudestore.com/products/vostok-komandirskie-350514-watch"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0625/2521/0869/files/vostok-komandirskie-350514-with-auto-self-winding-watches-439.jpg?v=1694553755",
+  "face": 15.1,
+  "x": 1005.6,
+  "y": 1030.1,
+  "scale": 18.485,
+  "seconds": 113,
+  "hands": [
+   307,
+   69
+  ]
+ }
+}
