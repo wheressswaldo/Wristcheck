@@ -243,6 +243,7 @@ body:not(.browsing) #scenes button{flex:0 0 102px}
  #skin .segments button{padding:0 6px}
  #sleeve h2{display:none}
  #sleeve{grid-template-columns:1fr!important}
+ #colors{justify-content:center}
  #outfits.segments{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
  #outfits button{padding:0 2px;font-size:13px}
  @media(max-width:369px){#outfits button{font-size:12px}}
