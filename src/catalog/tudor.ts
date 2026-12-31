@@ -90,5 +90,23 @@ export const tudor: WatchEntry[] = [
   case: [41, 47.8, 14.4],
   pinionHeight: 13.0,
   beatRate: 28800
+ },
+ {
+  id: 'tudor-ranger-39',
+  model: 'tudor/ranger',
+  brand: 'Tudor',
+  type: 'Field',
+  name: 'Ranger 39',
+  label: 'Ranger 39 · 39 mm',
+  title: 'Tudor Ranger 39',
+  caption: 'Ranger 39',
+  price: 4025,
+  reference: 'M79950-0001',
+  size: '39 mm',
+  material: 'Steel · Black',
+  metal: 'steel',
+  case: [39, 47, 12],
+  pinionHeight: 10.48,
+  beatRate: 28800
  }
 ]

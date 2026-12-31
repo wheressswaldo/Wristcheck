@@ -1,0 +1,34 @@
+{
+ "reference": "M79950-0001",
+ "size": {
+  "width": 39,
+  "length": 47,
+  "height": 12
+ },
+ "band": [
+  20,
+  16
+ ],
+ "estimated": [
+  "lug curvature",
+  "caseback steps",
+  "crown depth",
+  "link pitch",
+  "clasp length and internals",
+  "hand and marker heights",
+  "lume brightness"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.tudorwatch.com/en/watches/ranger/m79950-0001"
+ },
+ "front": {
+  "url": "https://content.thewosgroup.com/productimage/17770957/17770957_1.jpg",
+  "x": 798.5,
+  "y": 782.2,
+  "scale": 17.698,
+  "face": 15.4,
+  "seconds": 219
+ }
+}
