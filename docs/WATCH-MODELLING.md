@@ -115,6 +115,8 @@ The person or agent that built the model stops seeing its faults, so a fresh rev
 ## 3. Geometry & Construction Rules
 
 ### Cases, Lugs & Bezels
+
+- Don't leave a broad case flank as the flat cap of an `ExtrudeGeometry`: seen from the side it reads as flat grey. Loft the rail as `grid` bands and give a polished flank a slight crown (`rails` in `francaise.ts`).
 - **Round the screen mesh under curved glass.** When a display reaches the corners, trim both the panel and any full-screen field to the glass outline. Keep the original pixel scale in the UVs. Black pixels outside a rounded canvas clip can still show as square corners in profile.
 - **Cut dial openings cleanly.** Parameterize flat case top decks radially from the aperture outward, cap lathe/polar case cylinders strictly below `dialZ`, and start solid inner lug walls (`x = ±lugW/2`) outside the dial perimeter (`yWallStart = sqrt((R * 1.02)^2 - xIn^2)`), never at `y = 0`. On cases whose lug deck sits above `dialZ`, an unclipped inner lug wall slices two vertical lines across the dial.
 - **Avoid inward bevel shrinkage on `ExtrudeGeometry`.** `ExtrudeGeometry` with `bevelSize > 0` expands outer edges outward *and* inner holes inward, shrinking the dial opening and inflating outer contours. Subtract bevel allowance or build outer chamfers and inner crystal seats explicitly with `grid()` / `polar()` at exact radii. Re-measure finished mesh dimensions after any width or bevel change.
