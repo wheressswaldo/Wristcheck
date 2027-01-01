@@ -80,7 +80,7 @@ Don't assume a ring or a dial is regular. See in the photo which way each bezel 
 Work from the most visible fault to the least:
 
 1. Outline, thickness, and the size of the bezel against the dial.
-2. Position, length and width of markers and hands, and the gaps between letters. Put crops of photo and model one above the other at 4x.
+2. Position, length and width of markers and hands, and the gaps between letters. Put crops of photo and model one above the other at 4x. A word printed on a ring curves with it letter by letter: one straight, rotated line looks bent the wrong way and passes the checks.
 3. The band: first link or strap end against the lugs, taper, and gaps between links. Look at 13, 17 and 22 cm wrists.
 4. Clasp, caseback and crown.
 5. Finish: brushed or polished as in the photo, no black or flat grey metal, no creases. Look in the Studio, in Bright daylight and at Night.

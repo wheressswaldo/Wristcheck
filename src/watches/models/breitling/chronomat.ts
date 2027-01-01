@@ -98,7 +98,11 @@ const track=once(()=>sharedStd({roughness:.75,envMapIntensity:.12,map:dialCanvas
   c.restore()
  }
  c.fillStyle=paper
- c.save();c.rotate(.35);inscription(c,'TACHYMETER',-16.08,6.48,.61,10);c.restore()
+ for(const [i,letter] of [...'TACHYMETER'].entries()){
+  c.save();c.rotate(.35+(i-4.5)*.041)
+  inscription(c,letter,-16.08,letter==='M'?.54:.47,.61,14)
+  c.restore()
+ }
  for(let i=12;i<100;i++){
   c.save();c.rotate(i*tau/100)
   c.fillRect(-.037,-16.38,.074,.49);c.restore()
