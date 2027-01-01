@@ -1,0 +1,61 @@
+{
+ "reference": "103145",
+ "size": {
+  "width": 25.4,
+  "length": 33,
+  "height": 6.95
+ },
+ "band": [
+  13.4,
+  13.4
+ ],
+ "estimated": [
+  "width",
+  "band",
+  "band end",
+  "clasp dimensions",
+  "back engraving and screws",
+  "crown depth"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.bulgari.com/en-int/watch-user-guide-serpenti-seduttori-watch-103704"
+ },
+ "front": {
+  "url": "https://media.bulgari.com/image/upload/484599.png",
+  "face": [
+   9.25,
+   11.6
+  ],
+  "x": 896.9,
+  "y": 663.8,
+  "scale": 18.05
+ },
+ "accepted": [
+  {
+   "check": "print",
+   "near": "13 mm from the centre toward 7 o'clock",
+   "upTo": 7,
+   "why": "The frame covers the inner lip and the dark reflection below the 7 baton. The paired view shows the baton in both and no print on the bezel."
+  },
+  {
+   "check": "print",
+   "near": "12 mm from the centre toward 1 o'clock",
+   "upTo": 6,
+   "why": "The black reflection across the polished upper right shoulder is absent in Studio. Both rims follow the same curve."
+  },
+  {
+   "check": "lone mark",
+   "near": "13 mm from the centre toward 7 o'clock",
+   "upTo": 0.65,
+   "why": "The edge of the black reflection on the lower left bezel exists only in the product lighting."
+  },
+  {
+   "check": "lone mark",
+   "near": "14 mm from the centre toward 7 o'clock",
+   "upTo": 0.65,
+   "why": "The Studio highlight runs farther down the same plain gold bezel. There is no engraved mark on the reference."
+  }
+ ]
+}

@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const bulgari: WatchEntry[] = [
  {
+  id: 'bulgari-seduttori',
+  model: 'bulgari/seduttori',
+  brand: 'Bulgari',
+  type: 'Jewelry',
+  name: 'Serpenti Seduttori',
+  label: 'Serpenti Seduttori · 33 mm',
+  title: 'Bulgari Serpenti Seduttori',
+  caption: 'Serpenti Seduttori',
+  price: 30000,
+  reference: '103145',
+  size: '33 mm',
+  material: '18 kt rose gold · Opaline dial',
+  metal: 'rose gold',
+  case: [25.4, 33, 6.95],
+  pinionHeight: 6.25,
+  beatRate: null
+ },
+ {
   id: 'bulgari-serpenti',
   model: 'serpenti',
   brand: 'Bulgari',
