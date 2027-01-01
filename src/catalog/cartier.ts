@@ -136,6 +136,24 @@ export const cartier: WatchEntry[] = [
   beatRate: null
  },
  {
+  id: 'cartier-santos-dumont-large',
+  model: 'cartier/santos-dumont',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Santos-Dumont Large',
+  label: 'Santos-Dumont Large · 31.4 mm',
+  title: 'Cartier Santos-Dumont',
+  caption: 'Santos-Dumont L',
+  price: 5250,
+  reference: 'WSSA0022',
+  size: '43.5 × 31.4 mm',
+  material: 'Steel · Alligator',
+  metal: 'steel',
+  case: [31.4, 43.5, 7.3],
+  pinionHeight: 6.03,
+  beatRate: null
+ },
+ {
   id: 'cartier-santos-medium',
   model: 'santos',
   brand: 'Cartier',
