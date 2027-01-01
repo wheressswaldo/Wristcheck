@@ -1,0 +1,59 @@
+{
+ "reference": "AB0134101B1A1",
+ "size": {
+  "width": 42,
+  "length": 50.5,
+  "height": 15.1
+ },
+ "band": [
+  22,
+  18
+ ],
+ "estimated": [
+  "length",
+  "clasp width",
+  "link pitch",
+  "bezel and caseback depths",
+  "crown and guards"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://www.prestigetime.com/preowned/Breitling-Chronomat-B01-42mm-AB0134101B1A1-68122"
+ },
+ "front": {
+  "url": "https://www-breitling.eu.saleor.cloud/media/thumbnails/products/ab0134101b1a1-soldier_626b1e42_thumbnail_2048.webp",
+  "face": 16.8,
+  "seconds": 0,
+  "x": 1024,
+  "y": 961.5,
+  "scale": 21.537
+ },
+ "dials": [
+  {
+   "at": [
+    -7.85,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    7.85,
+    0
+   ],
+   "from": 0,
+   "to": 360
+  },
+  {
+   "at": [
+    0,
+    -7.85
+   ],
+   "from": 0,
+   "to": 360
+  }
+ ]
+}
