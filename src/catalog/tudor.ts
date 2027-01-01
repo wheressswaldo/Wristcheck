@@ -108,5 +108,23 @@ export const tudor: WatchEntry[] = [
   case: [39, 47, 12],
   pinionHeight: 10.48,
   beatRate: 28800
+ },
+ {
+  id: 'tudor-bb-gmt',
+  model: 'tudor/blackbay-gmt',
+  brand: 'Tudor',
+  type: 'GMT',
+  name: 'Black Bay GMT "Pepsi"',
+  label: 'Black Bay GMT · 41 mm',
+  title: 'Tudor Black Bay GMT “Pepsi”',
+  caption: 'Black Bay GMT',
+  price: 5375,
+  reference: 'M79830RB-0001',
+  size: '41 mm',
+  material: 'Steel · Black',
+  metal: 'steel',
+  case: [41, 48.4, 14.6],
+  pinionHeight: 13.42,
+  beatRate: 28800
  }
 ]

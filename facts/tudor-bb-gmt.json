@@ -1,0 +1,36 @@
+{
+ "reference": "M79830RB-0001",
+ "size": {
+  "width": 41,
+  "length": 48.4,
+  "height": 14.6
+ },
+ "band": [
+  22,
+  18
+ ],
+ "estimated": [
+  "band end",
+  "lug profile",
+  "caseback profile",
+  "clasp internals",
+  "hand heights"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": false,
+  "source": "https://www.tudorwatch.com/en/watches/black-bay-gmt/m79830rb-0001"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/files/tudor-black-bay-gmt-41mm-steel-m79830rb-0001-6369708.jpg?v=1798423871",
+  "face": 19.6,
+  "x": 800,
+  "y": 767.2,
+  "scale": 18.013,
+  "seconds": 185.6,
+  "hands": [
+   303.5,
+   63.3
+  ]
+ }
+}
