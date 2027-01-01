@@ -1,0 +1,31 @@
+{
+ "reference": "98B320",
+ "size": {
+  "width": 44,
+  "length": 46,
+  "height": 14.55
+ },
+ "band": [
+  20,
+  18
+ ],
+ "estimated": [
+  "link pitch and section",
+  "clasp internals",
+  "crystal and dial heights",
+  "crown depth"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.watchspecialists.com/product/bulova-70s-oceanographer-diver-watch-98b320/"
+ },
+ "front": {
+  "url": "https://www.watchspecialists.com/app/uploads/2020/06/bulova-98B320-70s-oceanographer-diver-mens-watch.jpg",
+  "face": 20.7,
+  "seconds": 211,
+  "x": 498.9,
+  "y": 498.9,
+  "scale": 12.784
+ }
+}

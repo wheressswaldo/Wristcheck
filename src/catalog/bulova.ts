@@ -2,6 +2,24 @@ import type {WatchEntry} from '../catalog.ts'
 
 export const bulova: WatchEntry[] = [
  {
+  id: 'bulova-devil-diver',
+  model: 'bulova/devil-diver',
+  brand: 'Bulova',
+  type: 'Diver',
+  name: 'Oceanographer Devil Diver',
+  label: 'Devil Diver · 44 mm',
+  title: 'Bulova Oceanographer Devil Diver',
+  caption: 'Devil Diver',
+  price: 795,
+  reference: '98B320',
+  size: '44 mm',
+  material: 'Polished steel · steel bracelet',
+  metal: 'steel',
+  case: [44, 46, 14.55],
+  pinionHeight: 11.87,
+  beatRate: 21600
+ },
+ {
   id: 'bulova-lunar-pilot',
   model: 'lunarpilot',
   brand: 'Bulova',
