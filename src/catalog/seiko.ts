@@ -56,6 +56,24 @@ export const seiko: WatchEntry[] = [
   beatRate: 21600
  },
  {
+  id: 'seiko-sna411',
+  model: 'seiko/flightmaster',
+  brand: 'Seiko',
+  type: 'Chronograph',
+  name: 'Flightmaster Pilot',
+  label: 'Black · 42 mm',
+  title: 'Seiko Flightmaster Pilot SNA411',
+  caption: 'Flightmaster Pilot',
+  price: 425,
+  reference: 'SNA411 · SNA411P1',
+  size: '42 mm',
+  material: 'Steel · steel bracelet',
+  metal: 'steel',
+  case: [42, 44, 13],
+  pinionHeight: 10.85,
+  beatRate: 3600
+ },
+ {
   id: 'seiko-speedtimer-solar',
   model: 'seiko/speedtimer',
   brand: 'Seiko',

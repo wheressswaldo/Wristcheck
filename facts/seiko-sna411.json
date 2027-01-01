@@ -1,0 +1,58 @@
+{
+ "reference": "SNA411",
+ "size": {
+  "width": 42,
+  "length": 44,
+  "height": 13
+ },
+ "estimated": [
+  "band end"
+ ],
+ "band": [
+  21,
+  19
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "buttons": true,
+  "source": "https://www.watchresearcher.com/seiko-sna411-review/"
+ },
+ "front": {
+  "url": "https://www.watchresearcher.com/wp-content/uploads/Seiko-Flightmaster-dial.jpg",
+  "face": 20,
+  "x": 716,
+  "y": 716,
+  "scale": 36.072,
+  "seconds": 167,
+  "tilted": true
+ },
+ "dials": [
+  {
+   "at": [
+    0,
+    7.68
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 0
+  },
+  {
+   "at": [
+    -7.42,
+    0
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 167
+  },
+  {
+   "at": [
+    0,
+    -7.6
+   ],
+   "from": 0,
+   "to": 360,
+   "photo": 248
+  }
+ ]
+}
