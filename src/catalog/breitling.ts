@@ -36,5 +36,23 @@ export const breitling: WatchEntry[] = [
   case: [43,48.8,13.69],
   pinionHeight: 11.36,
   beatRate: 28800
+ },
+ {
+  id: 'breitling-superocean-heritage-42',
+  model: 'breitling/superocean-heritage',
+  brand: 'Breitling',
+  type: 'Diver',
+  name: 'Superocean Heritage B31 42',
+  label: 'Superocean Heritage · 42 mm',
+  title: 'Breitling Superocean Heritage',
+  caption: 'Superocean B31 42',
+  price: 6800,
+  reference: 'AB3111241B1A1',
+  size: '42 mm',
+  material: 'Stainless steel',
+  metal: 'steel',
+  case: [42,49,12.03],
+  pinionHeight: 10.13,
+  beatRate: 28800
  }
 ]

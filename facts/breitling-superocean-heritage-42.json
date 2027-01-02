@@ -1,0 +1,34 @@
+{
+ "reference": "AB3111241B1A1",
+ "size": {
+  "width": 42,
+  "length": 49,
+  "height": 12.03
+ },
+ "band": [
+  22,
+  18
+ ],
+ "estimated": [
+  "length",
+  "clasp width",
+  "mesh thickness and pitch",
+  "bezel and caseback depths",
+  "crown dimensions",
+  "crystal dome"
+ ],
+ "clasp": {
+  "kind": "bracelet",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://www.breitling.com/us-en/watches/superocean-heritage/superocean-heritage-b31-automatic-42-my25/AB3111241B1A1/"
+ },
+ "front": {
+  "url": "https://www-breitling.eu.saleor.cloud/media/thumbnails/products/ab3111241b1a1-soldier_0510c73d_thumbnail_2048.webp",
+  "face": 15.6,
+  "seconds": 224.2,
+  "x": 750,
+  "y": 690,
+  "scale": 15.482
+ }
+}
