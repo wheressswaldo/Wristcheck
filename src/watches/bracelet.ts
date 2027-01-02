@@ -54,6 +54,13 @@ interface EndLink {
  /** Y at which it starts to bend down to the first link. */
  bend:number
  thick?:number
+ /**
+  * For columns that end at the first joint: round their ends off cleanly, and cut the `joint` groove
+  * across them in place of the trailing columns.
+  */
+ trim?:boolean
+ /** Crown of the end link's columns, when they are flatter than the links. */
+ crown?:number
  /** Half width, when the end link is wider than the first link. */
  half?:number
  /** Y of a joint in the part that runs on over the start of the bracelet. */
@@ -88,6 +95,7 @@ export function buildBracelet(parent:T.Object3D,spec:BandSpec){
     else at.right=[half,half]
     at.open=[c.x<0,c.x>0]
    }
+   at.crown=spec.endLink.crown??at.crown
    links.bar(caseFrame,endLinkProfile(path,spec.endLink,shape,phase*pitch-gap/2,lift),at)
   }
   for(let i=0;i<count;i++){
@@ -205,14 +213,23 @@ function endLinkProfile(path:BandPath,end:EndLink,shape:LinkShape,reach:number,l
  }
  for(let s=.6;s<reach-shape.roll*.4;s+=.6)top.push(path.above(s,half))
  const {joint}=end
- if(joint&&reach>0){
+ if(joint&&(end.trim?reach<=0:reach>0)){
   const i=top.findIndex(p=>p.y>joint),a=top[i-1],b=top[i]
   const z=(y:number)=>lerp(a.z,b.z,(y-a.y)/(b.y-a.y))
   top.splice(i,0,...[[-.2,0],[-.09,.12],[-.05,.5],[.05,.5],[.09,.12],[.2,0]].map(([dy,deep])=>({y:joint+dy,z:z(joint+dy)-deep,occlusion:deep*1.6})))
  }
  const s=max(0,reach),r=min(shape.roll,.8)
+ // A rounding that starts before the first joint runs straight on back from it.
+ const back=(at:number,height:number)=>{
+  const p=path.above(at,height),on=end.trim?min(0,at):0
+  return {y:p.y+p.slope.y*on,z:p.z+p.slope.z*on}
+ }
+ if(end.trim){
+  const first=back(s-r*.5,half).y
+  while(top.at(-1)!.y>first-.05)top.pop()
+ }
  for(let i=1;i<=6;i++){
-  const a=i/6*pi/2,p=path.above(s-r*.5+r*.5*sin(a),half-r*(1-cos(a)))
+  const a=i/6*pi/2,p=back(s-r*.5+r*.5*sin(a),half-r*(1-cos(a)))
   top.push({y:p.y,z:p.z,occlusion:.75*i/6})
  }
  const low=path.above(s,-shape.thick/2)

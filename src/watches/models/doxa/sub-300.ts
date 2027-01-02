@@ -4,15 +4,17 @@ import {windowTex} from '../../calendar.ts'
 import {buildLugs,traced} from '../../case.ts'
 import {engraving,foldOver,type ClaspStyle} from '../../clasp.ts'
 import {along} from '../../dial-print.ts'
-import {box,coin,flutedCrown,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,tau} from '../../geometry.ts'
+import {around,discRecess,engravedInsert,pathRecess,plainRecess} from '../../engraving.ts'
+import {box,coin,flutedCrown,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,tau,type Pair} from '../../geometry.ts'
 import type {Models} from '../../index.ts'
 import {BandPath} from '../../links.ts'
 import {MAT,dialCanvas,once,seeded,sharedStd} from '../../materials.ts'
 import {metal} from '../../metal.ts'
+import {DEPTH_FIGURES,MINUTE_FIGURES} from '../../print/doxa-sub-300-bezel-print.ts'
 import {AUTO,DOXA,MADE,PROF,SUB,SWISS} from '../../print/doxa-sub-300-print.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
 
-const {PI:pi,hypot,abs}=Math
+const {PI:pi,abs}=Math
 const {steel,steelSatin:satin,creamLume:lume,darkVoid:dark,crystal}=MAT
 const radial=metal('steel','radial')
 const turned=metal('steel','turned')
@@ -51,25 +53,8 @@ function drawDoxaFish(c:CanvasRenderingContext2D,scale:number){
  c.restore()
 }
 
-// Squared bezel figures shared by both scales.
-const figures=[
- 'M.1 0H.9Q1 0 1 .1V1.25Q1 1.35 .9 1.35H.1Q0 1.35 0 1.25V.1Q0 0 .1 0Z',
- 'M.35 .2L.62 0V1.35',
- 'M0 .22V0H1V.66H0V1.35H1',
- 'M0 0H1V1.35H0M1 .66H.25',
- 'M.8 1.35V0H.68L0 .84V.92H1.06',
- 'M1 0H0V.63H1V1.35H0V1.12',
- 'M1 .19V0H0V1.35H1V.63H0'
-]
-function bezelNumber(c:CanvasRenderingContext2D,txt:string,deg:number,r:number){
- c.save();c.rotate(deg*pi/180)
- c.translate(-.5-(txt.length-1)*.71,-r-.675)
- for(const d of txt){
-  c.stroke(new Path2D(figures[Number(d)]))
-  c.translate(1.42,0)
- }
- c.restore()
-}
+// The depth scale's ring is smooth and near white in every light, which a mirror metal isn't from above.
+const bright=once(()=>sharedStd({color:0xf1f3f4,metalness:.32,roughness:.28,envMapIntensity:1.7}))
 
 // Outer bezel no-decompression depth scale (meters) at measured CW angles from 12h.
 const DEPTHS:[number,string][]=[
@@ -77,58 +62,39 @@ const DEPTHS:[number,string][]=[
  [89.75,'40'],[107.5,'35'],[150.25,'30'],[204.35,'25'],[300.85,'20']
 ]
 
-// Opaque brushed-steel dual-scale bezel ring (avoids transparent overlay glass classification).
-const bezelTopMat=once(()=>sharedStd({
- roughness:.30,metalness:.42,envMapIntensity:.92,
- map:dialCanvas(2048,19.20,c=>{
-  // Circular grain stops at the polished depth ring.
-  const g=c.createRadialGradient(0,0,14.1,0,0,19.2)
-  g.addColorStop(0,'#e4e7ea');g.addColorStop(.38,'#eef0f3')
-  g.addColorStop(.44,'#d8dce0');g.addColorStop(.48,'#f2f4f6')
-  g.addColorStop(1,'#e4e7ea')
-  c.fillStyle=g;c.fillRect(-20,-20,40,40)
-  const rand=seeded(300821)
-  c.save()
-  c.lineWidth=.019
-  for(let i=0;i<116;i++){
-   c.strokeStyle=rand()>.5?'rgba(255,255,255,.22)':'rgba(40,45,52,.11)'
-   c.beginPath();c.arc(0,0,14.15+i*.017,0,tau);c.stroke()
-  }
-  c.restore()
-  c.textAlign='center';c.textBaseline='middle'
-  // Crisp inner crystal bezel rim line.
-  c.strokeStyle='rgba(20,22,26,.65)';c.lineWidth=.20
-  c.beginPath();c.arc(0,0,14.22,0,tau);c.stroke()
-  // Thin crisp black separator step ring between inner minute scale and outer depth scale.
-  c.strokeStyle=INK;c.lineWidth=.28
-  c.beginPath();c.arc(0,0,16.12,0,tau);c.stroke()
-  // Inner elapsed-time scale (minutes, black engraved, heads pointing outward).
-  c.fillStyle=INK
-  for(let m=1;m<60;m++){
-   if(m%5===0)continue
-   let deg=m*6
-   const rem=m%5
-   if(m>=4&&m<=56){
-    const shift=(m===4||m===6)?1.05:1.50
-    if(rem===4)deg-=shift
-    if(rem===1)deg+=shift
-   }
-   c.save();c.rotate(deg*pi/180)
-   const flank=rem===1||rem===4
-   const w=flank?.22:.17
-   c.fillRect(-w/2,-15.80,w,1.48)
-   c.restore()
-  }
-  c.strokeStyle=INK;c.lineWidth=.20;c.lineJoin='round'
-  for(let m=5;m<=55;m+=5)bezelNumber(c,String(m),m*6,15.06)
-  c.strokeStyle='#ff6208';c.lineWidth=.23
-  for(const [deg,txt] of DEPTHS)bezelNumber(c,txt,deg,17.50)
- })
-}))
+// Lacquer lying in the recesses of the steel bezel.
+const blackPaint=once(()=>sharedStd({color:0x07080a,roughness:.22,metalness:.05,envMapIntensity:.35}))
+const orangePaint=once(()=>sharedStd({color:0xff5e06,roughness:.22,metalness:.04,envMapIntensity:.4,emissive:0x3a1200,emissiveIntensity:.2}))
 
-const depthMat=once(()=>sharedStd({
- map:bezelTopMat().map,roughness:.16,metalness:.51,envMapIntensity:1.45
-}))
+// A figure or number of one scale, its head pointing outward. `widths` spaces the figures by their own width.
+function bezelNumber(glyphs:string[],txt:string,radius:number,deg:number,widths:(d:string)=>number,gap:number){
+ const total=[...txt].reduce((sum,d)=>sum+widths(d),gap*(txt.length-1))
+ let left=-total/2
+ return [...txt].flatMap(d=>{
+  const x=left+widths(d)/2
+  left+=widths(d)+gap
+  return pathRecess(glyphs[Number(d)],1,x)
+ }).map(m=>around(m,radius,deg*pi/180,true))
+}
+// A minute tick with rounded ends.
+function tick(w:number,from:number,to:number,deg:number){
+ const h=w/2,end=(y:number,a0:number)=>[0,1,2,3,4].map((i):Pair=>[h*Math.cos(a0+i*pi/4),y+h*Math.sin(a0+i*pi/4)])
+ const mid=(from+to)/2,half=(to-from)/2-h
+ return around(plainRecess([...end(half,0),...end(-half,pi)]),mid,deg*pi/180,true)
+}
+function minuteScale(){
+ const cuts=[around(discRecess(.76),15.02,0,true)]
+ for(let m=1;m<60;m++){
+  // The figure 1 is a plain bar.
+  if(m%5===0)cuts.push(...bezelNumber(MINUTE_FIGURES,String(m),15.06,m*6,d=>d==='1'?.16:1,.42))
+  else cuts.push(tick(.20,14.36,15.82,m*6))
+ }
+ return cuts
+}
+const depthScale=()=>[
+ around(discRecess(.88),17.55,0,true),
+ ...DEPTHS.flatMap(([deg,txt])=>bezelNumber(DEPTH_FIGURES,txt,17.50,deg,()=>.92,.36))
+]
 
 const dialMat=once(()=>sharedStd({
  roughness:.82,metalness:0,envMapIntensity:.08,
@@ -261,14 +227,17 @@ const backEngraving=once(()=>engraving(29,29,c=>{
  c.fillText('DOXA',0,5.85,5.6)
 }))
 
-// Authentic DOXA fish engraved along the clasp cover axis (matching 10_exq.jpg).
+// The DOXA fish on the clasp cover, engraved as a fine outline (10_exq.jpg).
 const claspFish=once(()=>engraving(14,14,c=>{
- c.strokeStyle='#5a5d62';c.fillStyle='#5a5d62';c.lineWidth=.26
- drawDoxaFish(c,2.75)
+ c.strokeStyle='#5a5d62';c.lineWidth=.22;c.lineJoin='round';c.scale(2.75,2.75)
+ c.lineWidth/=2.75
+ c.stroke(new Path2D('M-2 .78 Q-1.55 -.25 -.13 -.99 C-.35 .22 -.98 .97 -1.44 .65 C-1.78 .37 -1.31 -.02 -1.14 .36 C-.84 .12 -.16 -.69 .21 -.54 Q.66 -.39 1.19 .05 L2 -.71 L1.74 .89 L1.15 .22 Q-.59 1.46 -2 .78Z'))
+ c.beginPath();c.arc(.28,-1.16,.34,0,tau);c.stroke()
+ c.beginPath();c.arc(-1.26,.42,.25,0,tau);c.stroke()
 }))
 
 const claspDoxa=once(()=>engraving(13,4.5,c=>{
- c.fillStyle='#5a5d62'
+ c.fillStyle='#3a3d42'
  c.font='700 3.08px Arial';c.textAlign='center';c.textBaseline='middle'
  c.scale(1.36,1)
  c.fillText('DOXA',0,.15,9.6)
@@ -320,48 +289,47 @@ function housing(root:T.Group){
 
 // Two-step z-profile of the dual-scale bezel top surface.
 function bezelZ(r:number){
- if(r<=15.95)return 10.82-(r-14.15)*.038
- if(r<=16.32){
-  const t=(r-15.95)/.37
-  return 10.75-t*.18
- }
+ if(r<=16.05)return 10.82-(r-14.15)*.038
  return 10.57-(r-16.32)*.072
 }
+
+// Thirty ratchet teeth round the rim, each with four small points, sloped one way and steep the other.
+function teeth(){
+ const points:[number,number][]=[]
+ for(let i=0;i<30;i++){
+  const at=(deg:number,r:number)=>points.push(polarXY(r,i*12+deg))
+  at(6.4,18.93);at(7.7,18.90);at(9,18.93)
+  for(let k=0;k<4;k++){
+   const from=10.2+k*1.875
+   at(from,19.27);at(from+.55,19.45);at(from+1.3,19.45)
+  }
+  at(17.75,19.36);at(18.05,18.93)
+ }
+ return points
+}
+const polarXY=(r:number,deg:number):[number,number]=>[r*Math.sin(deg*pi/180),r*Math.cos(deg*pi/180)]
+const circle=(r:number)=>Array.from({length:180},(_,i)=>polarXY(r,i*2))
 
 function bezel(root:T.Group){
  // Smooth polished cylindrical lower bezel collar (z = 8.18..9.25) & recessed carrier below bezelZ(r).
  put(root,polar([
-  [14.15,8.25],[14.15,10.02],[19.32,10.02],[19.38,9.88],
-  [19.38,8.32],[19.12,8.18],[14.15,8.18]
+  [14.15,8.25],[14.15,10.02],[18.9,10.02],[18.9,9.3],[19.1,9.14],
+  [19.1,8.32],[18.9,8.18],[14.15,8.18]
  ]),steel)
- // Outer polished skirt connecting the upper bezel lip cleanly to the top ring.
- put(root,polar([[19.15,bezelZ(19.15)],[19.44,10.22],[19.44,9.18],[19.35,9.14]]),steel)
- // Overhanging upper rim of 30 wide flat-topped crenellated diver grip tabs (z = 9.16..10.34).
- for(let i=0;i<30;i++){
-  const tab=groupAt(root,0,0,9.75,i*tau/30)
-  box(tab,steel,0,19.64,0,2.32,.69,1.12,.21)
-  // Subtle fine grip grooves across each tab face.
-  for(const dx of [-.78,-.26,.26,.78])box(tab,steel,dx,19.90,0,.39,.29,1.18,.13)
- }
- // Opaque two-step brushed steel top surface carrying crisp black minute scale & orange depth scale.
- for(const [inner,outer,mat] of [[14.15,16.12,bezelTopMat()],[16.12,19.18,depthMat()]] as const){
-  const ring=new T.RingGeometry(inner,outer,256,10)
-  const pos=ring.attributes.position,uv=ring.attributes.uv
-  for(let i=0;i<pos.count;i++){
-   const x=pos.getX(i),y=pos.getY(i),r=hypot(x,y)
-   uv.setXY(i,.5+x/38.4,.5+y/38.4)
-   pos.setZ(i,bezelZ(r))
-  }
-  ring.computeVertexNormals()
-  put(root,ring,mat)
- }
- // 12 o'clock inner dot: solid black enamel (non-luminous, matching real SUB 300).
- const innerZ=bezelZ(15.06)
- coin(root,handMat,.82,innerZ-.01,.065,0,15.06)
- // 12 o'clock outer dot: vivid orange in daylight, glowing warm yellow-green at night.
- const outerZ=bezelZ(17.75)
- coin(root,handMat,.78,outerZ-.02,.05,0,17.75)
- const pip=coin(root,orangePipMat(),.68,outerZ,.055,0,17.75)
+ // The serrated grip ring, with its top level with the depth scale.
+ put(root,shapeWithHoles(teeth(),[circle(18.75)],1.02,.08),steel,0,0,9.28)
+ put(root,polar([[18.72,bezelZ(18.9)],[18.9,bezelZ(18.9)],[18.9,10.3]]),steel)
+ // Brushed inner ring with the minute scale and polished outer ring with the depths, every mark cut
+ // into the steel and filled with paint.
+ engravedInsert(root,[[14.23,bezelZ(14.23)],[15.98,bezelZ(15.98)]],minuteScale(),turned,blackPaint(),{depth:.22,draft:.045,walls:steel})
+ engravedInsert(root,[[16.28,bezelZ(16.28)],[18.9,bezelZ(18.9)]],depthScale(),bright(),orangePaint(),{depth:.22,draft:.045,walls:steel})
+ // Black gap beside the crystal and black groove between the scales, with a dot by every depth.
+ put(root,polar([[14.13,10.6],[14.23,bezelZ(14.23)]]),blackPaint())
+ put(root,polar([[15.98,bezelZ(15.98)],[16.01,10.5],[16.25,10.5],[16.28,bezelZ(16.28)]]),blackPaint())
+ // The dots stand at the minute they belong to, not under the middle of their number.
+ for(const deg of [30.5,36.8,48.5,60.5,90,108,150,204.3,300.7])coin(root,blackPaint(),.15,bezelZ(16.36)-.02,.026,...polarXY(16.36,deg))
+ // 12 o'clock: black enamel in the minute scale, and in the depth scale a dot that glows at night.
+ const pip=coin(root,orangePipMat(),.85,bezelZ(17.55)-.23,.12,0,17.55)
  pip.onBeforeRender=()=>orangePipMat().userData.sync()
  // Iconic tall vintage box-shaped domed sapphire crystal (total watch height 13.40 mm).
  put(root,polar([
@@ -419,7 +387,7 @@ function hands(p:T.Group){
  slab(sec,sqIn,lume,.015,.095,.01)
  // Pinion stack (total top = DIAL_Z + 1.70 = 10.65 mm).
  coin(p,handMat,.96,.52,1.08)
- coin(p,steel,.30,1.60,.10)
+ coin(p,steel,.17,1.60,.10)
 }
 
 const clasp:ClaspStyle={half:16.5,build(space){
@@ -468,7 +436,7 @@ function sub300(a:number,b:number){
     ...[-2,-1,0,1,2].map(i=>({x:i*2.28,width:2.24,face:steel,edge:steel,phase:i%2?.48:0,crown:.56,bevel:.20})),
     {...outer,x:8.625}
    ],
-   endLink:{half:9.96,from:16.2,bend:19.3,top:y=>caseTop(y)-.12,joint:21.15},
+   endLink:{half:9.96,from:16.2,bend:19.3,top:y=>caseTop(y)-.12,joint:21.15,trim:true,crown:.22},
    clasp
   })
  })

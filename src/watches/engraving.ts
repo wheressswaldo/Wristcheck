@@ -105,12 +105,12 @@ const dense=(points:Pair[],step:number)=>points.flatMap(([x,y],i)=>{
  * Top of a ceramic insert with recessed, metal-filled markings. Two points make
  * a cone. More make a domed insert, given from the inner edge to the outer.
  */
-export function engravedInsert(parent:T.Object3D,profile:Cone|Pair[],recesses:Recess[],ceramic:T.Material,fill:T.Material,{depth=.13,draft=.035}={}){
+export function engravedInsert(parent:T.Object3D,profile:Cone|Pair[],recesses:Recess[],ceramic:T.Material,fill:T.Material,{depth=.13,draft=.035,walls}:{depth?:number;draft?:number;walls?:T.Material}={}){
  const r0=profile[0][0],r1=profile.at(-1)![0],curved=profile.length>2,section=along(profile)
  const height=(x:number,y:number)=>section(hypot(x,y))[0]
  const edge=curved?.6:1.6
  const sheet=()=>({position:[] as number[],normal:[] as number[],occlusion:[] as number[]})
- const top=sheet(),metal=sheet()
+ const top=sheet(),metal=sheet(),sides=walls?sheet():metal
 
  function face(to:typeof top,outline:Pair[],holes:Pair[][],drop:number){
   const rings=[outline,...holes],all=rings.flat()
@@ -143,9 +143,9 @@ export function engravedInsert(parent:T.Object3D,profile:Cone|Pair[],recesses:Re
    if(!length)continue
    const nx=-(by-ay)/length*depth/steep,ny=(bx-ax)/length*depth/steep
    for(const [[x,y],drop] of [[rim[i],0],[foot[i],depth],[foot[j],depth],[rim[i],0],[foot[j],depth],[rim[j],0]] as [Pair,number][]){
-    metal.position.push(x,y,height(x,y)-drop)
-    metal.normal.push(nx,ny,draft/steep)
-    metal.occlusion.push(drop?.45:.15)
+    sides.position.push(x,y,height(x,y)-drop)
+    sides.normal.push(nx,ny,draft/steep)
+    sides.occlusion.push(drop?.45:.15)
    }
   }
  }
@@ -163,7 +163,9 @@ export function engravedInsert(parent:T.Object3D,profile:Cone|Pair[],recesses:Re
  }
  face(top,circle(r1),holes,0)
 
- for(const [{position,normal,occlusion},material] of [[top,ceramic],[metal,fill]] as const){
+ const sheets:[typeof top,T.Material][]=[[top,ceramic],[metal,fill]]
+ if(walls)sheets.push([sides,walls])
+ for(const [{position,normal,occlusion},material] of sheets){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(position,3))
   g.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
