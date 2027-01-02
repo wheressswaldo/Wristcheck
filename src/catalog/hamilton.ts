@@ -116,5 +116,23 @@ export const hamilton: WatchEntry[] = [
   case: [42, 50, 11.44],
   pinionHeight: 9.7,
   beatRate: 21600
+ },
+ {
+  id: 'hamilton-ventura-quartz',
+  model: 'hamilton/ventura',
+  brand: 'Hamilton',
+  type: 'Dress',
+  name: 'Ventura Quartz',
+  label: 'Ventura Quartz · 32.3 mm',
+  title: 'Hamilton Ventura Quartz',
+  caption: 'Ventura Quartz',
+  price: 1075,
+  reference: 'H24411732',
+  size: '32.3 × 50.3 mm',
+  material: 'Steel · Leather strap',
+  metal: 'steel',
+  case: [32.3, 50.3, 9.27],
+  pinionHeight: 7.43,
+  beatRate: 3600
  }
 ]

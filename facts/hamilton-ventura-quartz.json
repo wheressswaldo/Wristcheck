@@ -1,0 +1,73 @@
+{
+ "reference": "H24411732",
+ "size": {
+  "width": 32.3,
+  "length": 50.3,
+  "height": 9.27
+ },
+ "estimated": [
+  "component heights",
+  "case arch drop",
+  "lug terrace Z steps",
+  "clasp blades"
+ ],
+ "band": [
+  17,
+  16
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 2,
+  "buttons": true,
+  "source": "https://www.watchnation.com/products/hamilton-ventura-1957-recreation-h24411732"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0951/3720/2517/files/image174402747.jpg?v=1758528133",
+  "face": [
+   12.9,
+   15.4
+  ],
+  "seconds": 202.3,
+  "x": 996,
+  "y": 993,
+  "scale": 29.08
+ },
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "12 mm from the centre toward 11 o'clock",
+   "upTo": 6,
+   "why": "Covers the mirror-polished upper-left shield bezel and terrace seam outside the 11 o'clock bead; the bead, ray, and bezel curves align in the paired crop, with different studio reflection contrast."
+  },
+  {
+   "check": "detail",
+   "near": "16 mm from the centre toward 11 o'clock",
+   "upTo": 5,
+   "why": "Outside the shield dial on the mirror-polished upper lug terraces where studio bounce lines differ from Studio HDRI."
+  },
+  {
+   "check": "print",
+   "near": "15 mm from the centre toward 7 o'clock",
+   "upTo": 6,
+   "why": "High-contrast black studio reflection stripe across the mirror-polished lower-left lug terrace; both terraces follow the same geometry."
+  },
+  {
+   "check": "print",
+   "near": "14 mm from the centre toward 2 o'clock",
+   "upTo": 4,
+   "why": "Blank mirror-polished right bezel flank; the thin inner studio highlight edge differs from Studio HDRI lighting."
+  },
+  {
+   "check": "lone mark",
+   "near": "15 mm from the centre toward 7 o'clock",
+   "upTo": 0.65,
+   "why": "Edge of the dark studio reflection stripe on the lower-left polished lug terrace, present only under product lighting."
+  },
+  {
+   "check": "lone mark",
+   "near": "16 mm from the centre toward 11 o'clock",
+   "upTo": 0.65,
+   "why": "Edge of the studio reflection stripe on the upper-left polished lug terrace, present only under product lighting."
+  }
+ ]
+}
