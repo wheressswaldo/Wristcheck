@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Drape,Wall} from './drape.ts'
 import type {Hold,Joint,Point} from './drape.ts'
+import type {BandPath} from './links.ts'
 import {Plate} from '../touch.ts'
 import {ALLOYS,metal} from './metal.ts'
 import type {Alloy} from './metal.ts'
@@ -291,7 +292,7 @@ interface Blade {mesh:T.Mesh;length:number}
  * A `buckle` can also be the pin and tuck of a soft strap, see `Tuck`.
  * A `velcro` strap runs through a ring and sticks to its own outside.
  */
-export type Fastening='coil'|'fold'|'butterfly'|'buckle'|'velcro'|'deployant'
+export type Fastening='coil'|'bangle'|'fold'|'butterfly'|'buckle'|'velcro'|'deployant'
 
 /** Where the clasp is in its movement. Everything runs from 0, closed, to 1. */
 export interface Clasp {
@@ -397,6 +398,8 @@ export class BandRig {
  private atKeeper:Spot[]=[]
  /** Both halves of a strap, half opened. */
  private braced:Hold[]=[]
+ /** Hinged rigid bangle: the 6 o'clock half pivots around the underside hinge. */
+ private bangle:{hinge:T.Vector3;open:number;arm:T.Object3D;restPos:T.Vector3;restQuat:T.Quaternion;matrix:T.Matrix4;angle:number;start:T.Vector3}|null=null
 
  constructor(watch:T.Object3D){
   this.watch=watch
@@ -415,6 +418,27 @@ export class BandRig {
   }
   const clasp=watch.getObjectByName('clasp')
   if(!clasp)throw Error('A watch without a clasp cannot be opened')
+  const bangleSpec=clasp.userData.bangle as {hinge:T.Vector3;open:number;latch:number;width?:number}|undefined
+  if(bangleSpec){
+   const twelve=watch.getObjectByName('band-12')!,six=watch.getObjectByName('band-6')!
+   const path12=twelve.userData.path as BandPath,path6=six.userData.path as BandPath
+   const hinge=bangleSpec.hinge.clone(),s=bangleSpec.latch,w=bangleSpec.width??6.2
+   const p6=path6.at(s),a6=path6.above(s,1)
+   const pt=new T.Vector3(0,-p6.y,p6.z),norm=new T.Vector3(0,-(a6.y-p6.y),a6.z-p6.z).normalize()
+   this.kind='bangle'
+   this.halves=[]
+   this.strands=[]
+   this.pins=[]
+   this.buttons=this.latched=false
+   this.bangle={hinge,open:bangleSpec.open,arm:six,restPos:six.position.clone(),restQuat:six.quaternion.clone(),matrix:new T.Matrix4(),angle:0,start:path12.at(0)}
+   for(const piece of clasp.children){
+    this.rides.push({piece,half:null as unknown as Half,at:0,position:piece.position.clone(),quaternion:piece.quaternion.clone()})
+   }
+   this.tailGrip={point:pt,normal:norm,width:w}
+   this.grip=this.tailGrip
+   this.enclose()
+   return
+  }
   const linked=!clasp.getObjectByName('buckle-pin')&&!clasp.getObjectByName('clasp-ring')
   this.halves=['band-12','band-6'].map(name=>new Half(watch.getObjectByName(name)!,linked))
   for(const piece of clasp.children){
@@ -459,8 +483,8 @@ export class BandRig {
  /** Whether the fingers push keepers off the tail before it is free. */
  get slips(){return this.slides.length>0}
  private get leather(){return this.opens||this.kind==='deployant'}
- /** A strap whose halves come apart. */
- get opens(){return this.kind==='buckle'||this.kind==='velcro'}
+ /** A strap or rigid bangle whose halves come apart. */
+ get opens(){return this.kind==='buckle'||this.kind==='velcro'||this.kind==='bangle'}
  /** The half with the loose end, and the place on it that the fingers take. */
  private get loose(){
   const half=this.halves[this.kind==='velcro'?0:1]
@@ -516,11 +540,42 @@ export class BandRig {
    root.children.forEach(child=>parts(child,to,out))
   }
   // The case narrows toward its back, so it is cut into three slabs.
-  const others=new Set<T.Object3D>([this.halves[0].group.parent!,...this.blades.map(b=>b.mesh),...this.knuckles])
+  const bandRoot=this.bangle?this.bangle.arm.parent!:this.halves[0].group.parent!
+  const others=new Set<T.Object3D>([bandRoot,...this.blades.map(b=>b.mesh),...this.knuckles])
   watch.children.forEach(o=>{if(!others.has(o))parts(o,inverse,points)})
   const {min:{z:low},max:{z:high}}=new T.Box3().setFromPoints(points),tall=(high-low)/3
   for(const p of points)slabs[clamp(Math.floor((p.z-low)/tall),0,2)].push(p)
   slabs.forEach((slab,i)=>add(new Plate(slab.map(p=>new T.Vector2(p.x,p.y)),low+i*tall,low+(i+1)*tall),()=>still,this.case))
+  if(this.bangle){
+   const {arm}=this.bangle,twelve=watch.getObjectByName('band-12')!
+   const chunk=(group:T.Object3D,move:()=>T.Matrix4)=>{
+    const path=group.userData.path as BandPath,bins=new Map<number,T.Vector3[]>()
+    group.traverse(o=>{
+     if(!(o instanceof T.Mesh))return
+     const {position,station}=o.geometry.attributes,m=inverse.clone().multiply(o.matrixWorld)
+     for(let i=0;i<position.count;i++){
+      const s=station?station.getX(i):0,k=Math.floor(s/8)
+      if(!bins.has(k))bins.set(k,[])
+      bins.get(k)!.push(new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(m))
+     }
+    })
+    const keys=[...bins.keys()].sort((a,b)=>a-b)
+    keys.forEach((k,idx)=>{
+     const pts=bins.get(k)!
+     if(pts.length<3)return
+     const box=new T.Box3().setFromPoints(pts),plate=Plate.box(box)
+     add(plate,move,this.band)
+     if(!idx&&path)this.roots.push(plate)
+    })
+   }
+   chunk(twelve,()=>still)
+   chunk(arm,()=>this.bangle!.matrix)
+   const {point,normal,width}=this.tailGrip!
+   this.end=[-1,1].map(side=>({move:()=>this.bangle!.matrix,spot:this.flank([arm],point,normal,side,width/2)}))
+   this.held=this.end
+   this.fill()
+   return
+  }
   this.guard(points)
   for(const half of this.halves)half.plates(6).forEach(({plate,matrix},i)=>{
    add(plate,matrix,this.band)
@@ -695,7 +750,7 @@ export class BandRig {
   return {point:at.clone().addScaledVector(up,h).setX(side*far),normal:new T.Vector3(side,0,0)}
  }
  /** Where the band leaves the lugs at 12 o'clock. */
- get start(){return this.halves[0].start}
+ get start(){return this.bangle?this.bangle.start:this.halves[0].start}
  /** How far the band pulls at the lugs. */
  get tug(){return this.drape.tug}
  /** Around the opened band and the case, in millimetres. */
@@ -926,6 +981,23 @@ export class BandRig {
    this.fill()
    return
   }
+  if(this.bangle){
+   const {hinge,open,arm,restPos,restQuat,matrix}=this.bangle
+   const angle=this.bangle.angle=open*(1-clasp.closed)
+   const rot=new T.Quaternion().setFromAxisAngle(AXIS,angle)
+   matrix.compose(hinge.clone().sub(hinge.clone().applyQuaternion(rot)),rot,ONE)
+   arm.quaternion.copy(rot).multiply(restQuat)
+   arm.position.copy(restPos).sub(hinge).applyQuaternion(rot).add(hinge)
+   arm.updateMatrix()
+   for(const {piece,position,quaternion} of this.rides){
+    if(piece.userData.half!==6)continue
+    piece.quaternion.copy(rot).multiply(quaternion)
+    piece.position.copy(position).sub(hinge).applyQuaternion(rot).add(hinge)
+    piece.updateMatrix()
+   }
+   this.fill()
+   return
+  }
   const {drape,strands}=this,{closed}=clasp,shapes=this.halves.map(h=>h.back?peeled(h,clasp):h.side<0&&this.leather&&this.kind!=='velcro'?tailShape(h,clasp,this.kind==='deployant',this.tuck):h.rest)
   strands.forEach(({half,nodes,stations,tail},i)=>{
    if(shapes[i]===half.rest&&!tail.length)return
@@ -1132,6 +1204,7 @@ export class BandRig {
  }
  /** Where the tail of a strap has gone, from the place it has when worn. */
  get tail(){
+  if(this.bangle)return this.bangle.matrix.clone()
   const {half,at}=this.loose
   if(this.slips&&this.slid<1){
    // On its way along the keepers, the hand goes over a strap that is still closed.
@@ -1142,6 +1215,7 @@ export class BandRig {
  }
  /** Continuous angle that the strap tail has turned around X from its closed pose. */
  get tailTurn(){
+  if(this.bangle)return this.bangle.angle
   const {half,at}=this.loose
   return half.side*half.turn(at)
  }
@@ -1157,6 +1231,11 @@ export class BandRig {
  }
  /** Put the original meshes back, closed. */
  dispose(){
+  if(this.bangle){
+   this.bangle.arm.position.copy(this.bangle.restPos)
+   this.bangle.arm.quaternion.copy(this.bangle.restQuat)
+   this.bangle.arm.updateMatrix()
+  }
   this.halves.forEach(h=>h.dispose())
   for(const {piece,position,quaternion} of this.rides){
    piece.position.copy(position); piece.quaternion.copy(quaternion); piece.scale.setScalar(1)

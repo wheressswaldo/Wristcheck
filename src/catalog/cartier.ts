@@ -264,5 +264,23 @@ export const cartier: WatchEntry[] = [
   case: [23.1, 31.4, 7],
   pinionHeight: 4.75,
   beatRate: null
+ },
+ {
+  id: 'cartier-baignoire-bangle',
+  model: 'cartier/baignoire',
+  brand: 'Cartier',
+  type: 'Dress',
+  name: 'Baignoire Mini Bangle',
+  label: 'Baignoire Bangle · 18.7 mm',
+  title: 'Cartier Baignoire Bangle',
+  caption: 'Baignoire Bangle',
+  price: 17800,
+  reference: 'WGBA0021',
+  size: '24.6 × 18.7 mm',
+  material: '18K yellow gold · Bangle',
+  metal: 'yellow gold',
+  case: [18.7, 24.6, 7.2],
+  pinionHeight: 4.86,
+  beatRate: null
  }
 ]

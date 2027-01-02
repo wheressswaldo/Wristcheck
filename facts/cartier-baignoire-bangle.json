@@ -1,0 +1,32 @@
+{
+ "reference": "WGBA0021",
+ "size": {
+  "width": 18.7,
+  "length": 24.6,
+  "height": 7.2
+ },
+ "band": [
+  6.4,
+  6
+ ],
+ "clasp": {
+  "kind": "bangle",
+  "buttons": false,
+  "source": "https://www.cjcharles.com/products/baignoire-watch-mini-model-wgba0018-size-15"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0266/7141/5373/files/cartier-baignoire-mini-wgba0018-yellow-gold-quartz-2024-cartier-43587512205556.jpg",
+  "face": [
+   5.4,
+   8.2
+  ],
+  "x": 1081,
+  "y": 1079,
+  "scale": 26.74
+ },
+ "estimated": [
+  "band",
+  "height of the crown",
+  "how the latch releases"
+ ]
+}

@@ -398,6 +398,14 @@ export class Wearing {
     position:V(300*out,48*up-20*out,48*up+24*out),
     quaternion:new T.Quaternion().setFromEuler(new T.Euler(-.12*sin(up*pi),-.2*up,.1*up))
    }
+   // A hinged bangle swings its 6 o'clock half open on the underside, so the rigid 12 o'clock half glides off around the 12 o'clock side of the wrist.
+   if(this.rig.kind==='bangle'){
+    const slip=sin(up*pi)
+    return {
+     position:V(300*out,30*slip-190*(arriving?out**4:out),66*up+30*out),
+     quaternion:new T.Quaternion().setFromEuler(new T.Euler(.36*slip,-.2*up,.1*up))
+    }
+   }
    // The open halves come down on both sides of the wrist. Any further to the side, and one of them would land on top and fold under.
    return {position:V(300*out,-190*(arriving?out**4:out),62*up+30*out),quaternion:new T.Quaternion().setFromEuler(new T.Euler(-.12*sin(up*pi),-.2*up,.1*up))}
   }
@@ -438,6 +446,7 @@ export class Wearing {
  private clasp(t:number,arriving:boolean):Clasp{
   const {from,rig,rip,slip}=this,free=from+slip,none={press:0,catch:0,lift:0,hold:0,gather:1,wing:0,tail:0,peel:0,pin:0,draw:0,brace:0,clear:0}
   if(rig.kind==='coil')return {...none,closed:1-span(t,1.1,1.5)}
+  if(rig.kind==='bangle')return {...none,closed:1-span(t,from+.15,from+1.05)}
   if(this.strap)return {
    ...none,
    tail:rig.slips?clamp((t-from)/(.55+slip),0,1):span(t,from,from+.6+rip*.85),
@@ -604,7 +613,7 @@ export class Wearing {
     angle
    }
   }
-  const tailAngle=tail?this.towed.tailTurn.to(V(clamp(this.partedTurn*.35,-.45,0),0,0),seconds).x:0
+  const tailAngle=tail?this.towed.tailTurn.to(V(rig.kind==='bangle'?clamp(this.partedTurn*.3,0,.45):clamp(this.partedTurn*.35,-.45,0),0,0),seconds).x:0
   const buckleAngle=buckle?this.towed.buckleTurn.to(V(clamp(rig.buckleTurn*.3,-.35,.25),0,0),seconds).x:0
   const tailFollowed=tail?followPart('tail',this.first.pose,tail,tailAngle,rig.tailGrip!.point):null
   const buckleFollowed=buckle?followPart('buckle',this.second.pose,buckle,buckleAngle,rig.grip.point):null

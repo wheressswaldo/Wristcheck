@@ -20,7 +20,7 @@ const PAGES=4
 const {ONLY,FEMALE,SPEED=1,CM=FEMALE?15.24:17.145,WAIT=0,FPS=60,VIEW='320x200,440x764,1280x800'}=process.env
 if(!Number.isFinite(+FPS)||+FPS<=0)throw Error('FPS must be positive')
 const views=VIEW.split(',').map(v=>v.split('x').map(Number))
-const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'})
+const server=await createServer({server:{host:'127.0.0.1',port:0,watch:null},logLevel:'error'})
 await server.listen()
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--no-proxy-server']})
 

@@ -140,7 +140,7 @@ function structure(watch:T.Object3D,ticking:boolean,report:Report){
   const hinged=clasp.children.filter(o=>/^(clasp-(cover|lock|link|base|blade|ring)|buckle-pin)$/.test(o.name))
   if(!hinged.length)report.fail('structure','The clasp has no hinged part')
   for(const part of hinged)if(part.name!=='clasp-base'&&typeof part.userData.open!=='number')report.fail('structure',part.name+' has no open angle')
-  if(!strapped(clasp)&&!(clasp.userData.fold?.length>1))report.fail('structure','The folding clasp has no pins')
+  if(!strapped(clasp)&&!clasp.userData.bangle&&!(clasp.userData.fold?.length>1))report.fail('structure','The folding clasp has no pins')
   if(clasp.getObjectByName('buckle-pin')&&clasp.userData.fold&&!clasp.getObjectByName('clasp-blade'))report.fail('structure','The deployant has pins but no blades')
  }
  watch.traverse(o=>{
@@ -460,10 +460,22 @@ function floating(parts:Part[],report:Report){
 /** Skin that shows through the watch, links that come through the lugs, and parts that sink into the wrist. */
 function wrists(watch:T.Object3D,report:Report){
  const deepest={depth:0,cm:0},gap={area:0,text:''},joint={area:0,text:''},poke={area:0,text:''}
+ let strip=4
  for(const cm of SIZES){
   const {a,b}=radii(cm)
   watch.userData.refit(a,b)
   const parts=read(watch)
+  // Keep the middle gap search inside narrow jewelry bands (e.g. 6 mm bangles) so skin beside the band isn't misread as a joint gap.
+  const widths=new Map<number,number>()
+  for(const {zone,line,mesh,position:p} of parts){
+   const station=mesh.geometry.attributes.station
+   if(zone!=='band'||!station||!line.includes('band-12'))continue
+   for(let i=0;i<station.count;i++){
+    const s=round(station.getX(i))
+    if(s>2)widths.set(s,max(widths.get(s)??0,abs(p[i*3])))
+   }
+  }
+  if(widths.size)strip=min(strip,max(1.5,min(...widths.values())-.4))
   for(const {position:p} of parts)for(let i=0;i<p.length;i+=3){
    const depth=(1-hypot(p[i+1]/a,(p[i+2]+b)/b))*min(a,b)
    if(depth>deepest.depth)Object.assign(deepest,{depth,cm})
@@ -484,7 +496,7 @@ function wrists(watch:T.Object3D,report:Report){
    // The open end of a coil sits beside the case. Only the six o'clock
    // side has an attachment across the middle of the wrist.
    const coil=watch.getObjectByName('band-coil')
-   const open=relief.patches(cell=>abs(relief.at(cell)[0])<4&&skin(cell)).find(p=>abs(p.y)<27&&(!coil||p.y<0))
+   const open=relief.patches(cell=>abs(relief.at(cell)[0])<strip&&skin(cell)).find(p=>abs(p.y)<27&&(!coil||p.y<0))
    for(const [worst,hole] of [[gap,closed],[joint,open]] as const)
     if(hole&&hole.area>worst.area)Object.assign(worst,{area:hole.area,text:`at ${place(hole.x,hole.y)} on a ${cm} cm wrist${tilt?`, seen ${round(abs(tilt)*180/pi)}° from the ${tilt>0?6:12} o'clock side`:''}`})
   }
@@ -498,8 +510,9 @@ function wrists(watch:T.Object3D,report:Report){
  }
  report.above('wrist',deepest.depth,[.1,.3],`The watch sinks ${deepest.depth.toFixed(2)} mm into a ${deepest.cm} cm wrist`)
  if(gap.area)report.above('gap',gap.area,[1,3],`Skin shows through a gap of ${gap.area.toFixed(2)} mm² ${gap.text}`)
- // The search is 8 mm wide. A straight strap leaves about a millimetre to a round case, a bracelet does not.
- if(joint.area)report.above('joint',joint.area,strapped(watch)?[10,20]:[4,10],`The band ends ${(joint.area/8).toFixed(1)} mm away from its neighbour, so skin shows ${joint.text}`)
+ // The search is 2*strip wide (8 mm on standard bands). A straight strap leaves about a millimetre to a round case, a bracelet does not.
+ const k=strip/4
+ if(joint.area)report.above('joint',joint.area,strapped(watch)?[10*k,20*k]:[4*k,10*k],`The band ends ${(joint.area/(2*strip)).toFixed(1)} mm away from its neighbour, so skin shows ${joint.text}`)
  if(poke.area)report.above('clipping',poke.area,[.5,1.5],`The band comes through the case over ${poke.area.toFixed(2)} mm² ${poke.text}`)
 }
 
@@ -526,7 +539,7 @@ export interface Facts {
  under?:number
  band?:[number,number]
  /** How the real watch is fastened, and where that is stated. `folds` counts the turns of a deployant: 1 for a single fold, 2 for a centre plate with a blade at each end. A `tuck` is a pin through a hole, with the tail through a slot to the inside. */
- clasp?:{kind:'coil'|'buckle'|'tuck'|'velcro'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
+ clasp?:{kind:'coil'|'bangle'|'buckle'|'tuck'|'velcro'|'deployant'|'bracelet';folds?:1|2;buttons?:boolean;source?:string}
  /** Sizes that nobody published or measured, such as 'height' or 'band end'. They can only raise a doubt. */
  estimated?:string[]
  /** Small hands with their own pivot: where it is in mm, where the scale starts and ends in degrees clockwise from
@@ -548,7 +561,7 @@ function fastening(watch:T.Object3D,known:Facts['clasp'],report:Report){
   if(strap)report.doubt('clasp','The facts do not say which clasp the real strap has: a pin buckle, a deployant or a pin and tuck')
   return
  }
- const kind=!strap?'bracelet':clasp.getObjectByName('clasp-ring')?'velcro':pins?'deployant':clasp.userData.tuck?'tuck':'buckle',folds=pins-2
+ const kind=clasp.userData.bangle?'bangle':!strap?'bracelet':clasp.getObjectByName('clasp-ring')?'velcro':pins?'deployant':clasp.userData.tuck?'tuck':'buckle',folds=pins-2
  if(kind!==known.kind)report.fail('clasp',`The model has a ${kind}, the real watch a ${known.kind}`)
  else if(kind==='deployant'&&known.folds!==undefined&&folds!==known.folds)report.fail('clasp',`The deployant folds ${folds===1?'once':'twice'}, the real one ${known.folds===1?'once':'twice'}`)
  if(known.buttons!==undefined&&buttons!==known.buttons)report.fail('clasp',buttons?'The real clasp has no buttons':'The buttons of the clasp are missing')

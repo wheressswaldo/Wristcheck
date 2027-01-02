@@ -242,6 +242,8 @@ One unit is a millimetre. X runs across the watch toward the crown, Y toward 12 
 
 **Band layout.** A single open coil like the Serpenti uses one `band-coil` group inside `fitBand`. Its path starts at six, runs under the wrist and ends beside the case. Turn the group by π around Z. Set `station` along the entire strip and use `clasp.kind` of `coil` in the facts. The hand takes the case directly and the strip unwinds as it slides over the knuckles.
 
+A hinged rigid bangle (`cartier/baignoire.ts`, Mini Bangle) has `band-12` and `band-6` halves on one shared `BandPath` and a `clasp` whose `userData.bangle` gives the `hinge` point, the `open` angle, the station where the fingers take the swinging half (`latch`) and its `width`; use `clasp.kind` of `bangle` in the facts. Keep `latch` low on the swinging half: near the case the hand turns upside down. Draw cuts and joints on a domed flank by following the cross section (`scribe` there), or the lines float beside the metal.
+
 For a band that fastens, the swap animation needs these parts:
 
 - Groups `band-12` and `band-6`, each with its `BandPath` in `userData.path`. `band-6` is modelled like `band-12` and turned 180° about Z.
