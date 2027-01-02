@@ -30,7 +30,7 @@ const BAR={y:20.65,z:2.45}
 const polish=metal('steel','polish'),satin=metal('steel','satin'),satinAcross=metal('steel','satinAcross')
 const handSteel=metal('steel','hand'),frosted=metal('steel','frosted')
 const rehautWall=sharedStd({color:0xdadcd9,metalness:.55,roughness:.30,envMapIntensity:1.08})
-const bluedSteel=metal('blued','hand')
+const bluedSteel=metal('blued','polish')
 const screwDark=sharedStd({color:0x232528,metalness:.65,roughness:.45,envMapIntensity:.6})
 
 /** Tell mirror-polished Zaratsu steel faces to look outward past the wrist so they stay bright silver. */
@@ -483,10 +483,7 @@ function baton(holder:T.Object3D,inner:number,half:number,twin=false){
  }
  box(holder,polish,0,(inner+outer)/2,.165,2*half,outer-inner,.31,.015)
  facets(holder,[...walls,b],polish)
- const table=facets(holder,tops,handSteel)
- const middle=(inner+outer)/2
- table.geometry.translate(0,-middle,0);table.position.y=middle
- shadeTable(table,.58)
+ shadeTable(facets(holder,tops,polish),.58)
 }
 
 // Both hands have a single flat table. The long chamfers meet at a
@@ -501,7 +498,7 @@ function dauphine(parent:T.Object3D,tail:number,tip:number,w:number,cut:number){
  const between=(a:Point[],b:Point[])=>a.map((p,i)=>[p,a[(i+1)%a.length],b[(i+1)%a.length],b[i]])
  facets(parent,[...between(base,rim),base.slice().reverse()],polish)
  facets(parent,between(rim,top),polish)
- shadeTable(facets(parent,[top],handSteel),.49)
+ shadeTable(facets(parent,[top],polish),.49)
 }
 
 function buildDial(root:T.Object3D){
