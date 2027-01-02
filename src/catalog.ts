@@ -81,7 +81,8 @@ const REPLACED: Record<string, string> = {
  'tissot-prx-35': 'tissot-prx-35-ice-blue',
  'tissot-prx-35-white': 'tissot-prx-35-ice-blue',
  'tissot-prx-40': 'tissot-prx-40-white',
- 'tissot-prx-40-ice-blue': 'tissot-prx-40-white'
+ 'tissot-prx-40-ice-blue': 'tissot-prx-40-white',
+ 'doxa-sub-300t': 'doxa-sub-300'
 }
 
 /** The id of a watch to wear, from a saved choice or a link. */
