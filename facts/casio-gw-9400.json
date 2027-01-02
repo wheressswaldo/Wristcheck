@@ -1,0 +1,62 @@
+{
+ "reference": "GW-9400-1",
+ "size": {
+  "width": 53.5,
+  "length": 55.2,
+  "height": 18.2
+ },
+ "estimated": [
+  "band end",
+  "strap taper, hole spacing and buckle dimensions",
+  "button relief and caseback engraving",
+  "dial and screen depths",
+  "strap parts under the case",
+  "caseback depth"
+ ],
+ "band": [
+  29,
+  22
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://cdn.shopify.com/s/files/1/0716/2783/3515/files/5231556124.jpg?v=1780616677"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0984/5859/9795/files/GW9400-1_0000_01__45913.1772213947.1280.1280.jpg?v=1779791681",
+  "face": 13.6,
+  "tilted": true,
+  "reading": {
+   "weekday": "SUN",
+   "month": " 6",
+   "date": "30",
+   "tens": "1",
+   "hours": "0",
+   "minutes": "58",
+   "seconds": "50",
+   "pm": "P"
+  },
+  "x": 497.1,
+  "y": 497.2,
+  "scale": 14.316
+ },
+ "accepted": [
+  {
+   "check": "detail",
+   "near": "10 o'clock",
+   "upTo": 11,
+   "why": "The radial LCD lines resolve individually in the render. They merge into the dark reflected edge of the red ring in the dealer photo."
+  },
+  {
+   "check": "detail",
+   "near": "6 o'clock",
+   "upTo": 6,
+   "why": "The raised lip picks up a narrow highlight between RANGEMAN and PROTECTION in the photo. Both words and the curved lip are visible in the angled render."
+  },
+  {
+   "check": "position",
+   "near": "11 o'clock",
+   "upTo": 0.36,
+   "why": "The hub and outer silver circle align. The reflected inner edge on the raised red ring shifts against the recessed LCD in the oblique photo."
+  }
+ ]
+}

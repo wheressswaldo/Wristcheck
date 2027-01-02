@@ -288,5 +288,23 @@ export const casio: WatchEntry[] = [
   case: [29.8, 38.8, 8.1],
   pinionHeight: 7.36,
   beatRate: null
+ },
+ {
+  id: 'casio-gw-9400',
+  model: 'casio/gw9400',
+  brand: 'Casio',
+  type: 'Digital',
+  name: 'G-Shock GW-9400 Rangeman',
+  label: 'G-Shock GW-9400 “Rangeman” · Black',
+  title: 'Casio G-Shock Rangeman',
+  caption: 'Rangeman',
+  price: 365,
+  reference: 'GW-9400-1 · GW9400-1',
+  size: '53.5 mm',
+  material: 'Resin',
+  metal: 'resin',
+  case: [53.5, 55.2, 18.2],
+  pinionHeight: 14.5,
+  beatRate: 3600
  }
 ]
