@@ -12,9 +12,10 @@ import {MAT,dialCanvas,once,seeded,sharedStd} from '../../materials.ts'
 import {metal} from '../../metal.ts'
 import {DEPTH_FIGURES,MINUTE_FIGURES} from '../../print/doxa-sub-300-bezel-print.ts'
 import {AUTO,DOXA,MADE,PROF,SUB,SWISS} from '../../print/doxa-sub-300-print.ts'
+import {AUTO as AUTO_T,DOXA as DOXA_T,MADE as MADE_T,PROF as PROF_T,SUB as SUB_T,SWISS as SWISS_T} from '../../print/doxa-sub-300t-print.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
 
-const {PI:pi,abs}=Math
+const {PI:pi,hypot,abs}=Math
 const {steel,steelSatin:satin,creamLume:lume,darkVoid:dark,crystal}=MAT
 const radial=metal('steel','radial')
 const turned=metal('steel','turned')
@@ -443,6 +444,428 @@ function sub300(a:number,b:number){
  return root
 }
 
+// --- DOXA SUB 300T Professional (ref. 840.10.351.10), 42.5 x 44.5 x 13.65 mm ---
+const DIAL_Z_T=11.20
+const ORANGE_T='#ff6610'
+
+// SUB 300T bezel glyph paths: straight vertical 1, open-top squared 4, rounded squircle corners.
+const figures300t:Record<string,string>={
+ '0':'M.16 0H.84Q1 0 1 .16V1.19Q1 1.35 .84 1.35H.16Q0 1.35 0 1.19V.16Q0 0 .16 0Z',
+ '1':'M.5 0V1.35',
+ '2':'M0 .26V.16Q0 0 .16 0H.84Q1 0 1 .16V.52Q1 .66 .84 .66H.16Q0 .66 0 .82V1.35H1',
+ '3':'M0 .16Q0 0 .16 0H.84Q1 0 1 .16V1.19Q1 1.35 .84 1.35H.16Q0 1.35 0 1.19M1 .66H.26',
+ '4':'M0 0V.74H1M.82 0V1.35',
+ '5':'M1 0H0V.64H.84Q1 .64 1 .80V1.19Q1 1.35 .84 1.35H.16Q0 1.35 0 1.19V1.10',
+ '6':'M1 .18V.16Q1 0 .84 0H.16Q0 0 0 .16V1.19Q0 1.35 .16 1.35H.84Q1 1.35 1 1.19V.80Q1 .64 .84 .64H0',
+ '7':'M0 .20V0H1V.24L.38 1.35',
+ '8':'M.16 0H.84Q1 0 1 .16V1.19Q1 1.35 .84 1.35H.16Q0 1.35 0 1.19V.16Q0 0 .16 0ZM0 .66H1',
+ '9':'M0 1.17V1.19Q0 1.35 .16 1.35H.84Q1 1.35 1 1.19V.16Q1 0 .84 0H.16Q0 0 0 .16V.52Q0 .68 .16 .68H1',
+ 'F':'M0 1.35V0H1M0 .66H.82',
+ 'T':'M0 0H1M.5 0V1.35'
+}
+
+// Curve each character individually along the bezel ring arc so 3-digit numbers follow the circle.
+function bezelNumberArc(c:CanvasRenderingContext2D,txt:string,deg:number,r:number,step=1.34,scale=1){
+ const widths=[...txt].map(ch=>ch==='1'?.58:1.0)
+ const gaps=(txt.length-1)*(step-1)
+ const totalW=widths.reduce((a,b)=>a+b,0)+gaps
+ let cur=-totalW/2
+ for(let i=0;i<txt.length;i++){
+  const ch=txt[i],cw=widths[i]
+  const cx=cur+cw/2
+  const dAng=(cx*scale)/r
+  c.save()
+  c.rotate(deg*pi/180+dAng)
+  c.scale(scale,scale)
+  c.translate(-.5,-r/scale-.675)
+  c.stroke(new Path2D(figures300t[ch]))
+  c.restore()
+  cur+=cw+(step-1)
+ }
+}
+
+// Outer bezel US Navy no-decompression depth scale (feet) at measured CW angles from 12h.
+const DEPTHS_FT:[number,string][]=[
+ [351.8,'60'],[9.0,'FT'],[21.6,'190'],[34.8,'150'],[50.2,'140'],
+ [63.8,'130'],[88.6,'120'],[118.8,'110'],[149.2,'100'],[180.0,'90'],
+ [241.0,'80'],[301.0,'70']
+]
+
+const bezelTopMat300t=once(()=>sharedStd({
+ roughness:.34,metalness:.42,envMapIntensity:.85,
+ map:dialCanvas(2048,18.75,c=>{
+  // Darker circular-brushed inner minute ring contrasting strongly with bright polished outer FT depth ring.
+  const g=c.createRadialGradient(0,0,13.7,0,0,18.75)
+  g.addColorStop(0,'#c6cbd2');g.addColorStop(.45,'#d4d9df')
+  g.addColorStop(.49,'#b6bcc4');g.addColorStop(.50,'#fafbfc')
+  g.addColorStop(1,'#f2f5f8')
+  c.fillStyle=g;c.fillRect(-20,-20,40,40)
+  const rand=seeded(300840)
+  c.save()
+  c.lineWidth=.022
+  for(let i=0;i<130;i++){
+   c.strokeStyle=rand()>.5?'rgba(255,255,255,.26)':'rgba(30,34,40,.14)'
+   c.beginPath();c.arc(0,0,13.86+i*.0175,0,tau);c.stroke()
+  }
+  c.restore()
+  // Crisp inner crystal bezel rim line and two-tier separator groove (measured 13.85 / 16.20 mm).
+  c.strokeStyle='rgba(20,22,26,.65)';c.lineWidth=.20
+  c.beginPath();c.arc(0,0,13.90,0,tau);c.stroke()
+  c.strokeStyle=INK;c.lineWidth=.28
+  c.beginPath();c.arc(0,0,16.20,0,tau);c.stroke()
+  // Inner elapsed-time minute ticks (r = 14.20..15.86 mm).
+  c.fillStyle=INK
+  for(let m=1;m<60;m++){
+   if(m%5===0)continue
+   let deg=m*6
+   const rem=m%5
+   if(m>=4&&m<=56){
+    const shift=(m===4||m===6)?1.0:1.45
+    if(rem===4)deg-=shift
+    if(rem===1)deg+=shift
+   }
+   c.save();c.rotate(deg*pi/180)
+   const flank=rem===1||rem===4
+   const w=flank?.22:.17
+   c.fillRect(-w/2,-15.86,w,1.66)
+   c.restore()
+  }
+  c.strokeStyle=INK;c.lineWidth=.21;c.lineJoin='round';c.lineCap='round'
+  for(let m=5;m<=55;m+=5)bezelNumberArc(c,String(m),m*6,15.05,1.38,1.00)
+  // Outer US Navy no-decompression depth scale in feet (vivid orange, open crisp strokes).
+  c.strokeStyle='#ff6208';c.lineWidth=.24;c.lineJoin='round';c.lineCap='round'
+  for(const [deg,txt] of DEPTHS_FT){
+   const step=txt.length>=3?1.34:1.40
+   bezelNumberArc(c,txt,deg,17.48,step,1.02)
+  }
+ })
+}))
+
+const depthMat300t=once(()=>sharedStd({
+ map:bezelTopMat300t().map,roughness:.11,metalness:.56,envMapIntensity:1.75
+}))
+
+const dialMat300t=once(()=>sharedStd({
+ roughness:.82,metalness:0,envMapIntensity:.08,
+ map:dialCanvas(2048,13.78,c=>{
+  c.fillStyle=ORANGE_T;c.fillRect(-14,-14,28,28)
+  const rand=seeded(84010)
+  for(let i=0;i<2400;i++){
+   const x=(rand()*2-1)*13.6,y=(rand()*2-1)*13.6
+   c.fillStyle=rand()>.5?'rgba(255,185,95,.035)':'rgba(180,55,0,.03)'
+   c.fillRect(x,y,.22,.22)
+  }
+  // Classic DOXA broken target crosshair (open center, 4 cardinal segments).
+  c.fillStyle=INK
+  c.fillRect(-10.15,-.09,4.20,.18)
+  c.fillRect(6.28,-.09,2.42,.18)
+  c.fillRect(-.09,-10.15,.18,4.50)
+  c.fillRect(-.09,5.65,.18,4.50)
+  // Minute track ticks (r = 12.08..13.52 mm; 14 & 16 present outside date frame).
+  for(let i=0;i<60;i++){
+   if(i%5===0)continue
+   c.save();c.rotate(i*tau/60)
+   const len=(i===14||i===16)?1.24:1.44
+   c.fillRect(-.068,-13.52,.136,len)
+   c.restore()
+  }
+  // Short horizontal black 15-min stub to the right of the 3 o'clock date frame.
+  c.fillRect(12.76,-.17,.78,.34)
+  // Painted black rectangular flanks for hour markers (12/6/9 wide, others narrow).
+  for(let i=0;i<12;i++){
+   if(i===3)continue
+   c.save();c.rotate(i*tau/12)
+   const major=i%3===0
+   const w=major?2.86:1.96,rOut=major?12.98:13.08,rIn=major?10.12:10.56
+   const gap=major?.72:.40
+   c.fillRect(-w/2,-rOut,w/2-gap,rOut-rIn)
+   c.fillRect(gap,-rOut,w/2-gap,rOut-rIn)
+   c.restore()
+  }
+  // Traced dial lettering (DOXA / automatic, SUB 300T / professional, SWISS MADE).
+  c.fillStyle=INK;c.strokeStyle=INK;c.lineWidth=.025
+  for(const path of [DOXA_T,AUTO_T,SUB_T,PROF_T,SWISS_T,MADE_T]){
+   const p=new Path2D(path);c.fill(p,'evenodd');c.stroke(p)
+  }
+  // Crisp black outline frame around 3 o'clock date window (no 3h lume dot on SUB 300T).
+  c.strokeStyle=INK;c.lineWidth=.22
+  c.strokeRect(8.70,-1.58,3.76,3.16)
+ })
+}))
+
+const dateMat300t=once(()=>sharedStd({
+ roughness:.56,
+ map:windowTex(2.60,1.94,{date:16},(c,roll)=>{
+  c.fillStyle='#f8f8f6';c.fillRect(-2,-2,4,4)
+  c.font='600 1.98px Arial';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#0d0e11'
+  roll('date',[-1.30,-.97,2.60,1.94],v=>c.fillText(String(v),0,.08,2.20))
+ })
+}))
+
+// Clean non-intersecting hollow outline DOXA fish & wordmark for SUB 300T clasp (DOXA below fish when upright).
+const claspFish300t=once(()=>engraving(14,14,c=>{
+ c.rotate(pi)
+ c.strokeStyle='#5a5d62';c.lineWidth=.13;c.lineJoin='round';c.lineCap='round'
+ c.scale(2.70,2.70)
+ // Outer fish silhouette with swept dorsal arc and forked tail (clean closed outline).
+ c.beginPath()
+ c.moveTo(-1.95,.72)
+ c.quadraticCurveTo(-1.45,-.35,-.05,-.95)
+ c.quadraticCurveTo(.52,-.48,1.18,.04)
+ c.lineTo(1.96,-.68)
+ c.lineTo(1.72,.86)
+ c.lineTo(1.14,.22)
+ c.quadraticCurveTo(-.52,1.42,-1.95,.72)
+ c.closePath()
+ c.stroke()
+ // Inner gill curl cleanly inside the body contour.
+ c.beginPath()
+ c.moveTo(-.95,.62)
+ c.quadraticCurveTo(-.48,.22,-.08,-.42)
+ c.stroke()
+ // Crisp round eye inside the head and separate dorsal dot cleanly above the back.
+ c.beginPath();c.arc(-1.28,.34,.18,0,tau);c.stroke()
+ c.beginPath();c.arc(.24,-1.28,.28,0,tau);c.stroke()
+}))
+
+const claspDoxa300t=once(()=>engraving(13,4.5,c=>{
+ c.rotate(pi)
+ c.strokeStyle='#5a5d62';c.lineWidth=.22;c.lineJoin='round'
+ c.font='700 3.08px Arial';c.textAlign='center';c.textBaseline='middle'
+ c.scale(1.36,1)
+ c.strokeText('DOXA',0,.15,9.6)
+}))
+
+const backEngraving300t=once(()=>engraving(29,29,c=>{
+ c.fillStyle='#4b4e53';c.strokeStyle='#4b4e53'
+ c.scale(.84,.84)
+ along(c,'DOXA  SUB  300T',-40,40,11.6,'600 1.04px Arial')
+ along(c,'•  840.10  •  SWISS MADE  •',56,154,11.6,'600 1.04px Arial')
+ along(c,'1200M / 120 ATM  •',168,236,11.6,'600 1.04px Arial')
+ along(c,'STAINLESS STEEL  •',248,312,11.6,'600 1.04px Arial')
+ c.lineWidth=.14
+ c.beginPath();c.arc(0,0,9.1,0,tau);c.stroke()
+ c.beginPath();c.arc(0,0,7.85,0,tau);c.stroke()
+ // Heritage DOXA sailing schooner medallion.
+ c.lineWidth=.20;c.lineCap='round';c.lineJoin='round'
+ c.beginPath()
+ c.moveTo(-4.8,2.45);c.quadraticCurveTo(0,2.75,4.3,1.85)
+ c.lineTo(3.45,3.25);c.quadraticCurveTo(-.5,3.55,-4.0,3.15);c.closePath()
+ c.stroke()
+ c.beginPath();c.moveTo(4.0,1.92);c.lineTo(6.15,.85);c.stroke()
+ c.beginPath()
+ c.moveTo(-1.1,2.48);c.lineTo(-1.6,-5.65)
+ c.moveTo(1.45,2.22);c.lineTo(1.05,-4.45)
+ c.stroke()
+ c.beginPath()
+ c.moveTo(-1.6,-5.35);c.quadraticCurveTo(-5.1,-1.9,-4.3,1.95);c.lineTo(-1.1,2.05)
+ c.moveTo(-1.55,-4.75);c.quadraticCurveTo(.55,-2.3,.95,1.85);c.lineTo(-1.1,2.05)
+ c.moveTo(1.05,-4.25);c.quadraticCurveTo(3.75,-1.85,3.65,1.65);c.lineTo(1.45,1.85)
+ c.moveTo(1.15,-3.85);c.lineTo(5.75,1.05);c.lineTo(3.65,1.65)
+ c.stroke()
+ c.lineWidth=.16
+ c.beginPath()
+ c.moveTo(-5.0,3.65);c.quadraticCurveTo(0,3.95,4.8,3.55)
+ c.moveTo(-3.6,4.25);c.quadraticCurveTo(.2,4.45,3.8,4.15)
+ c.stroke()
+ c.font='800 1.65px Arial';c.textAlign='center';c.textBaseline='middle'
+ c.fillText('DOXA',0,5.85,5.6)
+}))
+
+const caseEdge300t=traced([
+ [-4,21.18],[0,21.18],[2,21.13],[4,20.96],[6,20.65],[8,20.18],
+ [10,19.60],[12,18.84],[14,17.94],[16,16.87],[18,15.57],[19,14.85],
+ [20,14.14],[21,13.34],[21.5,12.83],[22.0,12.25],[22.25,11.85]
+])
+// Authentic ~4.6 mm polished flank at 3h/9h so 6.4 mm crown extends past both edges and 3.0 mm HEV fills ~65%.
+const caseTop300t=traced([
+ [-4,9.20],[10,9.15],[14,8.72],[17.5,7.75],[20.5,6.20],[22.25,4.65]
+])
+const caseBottom300t=traced([
+ [-4,4.00],[12,3.92],[16,3.45],[19,2.80],[21.5,2.15],[22.25,1.85]
+])
+
+function housing300t(root:T.Group){
+ // Cushion midcase core under the bezel with deeper sloped 1,200 m underside.
+ put(root,polar([[0,9.50],[19.15,9.50],[19.55,9.12],[19.65,3.95],[18.4,3.15],[0,3.15]]),radial)
+ buildLugs(root,{
+  inner:10.04,length:22.25,clip:19.05,
+  edge:caseEdge300t,top:caseTop300t,bottom:caseBottom300t,
+  bevel:.20,tip:.34,rake:.24,fall:.45,belly:.05,
+  face:radial,flank:steel,edgeFinish:steel,
+  guard:{shoulder:3.4,width:y=>-1.25*(1-T.MathUtils.smoothstep(y,3.1,4.4))}
+ })
+ // Flush automatic helium release valve centered on the 4.6 mm polished 9 o'clock flank (x = -21.23).
+ const hev=groupAt(root,-21.23,0,6.29)
+ hev.rotation.y=-pi/2
+ coin(hev,dark,1.56,-.02,.07)
+ put(hev,polar([[0,.075],[1.16,.07],[1.36,.04],[1.38,.01]]),satin)
+ put(hev,polar([[1.22,.07],[1.36,.04],[1.38,.01]]),steel)
+ // Fluted screw-down crown at 3 o'clock centered on the 4.6 mm flank (extends slightly past top & bottom edges).
+ const crown=flutedCrown(root,{
+  x:19.82,z:6.29,radius:3.20,length:3.30,
+  neck:2.25,neckLen:.45,flutes:24,cut:.27,dome:.42,
+  body:steel,cap:steel
+ })
+ put(crown,new T.PlaneGeometry(5.1,5.1),crownFish(),0,0,3.32)
+ // Deeper solid screw-down caseback (1,200 m) rising cleanly to meet the 4.0 mm flank underside.
+ const back=groupAt(root,0,0,0)
+ back.rotation.y=pi
+ put(back,polar([[0,-.06],[11.85,-.06],[12.05,-.02],[12.3,-.16],[17.65,-2.15],[18.6,-3.25],[18.6,-3.95],[0,-3.95]]),steel)
+ coin(back,turned,11.9,-.12,.10)
+ put(back,new T.PlaneGeometry(29,29),backEngraving300t(),0,0,-.005)
+ for(let i=0;i<6;i++){
+  const slot=groupAt(groupAt(back,0,0,0,tau*i/6+pi/6),0,15.0,-1.18)
+  slot.rotation.x=-.355
+  box(slot,steel,0,0,0,2.10,5.42,.26,.06)
+  box(slot,dark,0,0,.09,1.76,5.18,.12,.02)
+  box(slot,metal('steel','blasted'),0,0,.15,1.62,5.06,.04,.01)
+ }
+}
+
+function bezelZ300t(r:number){
+ if(r<=16.05)return 13.52-(r-13.85)*.052
+ if(r<=16.35){
+  const t=(r-16.05)/.30
+  return 13.41-t*.26
+ }
+ return 13.15-(r-16.35)*.145
+}
+
+function bezel300t(root:T.Group){
+ // Compact lower bezel collar sitting ~0.45 mm above the brushed cushion deck.
+ put(root,polar([
+  [13.85,9.40],[13.85,12.50],[18.82,12.50],[18.88,12.32],
+  [18.88,9.48],[18.62,9.34],[13.85,9.34]
+ ]),steel)
+ // Outer polished skirt up to bezel top rim (measured outer top r = 18.68 mm).
+ put(root,polar([[18.68,bezelZ300t(18.68)],[18.96,12.58],[18.96,9.72],[18.86,9.66]]),steel)
+ // 30 wide crenellated diver grip tabs spanning z = 9.75..12.35 (~0.55 mm above the cushion deck).
+ for(let i=0;i<30;i++){
+  const tab=groupAt(root,0,0,11.05,i*tau/30)
+  box(tab,steel,0,19.04,0,2.24,.64,2.52,.20)
+  for(const dx of [-.75,-.25,.25,.75])box(tab,steel,dx,19.26,0,.37,.26,2.58,.12)
+ }
+ // Two-tier brushed/polished steel top surface carrying black minute scale & orange FT depth scale.
+ for(const [inner,outer,mat] of [[13.85,16.20,bezelTopMat300t()],[16.20,18.70,depthMat300t()]] as const){
+  const ring=new T.RingGeometry(inner,outer,256,10)
+  const pos=ring.attributes.position,uv=ring.attributes.uv
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),r=hypot(x,y)
+   uv.setXY(i,.5+x/37.5,.5+y/37.5)
+   pos.setZ(i,bezelZ300t(r))
+  }
+  ring.computeVertexNormals()
+  put(root,ring,mat)
+ }
+ // 12h inner solid black enamel dot (tilted flush with inner bezel slope).
+ const innerDot=groupAt(root,0,15.05,bezelZ300t(15.05)+.02)
+ innerDot.rotation.x=-.052
+ coin(innerDot,handMat,.80,-.01,.06)
+ // 12h outer luminous orange pip (pure vivid orange set flush into steel bezel, no dark ring).
+ const outerDot=groupAt(root,0,17.48,bezelZ300t(17.48)+.02)
+ outerDot.rotation.x=-.145
+ const pip=coin(outerDot,orangePipMat(),.74,0,.065)
+ pip.onBeforeRender=()=>orangePipMat().userData.sync()
+ // Flat sapphire crystal flush with bezel lip (total height 13.65 mm).
+ put(root,polar([
+  [0,13.65],[13.62,13.65],[13.85,13.52],[13.85,13.10]
+ ]),crystal).renderOrder=1
+}
+
+function dial300t(root:T.Group){
+ const p=groupAt(root,0,0,DIAL_Z_T)
+ const plate=new T.Shape()
+ plate.absarc(0,0,13.74,0,tau,false)
+ const hole=mirror([[1.29,-.96],[1.29,.96]])
+ plate.holes.push(new T.Path(hole.map(([x,y])=>new T.Vector2(x+10.65,y))))
+ const geom=new T.ShapeGeometry(plate,192),{uv,position}=geom.attributes
+ for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/27.56,.5+position.getY(i)/27.56)
+ put(p,geom,dialMat300t()).receiveShadow=true
+ // Slim brushed steel vertical rehaut (orange dial extends to r = 13.72 mm inside 13.85 mm bezel).
+ put(p,polar([[13.70,0],[13.76,1.15],[13.85,2.32]]),turned)
+ // 3D Super-LumiNova central bars inside the painted black hour markers.
+ for(let i=0;i<12;i++){
+  if(i===3)continue
+  const at=groupAt(p,0,0,.012,-i*tau/12)
+  const major=i%3===0
+  const hw=major?.70:.38,y0=major?10.14:10.58,y1=major?12.96:13.06
+  slab(at,mirror([[hw,y0],[hw,y1]]),lume,0,.095,.012)
+ }
+ // Recessed 3 o'clock date wheel and thin bevel wall.
+ const outerBorder=mirror([[1.39,-1.06],[1.39,1.06]])
+ put(p,shapeWithHoles(outerBorder,[hole],.22,.02),dark,10.65,0,-.20)
+ put(p,new T.PlaneGeometry(2.60,1.94),dateMat300t(),10.65,0,-.21)
+ // Hands sized for the full flat-crystal dial opening (measured on doxa_1.jpg).
+ const hour=handAt(p,'hour',.58,84.5*pi/180)
+ const hSlot=mirror([[.33,1.60],[.33,5.15]])
+ put(hour,shapeWithHoles(mirror([[.72,-1.25],[.72,8.72],[.56,8.90]]),[hSlot],.16,.02),handMat)
+ slab(hour,hSlot,lume,.02,.14,.01)
+ const minute=handAt(p,'minute',1.02,-46.0*pi/180)
+ const mSlot=mirror([[.80,4.28],[.80,10.42],[0,10.92]])
+ put(minute,shapeWithHoles(mirror([[.84,-1.80],[1.20,1.80],[1.20,12.15],[0,13.30]]),[mSlot],.16,.022),handMat)
+ slab(minute,mSlot,lume,.02,.14,.01)
+ const sec=handAt(p,'seconds',1.46,-217.8*pi/180)
+ slab(sec,mirror([[.34,-3.30],[.34,-.45],[.14,-.35],[.11,7.72]]),handMat,0,.095,.01)
+ slab(sec,mirror([[.09,9.72],[.06,12.55]]),handMat,0,.09,.01)
+ const sqIn=mirror([[.64,8.16],[.64,9.28]])
+ put(sec,shapeWithHoles(mirror([[1.14,7.72],[1.14,9.72]]),[sqIn],.11,.015),handMat)
+ slab(sec,sqIn,lume,.015,.095,.01)
+ // Pinion stack (top = DIAL_Z_T + 1.72 = 12.92 mm).
+ coin(p,handMat,1.00,.52,1.10)
+ coin(p,steel,.30,1.62,.10)
+}
+
+const satinAcross=metal('steel','satinAcross')
+
+// SUB 300T twin push-button folding clasp with ratcheting wetsuit extension (cover higher than stepped-down DOXA end block).
+const clasp300t:ClaspStyle={half:16.5,build(space){
+ const w=space.width/2+.48,{top}=space,low=space.low+.42,joint=10.2,end=16.8
+ const cover=space.piece('clasp-cover',12,-end,top,-1.5)
+ // Transversely brushed main folding cover sitting higher than the DOXA end block.
+ cover.tile({x:[-w,w],s:[-end,joint-.04],top:top+.66,low,face:satinAcross,edge:steel,bevel:.22})
+ // Solid under-bridge beneath seam so zero gap shows between cover and DOXA end block.
+ cover.tile({x:[-w+.3,w-.3],s:[joint-.6,joint+.6],top:top+.26,low,face:satinAcross,edge:steel,bevel:.08})
+ // Stepped-down DOXA end block (lower than main cover, matching 10_exq.jpg).
+ cover.tile({x:[-w,w],s:[joint+.04,end],top:top+.48,low,face:satinAcross,edge:steel,bevel:.16})
+ cover.decal(claspFish300t(),14,14,-3.2,top+.66)
+ cover.decal(claspDoxa300t(),13,4.5,(joint+end)/2,top+.48)
+ // Primary clasp release push-buttons close to the DOXA seam.
+ cover.pushers(7.6,(top+low)/2+.1,w+.22,[1.05,3.7,1.7],steel)
+ // Secondary ratcheting wetsuit-extension push-buttons ~6 mm behind primary pair.
+ for(const side of [-1,1]){
+  const g=new T.CapsuleGeometry(1.7/2,3.7-1.7,8,20).scale(1.05/1.7*2,1,1)
+  const m=new T.Mesh(g,steel)
+  m.castShadow=m.receiveShadow=true
+  cover.mount(1.6,(top+low)/2+.1,side*(w+.22)).add(m)
+ }
+ cover.done()
+ foldOver(space,end)
+}}
+
+function sub300t(a:number,b:number){
+ const root=new T.Group()
+ housing300t(root)
+ bezel300t(root)
+ dial300t(root)
+ fitBand(root,a,b,(band,a,b)=>{
+  const outer={width:5.72,face:satin,edge:steel,bevel:.14}
+  buildBracelet(band,{
+   path:new BandPath(wristCurve(a,b,22.65,2.95,1.70)),
+   pitch:4.55,thick:3.15,arch:.32,roll:.95,taper:18/22.8,taperLength:26,core:5.68,gap:.04,
+   columns:[
+    {...outer,x:-8.56},
+    ...[-2,-1,0,1,2].map(i=>({x:i*2.26,width:2.30,face:steel,edge:steel,phase:i%2?.48:0,crown:.68,bevel:.12})),
+    {...outer,x:8.56}
+   ],
+   endLink:{half:9.96,from:17.5,bend:20.4,top:y=>caseTop300t(y)-.12,joint:22.50},
+   clasp:clasp300t
+  })
+ })
+ return root
+}
+
 export const models:Models={
- 'doxa-sub-300':sub300
+ 'doxa-sub-300':sub300,
+ 'doxa-sub-300t':sub300t
 }
