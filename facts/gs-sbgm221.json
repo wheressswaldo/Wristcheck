@@ -1,0 +1,32 @@
+{
+ "reference": "SBGM221",
+ "size": {
+  "width": 39.5,
+  "length": 46.9,
+  "height": 13.7
+ },
+ "band": [
+  19,
+  16
+ ],
+ "estimated": [
+  "heights of single parts",
+  "dial depth",
+  "clasp width, blade length and hinge positions",
+  "strap thickness"
+ ],
+ "clasp": {
+  "kind": "deployant",
+  "folds": 1,
+  "buttons": true,
+  "source": "https://grandseikoboutique.us/products/grand-seiko-clasp"
+ },
+ "front": {
+  "url": "https://cdn.shopify.com/s/files/1/0416/5874/4986/products/grand-seiko-elegance-sbgm221-sbgm221-625969.jpg?v=1620872764",
+  "face": 15.45,
+  "seconds": 252.2,
+  "x": 801.82,
+  "y": 718.74,
+  "scale": 19.03
+ }
+}

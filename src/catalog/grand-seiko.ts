@@ -54,5 +54,23 @@ export const grandSeiko: WatchEntry[] = [
   case: [40, 47, 11.7],
   pinionHeight: 10.35,
   beatRate: 36000
+ },
+ {
+  id: 'gs-sbgm221',
+  model: 'grand-seiko/sbgm221',
+  brand: 'Grand Seiko',
+  type: 'Dress',
+  name: 'Elegance GMT',
+  label: 'Elegance GMT · 39.5 mm',
+  title: 'Grand Seiko Elegance GMT',
+  caption: 'Elegance GMT',
+  price: 5400,
+  reference: 'SBGM221',
+  size: '39.5 mm',
+  material: 'Stainless Steel',
+  metal: 'steel',
+  case: [39.5, 46.9, 13.7],
+  pinionHeight: 11.4,
+  beatRate: 28800
  }
 ]
