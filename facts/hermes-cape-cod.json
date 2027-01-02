@@ -1,0 +1,34 @@
+{
+ "reference": "W040232WW00",
+ "size": {
+  "width": 23,
+  "length": 31,
+  "height": 6
+ },
+ "band": [
+  14,
+  12
+ ],
+ "clasp": {
+  "kind": "buckle",
+  "source": "https://www.hermes.com/us/en/product/cape-cod-watch-small-model-31mm-W040232WW00/"
+ },
+ "front": {
+  "url": "https://assets.hermes.com/is/image/hermesproduct/040232WW00_front_101?wid=2400&hei=2400&fmt=jpeg&qlt=98",
+  "face": [
+   7,
+   7.6
+  ],
+  "x": 1166.1,
+  "y": 1092.2,
+  "scale": 37.346
+ },
+ "accepted": [
+  {
+   "check": "gap",
+   "near": "x -5.4, y 11.7",
+   "upTo": 12.3,
+   "why": "Hermès front and back views show open chain links between the case and strap on both sides of the central bridge. Skin is visible through these openings."
+  }
+ ]
+}
