@@ -1,17 +1,18 @@
 import * as T from 'three'
-import {drawSignature,emblem} from '../../brands/grand-seiko.ts'
+import {drawSignature} from '../../brands/grand-seiko.ts'
 import {calendarTex,figures} from '../../calendar.ts'
 import {buildLugs,traced} from '../../case.ts'
 import {engraving} from '../../clasp.ts'
 import type {Piece} from '../../clasp.ts'
 import {inscription} from '../../dial-print.ts'
-import {coin,facets,grid,groupAt,handAt,mirror,polar,put,slab,tau} from '../../geometry.ts'
+import {pathRecess} from '../../engraving.ts'
+import {box,coin,facets,grid,groupAt,handAt,mirror,polar,put,shapeWithHoles,slab,tau} from '../../geometry.ts'
 import type {Point} from '../../geometry.ts'
 import {BandPath} from '../../links.ts'
 import {MAT,canvasTex,dialCanvas,needsPaint,once,seeded,sharedStd} from '../../materials.ts'
 import {metal} from '../../metal.ts'
 import {layPattern,preparePattern} from '../../patterns.ts'
-import {AUTO,GMT,N10,N12,N14,N16,N18,N2,N20,N22,N24,N4,N8,NAME} from '../../print/sbgm221-print.ts'
+import {AUTO,GMT,GS,N10,N12,N14,N16,N18,N2,N20,N22,N24,N4,N8,NAME} from '../../print/sbgm221-print.ts'
 import {buildStrap} from '../../strap.ts'
 import {fitBand,wristCurve} from '../../wrist.ts'
 import type {Models,Prepare} from '../../index.ts'
@@ -22,15 +23,14 @@ const {lerp,smoothstep}=T.MathUtils
 // Grand Seiko Elegance GMT, SBGM221 (Calibre 9S66).
 // Diameter 39.5 mm, lug-to-lug 46.9 mm, height 13.7 mm (with tall box-shaped sapphire), band 19 to 16 mm.
 // Front measured on CH Premier's straight photo at 19.03 px/mm; side profile, back and clasp from Grand Seiko & AD photos.
-const DIAL_Z=9.30,DISC=15.58,CRYSTAL_R=16.72,BEZEL_R=19.28,CASE_R=19.75
+const DIAL_Z=9.65,DISC=15.58,CRYSTAL_R=16.72,BEZEL_R=19.36,CASE_R=19.75
 const LUG_IN=9.54,LUG_LEN=23.45
 const BAR={y:20.65,z:2.45}
 
 const polish=metal('steel','polish'),satin=metal('steel','satin'),satinAcross=metal('steel','satinAcross')
 const handSteel=metal('steel','hand'),frosted=metal('steel','frosted')
 const rehautWall=sharedStd({color:0xdadcd9,metalness:.55,roughness:.30,envMapIntensity:1.08})
-const bluedSteel=sharedStd({color:0x156da8,metalness:.66,roughness:.22,envMapIntensity:1.45})
-const channelSteel=sharedStd({color:0x7e8288,metalness:.72,roughness:.32,envMapIntensity:.92})
+const bluedSteel=metal('blued','hand')
 const screwDark=sharedStd({color:0x232528,metalness:.65,roughness:.45,envMapIntensity:.6})
 
 /** Tell mirror-polished Zaratsu steel faces to look outward past the wrist so they stay bright silver. */
@@ -62,14 +62,23 @@ const lugEdge=traced([
  [14,14.46],[15,14.15],[16,13.84],[17,13.53],[18,13.28],[19,12.98],
  [20,12.70],[21,12.46],[22,12.24],[22.6,11.98],[23.0,11.40],[23.45,10.22]
 ])
-const lugTop=traced([[0,8.42],[8,8.20],[14,7.38],[17.5,6.22],[20.5,4.78],[22.5,3.58],[23.45,2.92]])
-const lugBottom=traced([[0,2.45],[10,2.15],[16,1.72],[20,1.22],[22.4,.85],[23.45,.70]])
+const lugTop=traced([[0,8.88],[8,8.82],[14,8.4],[17.5,7.38],[20.5,5.38],[22.5,3.54],[23.45,2.72]])
+const lugBottom=traced([[0,3.15],[10,3.25],[16,3.54],[20,2.12],[22.21,1.04]])
+
+// This G has a diagonal stroke and two counters.
+function monogram(parent:T.Object3D,depth:number,material:T.Material){
+ const mark=groupAt(parent)
+ for(const {outline,islands} of pathRecess(GS,1)){
+  put(mark,shapeWithHoles(outline,islands,depth-.04,.016),material)
+ }
+ return mark
+}
 
 function buildCase(root:T.Object3D){
  buildLugs(root,{
   inner:LUG_IN,length:LUG_LEN,clip:17.2,
   edge:lugEdge,top:lugTop,bottom:lugBottom,
-  bevel:.36,fall:.24,belly:.14,tip:.48,rake:.68,
+  bevel:.36,fall:.24,belly:.14,tip:1.24,rake:.34,
   face:polish,flank:polish,edgeFinish:polish
  })
  // Crisp centered drilled spring-bar holes flush on all four outer lug flanks at BAR.y (20.65) and mid-flank height (2.68 mm).
@@ -81,37 +90,35 @@ function buildCase(root:T.Object3D){
   coin(hole,MAT.darkVoid,.33,.005,.022)
  }
 
- // Rounded Zaratsu-polished midcase flank and underside tuck.
+ // The curved flank ends at a narrow step below the cylindrical bezel band.
  put(root,lookOut(polar([
-  [18.85,8.68],[19.38,8.64],[19.65,8.32],[CASE_R,7.55],[CASE_R,5.50],
-  [19.62,3.75],[19.12,2.55],[18.25,1.85],[17.55,1.05],[17.18,.45]
+  [19.12,9.02],[19.39,8.92],[19.56,8.54],[19.69,7.91],[CASE_R,7.22],[19.72,6.36],
+  [19.60,5.36],[19.4,4.38],[19.13,3.70],[18.82,3.16],[18.46,2.85],[17.67,2.66],
+  [17.66,2.54],[17.89,2.42],[17.89,2.06],[17.81,1.89],[17.30,.50]
  ])),polish)
-
- // Stepped, convex mirror-polished Elegance bezel (gentle ~29 deg top slope so outer bezel gleams bright silver).
  put(root,lookOut(polar([
-  [CRYSTAL_R-.04,10.52],[CRYSTAL_R+.04,10.84],[17.12,10.80],[17.90,10.48],
-  [18.66,9.96],[BEZEL_R,9.38],[BEZEL_R,8.88],[19.12,8.70]
+  [16.64,11.19],[16.74,11.43],[17.12,11.40],[17.81,11.16],
+  [19.12,10.46],[19.31,10.31],[BEZEL_R,10.19],[BEZEL_R,9.26],[19.19,9.13],[19.12,9.11],[19.12,8.94]
  ])),polish)
-
- // Inner rehaut wall (faces UP and INWARD) framing the ivory dial up to the box crystal seat.
  put(root,polar([
-  [DISC-.06,DIAL_Z],[15.72,9.62],[16.12,10.12],[16.46,10.42],[CRYSTAL_R-.04,10.65]
+  [DISC-.06,DIAL_Z],[15.73,9.95],[16.18,10.69],[16.51,11.24],[16.69,11.39]
  ]),rehautWall).receiveShadow=false
 
- // Solid architectural box-shaped sapphire crystal: single continuous outer dome + stepped box wall seated into bezel groove.
- const crystalOuter=put(root,polar([
-  [0,13.70],[4.5,13.67],[9.0,13.57],[12.8,13.42],[15.2,13.26],
-  [16.25,13.10],[16.58,12.92],[CRYSTAL_R,12.64],[CRYSTAL_R,10.66]
+ // Box sapphire. A rounded shoulder catches a narrow highlight above the bezel.
+ const glass=put(root,polar([
+  [0,13.70],[5,13.63],[10,13.44],[14,13.17],[15.8,13.01],
+  [16.11,12.98],[16.32,12.89],[16.46,12.72],[16.54,12.45],[16.59,11.83],[16.70,11.72],[CRYSTAL_R,11.32],
+  [16.3,11.38],[16.26,12.30],[16.11,12.46]
  ],0,0,224),MAT.crystal)
- crystalOuter.renderOrder=1;crystalOuter.castShadow=false
- // Subtle internal glass thickness wall (gives solid glass depth in side profiles instead of a papery hollow rim).
- const crystalInner=put(root,polar([
-  [CRYSTAL_R-.48,10.66],[CRYSTAL_R-.48,12.56],[CRYSTAL_R-.72,12.82]
- ],0,0,160),rehautWall)
- crystalInner.castShadow=false;crystalInner.receiveShadow=false
+ glass.renderOrder=1;glass.castShadow=false
+ // Internal reflection at the ground edge of the sapphire.
+ const edge=put(root,polar([[16.16,12.80],[16.32,12.61],[16.39,12.27],[16.42,11.49],
+  [16.35,11.44],[16.23,11.48],[16.22,12.37],[16.16,12.80]]),
+  sharedStd({color:0x596169,metalness:.7,roughness:.12,transparent:true,opacity:.47,depthWrite:false}))
+ edge.castShadow=false;edge.receiveShadow=false
 
  // Signed crown at 3 o'clock (5.84 mm diameter, 24 crisp flared gear flutes, tapered neck, convex mirror dome, bold raised GS).
- const crown=groupAt(root,CASE_R-.05,0,5.65)
+ const crown=groupAt(root,CASE_R-.05,0,6.15)
  crown.rotation.y=pi/2
  put(crown,polar([[1.92,-.9],[1.92,.28],[2.20,.38]]),polish)
  put(crown,lookOut(polar([
@@ -121,7 +128,7 @@ function buildCase(root:T.Object3D){
   [2.48,3.18],[2.26,3.36],[1.78,3.52],[1.10,3.62],[.42,3.66],[0,3.67]
  ])),polish)
  // Bold sculpted GS emblem with crisp metallic contrast on the domed crown face.
- const mark=emblem(crown,3.05,2.45,.24,satin)
+ const mark=monogram(crown,.24,satin)
  mark.position.z=3.52;mark.rotation.z=pi/2
 }
 
@@ -214,15 +221,14 @@ const calibre9S66=once(()=>sharedStd({
   c.strokeStyle='#cbcdcf';c.lineWidth=1.15;c.beginPath();c.arc(0,0,12.35,0,tau);c.stroke()
   for(const a of [-45,-12,20,56,100,145,190,235,278])screw(sin(a*pi/180)*276,-cos(a*pi/180)*276,.48,a)
 
-  // Ratchet & crown gears plus train bridge jewels visible beneath the open skeletonized rotor windows!
-  gear(-115,135,2.4,24,'#c7c9cd')
-  gear(105,130,2.1,20,'#cbb279')
+  // Train jewels below the rotor.
   jewel(-65,120,.46);jewel(62,132,.46);jewel(-130,85,.42)
 
   // Recessed balance wheel well (top-right) with slim champagne-gold balance rim, hairspring, shock jewel & curved + | - regulator arc.
   c.save();c.beginPath();c.arc(92*k,-112*k,3.85,0,tau);c.clip()
-  c.fillStyle='#4b4843';c.fillRect(-14,-14,28,28)
-  for(let i=0;i<18;i++)ring(92,-112,.45+i*.17,.04,'#7a7468')
+  c.fillStyle='#76736d';c.fillRect(-14,-14,28,28)
+  gear(148,-95,1.45,18,'#dfd9c9');gear(57,-155,1.72,24,'#cacbca')
+  for(let i=0;i<12;i++)ring(92,-112,.45+i*.17,.064,'#bcb7ae')
   ring(92,-112,2.95,.24,'#c2a464');ring(92,-112,3.12,.08,'#e5d19b')
   c.strokeStyle='#c2a464';c.lineWidth=.20
   for(const a of [.35,1.92]){
@@ -275,27 +281,37 @@ const calibre9S66=once(()=>sharedStd({
   c.restore()
   c.restore()
 
-  // True open-window two-spoke crescent oscillating rotor (even-odd cutouts expose real bridges, gears & jewels beneath!).
+  // The two rounded openings expose the wheel train below the rotor.
   const from=12*pi/180,to=168*pi/180
-  const rotorPath=()=>{
-   c.beginPath()
-   c.arc(0,0,12.18,from,to);c.arc(0,0,3.25,to,from,true);c.closePath()
-   for(const [a0,a1] of [[.36,1.20],[1.94,2.78]]){
-    c.moveTo(8.55*cos(a0),8.55*sin(a0))
-    c.arc(0,0,8.55,a0,a1);c.arc(0,0,4.65,a1,a0,true);c.closePath()
-   }
+  const openings=new Path2D()
+  for(const side of [-1,1]){
+   const cut=new Path2D('M4.7 1.95 L8.5 2.65 Q9.35 2.82 8.97 3.81 A9.75 9.75 0 0 1 4.01 8.89 Q3.18 9.23 2.96 8.28 L2.05 5.02 Q1.93 4.43 2.55 4.06 Q3.32 3.56 3.92 2.35 Q4.13 1.86 4.7 1.95Z')
+   openings.addPath(cut,new DOMMatrix([side,0,0,1,0,0]))
   }
+  c.save();c.clip(openings)
+  // The bridges cover most of the train. Only the edges of the wheels show.
+  c.fillStyle='#484847';c.fillRect(-10,0,20,10)
+  gear(-132,90,3.55,56,'#c2c5c7');gear(106,126,2.85,52,'#dddfe1')
+  ring(-132,90,3.02,.11,'#777a7d')
+  const bridge=new Path2D('M-10 4 Q-6 3 -3 6 L-2 10 H-10Z M2 1 H10 V10 H6 L4 7 Q5 5 3 4Z')
+  const satin=c.createLinearGradient(-8,3,7,8)
+  satin.addColorStop(0,'#ebebeb');satin.addColorStop(.4,'#96989c');satin.addColorStop(.8,'#d6d7d9');satin.addColorStop(1,'#babbbf')
+  c.fillStyle=satin;c.fill(bridge);c.strokeStyle='#696b6c';c.lineWidth=.11;c.stroke(bridge)
+  screw(-142,139,.60,.62);screw(153,105,.58,-.56);jewel(134,144,.37)
+  c.restore()
+  const rotor=new Path2D()
+  rotor.arc(0,0,12.18,from,to);rotor.arc(0,0,3.25,to,from,true);rotor.closePath()
+  rotor.addPath(openings)
   c.save()
   c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=28;c.shadowOffsetY=5
-  rotorPath()
   const rg=c.createLinearGradient(-12,0,12,0)
   rg.addColorStop(0,'#b0b4b9');rg.addColorStop(.32,'#e6e8ea');rg.addColorStop(.68,'#cacdd1');rg.addColorStop(1,'#94989d')
-  c.fillStyle=rg;c.fill('evenodd')
+  c.fillStyle=rg;c.fill(rotor,'evenodd')
   c.restore()
 
   // Fine parallel diagonal-curved Tokyo ribbing across the solid rotor metal (clipped even-odd so cutouts stay open!).
   c.save()
-  rotorPath();c.clip('evenodd')
+  c.clip(rotor,'evenodd')
   c.save();c.rotate(.24)
   for(let x=-14;x<14;x+=.62){
    const g=c.createLinearGradient(x,0,x+.62,0)
@@ -313,11 +329,8 @@ const calibre9S66=once(()=>sharedStd({
   c.strokeStyle='#f0f2f4';c.lineWidth=.16
   c.beginPath();c.arc(0,0,11.95,from+.04,to-.04);c.stroke()
   c.restore()
-  // Bright beveled rim outlines around the two open rotor windows.
-  for(const [a0,a1] of [[.36,1.20],[1.94,2.78]]){
-   c.beginPath();c.arc(0,0,8.55,a0,a1);c.arc(0,0,4.65,a1,a0,true);c.closePath()
-   c.strokeStyle='#cfd2d6';c.lineWidth=.16;c.stroke()
-  }
+  c.strokeStyle='#737678';c.lineWidth=.23;c.stroke(openings)
+  c.strokeStyle='#f4f4f4';c.lineWidth=.10;c.stroke(openings)
 
   // Sculpted 3-rivet center rotor hub bearing matching 16_teddy.jpg.
   c.beginPath();c.arc(0,0,3.15,0,tau);c.fillStyle='#d9dcdf';c.fill();c.lineWidth=.14;c.strokeStyle='#505358';c.stroke()
@@ -335,7 +348,7 @@ const calibre9S66=once(()=>sharedStd({
   c.save()
   c.shadowColor='rgba(40,26,4,.45)';c.shadowBlur=6
   c.fillStyle='#e5b84b'
-  drawSignature(c,'GS',4.35,2.95,2.30)
+  c.save();c.translate(0,4.35);c.fill(new Path2D(GS),'evenodd');c.restore()
   drawSignature(c,'Grand Seiko',6.70,8.10,1.50)
   c.restore()
  })
@@ -375,18 +388,29 @@ function buildBack(root:T.Object3D){
 
 const dialMat=once(()=>sharedStd({
  roughness:.26,metalness:.03,envMapIntensity:.85,
- map:dialCanvas(2048,DISC,c=>{
+ map:dialCanvas(3072,DISC,c=>{
   // Warm porcelain ivory dial matching 02_chp.jpg RGB (222, 213, 195) with minimal edge darkening.
   const bg=c.createRadialGradient(0,-.6,1,0,0,DISC)
   bg.addColorStop(0,'#f6f0e1');bg.addColorStop(.75,'#f1ead6');bg.addColorStop(1,'#ebe2cb')
   c.fillStyle=bg;c.fillRect(-DISC,-DISC,2*DISC,2*DISC)
 
+  // Fine contact shadows at the feet of the applied markers.
+  c.save()
+  c.shadowColor='rgba(46,31,18,.47)';c.shadowBlur=17;c.shadowOffsetY=8
+  c.fillStyle='#77736c'
+  for(let i=0;i<12;i++){
+   const w=i===0||i===6||i===9?1.7:1.21
+   c.fillRect(-w/2,-14.88,w,i===3?1.05:3.4)
+   c.rotate(pi/6)
+  }
+  c.restore()
+
   // 48 crisp black minute ticks (4 between every pair of hours, none behind the 12 applied hour markers).
-  c.fillStyle='#151619'
+  c.fillStyle='#080b12'
   for(let i=0;i<60;i++){
    if(i%5===0)continue
    c.save();c.rotate(i*pi/30)
-   c.fillRect(-.058,-15.08,.116,.88)
+   c.fillRect(-.063,-15.08,.126,.88)
    c.restore()
   }
 
@@ -399,9 +423,13 @@ const dialMat=once(()=>sharedStd({
    c.restore()
   }
 
-  // Traced vector paths from 02_chp.jpg: Grand Seiko, AUTOMATIC, GMT, and all 11 24-hour numerals.
+  // The 3 o’clock date replaces the numeral 6.
   for(const path of [NAME,AUTO,GMT,N24,N2,N4,N8,N10,N12,N14,N16,N18,N20,N22]){
-   c.fill(new Path2D(path),'evenodd')
+   const ink=new Path2D(path)
+   c.fill(ink,'evenodd')
+   if(path===NAME||path===AUTO||path===GMT){
+    c.lineJoin='round';c.lineWidth=.014;c.strokeStyle=c.fillStyle;c.stroke(ink)
+   }
   }
 
   // Micro-print along the bottom edge flanking the 6 o'clock marker: JAPAN 9S66  -00D0 R 1.
@@ -429,86 +457,118 @@ const dateDisc=once(()=>sharedStd({
  })
 }))
 
-/** One faceted Zaratsu silver bar (used for regular batons, 3h marker, and each twin rail of 12/6/9). */
-function bar(holder:T.Object3D,xMid:number,r0:number,r1:number,footIn:number,footOut:number,topIn:number,topOut:number,h:number){
- const inStep=.28,outStep=.20
- const a:Point[]=[[xMid-footIn,r0,.01],[xMid+footIn,r0,.01],[xMid+footOut,r1,.01],[xMid-footOut,r1,.01]]
- const b:Point[]=[[xMid-topIn,r0+inStep,h],[xMid+topIn,r0+inStep,h],[xMid+topOut,r1-outStep,h],[xMid-topOut,r1-outStep,h]]
- lit(facets(holder,[0,1,2,3].map(i=>[a[i],a[(i+1)%4],b[(i+1)%4],b[i]]),polish),38)
- facets(holder,[[b[0],b[1],b[2],b[3]]],handSteel)
+// The flat tables reflect the dark dial-side field within the bezel.
+// Leave the sloping cuts exposed to the studio lights.
+function shadeTable(mesh:T.Mesh,amount:number){
+ const g=mesh.geometry
+ g.setAttribute('occlusion',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(amount),1))
 }
 
-/** Twin-rail double baton (12, 6, 9): two distinct diamond-cut silver rails separated by a sleek full-length metallic channel. */
-function doubleBaton(holder:T.Object3D,r0:number,r1:number,halfSpan:number,gapHalf:number,h:number){
- facets(holder,[[[-gapHalf-.08,r0,.14],[gapHalf+.08,r0,.14],[gapHalf+.08,r1,.14],[-gapHalf-.08,r1,.14]]],channelSteel)
- const railFoot=(halfSpan-gapHalf)/2,railTop=railFoot*.68,cx=gapHalf+railFoot
- for(const s of [-1,1])bar(holder,s*cx,r0,r1,railFoot,railFoot+.02,railTop,railTop+.02,h)
+// A vertical skirt carries the long mirror cuts. At 12, 6 and 9 the two
+// lands share a body and meet at a narrow V cut, continuous to the outer end.
+function baton(holder:T.Object3D,inner:number,half:number,twin=false){
+ const outer=14.94,h=.57,cut=twin?.28:.36,y=inner+.28
+ const profile=twin
+  ?[[-half,.32],[-half+cut,h],[-.16,h],[0,.49],[.16,h],[half-cut,h],[half,.32]]
+  :[[-half,.32],[-half+cut,h],[half-cut,h],[half,.32]]
+ const row=(v:number):Point[]=>profile.map(([x,z])=>[x,v===inner&&z>.32?y:v,z])
+ const a=row(inner),b=row(outer),walls:Point[][]=[],tops:Point[][]=[]
+ const foot=(p:Point):Point=>[p[0],inner,.32]
+ for(let i=1;i<a.length;i++){
+  const faces=a[i][2]===h&&a[i-1][2]===h?tops:walls
+  faces.push([a[i-1],a[i],b[i],b[i-1]])
+  if(i>1&&i<a.length-1)walls.push([foot(a[i-1]),foot(a[i]),a[i],a[i-1]])
+  else if(i===1)walls.push([a[0],foot(a[1]),a[1]])
+  else walls.push([foot(a[i-1]),a[i],a[i-1]])
+ }
+ box(holder,polish,0,(inner+outer)/2,.165,2*half,outer-inner,.31,.015)
+ facets(holder,[...walls,b],polish)
+ const table=facets(holder,tops,handSteel)
+ const middle=(inner+outer)/2
+ table.geometry.translate(0,-middle,0);table.position.y=middle
+ shadeTable(table,.58)
 }
 
-/** Razor-faceted two-slope roof Zaratsu dauphine hand (steep left/right slopes for iconic bright/dark split). */
-function dauphine(parent:T.Object3D,tail:number,pivotY:number,tip:number,halfW:number,ridgeZ:number){
- const tL:Point=[-halfW*.16,tail,.02],tR:Point=[halfW*.16,tail,.02],tC:Point=[0,tail,ridgeZ*.42]
- const pL:Point=[-halfW,pivotY,.02],pR:Point=[halfW,pivotY,.02],pC:Point=[0,pivotY,ridgeZ]
- const tipP:Point=[0,tip,.03]
- // Left slope bright polish, right slope steeper polish for crisp Zaratsu contrast across all viewing angles.
- facets(parent,[[tL,tC,pC,pL],[pL,pC,tipP]],polish)
- facets(parent,[[tC,tR,pR,pC],[pC,pR,tipP],[tR,tL,tC]],polish)
+// Both hands have a single flat table. The long chamfers meet at a
+// clipped tip, with a second pair of cuts running back to the counterweight.
+function dauphine(parent:T.Object3D,tail:number,tip:number,w:number,cut:number){
+ const outline=(inset:number,z:number):Point[]=>{
+  const end=tail+inset*2.55,point=tip-inset*(tip/w)*.9
+  const side=w-inset
+  return [[-.045,end,z],[.045,end,z],[side,.08,z],[.055,point,z],[-.055,point,z],[-side,.08,z]]
+ }
+ const base=outline(0,0),rim=outline(0,.075),top=outline(cut,.255)
+ const between=(a:Point[],b:Point[])=>a.map((p,i)=>[p,a[(i+1)%a.length],b[(i+1)%a.length],b[i]])
+ facets(parent,[...between(base,rim),base.slice().reverse()],polish)
+ facets(parent,between(rim,top),polish)
+ shadeTable(facets(parent,[top],handSteel),.49)
 }
 
 function buildDial(root:T.Object3D){
  const p=groupAt(root,0,0,DIAL_Z)
  const face=put(p,new T.CircleGeometry(DISC,160),dialMat())
- face.receiveShadow=false
+ face.receiveShadow=true
 
  // Applied diamond-cut Zaratsu hour markers: twin-rail double batons at 12/6/9, solid faceted block at 3, single batons elsewhere.
  for(let i=0;i<12;i++){
   const holder=groupAt(p,0,0,0,-i*pi/6)
-  if(i===0)doubleBaton(holder,11.40,14.88,.88,.11,.60)
-  else if(i===6||i===9)doubleBaton(holder,11.40,14.88,.78,.10,.58)
-  else if(i===3)bar(holder,0,13.78,14.88,.58,.58,.38,.38,.52)
-  else bar(holder,0,11.42,14.88,.50,.58,.32,.38,.56)
+  const twin=i===0||i===6||i===9
+  baton(holder,i===3?13.78:11.4,twin?.91:.67,twin)
  }
 
  // Applied diamond-cut GS emblem at 12 o'clock (~3.05 x 2.40 mm, sculpted polish contrast straight-on & in daylight).
- const mark=emblem(p,3.05,2.40,.36,polish)
+ const mark=monogram(p,.36,polish)
  mark.position.set(0,7.74,.02)
- for(const letter of mark.children)lean(letter as T.Mesh,18)
+ for(const letter of mark.children)lean(letter as T.Mesh,6)
 
  // Framed 3 o'clock date window (aperture 2.80 x 2.36 mm, bright polished silver beveled frame 4.32 x 3.68 mm).
- const w=1.40,h=1.18,date=groupAt(p,11.15,0)
+ const w=1.44,h=1.20,date=groupAt(p,11.15,0)
  const datePlane=put(date,new T.PlaneGeometry(2*w+.12,2*h+.12),dateDisc(),0,0,.025)
  datePlane.receiveShadow=false
- const rect=(x:number,y:number,z:number):Point[]=>[[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]]
- const rings=[rect(w,h,.03),rect(w+.14,h+.14,.42),rect(1.86,1.56,.42),rect(2.16,1.84,.01)]
- for(let k=1;k<4;k++){
-  const side=facets(date,[0,1,2,3].map(i=>[rings[k-1][i],rings[k-1][(i+1)%4],rings[k][(i+1)%4],rings[k][i]]),k===2?handSteel:polish)
-  if(k!==2)lit(side,32)
+ const rect=(x:number,y:number,z:number,r:number):Point[]=>Array.from({length:20},(_,i)=>{
+  const corner=Math.floor(i/5),a=(corner+i%5/4)*pi/2
+  return [(corner===0||corner===3?1:-1)*(x-r)+r*cos(a),(corner<2?1:-1)*(y-r)+r*sin(a),z]
+ })
+ const rings=[rect(w,h,.03,.04),rect(w+.18,h+.17,.37,.07),rect(1.86,1.56,.37,.11),rect(2.16,1.84,.08,.19),rect(2.16,1.84,.01,.19)]
+ for(let k=1;k<rings.length;k++){
+  const side=facets(date,rings[k].map((p,i)=>{
+   const j=(i+1)%rings[k].length
+   return [rings[k-1][i],p,rings[k][j],rings[k-1][j]]
+  }),k===2?handSteel:polish)
+  if(k===1||k===3)lit(side,k===1?51:38)
  }
 
  // Pinion base post.
- coin(p,polish,.60,.15,1.65)
+ coin(p,polish,.48,.15,1.72)
 
  // 1. Heat-blued steel 24-hour GMT hand (lowest hand, vivid cobalt-blue sheen, 0.88 mm shaft, pointing at 10h = 151.7 deg CW).
  const gmt=handAt(p,'gmt',.62,-151.7*pi/180)
- slab(gmt,mirror([[.48,-.4],[.38,6.82],[.88,6.74],[.04,9.56]]),bluedSteel,0,.11,.025)
+ slab(gmt,mirror([[.53,-.4],[.29,6.94],[.86,6.91],[.035,9.68]]),bluedSteel,0,.13,.055)
  coin(gmt,bluedSteel,.66,0,.13)
 
  // 2. Zaratsu dauphine hour hand (10:08:42 -> 55.7 deg CCW).
  const hour=handAt(p,'hour',1.02,55.7*pi/180)
- dauphine(hour,-2.85,.08,10.22,1.30,.40)
+ dauphine(hour,-3.58,9.20,1.47,.28)
  coin(hour,polish,.68,-.04,.22)
 
  // 3. Zaratsu dauphine minute hand (10:08:42 -> -51.93 deg CCW).
  const minute=handAt(p,'minute',1.44,-51.93*pi/180)
- dauphine(minute,-2.95,.08,14.95,1.06,.34)
+ dauphine(minute,-3.30,14.05,1.13,.245)
  coin(minute,polish,.60,-.04,.20)
 
  // 4. Slender mirror-polished seconds hand (42 s -> 107.85 deg CCW) with crisp 1.3 mm bright hub & tiny pinhole.
  const seconds=handAt(p,'seconds',1.84,107.85*pi/180)
- slab(seconds,mirror([[.03,-4.45],[.16,-4.41],[.25,-4.32],[.29,-4.18],[.22,-.4],[.14,.4],[.045,15.10]]),polish,0,.08,.015)
- coin(seconds,polish,.64,-.02,.18)
- coin(seconds,screwDark,.16,.16,.03)
- coin(seconds,polish,.09,.19,.04)
+ // The sweep hand curves down over the minute track. Its rounded upper
+ // edge reflects a thin stripe all the way through the counterweight.
+ const stations=[[-4.46,.02,0],[-4.39,.19,0],[-4.23,.27,0],[-.5,.205,0],[.5,.126,0],
+  [12,.08,0],[13.5,.068,-.02],[14.2,.061,-.055],[14.65,.055,-.15],[15.04,.047,-.26]]
+ put(seconds,grid(20,stations.length-1,(u,v)=>{
+  const [y,w,z]=stations[Math.round(v*(stations.length-1))]
+  return [w*sin(tau*u),y,z+.086*cos(tau*u)]
+ }),polish)
+ put(seconds,polar([[.15,.15],[.26,.215],[.39,.215],[.48,.195],[.55,.16],[.58,.12],[.58,-.04]],0,0,80),polish)
+ coin(seconds,screwDark,.185,.115,.04)
+ coin(seconds,polish,.073,.15,.04)
 }
 
 /* ---------- Crocodile Leather Strap & Grand Seiko 16 mm Deployant Clasp ---------- */
@@ -569,7 +629,7 @@ function gsDeployantBow(cover:Piece,inner:number,base:number){
  cover.tile({x:[-out,out],s:[x=>8.35-.85*(x/out)**2,x=>14.65-.85*(x/out)**2],top:base+1.36,low:base+.04,face:satinAcross,edge:polish,bevel:.46})
  for(const side of [-1,1])cover.tile({x:side<0?[-out,-tight]:[tight,out],s:[7.95,14.35],top:base+1.12,low:base-.35,face:polish,bevel:.28})
  gsClaspStamp??=engraving(7.6,3.8,c=>{
-  c.rotate(pi);c.fillStyle='#eef0f2';drawSignature(c,'GS',0,4.8,3.35)
+  c.rotate(pi);c.scale(1.49,1.35);c.fillStyle='#eef0f2';c.fill(new Path2D(GS),'evenodd')
  },0xffffff)
  cover.decal(gsClaspStamp,7.6,3.8,BAR_AT,base+1.37)
 }

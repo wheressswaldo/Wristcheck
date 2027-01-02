@@ -70,7 +70,7 @@ export const grandSeiko: WatchEntry[] = [
   material: 'Stainless Steel',
   metal: 'steel',
   case: [39.5, 46.9, 13.7],
-  pinionHeight: 11.4,
+  pinionHeight: 11.72,
   beatRate: 28800
  }
 ]
